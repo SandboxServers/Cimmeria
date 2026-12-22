@@ -255,6 +255,24 @@ test('progressText: pins the wave summary and the blocking line', () => {
   );
 });
 
+test('an unverified child completes neither parent, is not ticked, and is named with the way out', () => {
+  const children = [
+    { number: 11, state: 'done' },
+    { number: 12, state: 'unverified' },
+  ];
+  const ship = { verdict: 'ship', ref: null };
+  const wave = parentState({ kind: 'wave', children, verdict: ship });
+  assert.deepEqual(wave, { complete: false, blocking: [], unverified: [12], done: [11], total: 2 });
+  assert.equal(parentState({ kind: 'campaign', children }).complete, false);
+  assert.equal(tickBody('### Packets\n- [x] #12 b', new Map([[12, 'unverified']]), 'Packets'), '### Packets\n- [ ] #12 b');
+  assert.equal(
+    progressText({ kind: 'wave', state: wave, verdict: ship }),
+    '1 of 2 packets done (#11); review verdict: ship.\n'
+      + 'Not counted: #12 was closed by its own author, who has no write access, or GitHub does not say who closed it. A maintainer resolves it by reopening it and closing it as completed, removing it from the sub-issues, or closing this wave by hand. Reopening it voids an earlier ship verdict, so the wave then needs a new one.',
+  );
+  assert.ok(progressText({ kind: 'campaign', state: wave }).endsWith('or closing this campaign by hand.'));
+});
+
 test('ROLLUP_MARKER: round trip with and without closed-by', () => {
   const open = ROLLUP_MARKER({ parent: 10 });
   assert.equal(open, '<!-- cimmeria-factory:rollup v=1 parent=10 -->');

@@ -29,8 +29,8 @@ export function childState(issue) {
 
 /**
  * Ticks the task-list lines of a parent body whose first reference is a child. Only lines under the `### <section>` heading (up to
- * the next `### `) whose first reference is in `states` (Map of number to state) change: `done` gets `[x]`, `open` and `blocking`
- * get `[ ]`. Every line keeps its own line ending, and a leading BOM is kept.
+ * the next `### `) whose first reference is in `states` (Map of number to state) change: `done` gets `[x]`, every other
+ * state gets `[ ]`. Every line keeps its own line ending, and a leading BOM is kept.
  */
 export function tickBody(body, states, section) {
   const text = String(body ?? '');
@@ -170,20 +170,23 @@ export function lastReopenedAt(events) {
 /**
  * Where a parent stands (design § 4.2 step 4). `children` is [{ number, state }]. A wave is complete when it has children, all are
  * `done` and the verdict is `ship`; a campaign when it has children and all are `done`. Zero children is never complete.
- * @returns {{ complete: boolean, blocking: number[], done: number[], total: number }}
+ * An `unverified` child (D-IT21, set by the runner) is not `done`.
+ * @returns {{ complete: boolean, blocking: number[], unverified: number[], done: number[], total: number }}
  */
 export function parentState({ kind, children, verdict } = {}) {
   const list = Array.isArray(children) ? children : [];
   const done = list.filter((child) => child?.state === 'done').map((child) => child.number);
   const blocking = list.filter((child) => child?.state === 'blocking').map((child) => child.number);
+  const unverified = list.filter((child) => child?.state === 'unverified').map((child) => child.number);
   const total = list.length;
   const allDone = total > 0 && done.length === total;
   const shipped = kind === 'campaign' || verdict?.verdict === 'ship';
-  return { complete: allDone && shipped, blocking, done, total };
+  return { complete: allDone && shipped, blocking, unverified, done, total };
 }
 
 /**
- * The progress comment text (design § 4.2 step 6): a summary line, then a `Blocked:` line per blocking child.
+ * The progress comment text (design § 4.2 step 6): a summary line, a `Blocked:` line per blocking child, then a `Not counted:`
+ * line per unverified child (D-IT21).
  * `state` is the parentState result. The verdict clause appears on waves only.
  */
 export function progressText({ kind, state, verdict } = {}) {
@@ -194,6 +197,10 @@ export function progressText({ kind, state, verdict } = {}) {
   const lines = [campaign ? `${summary}.` : `${summary}; review verdict: ${verdictLabel(verdict)}.`];
   for (const number of state.blocking) {
     lines.push(`Blocked: #${number} was closed as not planned. A maintainer resolves it by removing it from the sub-issues, reopening it and closing it as completed, or closing this ${campaign ? 'campaign' : 'wave'} by hand.`);
+  }
+  for (const number of state.unverified) {
+    const again = campaign ? '' : ' Reopening it voids an earlier ship verdict, so the wave then needs a new one.';
+    lines.push(`Not counted: #${number} was closed by its own author, who has no write access, or GitHub does not say who closed it. A maintainer resolves it by reopening it and closing it as completed, removing it from the sub-issues, or closing this ${campaign ? 'campaign' : 'wave'} by hand.${again}`);
   }
   return lines.join('\n');
 }

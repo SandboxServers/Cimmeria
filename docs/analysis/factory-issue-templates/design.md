@@ -1,6 +1,6 @@
 # Factory issue templates: design
 
-> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 is open and blocks only `FACTORY_ROLLUP=1`. Waves 1 to 4 merged in #2400, #2412, #2417 and #2419 ([work-packets-wave1.md](work-packets-wave1.md), [work-packets.md](work-packets.md), [work-packets-wave3.md](work-packets-wave3.md), [work-packets-wave4.md](work-packets-wave4.md)). IT-14a and IT-14b, the lab gate of § 5, are not built. The ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
+> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 was decided last, the same day, and is built by IT-25 ([work-packets-it25.md](work-packets-it25.md)). Waves 1 to 4 merged in #2400, #2412, #2417 and #2419 ([work-packets-wave1.md](work-packets-wave1.md), [work-packets.md](work-packets.md), [work-packets-wave3.md](work-packets-wave3.md), [work-packets-wave4.md](work-packets-wave4.md)). IT-14a and IT-14b, the lab gate of § 5, are not built. The ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
 
 ## 0. Frame
 
@@ -75,7 +75,7 @@ The spine applies to the worked forms (P packet, B bug, R research, D docs, H ch
 | `questions` | `Open questions` | textarea. Must be **empty** (empty, `_No response_` or `none`). On the soft bug form a non-empty value becomes a gap | empty | empty | empty | empty | empty |
 | `exit` | `Exit criteria` | checkboxes, fixed, none required, tick state ignored | opt | opt | - | opt | opt |
 
-- **`decision` condition (D-IT18):** the field is required when `client` = `Needs a client patch` or any `escalation` box is ticked. The validator checks that the ref parses and points at an issue of form `decision` that is closed with `state_reason: completed`. Who closed it is not checked (closing needs triage or higher). Admission's read token can fetch that issue.
+- **`decision` condition (D-IT18):** the field is required when `client` = `Needs a client patch` or any `escalation` box is ticked. The validator checks that the ref parses and points at an issue of form `decision` that is closed with `state_reason: completed`. Who closed it is not checked. An author can close their own issue without any access, so this is a known gap (README FU-3). Admission's read token can fetch that issue.
 - **`exit` options, verbatim:**
   1. `A guard test fails when the fix is reverted`
   2. `The doc-update-map rows touched are listed in the PR`
@@ -398,18 +398,18 @@ The I/O lives in `rollup-run.mjs`. The pure logic lives in `rollup.mjs`.
 1. **Subject.** The event issue E is a closed or reopened child, or the wave the comment is on. For `workflow_dispatch`, E is the input issue, treated as a parent.
 2. **Parent.** Read the native parent: REST `GET /repos/{r}/issues/{n}/parent`, or GraphQL `issue.parent`; IT-16 verifies which one works live. If there is none, use the child's `Part of` field. If both exist and differ, the native link wins and the step summary notes the mismatch. Stop if the parent's form is not `campaign` or `wave`.
 3. **Children.** `GET /repos/{r}/issues/{P}/sub_issues`, paginated, at most 100. If the read fails, **fail closed**: no tick, no close, an error in the summary, and exit 0 so the next event retries.
-4. **State.** Each child is `open`, `done` (closed with `state_reason: completed`) or `blocking` (closed with any other reason: `not_planned`, `duplicate`, or none).
+4. **State.** Each child is `open`, `done` (closed with `state_reason: completed`), `unverified` or `blocking` (closed with any other reason: `not_planned`, `duplicate`, or none). `unverified` (D-IT21) is a child closed as completed whose author does not pass `approverOk`, when that author closed it, when GitHub names no author or no closer, or when the child is in another repo. The closer is `closed_by` on `GET /repos/{repo}/issues/N`, read only for such an author. A child filed by the factory is exempt. A failed read, a 404 on the permission route aside, fails closed for the parent.
    - A wave is complete when it has at least one child, every child is `done`, and the verdict (§ 4.3) is `ship`.
    - A campaign is complete when it has at least one child and every child wave is `done`.
    - A parent with zero children is never closed automatically.
    - **A `blocking` child stops auto-close (D-IT11).** The progress comment names it, for example `Blocked: #14 was closed as not planned. A maintainer resolves it by removing it from the sub-issues, reopening it and closing it as completed, or closing this wave by hand.` The rollup never resolves it itself.
-5. **Ticks.** `tickBody(body, states)` rewrites only `[ ]`<->`[x]` on task-list lines in the `Waves` or `Packets` section whose first reference (`#N` or an issue URL) is a child. A `done` child is ticked; `open` and `blocking` children are unticked. Lines anywhere else are untouched. Before the PATCH:
+5. **Ticks.** `tickBody(body, states)` rewrites only `[ ]`<->`[x]` on task-list lines in the `Waves` or `Packets` section whose first reference (`#N` or an issue URL) is a child. A `done` child is ticked; every other child is unticked. Lines anywhere else are untouched. Before the PATCH:
    - re-read the body;
    - apply the change;
    - check with `assertBoxOnlyDiff(old, new)` that the two bodies differ only in box characters.
 
    Any other difference aborts the edit. No change means no PATCH.
-6. **Progress comment.** One per parent, `<!-- cimmeria-factory:rollup v=1 parent=<P> -->`, edited in place. It reads, for example: `3 of 5 packets done (#11, #12, #14); review verdict: pending.`, plus a `Blocked:` line per blocking child. It is written only when the text changes. A parent with no sub-issues gets no first comment, because any user can name it in `Part of`. The comment is recognised by its author (the bot) and by a body that starts with the marker; a marker further down does not count.
+6. **Progress comment.** One per parent, `<!-- cimmeria-factory:rollup v=1 parent=<P> -->`, edited in place. It reads, for example: `3 of 5 packets done (#11, #12, #14); review verdict: pending.`, plus a `Blocked:` line per blocking child and a `Not counted:` line per unverified child. It is written only when the text changes. A parent with no sub-issues gets no first comment, because any user can name it in `Part of`. The comment is recognised by its author (the bot) and by a body that starts with the marker; a marker further down does not count.
 7. **Close.** When complete and still open, the job edits the progress comment to the closing form, then PATCHes `state: closed`, `state_reason: completed`. Closing text:
    - wave: `Closed by the factory: all 5 packets are done and the wave review returned ship (<comment link>).`
    - campaign: `... all 3 waves are done.`
@@ -452,7 +452,7 @@ Packets close when their PRs merge, which comes after the wave review, so the ch
 | A child belongs to another repository | Its events are not read, so `ship` is void and a human closes the wave. The summary names it |
 | Native parent and `Part of` disagree | The native link wins, and the summary notes the mismatch |
 | Verdict posted by a non-approver | Ignored, and the summary says why |
-| A child is closed or reopened by its own author, who has no write access | **Open: D-IT21.** Today it counts like any other closure: closing it as completed can complete a wave that already has `ship`, or a campaign, with no work merged. Only a child that a maintainer attached as a sub-issue is affected. A reopen unticks the box and voids `ship` (D-IT9), which is the safe direction |
+| A child is closed or reopened by its own author, who has no write access | The close does not count (D-IT21, IT-25): the child is `unverified`, its box stays unticked and its parent stays open. Without this, closing it as completed could complete a wave that already has `ship`, or a campaign, with no work merged. A maintainer counts it by reopening it and closing it as completed, which voids an earlier `ship`. Write access is read when the rollup runs, not as of the close. A reopen by the author unticks the box and voids `ship` (D-IT9), which is the safe direction |
 | More than 100 rollup runs are waiting | GitHub cancels runs. The next event on the parent, or a `workflow_dispatch`, re-syncs it |
 
 ## 5. The lab-usage gate
@@ -519,7 +519,7 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
 ## 7. Owner decisions
 
-The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the same day. Those answers are authoritative. D-IT20 came later and concerned only the wave-2 merge. D-IT21 is new and open; it blocks only `FACTORY_ROLLUP=1`.
+The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the same day. Those answers are authoritative. D-IT20 came later and concerned only the wave-2 merge. D-IT21 was decided last, also on 2026-12-21.
 
 | ID | Decision | Status | Ruling |
 |---|---|---|---|
@@ -543,7 +543,7 @@ The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the s
 | D-IT18 | How deep to check `Approving decision` | Decided | A ref to a closed, completed Decision issue. Who closed it is not checked |
 | D-IT19 | The machine check for "posted by the owner only" (D-IT12) | Decided (2026-12-21) | A `lab-approval:` line counts only if its author holds repository permission `admin`. Any other repo admin counts too; no login is configured |
 | D-IT20 | How wave 2 merges while `FACTORY_MODE=triage` | Decided (2026-12-21) | IT-12 stales every outstanding approval, and form refusals and notices act at merge. (a) The owner sets `shadow` for the merge, then `triage`; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Ruling: (b), then re-apply `factory:opt-in` on #2402, the one issue in flight |
-| D-IT21 | Does a child closed by its own author, who has no write access, count as done? | **BlockedDecision** (blocks `FACTORY_ROLLUP=1` only, not the wave-3 PR) | (a) No: it counts as `open` until someone who passes `approverOk` closes it, and a failed read of who closed it fails closed. (b) Yes: accept the risk and keep the § 4.4 row as the record. Recommendation: (a), as a small follow-up packet. D-IT9 stays as it is under both. No earlier ruling covers it: D-IT11 is about non-completed closures, and D-IT18 is about Decision issues |
+| D-IT21 | Does a child closed by its own author, who has no write access, count as done? | **Decided (owner, 2026-12-21): no** | It does not count as done for the rollup: its box is not ticked, and it does not let a wave or a campaign close. Built by IT-25 as the child state `unverified` (§ 4.2 step 4), and a failed read of the author's access or of who closed it fails closed. D-IT9 stays as it is. The option not taken was to accept the risk and keep today's behaviour. No earlier ruling covered it: D-IT11 is about non-completed closures, and D-IT18 is about Decision issues |
 
 ## 8. Waves and packets
 
@@ -625,7 +625,7 @@ Runs after wave 3 merges. Packets go to `documentation-writer`.
 | Web filings arrive without `intake:untrusted` (D-IT2) | The factory still needs an approver's opt-in bound to `inputHash`; `approval.py` still needs a non-author write-or-higher hash. A maintainer can still set the label by hand |
 | `policy.json` edits stale live approvals | One batched edit (IT-12); the commit and PR body say so; the merge waits on D-IT20 |
 | Ticking a parent races a human's body edit | One rollup run at a time (`queue: max`, so waiting runs are kept); re-read just before the PATCH; `assertBoxOnlyDiff`. Two runs in a few seconds can still clash, and the next event re-syncs |
-| The rollup closes too early | It needs at least one child, every child closed as completed and an approver's `ship`. A dry run comes first (D-IT14). A reopen cascades back. An outsider closing their own child is open (D-IT21) |
+| The rollup closes too early | It needs at least one child, every child closed as completed and an approver's `ship`. A dry run comes first (D-IT14). A reopen cascades back. An outsider closing their own child does not count (D-IT21) |
 | A `not_planned` child leaves a wave open forever (D-IT11) | The progress comment names the child and the three ways a human resolves it |
 | The sub-issue REST endpoints are not verified against the live API (the donor marks them unverified) | IT-16 verifies both the parent and the list read. The `Part of` fallback covers a failed parent read, and a failed list read fails closed |
 | `ops` posts verdicts with the owner's gh auth, so an agent can record `ship` | That is the orchestrator recording a reviewer's verdict, as issue mode already does. Lab approval and `approved-sha256` stay owner-typed, and `ops` refuses them |

@@ -100,7 +100,7 @@ The kind override applies only when the body starts with the form's own fields, 
 
 It does nothing in mode `off`, while paused, or with no bot login. The comment trigger needs an `OWNER`, `MEMBER` or `COLLABORATOR`, and ignores bots, pull requests and comments with a factory marker.
 
-**When a parent closes.** A child is *done* when it closed as completed, and *blocking* when it closed any other way.
+**When a parent closes.** A child is *done* when it closed as completed, and *blocking* when it closed any other way. A child closed as completed by its own author, who has no write access, is *unverified* (D-IT21): its box stays unticked and its parent stays open. So is a child whose author or closer GitHub does not name, and a child in another repo whose author has no write access here. The progress comment lists each one as `Not counted:`. To count it, a maintainer reopens the child and closes it as completed. On a wave this voids an earlier `ship`, so the wave needs a new verdict. For a child in another repo, remove it from the sub-issues or close the parent by hand.
 
 - A wave closes when it has a child, every child is done, and the latest verdict is `ship`.
 - A campaign closes when it has a child and every child is done.
@@ -122,4 +122,3 @@ A failed read of a parent stops its rollup before anything is written to that pa
 
 - **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Nothing adds the `needs-lab-slot` label (the label filter drops it from a triage result), and no code reads it. A `lab-approval:` comment has no effect. Lab use still needs a person's word.
 - **The rollup has never written to GitHub.** It is tested offline only.
-- **One rollup rule is undecided (D-IT21).** A child closed by its own author, who has no write access, counts as done today. The owner has to rule on this before `FACTORY_ROLLUP` is set.
