@@ -65,7 +65,7 @@ flowchart LR
 | `review` | `factory-inference` | model token | it can, as an unprivileged user |
 | `ci-wait` | none | the workflow token, read only | no |
 | `outcome` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |
-| the two stop notes | `factory-app` | first App: issues write; Variables: Read-only | no |
+| the two stop steps | `factory-app` | first App: issues write; Variables: Read-only | no |
 
 Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`. The round's `review` job is in its own file, [factory-code-review.yml](../../.github/workflows/factory-code-review.yml).
 
@@ -93,7 +93,7 @@ The gate also refuses symlinks, submodules, new executable files, mode changes, 
 
 ## Stop codes
 
-Each stop code has one sentence, below. A build refused before it starts gets a new plain comment with that sentence. A build that stops after it started changes its status comment to "stopped" with the sentence; a stop in the `code` or `push` job also posts a second comment with the code and details, and a stop decided at the end of a round is also in that round's comment on the pull request. Five codes are silent: nothing is posted on the issue, and the job log may not name the code. They are `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All codes live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses a code that is not silent, or words it differently.
+Each stop code has one sentence, below. A build refused before it starts gets a new plain comment with that sentence. It replaces the lane's last refusal comment, so an issue shows only the newest one. A build that stops after it started changes its status comment to "stopped" with the sentence; a stop in the `code` or `push` job also puts the code, how to retry and the details in that same comment, and a stop decided at the end of a round is also in that round's comment on the pull request. Five codes are silent: nothing is posted on the issue, and the job log may not name the code. They are `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All codes live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses a code that is not silent, or words it differently.
 
 | Code | Sentence |
 |---|---|

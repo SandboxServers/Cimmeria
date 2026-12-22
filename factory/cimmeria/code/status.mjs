@@ -102,13 +102,13 @@ function heading(fields) {
 /**
  * Renders the whole comment body: the marker, a blank line, the heading, the text and the links.
  * @param {{ issue: number, gen: number, run: number, state: string, round: number, pr: number }} fields
- * @param {{ text?: unknown, runUrl?: string, prUrl?: string }} [view]
+ * @param {{ text?: unknown, runUrl?: string, prUrl?: string, limit?: number }} [view]
  * @returns {string}
  */
-export function renderStatus(fields, { text, runUrl, prUrl } = {}) {
+export function renderStatus(fields, { text, runUrl, prUrl, limit = TEXT_LIMIT } = {}) {
   const lines = [formatStatus(fields), '', heading(fields)];
   if (text !== undefined && text !== null && text !== '') {
-    lines.push('', cleanText(text, TEXT_LIMIT));
+    lines.push('', cleanText(text, limit));
   }
   const links = [];
   if (runUrl) links.push(`Run log: ${runUrl}`);

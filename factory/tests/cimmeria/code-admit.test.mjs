@@ -12,6 +12,7 @@ import { authorCriteria } from '../../cimmeria/code/criteria.mjs';
 import { withLive } from './live-vars.mjs';
 import { approvedComments } from './plan-fixture.mjs';
 import { recordSha, stageComments } from '../../cimmeria/plan/record.mjs';
+import { refusalBody } from '../../cimmeria/code/refusal.mjs';
 
 const REPO = 'fixture/cimmeria';
 const BASE = 'a'.repeat(40);
@@ -556,4 +557,17 @@ test('the author rows of brief.criteria are the issue text, unchanged by the pla
   assert.equal(result.state, 'start');
   assert.equal(authorCriteria(body).length, 3);
   assert.deepEqual(result.brief.criteria.filter((c) => c.origin === 'author'), authorCriteria(body));
+});
+
+test('a refusal replaces the last refusal of the build lane', async () => {
+  const old = { id: 801, user: { login: 'factory-bot' }, created_at: '2026-12-02T11:00:00Z', body: refusalBody('build', 'Old reason.') };
+  const { result, writes } = await admit({
+    paged: { [COMMENTS_PATH]: [old] },
+    gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } },
+  });
+  assert.equal(result.code, 'EDITED_AFTER_LABEL');
+  assert.deepEqual(writes.map((w) => `${w.method} ${w.path}`), [
+    'POST /repos/{repo}/issues/5/comments',
+    'DELETE /repos/{repo}/issues/comments/801',
+  ]);
 });

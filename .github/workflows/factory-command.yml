@@ -3,7 +3,7 @@ name: factory command
 # The /factory command workflow (D-FW46). It runs `/factory pause` and `/factory resume`
 # from an issue comment written by an approver (OWNER, MEMBER or COLLABORATOR).
 # Pull-request comments, bot comments and comments carrying a factory marker are skipped
-# by the job guard, so the App's own notices never start a run. It holds no model token
+# by the job guard, so the App's own replies never start a run. It holds no model token
 # and wakes no agent. The variables token is best effort: if it cannot be minted, the
 # command replies that the owner sets FACTORY_PAUSED by hand. In shadow it prints a dry
 # run and writes nothing. One global concurrency group, on the job, keeps two commands from

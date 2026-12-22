@@ -8,7 +8,7 @@ const BRANCH = /^factory\/[0-9]+-[0-9]+$/;
 const PULL = /^\/repos\/\{repo\}\/pulls\/(\d+)$/;
 const PR_KEYS = new Set(['title', 'body', 'state']);
 const OPEN_PR_KEYS = new Set(['title', 'body', 'head', 'base', 'draft']);
-const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr'];
+const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr', 'refusalId'];
 const ISSUES = ['issues: write'];
 // A comment or a label on a pull request is an issues path, but GitHub also asks for pull-requests write.
 const ON_PR = ['issues: write', 'pull-requests: write'];
@@ -42,13 +42,20 @@ const statusRow = () => ({
   ok: (m, _body, b) => isBound(b.statusId, m[1]),
 });
 
+/** One older refusal comment, by id (R4-67): delete only, and never the status comment. */
+const refusalRow = () => ({
+  needs: ISSUES,
+  method: 'DELETE', re: /^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/,
+  ok: (m, body, b) => body === undefined && isBound(b.refusalId, m[1]) && !isBound(b.statusId, m[1]),
+});
+
 /** The writes each job may make. needs: the App token permissions the write takes (token-minimum.test.mjs). */
 export const ROWS = {
-  admit: [commentRow('issue'), statusRow()],
-  outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
-  note: [commentRow('issue'), statusRow()],
+  admit: [commentRow('issue'), statusRow(), refusalRow()],
+  outcome: [statusRow(), commentRow('pr')],
+  note: [statusRow()],
   sweep: [commentRow('issue'), statusRow()],
-  plan: [commentRow('issue'), statusRow()],
+  plan: [commentRow('issue'), statusRow(), refusalRow()],
   push: [
     {
       needs: ['contents: write'],
@@ -98,7 +105,7 @@ const isQuery = (query) => typeof query === 'string' && query.trimStart().starts
   && !/mutation|subscription/i.test(query);
 
 /**
- * codeClient: `raw` limited to the writes one job may make. bind = { issue, statusId, branch, pr }.
+ * codeClient: `raw` limited to the writes one job may make. bind = { issue, statusId, branch, pr, refusalId }.
  * Returns { repo, req, paged, gql, bind(more) }. A refused write throws an Error that starts with `write refused:`.
  * `check` runs right before every write and may refuse it with a LiveStop; only the push probe passes its own.
  */

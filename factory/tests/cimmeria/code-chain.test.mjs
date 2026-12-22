@@ -257,7 +257,7 @@ async function outcome(w, round, brief, prNumber, review, ci) {
 const COMMENT = /^POST \/repos\/\{repo\}\/issues\/\d+\/comments$/;
 const STATUS = /^PATCH \/repos\/\{repo\}\/issues\/comments\/\d+$/;
 const TABLE = {
-  admit: [COMMENT, STATUS],
+  admit: [COMMENT, STATUS, /^DELETE \/repos\/\{repo\}\/issues\/comments\/\d+$/],
   outcome: [COMMENT, STATUS],
   push: [
     /^POST \/repos\/\{repo\}\/git\/(blobs|trees|commits|refs)$/,

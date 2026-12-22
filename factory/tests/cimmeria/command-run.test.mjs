@@ -54,25 +54,18 @@ async function run(e, clients) {
 
 const postsOf = (fake) => fake.calls.filter(([m]) => m === 'POST');
 
-test('triage pause: sets FACTORY_PAUSED, posts a notice on each open opt-in issue, then replies on the command issue', async () => {
+test('triage pause: sets FACTORY_PAUSED and writes only the reply', async () => {
+  // Guard: a revert posts on issues 5 and 7 as well.
   const { raw, vars } = fakes('0');
   const { result } = await run(env(), { raw, vars });
   assert.deepEqual(vars.calls.filter(([m]) => m === 'PATCH'), [
     ['PATCH', '/repos/{repo}/actions/variables/FACTORY_PAUSED', { name: 'FACTORY_PAUSED', value: '1' }],
   ]);
-  const notices = postsOf(raw).slice(0, 2);
-  assert.deepEqual(notices.map(([, p]) => p), ['/repos/{repo}/issues/5/comments', '/repos/{repo}/issues/7/comments']);
-  for (const [, , b] of notices) assert.ok(b.body.endsWith('notice paused -->'));
-  assert.deepEqual(postsOf(raw).map(([, p]) => p), [
-    '/repos/{repo}/issues/5/comments',
-    '/repos/{repo}/issues/7/comments',
-    '/repos/{repo}/issues/12/comments',
-  ]);
-  const last = raw.calls[raw.calls.length - 1];
-  assert.equal(last[0], 'POST');
-  assert.equal(last[1], '/repos/{repo}/issues/12/comments');
-  assert.ok(last[2].body.endsWith('command-reply -->'));
-  assert.ok(last[2].body.includes('now 1'));
+  const posts = postsOf(raw);
+  assert.deepEqual(posts.map(([, p]) => p), ['/repos/{repo}/issues/12/comments']);
+  assert.ok(posts[0][2].body.includes('now 1'));
+  assert.ok(posts[0][2].body.endsWith('command-reply -->'));
+  assert.equal(raw.calls.some(([, p]) => p.startsWith('/repos/{repo}/issues?')), false);
   assert.deepEqual(result, { action: 'pause', exit: 0 });
 });
 
@@ -204,23 +197,6 @@ test('a non-numeric issue number: exit 1 and no call', async () => {
   assert.equal(raw.calls.length + vars.calls.length, 0);
 });
 
-test('a failed notice is reported and the rest still go out', async () => {
-  const { vars } = fakes('0');
-  const raw = fakeToken('o/r', (m, p) => {
-    if (m === 'GET' && p === '/repos/{repo}/collaborators/boss/permission') return { role_name: 'maintain' };
-    if (m === 'GET' && p.startsWith('/repos/{repo}/issues?')) return [{ number: 5 }, { number: 7 }];
-    if (m === 'POST' && p === '/repos/{repo}/issues/5/comments') throw new Error('boom');
-    return { id: 1 };
-  });
-  const { result, logs } = await run(env(), { raw, vars });
-  assert.ok(logs.some((l) => l.includes('notice on #5 failed: boom')));
-  assert.ok(raw.calls.some(([m, p]) => m === 'POST' && p === '/repos/{repo}/issues/7/comments'));
-  const last = raw.calls[raw.calls.length - 1];
-  assert.equal(last[1], '/repos/{repo}/issues/12/comments');
-  assert.ok(last[2].body.includes('Posted 1 notice'));
-  assert.deepEqual(result, { action: 'pause', exit: 0 });
-});
-
 test('a failed variables GET is replied as a by hand case and does not reject', async () => {
   const { raw } = fakes('0');
   const vars = fakeToken('o/r', () => {
@@ -230,19 +206,4 @@ test('a failed variables GET is replied as a by hand case and does not reject', 
   assert.equal(raw.calls.some(([m]) => m === 'PATCH'), false);
   assert.ok(postsOf(raw).at(-1)[2].body.includes('by hand'));
   assert.equal(result.exit, 1);
-});
-
-test('a failed opt-in list GET after the PATCH still replies done with 0 notices', async () => {
-  const { vars } = fakes('0');
-  const raw = fakeToken('o/r', (m, p) => {
-    if (m === 'GET' && p === '/repos/{repo}/collaborators/boss/permission') return { role_name: 'maintain' };
-    if (m === 'GET' && p.startsWith('/repos/{repo}/issues?')) throw new Error('500');
-    return { id: 1 };
-  });
-  const { result } = await run(env(), { raw, vars });
-  assert.equal(vars.calls.filter(([m]) => m === 'PATCH').length, 1);
-  const last = raw.calls[raw.calls.length - 1];
-  assert.equal(last[1], '/repos/{repo}/issues/12/comments');
-  assert.ok(last[2].body.includes('Posted 0 notice'));
-  assert.deepEqual(result, { action: 'pause', exit: 0 });
 });
