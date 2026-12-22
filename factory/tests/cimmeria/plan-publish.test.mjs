@@ -313,6 +313,19 @@ test('a record that is not the one the stage reads stops as BAD_HANDOFF', async 
   }
 });
 
+test('a closed issue posts nothing and stops as ISSUE_CHANGED', async () => {
+  const { gh, issue } = stubGh();
+  issue.state = 'closed';
+  const root = workspace();
+  try {
+    const { outcome } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, root, out: join(root, 'out') });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'ISSUE_CHANGED' });
+    assert.equal(gh.posted.length, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a record too long to build stops the run as BAD_RESULT', async () => {
   const { gh } = stubGh();
   const root = workspace();
