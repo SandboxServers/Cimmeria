@@ -1,8 +1,8 @@
 # factory-r4: the factory writes code and opens pull requests
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
-> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. The number 4 is not used.
+> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [wave 9](work-packets-w9.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. Its first probe failed on 2026-12-22 in the coder's lockdown, before any model ran ([results](worknotes/r4-20-probes.md)); R4-50 is the fix. The number 4 is not used.
 
 ## Purpose
 
@@ -57,6 +57,7 @@ The owner's decisions of 2026-12-21 are the fixed points:
 | F17 | `lane.json` takes packets and bugs, but all five pilot issues are chores | D-R4-3, R4-31 |
 | F18 | Material is lost between steps: approver comments on a first build, the triage result, the coder's open questions and facts, and what the last review asked for | R4-25, R4-28, R4-32, the [stage contract](work-packets-w6.md#stage-contract) |
 | F19 | The donor's `spec-writer`, `architect`, `decompose.mjs` and `routes.mjs` cannot be switched on as they are: their schemas have no criterion numbers or sources, `decompose` files child issues that our own form check refuses, and the routes sit behind the donor's pilot switch | D-R4-24 |
+| F20 | The hosted image leaves program folders open to every user outside the three that `lockdown.sh` closes. The likely one is `/usr/lib/jvm`, which `/usr/bin/java` links into. The check that caught it named no path, and it did not look at the folders above a link's target | D-R4-26, R4-50 |
 
 ## How planning works
 
@@ -134,6 +135,7 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 | D-R4-23 | A factory pull request says `Refs`, never `Closes`. The person closes the issue | Proposed (R4-C16) | The pull request is written before the review, so it cannot know what a person still has to check |
 | D-R4-24 | The planning models can only read: `Read`, `Grep` and `Glob`. The donor's spec and architect code is a design source, not switched on. Its `topoOrder` and our own form, hash and executor helpers are imported | Proposed | F19. With no shell, a hostile issue has much less to work with |
 | D-R4-25 | Verify, CI Doctor, automatic updates and the lab are not needed for turn-on | Decided (owner), and the architect agrees | Full CI, enforced criteria, the plan approval and a person's review cover the first pull requests. What only a running game can show ends up on the person's list (`cannot_check`) |
+| D-R4-26 | The lockdown closes every file and folder open to everyone under `/usr`, `/opt`, `/etc` and the runner's home, and checks the runner's real `PATH` through every link. Every check runs and names the rule and path that failed, never a value; the script then stops | Proposed | F20. Rejected: a clean `PATH` for `coder` only, because later runner steps use the real one; and adding `/usr/lib/jvm` to the list, because the next image can open another folder |
 
 ## Protected paths
 
@@ -313,7 +315,7 @@ The rest are open. None of them blocks waves 5 to 8: everything merges switched 
 
 ## Packets
 
-Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 9 is live work with the owner. Waves 5 to 8 have 26 packets; the order inside each wave is at the top of its file, and the general rules are in [wave 5](work-packets-w5.md#dispatch-rules-for-waves-5-to-8). "Security" means a second, read-only review by `network-security-auth`.
+Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 9 is live work with the owner, plus R4-50, which ships as its own pull request. Waves 5 to 8 have 26 packets; the order inside each wave is at the top of its file, and the general rules are in [wave 5](work-packets-w5.md#dispatch-rules-for-waves-5-to-8). "Security" means a second, read-only review by `network-security-auth`.
 
 | Packet | Wave | What | Agent | Status | Depends on |
 |---|---|---|---|---|---|
@@ -364,7 +366,8 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-47](work-packets-w8.md#r4-47-the-whole-chain-offline) | 8 | Plan to build, offline test | packet-coder | Done | R4-42, R4-45 |
 | [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | Done | R4-42 |
 | [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 | orchestrator, ops, owner | BlockedDependency | wave 8 on `main`, owner steps 1 to 4 |
+| [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Ready | wave 8 on `main` |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-50 on `main` |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |
