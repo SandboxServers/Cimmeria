@@ -75,8 +75,13 @@ The gate also refuses symlinks, submodules, new executable files, mode changes, 
 
 Each stop code has one sentence, below. A build refused before it starts gets a new plain comment with that sentence. A build that stops after it started changes its status comment to "stopped" with the sentence; a stop in the `code` or `push` job also posts a second comment with the code and details, and a stop decided at the end of a round is also in that round's comment on the pull request. Five codes are silent: nothing is posted on the issue, and the job log may not name the code. They are `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All codes live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses a code that is not silent, or words it differently.
 
-| Code | What the issue says |
+| Code | Sentence |
 |---|---|
+| `LANE_DISABLED` | The code lane is switched off, so this run did nothing. No action is needed. |
+| `LANE_OFF` | The code lane is not turned on for this factory mode, so this run did nothing. Ask a maintainer to turn it on, then add the label again. |
+| `PAUSED` | The factory is paused, so this run did nothing. Wait until it is resumed, then add the label again. |
+| `RERUN` | This run is a re-run of an earlier attempt, so it did nothing. Add the label again to start a new build. |
+| `NOT_APPROVED` | The label was not added by an approver, so this run did nothing. Ask an approver to add the label. |
 | `NOT_OPTED_IN` | This issue is not opted in to automated builds. Opt it in, then add the label again. |
 | `ISSUE_CLOSED` | The issue is closed, so no build was started. Reopen the issue, then add the label again. |
 | `FORM_INCOMPLETE` | The issue does not use a complete packet or bug form, so no build was started. Use one of those two forms and fill in every required section, then add the label again. |
