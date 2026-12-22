@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "checks", "added", "out_of_scope", "risk", "questions"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["go", "stop"], "description": "go when every criterion can be checked, stop when a person must answer a question first"},
+    "summary": {"type": "string", "description": "a short account of how the criteria will be checked, in plain words"},
+    "checks": {
+      "type": "array",
+      "description": "one entry for each numbered criterion of the author, in order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "check"],
+        "properties": {
+          "id": {"type": "string", "description": "the criterion's number from the prompt, such as AC1"},
+          "check": {"type": "string", "description": "how a person or a test checks the criterion, in plain words"}
+        }
+      }
+    },
+    "added": {
+      "type": "array",
+      "description": "each criterion added because the issue clearly needs it",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "check", "why"],
+        "properties": {
+          "text": {"type": "string", "description": "the added criterion, in plain words"},
+          "check": {"type": "string", "description": "how a person or a test checks the added criterion"},
+          "why": {"type": "string", "description": "why the issue needs this criterion"}
+        }
+      }
+    },
+    "out_of_scope": {
+      "type": "array",
+      "description": "each thing the issue does not ask for",
+      "items": {"type": "string", "description": "one thing outside the issue, in plain words"}
+    },
+    "risk": {"type": "string", "enum": ["low", "medium", "high"], "description": "the risk of the change"},
+    "questions": {
+      "type": "array",
+      "description": "each question a person must answer, in plain words",
+      "items": {"type": "string", "description": "one question, in plain words"}
+    }
+  }
+}
