@@ -404,3 +404,39 @@ test('a Part of cycle between two waves stops at the wave already visited', asyn
   assert.ok(!sent.some(([, p]) => p === '/repos/{repo}/issues/1'));
   assert.equal(gh.calls.filter(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/2/sub_issues').length, 1);
 });
+
+test('the cascade stops after the parent of the reopened wave', async () => {
+  const w = makeWorld();
+  const wave = (n, up) => `### Wave number\n\n${n}\n\n### Part of\n\n#${up}\n\n### Packets\n\n`;
+  w.issues.get(2).body = `${wave(2, 3)}- [ ] #11 Packet eleven\n- [ ] #12 Packet twelve\n`;
+  w.issues.get(3).body = wave(3, 4);
+  w.issues.set(4, { ...structuredClone(w.issues.get(3)), number: 4, body: wave(4, 1) });
+  w.subs.set(3, [2]);
+  w.subs.set(4, [3]);
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'open');
+  for (const n of [2, 3, 4]) {
+    setState(w, n, 'closed', 'completed');
+    w.issues.get(n).closed_by = { login: BOT };
+    w.comments.set(n, [{ id: 700 + n, user: { login: BOT }, body: `<!-- cimmeria-factory:rollup v=1 parent=${n} closed-by=factory -->\n${n} done.`, created_at: T1, html_url: url(700 + n) }]);
+  }
+  w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
+  const { sent, lines } = await run(w, { event: issueEvent(12) });
+  const opened = sent.filter(([m, , b]) => m === 'PATCH' && b?.state === 'open').map(([, p]) => p).sort();
+  assert.deepEqual(opened, ['/repos/{repo}/issues/2', '/repos/{repo}/issues/3']);
+  assert.equal(w.issues.get(4).state, 'closed');
+  assert.ok(lines.some((line) => line.includes('cascade') && line.includes('stopped')));
+});
+
+test('a wave whose Part of names itself is rolled up once', async () => {
+  const w = makeWorld();
+  w.issues.get(2).body = '### Wave number\n\n2\n\n### Part of\n\n#2\n\n### Packets\n\n- [ ] #11 Packet eleven\n- [ ] #12 Packet twelve\n';
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'open');
+  setState(w, 2, 'closed', 'completed');
+  w.issues.get(2).closed_by = { login: BOT };
+  w.comments.set(2, [{ id: 702, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=2 closed-by=factory -->\n2 done.', created_at: T1, html_url: url(702) }]);
+  w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
+  const { gh } = await run(w, { event: issueEvent(12) });
+  assert.equal(gh.calls.filter(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/2/sub_issues').length, 1);
+});

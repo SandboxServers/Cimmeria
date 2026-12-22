@@ -166,7 +166,7 @@ async function rollupParent(number, ctx, depth) {
     await send(ctx, 'POST', `/repos/{repo}/issues/${number}/comments`, { body: REOPEN_TEXT }, `reopen comment on #${number}`);
     await writeProgress(number, progress, progressBody(number, { kind, state, verdict, closedBy: false, closing: false }), ctx);
     ctx.assumeOpen.add(number);
-    if (kind === 'wave' && depth < 2) await cascade(number, ctx, depth);
+    if (kind === 'wave') await cascade(number, ctx, depth);
     return 'reopened';
   }
 
@@ -309,7 +309,11 @@ async function cascade(number, ctx, depth) {
     ctx.say(`rollup: cascade from #${number} stopped, ${err.message}`);
     return;
   }
-  if (parent === null || ctx.visited.has(parent)) return;
+  if (parent === null) return;
+  if (depth >= 1 || ctx.visited.has(parent)) {
+    ctx.say(`rollup: cascade from #${number} stopped before #${parent} (depth cap or already visited)`);
+    return;
+  }
   await rollupParent(parent, ctx, depth + 1);
 }
 
