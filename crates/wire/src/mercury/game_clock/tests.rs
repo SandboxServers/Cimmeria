@@ -119,7 +119,7 @@ fn zero_tick_period_is_rejected() {
     assert!(
         matches!(
             err,
-            crate::hentype_prelude::ContractError::PreconditionViolation { .. }
+            crate::proofc_prelude::ContractError::PreconditionViolation { .. }
         ),
         "{err}"
     );

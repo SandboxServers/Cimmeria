@@ -4,7 +4,7 @@
 //! exact durations gets exact answers (no `f64` drift at the boundary).
 //!
 //! The arithmetic lives in `rate_limit_kernel`, generated from
-//! `rate_limit_kernel.ht`, where it is proven for every input. This file owns
+//! `rate_limit_kernel.pf`, where it is proven for every input. This file owns
 //! the clock: it turns instants into elapsed nanoseconds and moves
 //! `last_refill` by what the kernel returns. Durations past `u64::MAX` ns
 //! (~584 years) saturate on the way in.

@@ -54,7 +54,7 @@
 //!   which are all position frames or keepalives that a repeat cannot harm.
 //!
 //! The sequence arithmetic, the window classification and the stall-warning
-//! decision live in `rx_order_kernel`, generated from `rx_order_kernel.ht`,
+//! decision live in `rx_order_kernel`, generated from `rx_order_kernel.pf`,
 //! where they are proven for every input.
 
 use bytes::Bytes;

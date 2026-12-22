@@ -1,0 +1,211 @@
+{
+  "enums": {},
+  "functions": {
+    "bag_max_slots": {
+      "ensures": [
+        "result >= 0",
+        "result <= 100",
+        "container_id < 1 || container_id > 20 ==> result == 0",
+        "container_id == 1 ==> result == 40",
+        "container_id == 2 ==> result == 100",
+        "container_id == 3 ==> result == 4",
+        "container_id >= 4 && container_id <= 14 ==> result == 1",
+        "container_id == 15 ==> result == 100",
+        "container_id == 16 ==> result == 12",
+        "container_id >= 17 && container_id <= 20 ==> result == 100",
+        "container_id >= 1 && container_id <= 20 ==> result > 0"
+      ],
+      "hash": "dd3361a2e5d77c3438c7897e2edbc7ef0c8d84f04cab9c3f17a3ec966bb88552",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "elapsed_ms_to_ticks": {
+      "ensures": [
+        "result < 4294967296",
+        "result == elapsed_ms / tick_period_ms % 4294967296",
+        "elapsed_ms / tick_period_ms < 4294967296 ==> result == elapsed_ms / tick_period_ms",
+        "elapsed_ms / tick_period_ms == 4294967296 ==> result == 0"
+      ],
+      "hash": "e11df4190743fc8959291b856984258d108333428e6989791e8661da3baad4da",
+      "requires": [
+        "tick_period_ms > 0"
+      ],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "elapsed_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "tick_period_ms",
+            "type": "u64"
+          }
+        ],
+        "returns": "u64"
+      }
+    },
+    "has_bytes": {
+      "ensures": [
+        "result ==> offset + needed <= buf_len",
+        "result ==> offset <= buf_len",
+        "offset > buf_len ==> !result",
+        "offset <= buf_len && needed <= buf_len - offset ==> result",
+        "offset <= buf_len && needed > buf_len - offset ==> !result"
+      ],
+      "hash": "8ad57fd267c28bbe59fc45b1ccb6511efd127658c3d5ce2add512234f6ddcda4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buf_len",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "offset",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "needed",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_carried_container": {
+      "ensures": [
+        "result == (container_id >= 1 && container_id <= 16)",
+        "container_id >= 1 && container_id <= 16 ==> result",
+        "container_id < 1 || container_id > 16 ==> !result"
+      ],
+      "hash": "d0e93e06826e072bf6ac55a864d9dd749f250309ba36a400f2781adce8866b14",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_declared_container": {
+      "ensures": [
+        "result == (container_id >= 1 && container_id <= 20)",
+        "container_id >= 1 && container_id <= 20 ==> result",
+        "container_id < 1 || container_id > 20 ==> !result"
+      ],
+      "hash": "d6821bcf331c4eccbbbc0493649dfa1e13226ad31ac5db26fc0a75713f0b630a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_org_vault_container": {
+      "ensures": [
+        "result == (container_id == 19 || container_id == 20)",
+        "container_id == 19 || container_id == 20 ==> result",
+        "container_id != 19 && container_id != 20 ==> !result"
+      ],
+      "hash": "55c811f3b6aebfe7468718edbabe302a1a57cef3a3cd61c39947903154b6fdaf",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_personal_vault_container": {
+      "ensures": [
+        "result == (container_id == 17)",
+        "container_id == 17 ==> result",
+        "container_id != 17 ==> !result"
+      ],
+      "hash": "90a2ee6f77f86bfa4922b2ff0c44d6b8d361ef99d6a565ca31065105aaebab79",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_vault_container": {
+      "ensures": [
+        "result == (container_id == 17 || container_id == 19 || container_id == 20)",
+        "container_id == 17 || container_id == 19 || container_id == 20 ==> result",
+        "container_id != 17 && container_id != 19 && container_id != 20 ==> !result"
+      ],
+      "hash": "12bd6e997f71ea16f4356cf9157ae2f1716c1e5b2a4a3d90a63e4921d0f2a6d5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "world_entry_state_field": {
+      "ensures": [
+        "result == 0"
+      ],
+      "hash": "6a8cd208a7f48bf0348e28be661f2c54bffbea2d1ff7cd8216b311457188a0ad",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [],
+        "returns": "u32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

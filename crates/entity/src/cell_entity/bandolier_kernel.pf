@@ -1,0 +1,20 @@
+/// Verified ammo clamping and slot stat-id arithmetic for Cimmeria bandolier helpers.
+/// Eliminates clamp(0, clip_size) panic when clip_size < 0 and i32 overflow on slot_id.
+/// Clamps ammo count into [0, max(0, clip_size)].
+pub pure fn clamp_ammo(current: i32, clip_size: i32) -> i32
+    ensures result >= 0
+    ensures clip_size <= 0 ==> result == 0
+    ensures clip_size > 0 ==> result <= clip_size
+    ensures clip_size >= 0 && current >= 0 && current <= clip_size ==> result == current
+    ensures clip_size >= 0 && current > clip_size ==> result == clip_size
+    ensures current < 0 ==> result == 0
+{
+    let eff_clip: i32 = if clip_size < 0 { 0 } else { clip_size };
+    current.clamp(0, eff_clip)
+}
+
+/// Computes AMMO_SLOT_1 + slot_id without i32 overflow.
+pub pure fn ammo_stat_id(ammo_slot_1: i32, slot_id: i32) -> Option<i32>
+{
+    ammo_slot_1.checked_add(slot_id)
+}

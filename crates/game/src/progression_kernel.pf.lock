@@ -1,0 +1,145 @@
+{
+  "enums": {},
+  "functions": {
+    "add_xp": {
+      "ensures": [
+        "result >= current_xp && result >= amount",
+        "current_xp + amount <= 18446744073709551615 ==> result == current_xp + amount",
+        "current_xp + amount > 18446744073709551615 ==> result == 18446744073709551615"
+      ],
+      "hash": "f3dd1b0fe0d6b1e74cf748acdd98e296eaabd3d7af2e1a6ac7cf608a27f95029",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current_xp",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "amount",
+            "type": "u64"
+          }
+        ],
+        "returns": "u64"
+      }
+    },
+    "apply_level_ups_summary": {
+      "ensures": [
+        "start_level <= 50 ==> result.0 <= 50 && result.0 >= start_level",
+        "start_level >= 50 ==> result.0 == start_level && result.2 == 0 && result.1 == start_tp",
+        "result.2 == result.0 - start_level",
+        "result.1 >= start_tp",
+        "start_tp + result.2 <= 4294967295 ==> result.1 == start_tp + result.2",
+        "start_tp + result.2 > 4294967295 ==> result.1 == 4294967295"
+      ],
+      "hash": "a0325e89e3e4c108a0b1ba8bde1e20088e75cf8ad3d9cda7b0c4f75a69300c50",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "start_level",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "start_tp",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "total_xp",
+            "type": "u64"
+          }
+        ],
+        "returns": "(u32, u32, u32)"
+      }
+    },
+    "compute_asp_after_level_up": {
+      "ensures": [
+        "per_level >= 0 && asp_before >= 0 ==> result >= asp_before",
+        "level_after <= level_before ==> result == asp_before",
+        "level_after > level_before && result < 2147483647 ==> result >= asp_before + (level_after - level_before) * per_level",
+        "level_after > level_before && result > -2147483648 ==> result <= asp_before + (level_after - level_before) * per_level"
+      ],
+      "hash": "d413d05115b72d9c78a2e3edb13f763cd0b2428effa1d941b26568baa60f89af",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "asp_before",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "level_before",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "level_after",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "per_level",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "level_xp_threshold": {
+      "ensures": [
+        "result <= 26525000",
+        "level >= 50 ==> result == 26525000",
+        "level == 0 ==> result == 0"
+      ],
+      "hash": "e611fa9057d616ec4cb2d5084fb4c5ec830cefb3c06fc03e9965c59b155ffa43",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "u32"
+          }
+        ],
+        "returns": "u64"
+      }
+    },
+    "xp_for_next_level_val": {
+      "ensures": [
+        "level >= 50 ==> result == 18446744073709551615",
+        "level < 50 ==> result <= 26525000",
+        "level == 0 ==> result == 0"
+      ],
+      "hash": "dfd2bf9a7ff6a92ba81a99af6593ef16b0ac7f8908af998f5ca602a0445a486d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "u32"
+          }
+        ],
+        "returns": "u64"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

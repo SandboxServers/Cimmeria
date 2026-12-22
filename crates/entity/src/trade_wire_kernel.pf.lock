@@ -1,0 +1,158 @@
+{
+  "enums": {
+    "TradeLockState": {
+      "hash": "14c6e8c11e3981f4dce323bfa22d41768f85b50a03b2c42674f6bd79a7690454",
+      "variants": [
+        {
+          "name": "Unlocked",
+          "payload": []
+        },
+        {
+          "name": "Locked",
+          "payload": []
+        },
+        {
+          "name": "LockedAndConfirmed",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "decode_lock_state": {
+      "ensures": [
+        "byte == 0 || byte == 1 || byte == 2 ==> result matches Some(_)",
+        "byte != 0 && byte != 1 && byte != 2 ==> result matches None",
+        "result matches Some(_) ==> byte == 0 || byte == 1 || byte == 2",
+        "result matches None ==> byte != 0 && byte != 1 && byte != 2"
+      ],
+      "hash": "c8e3b2cbc5fba4b9709612f070de0279779b6ccf15ba51e0b8420935cdff411f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "byte",
+            "type": "i8"
+          }
+        ],
+        "returns": "Option<TradeLockState>"
+      }
+    },
+    "has_bytes": {
+      "ensures": [
+        "result ==> offset + needed <= buf_len",
+        "result ==> offset <= buf_len",
+        "offset > buf_len ==> !result",
+        "offset <= buf_len && needed <= buf_len - offset ==> result",
+        "offset <= buf_len && needed > buf_len - offset ==> !result"
+      ],
+      "hash": "8ad57fd267c28bbe59fc45b1ccb6511efd127658c3d5ce2add512234f6ddcda4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buf_len",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "offset",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "needed",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_valid_lock_state": {
+      "ensures": [
+        "result == (byte == 0 || byte == 1 || byte == 2)",
+        "byte == 0 || byte == 1 || byte == 2 ==> result",
+        "byte != 0 && byte != 1 && byte != 2 ==> !result"
+      ],
+      "hash": "0425fff0b28e563cdd87c30eba3914430d23343bbc6b4606565234a4d39fac05",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "byte",
+            "type": "i8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "proposal_tail_bytes": {
+      "ensures": [
+        "item_count > 4294967295 ==> result matches None",
+        "item_count <= 4294967295 ==> result matches Some(_)",
+        "result matches Some(_) ==> item_count <= 4294967295",
+        "result matches None ==> item_count > 4294967295"
+      ],
+      "hash": "b49dc3b472b74e3fac81e2b926782cb7db51c027778373f9cd9818f861be9b75",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "item_count",
+            "type": "u64"
+          }
+        ],
+        "returns": "Option<u64>"
+      }
+    },
+    "validate_proposal_frame": {
+      "ensures": [
+        "result ==> item_count <= max_items",
+        "result ==> items_offset + item_count * 8 + 5 <= buf_len",
+        "item_count > max_items ==> !result"
+      ],
+      "hash": "df656841132d8089ef082336ba502cae5bb8b833a5417c5ebe5b734b7c33e35a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buf_len",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "items_offset",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "item_count",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "max_items",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

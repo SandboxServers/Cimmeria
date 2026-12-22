@@ -30,7 +30,7 @@
 //! integer-division truncation at each step (`(3*x + y) / 4` rounds
 //! toward zero), which is RFC-conformant and stable.
 //!
-//! The math itself lives in `rto_kernel`, generated from `rto_kernel.ht`,
+//! The math itself lives in `rto_kernel`, generated from `rto_kernel.pf`,
 //! where it is proven equal to the exact formulas for every `u64` input.
 //! Durations past `u64::MAX` ns (~584 years) saturate on the way in.
 

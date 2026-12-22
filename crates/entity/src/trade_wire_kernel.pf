@@ -1,0 +1,93 @@
+/// Verified LocalTradeProposal wire-frame bounds and lock-state classification.
+/// Proves overflow-free slice checks and that an accepted item count cannot wrap
+/// `count * 8 + 5` before Vec allocation. Lock-state decode classifies declared
+/// ETRADELOCKSTATE values 0, 1, and 2; undeclared bytes stay representable so the
+/// historical parser can keep accepting them.
+/// Declared player-to-player trade lock states from enumerations.xml.
+pub enum TradeLockState {
+    Unlocked,
+    Locked,
+    LockedAndConfirmed,
+}
+
+/// Overflow-free remaining-bytes check: `needed` bytes fit at `offset` in `buf_len`.
+pub pure fn has_bytes(buf_len: u64, offset: u64, needed: u64) -> bool
+    ensures result ==> offset + needed <= buf_len
+    ensures result ==> offset <= buf_len
+    ensures offset > buf_len ==> !result
+    ensures offset <= buf_len && needed <= (buf_len - offset) ==> result
+    ensures offset <= buf_len && needed > (buf_len - offset) ==> !result
+{
+    if offset > buf_len {
+        return false;
+    }
+    needed <= (buf_len - offset)
+}
+
+/// Exact trailing byte count after the item array: `item_count * 8 + 5`.
+/// Returns None when `item_count` exceeds the u32 wire cap or the product would
+/// overflow, so a hostile count can never be handed to Vec::with_capacity.
+pub pure fn proposal_tail_bytes(item_count: u64) -> Option<u64>
+    ensures item_count > 4294967295 ==> result matches None
+    ensures item_count <= 4294967295 ==> result matches Some(_)
+    ensures result matches Some(_) ==> item_count <= 4294967295
+    ensures result matches None ==> item_count > 4294967295
+{
+    if item_count > 4294967295 {
+        return None;
+    }
+    let item_bytes: u64 = item_count * 8;
+    Some(item_bytes + 5)
+}
+
+/// True only when the item count is within `max_items` and every remaining
+/// LocalTradeProposal slice (items, cash, lockState) lies inside `buf_len`.
+pub pure fn validate_proposal_frame(
+    buf_len: u64,
+    items_offset: u64,
+    item_count: u64,
+    max_items: u64,
+) -> bool
+    ensures result ==> item_count <= max_items
+    ensures result ==> items_offset + item_count * 8 + 5 <= buf_len
+    ensures item_count > max_items ==> !result
+{
+    if item_count > max_items {
+        return false;
+    }
+    match proposal_tail_bytes(item_count) {
+        None => false,
+        Some(_) => {
+            let item_bytes: u64 = item_count * 8;
+            let tail: u64 = item_bytes + 5;
+            has_bytes(buf_len, items_offset, tail)
+        },
+    }
+}
+
+/// True when `byte` is a declared ETRADELOCKSTATE_* value (0, 1, or 2).
+pub pure fn is_valid_lock_state(byte: i8) -> bool
+    ensures result == (byte == 0 || byte == 1 || byte == 2)
+    ensures byte == 0 || byte == 1 || byte == 2 ==> result
+    ensures byte != 0 && byte != 1 && byte != 2 ==> !result
+{
+    byte == 0 || byte == 1 || byte == 2
+}
+
+/// Classifies a wire lock-state byte. Declared values decode; any other i8 is None.
+pub pure fn decode_lock_state(byte: i8) -> Option<TradeLockState>
+    ensures byte == 0 || byte == 1 || byte == 2 ==> result matches Some(_)
+    ensures byte != 0 && byte != 1 && byte != 2 ==> result matches None
+    ensures result matches Some(_) ==> byte == 0 || byte == 1 || byte == 2
+    ensures result matches None ==> byte != 0 && byte != 1 && byte != 2
+{
+    if !is_valid_lock_state(byte) {
+        return None;
+    }
+    match byte {
+        0 => Some(Unlocked),
+        1 => Some(Locked),
+        2 => Some(LockedAndConfirmed),
+        _ => None,
+    }
+}

@@ -33,7 +33,7 @@
 //! - [`swap`] — the atomic-swap transaction (locks, item validation,
 //!   two-phase parked-row item move, cash debit/credit).
 //! - `trade_swap_kernel` — the verified cash settlement and parking-slot
-//!   rules `swap` calls (source: `trade_swap_kernel.ht`; the `.rs` is
+//!   rules `swap` calls (source: `trade_swap_kernel.pf`; the `.rs` is
 //!   generated).
 //! - [`placement`] — which bags a trade takes from, where each item
 //!   lands, and the slot reservation.

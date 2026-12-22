@@ -82,11 +82,11 @@ pub mod cell {
 
 pub mod containers;
 pub mod firehose;
-mod hentype_prelude;
 pub mod hex;
 pub mod mercury;
 /// Names for Mercury message ids and entity-method indices, for logs.
 pub mod names;
+mod proofc_prelude;
 pub mod state_field;
 mod wire_kernel;
 

@@ -41,7 +41,7 @@
 //!
 //! The sequence ordering, the `highest_acked` update, the hole test and the
 //! stall-warning decision live in `tx_ack_kernel`, generated from
-//! `tx_ack_kernel.ht`, where they are proven for every input.
+//! `tx_ack_kernel.pf`, where they are proven for every input.
 
 use std::time::Duration;
 

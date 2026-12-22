@@ -1,0 +1,92 @@
+/// Verified stat-buff widening, refitting, and baseline-restoration kernel for Cimmeria.
+/// Proves the min <= cur <= max invariant across every buff apply/refit/remove transition
+/// and eliminates latent i32 subtraction overflows in shift deltas.
+pub struct WidenedBounds {
+    min: i32,
+    cur: i32,
+    max: i32,
+} invariant min <= cur && cur <= max
+
+/// Moves cur by delta (saturating), widening min or max to keep min <= cur <= max.
+/// Returns (new_bounds, delta_min, delta_cur, delta_max).
+pub pure fn shift_widening(
+    min: i32,
+    cur: i32,
+    max: i32,
+    delta: i32,
+) -> (WidenedBounds, i32, i32, i32)
+    ensures result.0.min <= result.0.cur && result.0.cur <= result.0.max
+    ensures delta >= 0 ==> result.0.cur >= cur
+    ensures delta <= 0 ==> result.0.cur <= cur
+    ensures result.0.min <= min
+    ensures result.0.max >= max
+{
+    let new_cur: i32 = cur.saturating_add(delta);
+    let new_min: i32 = if min < new_cur { min } else { new_cur };
+    let new_max: i32 = if max > new_cur { max } else { new_cur };
+    let eff_max: i32 = if new_max < new_min { new_min } else { new_max };
+    let eff_cur: i32 = new_cur.clamp(new_min, eff_max);
+    let d_min: i32 = new_min.saturating_sub(min);
+    let d_cur: i32 = eff_cur.saturating_sub(cur);
+    let d_max: i32 = eff_max.saturating_sub(max);
+    (WidenedBounds { min: new_min, cur: eff_cur, max: eff_max }, d_min, d_cur, d_max)
+}
+
+/// Undoes a StatShift, clamping cur into the restored [new_min, new_max] safely.
+pub pure fn unshift_bounds(
+    min: i32,
+    cur: i32,
+    max: i32,
+    shift_min: i32,
+    shift_cur: i32,
+    shift_max: i32,
+) -> WidenedBounds
+    ensures result.min <= result.cur && result.cur <= result.max
+{
+    let new_min: i32 = min.saturating_sub(shift_min);
+    let raw_max: i32 = max.saturating_sub(shift_max);
+    let new_max: i32 = if raw_max < new_min { new_min } else { raw_max };
+    let new_cur: i32 = cur.saturating_sub(shift_cur).clamp(new_min, new_max);
+    WidenedBounds { min: new_min, cur: new_cur, max: new_max }
+}
+
+/// Refits a stat to `cur` inside its baseline widened just far enough to hold `cur`.
+pub pure fn refit_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedBounds
+    ensures result.min <= result.cur && result.cur <= result.max
+    ensures result.cur == cur
+    ensures result.min <= base_min
+    ensures result.max >= base_max
+    ensures base_min <= cur && cur <= base_max ==> result.min == base_min && result.max == base_max
+{
+    let new_min: i32 = if base_min < cur { base_min } else { cur };
+    let new_max: i32 = if base_max > cur { base_max } else { cur };
+    WidenedBounds { min: new_min, cur: cur, max: new_max }
+}
+
+/// Restores a stat to its recorded baseline, clamping cur safely even if base_max < base_min.
+pub pure fn restore_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedBounds
+    ensures result.min <= result.cur && result.cur <= result.max
+    ensures result.min == base_min
+    ensures base_max >= base_min ==> result.max == base_max
+    ensures base_max < base_min ==> result.max == base_min
+{
+    let eff_max: i32 = if base_max < base_min { base_min } else { base_max };
+    let eff_cur: i32 = cur.clamp(base_min, eff_max);
+    WidenedBounds { min: base_min, cur: eff_cur, max: eff_max }
+}
+
+/// Computes saturating (delta_min, delta_cur, delta_max) between old and new stat bounds.
+pub pure fn saturating_shift_deltas(
+    old_min: i32,
+    old_cur: i32,
+    old_max: i32,
+    new_min: i32,
+    new_cur: i32,
+    new_max: i32,
+) -> (i32, i32, i32)
+    ensures new_min == old_min ==> result.0 == 0
+    ensures new_cur == old_cur ==> result.1 == 0
+    ensures new_max == old_max ==> result.2 == 0
+{
+    (new_min.saturating_sub(old_min), new_cur.saturating_sub(old_cur), new_max.saturating_sub(old_max))
+}

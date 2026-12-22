@@ -391,7 +391,7 @@ async fn move_item_to_recipient(
 ///
 /// The exact mapping (`-(nth + 1)`) is an internal detail; only the
 /// distinctness and negativity are load-bearing, and both are verified in
-/// `trade_swap_kernel.ht`. The `total` parameter is plumbed through for a
+/// `trade_swap_kernel.pf`. The `total` parameter is plumbed through for a
 /// future debug assertion / log without changing the wire shape.
 pub(super) fn park_sentinel_slot(nth: i32, _total: usize) -> i32 {
     // -1, -2, -3, ... — distinct per parked item.

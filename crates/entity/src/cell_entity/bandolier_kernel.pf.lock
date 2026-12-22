@@ -1,0 +1,60 @@
+{
+  "enums": {},
+  "functions": {
+    "ammo_stat_id": {
+      "ensures": [],
+      "hash": "c1c0d99dd8354aa3feec42c590785e46c648daa1c9f92d2a0b9956e10b1c40f8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ammo_slot_1",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "slot_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "clamp_ammo": {
+      "ensures": [
+        "result >= 0",
+        "clip_size <= 0 ==> result == 0",
+        "clip_size > 0 ==> result <= clip_size",
+        "clip_size >= 0 && current >= 0 && current <= clip_size ==> result == current",
+        "clip_size >= 0 && current > clip_size ==> result == clip_size",
+        "current < 0 ==> result == 0"
+      ],
+      "hash": "061ddd117346b4466f8fddf32416ef8b83d18f58d57c92f32d22bdec41f95d31",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "clip_size",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

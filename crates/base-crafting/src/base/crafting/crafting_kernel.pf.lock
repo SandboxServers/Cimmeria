@@ -1,0 +1,287 @@
+{
+  "enums": {},
+  "functions": {
+    "add_expertise": {
+      "ensures": [
+        "0 <= result && result <= 100",
+        "current + delta <= 0 ==> result == 0",
+        "current + delta >= 100 ==> result == 100",
+        "0 <= current + delta && current + delta <= 100 ==> result == current + delta",
+        "delta >= 0 && current <= 100 ==> result >= current",
+        "delta <= 0 && current >= 0 ==> result <= current"
+      ],
+      "hash": "02f7ae509d9802dcc016e4f9671758ba6a76874eb9ef329fe66531b3a63580ef",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "delta",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "craft_quantity": {
+      "ensures": [
+        "(result matches Some(_)) == (units > 0 && runs > 0 && units * runs <= 2147483647)"
+      ],
+      "hash": "1711a1d57afb7f008c4152f3b5d0fa9d9716933075049304adba58396782c47a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "units",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "runs",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "elementary_tier": {
+      "ensures": [
+        "(result matches Some(_)) == (tier > -2147483648)"
+      ],
+      "hash": "6663ba3ea3c8126c9d79aee055b5226dc7d6c39fec8d76267c24a3f525965a10",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "tier",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "grant_asp": {
+      "ensures": [
+        "0 <= result && result <= 2147483647",
+        "current + delta < 0 ==> result == 0",
+        "current + delta > 2147483647 ==> result == 2147483647",
+        "0 <= current + delta && current + delta <= 2147483647 ==> result == current + delta",
+        "delta >= 0 ==> result >= current"
+      ],
+      "hash": "6dcf1116f0a3b17f8048c554caefe534b5414b00317bdb672f95c295fff74736",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "delta",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "induction_has_room": {
+      "ensures": [
+        "active ==> result == (queued + 1 < limit)",
+        "!active ==> result == (queued < limit)"
+      ],
+      "hash": "3936d920a5206b1e5cbbf9f6a735ffcdff2fc6039dbdabd88091d4de73807184",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "queued",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "limit",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "kit_quantity": {
+      "ensures": [
+        "result >= 0",
+        "runs <= 0 ==> result == 0",
+        "runs > 0 && units <= 1 ==> result == runs",
+        "runs > 0 && units > 1 && units * runs <= 2147483647 ==> result == units * runs",
+        "runs > 0 && units > 1 && units * runs > 2147483647 ==> result == 2147483647"
+      ],
+      "hash": "7fee45f285caa5f0a18c8488553215da6252bc0e3bf7acb8f012b39d80d9124b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "units",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "runs",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "merge_stack": {
+      "ensures": [
+        "(result matches Some(_)) == (stock >= 0 && quantity > 0 && stock + quantity <= capacity)"
+      ],
+      "hash": "e0e7dde9c6b8eb00adc54c5d89bcbed083ce21c79499749b465186ae6eff469e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stock",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "quantity",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "capacity",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "raise_paradigm": {
+      "ensures": [
+        "(result matches Some(_)) == (level < cap)"
+      ],
+      "hash": "f9097ba9678f1f452207cb19bb4087bf005d944893eab489c143dda3a6bd90cf",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "i8"
+          },
+          {
+            "mode": "value",
+            "name": "cap",
+            "type": "i8"
+          }
+        ],
+        "returns": "Option<i8>"
+      }
+    },
+    "research_eligible": {
+      "ensures": [
+        "result == (0 < expertise && expertise < competency)"
+      ],
+      "hash": "4b2c082c37ff1dcad8067365cc08b769496464488990215abd330bf0552a6b82",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "expertise",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "competency",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "spend_asp": {
+      "ensures": [
+        "(result matches Some(_)) == (0 <= cost && cost <= current)"
+      ],
+      "hash": "9b1fa6964a45270cf47d6d51675a6c004a67d75d9f1a38420d63898bf949c1fb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "take_stack": {
+      "ensures": [
+        "result.0 >= 0",
+        "result.0 + result.1 == stock && result.0 + result.2 == demand",
+        "stock <= 0 || demand <= 0 ==> result.0 == 0",
+        "stock > 0 && demand > 0 ==> result.0 > 0 && result.1 >= 0 && result.2 >= 0",
+        "stock > 0 && demand > 0 ==> result.1 == 0 || result.2 == 0"
+      ],
+      "hash": "36a25ba701058bf5854a22c2cebd0b281ddfc16d865e957ad1f55ede9c6a589b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stock",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "demand",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32, i32)"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

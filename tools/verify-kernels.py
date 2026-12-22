@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Fail-fast HenType kernel gate for Cimmeria.
+"""Fail-fast proofc kernel gate for Cimmeria.
 
-Discovers every ``*.ht`` file under ``crates/``, checks that the sibling
-``.ht.lock`` and generated ``.rs`` exist, runs
-``hentype check --strict-all --locked --agent-json``, and (unless
+Discovers every ``*.pf`` file under ``crates/``, checks that the sibling
+``.pf.lock`` and generated ``.rs`` exist, runs
+``proofc check --strict-all --locked --deny-assumptions --agent-json``, and (unless
 ``--check-only``) rebuilds generated Rust into a temp file to catch drift
-against the checked-in ``.rs``. No Cargo compile is required.
+against the checked-in ``.rs`` and ``proofc_prelude.rs``. No Cargo compile is required.
 
 Usage
 -----
     python tools/verify-kernels.py
     python tools/verify-kernels.py --check-only
     python tools/verify-kernels.py --json
-    python tools/verify-kernels.py --hentype PATH
+    python tools/verify-kernels.py --jobs 2
+    python tools/verify-kernels.py --proofc PATH
 
 Exit status is 0 only when every discovered kernel passes
 ``--strict-all --locked`` and, unless ``--check-only`` is set, has zero
@@ -29,15 +30,14 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CRATES_DIR = REPO_ROOT / "crates"
-DEFAULT_HENTYPE_WIN = Path(r"C:\code\hentype\.venv\Scripts\hentype.exe")
-DEFAULT_HENTYPE_POSIX = Path("/code/hentype/.venv/bin/hentype")
-PRELUDE = "crate::hentype_prelude"
+PRELUDE = "crate::proofc_prelude"
 SUBPROCESS_TIMEOUT_S = 180
 
 
@@ -45,7 +45,7 @@ SUBPROCESS_TIMEOUT_S = 180
 class KernelResult:
     path: str
     ok: bool = False
-    verified_scenes: int = 0
+    verified_functions: int = 0
     z3_queries: int = 0
     seconds: float = 0.0
     drift: str = "n/a"
@@ -57,7 +57,7 @@ class KernelResult:
         return {
             "path": self.path,
             "ok": self.ok,
-            "verified_scenes": self.verified_scenes,
+            "verified_functions": self.verified_functions,
             "z3_queries": self.z3_queries,
             "seconds": round(self.seconds, 3),
             "drift": self.drift,
@@ -77,21 +77,16 @@ def configure_stdio() -> None:
                 pass
 
 
-def resolve_hentype(explicit: str | None) -> Path:
+def resolve_proofc(explicit: str | None) -> Path:
     candidates: list[Path] = []
     if explicit:
         candidates.append(Path(explicit))
-    env = os.environ.get("HENTYPE_BIN")
+    env = os.environ.get("PROOFC_BIN")
     if env:
         candidates.append(Path(env))
-    which = shutil.which("hentype")
+    which = shutil.which("proofc")
     if which:
         candidates.append(Path(which))
-    candidates.append(DEFAULT_HENTYPE_WIN)
-    candidates.append(DEFAULT_HENTYPE_POSIX)
-    sibling_win = REPO_ROOT.parent / "hentype" / ".venv" / "Scripts" / "hentype.exe"
-    sibling_posix = REPO_ROOT.parent / "hentype" / ".venv" / "bin" / "hentype"
-    candidates.extend((sibling_win, sibling_posix))
 
     seen: set[str] = set()
     for candidate in candidates:
@@ -102,18 +97,16 @@ def resolve_hentype(explicit: str | None) -> Path:
         if candidate.is_file():
             return candidate.resolve()
 
-    searched = ", ".join(str(p) for p in candidates)
     raise FileNotFoundError(
-        "hentype executable not found. Pass --hentype PATH, set HENTYPE_BIN, "
-        f"put hentype on PATH, or install it at {DEFAULT_HENTYPE_WIN}. "
-        f"Searched: {searched}"
+        "proofc executable not found. Pass --proofc PATH, set PROOFC_BIN, "
+        "or put proofc on PATH."
     )
 
 
 def discover_kernels() -> list[Path]:
     if not CRATES_DIR.is_dir():
         raise FileNotFoundError(f"crates directory not found: {CRATES_DIR}")
-    kernels = [p for p in CRATES_DIR.rglob("*.ht") if p.is_file()]
+    kernels = [p for p in CRATES_DIR.rglob("*.pf") if p.is_file()]
     kernels.sort(key=lambda p: p.relative_to(REPO_ROOT).as_posix())
     return kernels
 
@@ -122,21 +115,33 @@ def rel_posix(path: Path) -> str:
     return path.relative_to(REPO_ROOT).as_posix()
 
 
-def lock_path_for(ht: Path) -> Path:
-    return ht.with_name(ht.name + ".lock")
+def lock_path_for(kernel: Path) -> Path:
+    return kernel.with_name(kernel.name + ".lock")
 
 
-def rs_path_for(ht: Path) -> Path:
-    return ht.with_suffix(".rs")
+def rs_path_for(kernel: Path) -> Path:
+    return kernel.with_suffix(".rs")
+
+
+def prelude_path_for(kernel: Path) -> Path:
+    crate = kernel.relative_to(CRATES_DIR).parts[0]
+    return CRATES_DIR / crate / "src" / "proofc_prelude.rs"
+
+
+def find_orphans() -> list[Path]:
+    """Artifacts whose `.pf` source is gone: nothing verifies them any more."""
+    generated = [(p, p.with_suffix(".pf")) for p in CRATES_DIR.rglob("*_kernel.rs")]
+    locks = [(p, p.with_suffix("")) for p in CRATES_DIR.rglob("*.pf.lock")]
+    return sorted(p for p, source in generated + locks if not source.is_file())
 
 
 def normalize_newlines(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def run_hentype(hentype: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+def run_proofc(proofc: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(hentype), *args],
+        [str(proofc), *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -179,17 +184,17 @@ def format_diagnostics(diagnostics: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-def check_kernel(hentype: Path, ht: Path, result: KernelResult) -> bool:
-    proc = run_hentype(
-        hentype,
-        ["check", str(ht), "--strict-all", "--locked", "--agent-json"],
+def check_kernel(proofc: Path, kernel: Path, result: KernelResult) -> bool:
+    proc = run_proofc(
+        proofc,
+        ["check", str(kernel), "--strict-all", "--locked", "--deny-assumptions", "--agent-json"],
     )
     result.check_exit = proc.returncode
     report = parse_agent_json(proc.stdout)
     if report is None:
         detail = (proc.stderr or proc.stdout or "").strip() or "no output"
         result.errors.append(
-            f"hentype check did not emit agent-json (exit {proc.returncode}): {detail}"
+            f"proofc check did not emit agent-json (exit {proc.returncode}): {detail}"
         )
         return False
 
@@ -200,7 +205,7 @@ def check_kernel(hentype: Path, ht: Path, result: KernelResult) -> bool:
     trust = report.get("trust_report") or {}
     verified = trust.get("verified_functions") or []
     if isinstance(verified, list):
-        result.verified_scenes = len(verified)
+        result.verified_functions = len(verified)
 
     solver = report.get("solver_stats") or {}
     queries = solver.get("queries")
@@ -211,30 +216,34 @@ def check_kernel(hentype: Path, ht: Path, result: KernelResult) -> bool:
     exit_code = report.get("exit_code", proc.returncode)
     if proc.returncode != 0 or exit_code != 0 or status != "verified":
         result.errors.append(
-            f"hentype check --strict-all --locked failed "
+            "proofc check --strict-all --locked --deny-assumptions failed "
             f"(status={status!r}, exit={exit_code})"
         )
         return False
     if result.diagnostics:
-        result.errors.append("hentype check reported diagnostics on a verified kernel")
+        result.errors.append("proofc check reported diagnostics on a verified kernel")
         return False
     return True
 
 
-def drift_kernel(hentype: Path, ht: Path, rs: Path, result: KernelResult) -> bool:
-    with tempfile.TemporaryDirectory(prefix="hentype-drift-") as tmp:
-        out = Path(tmp) / (ht.stem + ".rs")
-        proc = run_hentype(
-            hentype,
+def drift_kernel(proofc: Path, kernel: Path, rs: Path, result: KernelResult) -> bool:
+    with tempfile.TemporaryDirectory(prefix="proofc-drift-") as tmp:
+        out = Path(tmp) / (kernel.stem + ".rs")
+        prelude_out = Path(tmp) / "proofc_prelude.rs"
+        proc = run_proofc(
+            proofc,
             [
                 "build",
-                str(ht),
+                str(kernel),
                 "--strict-all",
                 "--locked",
+                "--deny-assumptions",
                 "--emit-tests",
                 "--no-rustc",
                 "--prelude",
                 PRELUDE,
+                "--prelude-out",
+                str(prelude_out),
                 "-o",
                 str(out),
             ],
@@ -243,7 +252,7 @@ def drift_kernel(hentype: Path, ht: Path, rs: Path, result: KernelResult) -> boo
             detail = (proc.stderr or proc.stdout or "").strip() or "no output"
             result.drift = "DRIFT"
             result.errors.append(
-                f"hentype build --no-rustc failed (exit {proc.returncode}): {detail}"
+                f"proofc build --no-rustc failed (exit {proc.returncode}): {detail}"
             )
             return False
         generated = normalize_newlines(out.read_text(encoding="utf-8"))
@@ -254,17 +263,28 @@ def drift_kernel(hentype: Path, ht: Path, rs: Path, result: KernelResult) -> boo
                 f"generated Rust drifted from checked-in {rel_posix(rs)}"
             )
             return False
+        prelude = prelude_path_for(kernel)
+        if not prelude.is_file():
+            result.drift = "DRIFT"
+            result.errors.append(f"missing shared prelude {rel_posix(prelude)}")
+            return False
+        if normalize_newlines(prelude_out.read_text(encoding="utf-8")) != normalize_newlines(
+            prelude.read_text(encoding="utf-8")
+        ):
+            result.drift = "DRIFT"
+            result.errors.append(f"shared prelude drifted: {rel_posix(prelude)}")
+            return False
         result.drift = "in-sync"
         return True
 
 
 def verify_one(
-    hentype: Path, ht: Path, *, check_only: bool
+    proofc: Path, kernel: Path, *, check_only: bool
 ) -> KernelResult:
     started = time.perf_counter()
-    result = KernelResult(path=rel_posix(ht), drift="skipped" if check_only else "n/a")
-    lock = lock_path_for(ht)
-    rs = rs_path_for(ht)
+    result = KernelResult(path=rel_posix(kernel), drift="skipped" if check_only else "n/a")
+    lock = lock_path_for(kernel)
+    rs = rs_path_for(kernel)
 
     if not lock.is_file():
         result.errors.append(f"missing sibling lockfile {rel_posix(lock)}")
@@ -273,30 +293,30 @@ def verify_one(
 
     check_ok = False
     try:
-        check_ok = check_kernel(hentype, ht, result)
+        check_ok = check_kernel(proofc, kernel, result)
     except subprocess.TimeoutExpired:
         result.errors.append(
-            f"hentype check timed out after {SUBPROCESS_TIMEOUT_S}s"
+            f"proofc check timed out after {SUBPROCESS_TIMEOUT_S}s"
         )
     except OSError as exc:
-        result.errors.append(f"failed to run hentype check: {exc}")
+        result.errors.append(f"failed to run proofc check: {exc}")
 
     drift_ok = True
     if check_only:
         result.drift = "skipped"
     elif rs.is_file():
         try:
-            drift_ok = drift_kernel(hentype, ht, rs, result)
+            drift_ok = drift_kernel(proofc, kernel, rs, result)
         except subprocess.TimeoutExpired:
             result.drift = "DRIFT"
             drift_ok = False
             result.errors.append(
-                f"hentype build timed out after {SUBPROCESS_TIMEOUT_S}s"
+                f"proofc build timed out after {SUBPROCESS_TIMEOUT_S}s"
             )
         except OSError as exc:
             result.drift = "DRIFT"
             drift_ok = False
-            result.errors.append(f"failed to run hentype build: {exc}")
+            result.errors.append(f"failed to run proofc build: {exc}")
     else:
         result.drift = "DRIFT"
         drift_ok = False
@@ -310,7 +330,7 @@ def verify_one(
 def print_table(results: list[KernelResult], total_s: float, *, check_only: bool) -> None:
     path_width = max([len("kernel")] + [len(r.path) for r in results] + [40])
     header = (
-        f"{'kernel':<{path_width}}  {'scenes':>6}  {'z3':>5}  {'time':>7}  drift"
+        f"{'kernel':<{path_width}}  {'fns':>6}  {'z3':>5}  {'time':>7}  drift"
     )
     print(header)
     print("-" * len(header))
@@ -321,7 +341,7 @@ def print_table(results: list[KernelResult], total_s: float, *, check_only: bool
         elif not result.ok and check_only:
             drift = "FAIL"
         print(
-            f"{result.path:<{path_width}}  {result.verified_scenes:>6}  "
+            f"{result.path:<{path_width}}  {result.verified_functions:>6}  "
             f"{result.z3_queries:>5}  {result.seconds:>6.2f}s  {drift}"
         )
         if not result.ok:
@@ -331,8 +351,10 @@ def print_table(results: list[KernelResult], total_s: float, *, check_only: bool
                 print(line)
     failed = sum(1 for r in results if not r.ok)
     print("-" * len(header))
+    functions = sum(r.verified_functions for r in results)
+    queries = sum(r.z3_queries for r in results)
     print(
-        f"{len(results)} kernel(s), {failed} failed, "
+        f"{len(results)} kernel(s), {functions} function(s), {queries} Z3 checks, {failed} failed, "
         f"wall-clock {total_s:.2f}s"
         + (" (check-only)" if check_only else "")
     )
@@ -341,7 +363,7 @@ def print_table(results: list[KernelResult], total_s: float, *, check_only: bool
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Verify every Cimmeria HenType kernel with --strict-all --locked "
+            "Verify every Cimmeria proofc kernel with --strict-all --locked --deny-assumptions "
             "and optional generated-Rust drift detection. No Cargo required."
         )
     )
@@ -356,11 +378,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="emit a machine-readable JSON summary on stdout",
     )
     parser.add_argument(
-        "--hentype",
+        "--proofc",
         metavar="PATH",
-        help="path to the hentype executable",
+        help="path to the proofc executable",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=min(4, os.cpu_count() or 1),
+        metavar="N",
+        help="kernels to verify at once (default: up to 4)",
+    )
+    args = parser.parse_args(argv)
+    if args.jobs < 1:
+        parser.error("--jobs must be at least 1")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -369,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
 
     try:
-        hentype = resolve_hentype(args.hentype)
+        proofc = resolve_proofc(args.proofc)
         kernels = discover_kernels()
     except FileNotFoundError as exc:
         if args.json:
@@ -383,8 +415,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    if not kernels:
-        message = f"no *.ht kernels found under {CRATES_DIR}"
+    orphans = find_orphans()
+    if not kernels or orphans:
+        message = (
+            "no .pf source for: " + ", ".join(rel_posix(p) for p in orphans)
+            if orphans
+            else f"no *.pf kernels found under {CRATES_DIR}"
+        )
         if args.json:
             json.dump(
                 {"ok": False, "error": message, "kernels": []},
@@ -396,9 +433,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {message}", file=sys.stderr)
         return 2
 
-    results = [
-        verify_one(hentype, ht, check_only=args.check_only) for ht in kernels
-    ]
+    # Each kernel is its own proofc process, so threads only wait on them.
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        results = list(
+            pool.map(lambda k: verify_one(proofc, k, check_only=args.check_only), kernels)
+        )
     total_s = time.perf_counter() - started
     ok = all(r.ok for r in results)
 
@@ -406,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
         payload = {
             "ok": ok,
             "check_only": bool(args.check_only),
-            "hentype": str(hentype),
+            "proofc": str(proofc),
             "kernel_count": len(results),
             "failed": sum(1 for r in results if not r.ok),
             "total_seconds": round(total_s, 3),
@@ -415,8 +454,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(payload, sys.stdout, indent=2)
         sys.stdout.write("\n")
     else:
-        print("HenType kernel verification gate")
-        print(f"hentype: {hentype}")
+        print("proofc kernel verification gate")
+        print(f"proofc: {proofc}")
         print(f"mode: {'check-only' if args.check_only else 'check + drift'}")
         print()
         print_table(results, total_s, check_only=args.check_only)

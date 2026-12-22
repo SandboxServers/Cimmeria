@@ -32,7 +32,7 @@
 #![warn(unreachable_pub)]
 
 pub mod cell;
-mod hentype_prelude;
+mod proofc_prelude;
 
 // Lower crates, at the crate-root paths the moved code names them by.
 pub(crate) use cimmeria_cell_catalog::ability_tree;

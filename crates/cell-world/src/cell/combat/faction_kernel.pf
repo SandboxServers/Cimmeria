@@ -1,0 +1,95 @@
+// The XML-pinned matrix stays in Rust. Its directed cell is an input here.
+// Enforce the uniform rows, columns and diagonal even for a bad cell.
+pub enum Reaction {
+    Hostile,
+    Suspicious,
+    Neutral,
+    Friendly,
+}
+
+/// Resolve a directed faction pair. Unknown IDs take precedence over affinity.
+pub pure fn faction_reaction(viewer: u8, target: u8, cell: u8) -> Reaction
+    ensures viewer >= 44 || target >= 44 ==> result matches Neutral
+    ensures viewer == target ==> !(result matches Hostile)
+    ensures (result matches Friendly) == (viewer < 44 && target < 44 && (viewer == target || viewer == 1 || target == 1 || cell == 4))
+    ensures (result matches Hostile) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 1)
+    ensures (result matches Suspicious) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 2)
+{
+    if viewer >= 44 || target >= 44 {
+        return Neutral;
+    }
+    if viewer == target || viewer == 1 || target == 1 {
+        return Friendly;
+    }
+    match cell {
+        1 => Hostile,
+        2 => Suspicious,
+        4 => Friendly,
+        _ => Neutral,
+    }
+}
+
+pub enum Opponent {
+    Player,
+    Npc,
+}
+
+/// A player-facing override always wins. Against NPCs it can only disarm.
+pub pure fn applies_override(opponent: Opponent, level: u8) -> bool
+    ensures opponent matches Player ==> result
+    ensures opponent matches Npc ==> result == (level != 1)
+{
+    match opponent {
+        Player => true,
+        Npc => level != 1,
+    }
+}
+
+/// Even a hostile override cannot make a pet aggro players.
+pub pure fn hostile_to_players(pet: bool, level: u8) -> bool
+    ensures result == (!pet && level == 1)
+{
+    !pet && level == 1
+}
+
+/// Player damage in PvE excludes players and pets regardless of faction or override.
+pub pure fn pve_target(player: bool, pet: bool, hostile_faction: bool) -> bool
+    ensures result == (!player && !pet && hostile_faction)
+{
+    !player && !pet && hostile_faction
+}
+
+/// Players, pets and non-mob entities cannot participate in NPC combat.
+pub pure fn npc_combatant(player: bool, mob: bool, pet: bool) -> bool
+    ensures result == (!player && mob && !pet)
+{
+    !player && mob && !pet
+}
+
+/// Targeting requires distinct combatants and hostile effective aggression.
+pub pure fn npc_may_target(
+    viewer_id: i32,
+    target_id: i32,
+    viewer_combatant: bool,
+    target_combatant: bool,
+    level: u8,
+) -> bool
+    ensures result == (viewer_id != target_id && viewer_combatant && target_combatant && level == 1)
+{
+    viewer_id != target_id && viewer_combatant && target_combatant && level == 1
+}
+
+/// Reject undefined percentages and floor overkill without capping overheal.
+pub pure fn health_pct_inputs(cur: i32, max: i32) -> Option<(i32, i32)>
+    ensures (result matches None) == (max <= 0)
+    ensures (result matches Some(_)) == (max > 0)
+{
+    if max <= 0 {
+        return None;
+    }
+    let numerator: i32 = if cur < 0 { 0 } else { cur };
+    let inputs = (numerator, max);
+    assert inputs.0 >= 0 && inputs.1 > 0;
+    assert inputs.1 == max && (cur < 0 ==> inputs.0 == 0) && (cur >= 0 ==> inputs.0 == cur);
+    Some(inputs)
+}

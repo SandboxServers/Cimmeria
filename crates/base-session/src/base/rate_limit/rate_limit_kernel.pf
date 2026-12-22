@@ -1,0 +1,94 @@
+// Verified token-bucket arithmetic, in whole tokens and integer nanoseconds.
+// The caller owns the clock: it passes elapsed times in and moves its own
+// instants by what comes back. Token counts are `u64` here only so they can be
+// compared with nanosecond quotients; `BucketLevel` keeps them within `u32`.
+/// How full one bucket is. It never holds more than its burst, and both
+/// counts fit in a `u32`.
+pub struct BucketLevel {
+    burst: u64,
+    tokens: u64,
+} invariant tokens <= burst && burst <= 4294967295
+
+/// The outcome of one refill. With `restart_period` the bucket is full and the
+/// next period starts now. Otherwise the last credit moves `advance_ns` later.
+pub struct RefillStep {
+    level: BucketLevel,
+    advance_ns: u64,
+    restart_period: bool,
+}
+
+/// A full bucket. A burst above `u32::MAX` is held at `u32::MAX`.
+pub pure fn full_bucket(burst: u64) -> BucketLevel
+    ensures result.tokens == result.burst
+    ensures burst <= 4294967295 ==> result.burst == burst
+    ensures burst > 4294967295 ==> result.burst == 4294967295
+{
+    let held: u64 = if burst > 4294967295 { 4294967295 } else { burst };
+    BucketLevel { burst: held, tokens: held }
+}
+
+/// Credits one token per whole period elapsed, up to the burst. A zero period
+/// counts as one nanosecond. Time short of a whole period is not consumed, so
+/// it carries over to the next token; time spent full earns nothing.
+pub pure fn refill_bucket(level: BucketLevel, elapsed_ns: u64, period_ns: u64) -> RefillStep
+    ensures result.level.burst == level.burst
+    ensures result.level.tokens >= level.tokens
+    ensures result.restart_period == (result.level.tokens == level.burst)
+    ensures result.restart_period ==> result.advance_ns == 0
+    ensures result.advance_ns <= elapsed_ns
+    ensures level.tokens == level.burst ==> result.restart_period
+    ensures level.tokens < level.burst && period_ns > 0 && elapsed_ns / period_ns >= (level.burst - level.tokens) ==> result.restart_period
+    ensures period_ns > 0 && elapsed_ns / period_ns < (level.burst - level.tokens) ==> result.level.tokens == (level.tokens + elapsed_ns / period_ns)
+    ensures period_ns > 0 && elapsed_ns / period_ns < (level.burst - level.tokens) ==> result.advance_ns == elapsed_ns / period_ns * period_ns
+    ensures period_ns > 0 && !result.restart_period ==> elapsed_ns - result.advance_ns < period_ns
+    ensures period_ns == 0 && elapsed_ns >= (level.burst - level.tokens) ==> result.restart_period
+    ensures period_ns == 0 && elapsed_ns < (level.burst - level.tokens) ==> result.level.tokens == (level.tokens + elapsed_ns) && result.advance_ns == elapsed_ns
+{
+    let missing: u64 = level.burst - level.tokens;
+    let period: u64 = if period_ns == 0 { 1 } else { period_ns };
+    let gained: u64 = elapsed_ns / period;
+    if gained >= missing {
+        RefillStep { level: BucketLevel { burst: level.burst, tokens: level.burst }, advance_ns: 0, restart_period: true }
+    } else {
+        RefillStep { level: BucketLevel { burst: level.burst, tokens: level.tokens + gained }, advance_ns: gained * period, restart_period: false }
+    }
+}
+
+/// Takes one token if there is one. The flag says whether it was taken.
+pub pure fn take_token(level: BucketLevel) -> (BucketLevel, bool)
+    ensures result.0.burst == level.burst
+    ensures result.1 == (level.tokens > 0)
+    ensures result.1 ==> result.0.tokens + 1 == level.tokens
+    ensures !result.1 ==> result.0.tokens == level.tokens
+{
+    if level.tokens > 0 {
+        (BucketLevel { burst: level.burst, tokens: level.tokens - 1 }, true)
+    } else {
+        (level, false)
+    }
+}
+
+/// Whether a refused action notifies the player: it is the first refusal, or
+/// the interval has passed since the last notice. `since_notify_ns` is ignored
+/// until a notice has been given.
+pub pure fn should_notify(has_notified: bool, since_notify_ns: u64, notify_interval_ns: u64) -> bool
+    ensures !has_notified ==> result
+    ensures has_notified ==> result == (since_notify_ns >= notify_interval_ns)
+{
+    !has_notified || since_notify_ns >= notify_interval_ns
+}
+
+/// Nanoseconds until the next token is credited. Zero when the bucket is full
+/// or the token is already due, and never more than one period.
+pub pure fn until_next_token_ns(tokens: u64, burst: u64, elapsed_ns: u64, period_ns: u64) -> u64
+    ensures result <= period_ns
+    ensures tokens >= burst ==> result == 0
+    ensures elapsed_ns >= period_ns ==> result == 0
+    ensures tokens < burst && elapsed_ns < period_ns ==> result + elapsed_ns == period_ns
+{
+    if tokens >= burst || elapsed_ns >= period_ns {
+        0
+    } else {
+        period_ns - elapsed_ns
+    }
+}

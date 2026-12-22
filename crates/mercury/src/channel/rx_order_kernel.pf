@@ -1,0 +1,129 @@
+/// Where one reliable packet falls relative to the receive window.
+pub enum RxWindowDecision {
+    Duplicate,
+    OutOfWindow,
+    InOrder,
+    BufferAt(u32),
+}
+
+// Behind the next expected sequence: already delivered.
+// Ahead of the next expected sequence by the window size or more.
+// Exactly the next expected sequence.
+// Ahead of a gap, at this distance from the next expected sequence.
+// Always at least 1 and always below the window size.
+/// Reduces any value to the 28-bit sequence space.
+/// `% 268435456` is the same as `& 0x0FFF_FFFF` on u32.
+pub pure fn mask_seq(raw_seq: u32) -> u32
+    ensures result < 268435456
+    ensures result == raw_seq % 268435456
+    ensures raw_seq < 268435456 ==> result == raw_seq
+{
+    raw_seq % 268435456
+}
+
+/// Moves a sequence forward by `steps`, wrapping at 2^28.
+/// The clause compares against the exact, unbounded sum.
+pub pure fn advance_seq(seq: u32, steps: u32) -> u32
+    ensures result < 268435456
+    ensures result == (seq + steps) % 268435456
+    ensures seq == 268435455 && steps == 1 ==> result == 0
+{
+    (seq % 268435456 + steps % 268435456) % 268435456
+}
+
+/// Distance forward from `expected` to `seq`, modulo 2^28.
+pub pure fn seq_offset(seq: u32, expected: u32) -> u32
+    ensures result < 268435456
+    ensures result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+    ensures (expected + result) % 268435456 == seq % 268435456
+    ensures seq % 268435456 == expected % 268435456 ==> result == 0
+    ensures result == 0 ==> seq % 268435456 == expected % 268435456
+    ensures expected % 268435456 == 268435455 && seq % 268435456 == 0 ==> result == 1
+{
+    let s: u32 = seq % 268435456;
+    let e: u32 = expected % 268435456;
+    if s >= e {
+        s - e
+    } else {
+        268435456 - e + s
+    }
+}
+
+/// Window size the classifier works with: capped below half the sequence space,
+/// so that "ahead" and "behind" never overlap.
+pub pure fn effective_window(window_size: u32) -> u32
+    ensures result < 134217728
+    ensures result <= window_size
+    ensures window_size < 134217728 ==> result == window_size
+    ensures window_size >= 134217728 ==> result == 134217727
+{
+    if window_size >= 134217728 {
+        134217727
+    } else {
+        window_size
+    }
+}
+
+/// Window slot a packet is buffered in, or 0 when it is not buffered.
+/// A nonzero slot is the exact distance and is strictly inside the window.
+pub pure fn rx_buffer_offset(seq: u32, expected: u32, window_size: u32) -> u32
+    ensures result < 134217728
+    ensures result > 0 ==> result < window_size
+    ensures result > 0 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+    ensures window_size < 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+    ensures window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+{
+    let offset: u32 = seq_offset(seq, expected);
+    if offset < effective_window(window_size) {
+        offset
+    } else {
+        0
+    }
+}
+
+/// Places a packet: behind, next in order, buffered ahead of a gap, or too far ahead.
+/// Total over all inputs. A window of half the sequence space or more is capped first.
+pub pure fn classify_rx_packet(seq: u32, expected: u32, window_size: u32) -> RxWindowDecision
+    ensures (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728 ==> result matches Duplicate
+    ensures result matches Duplicate ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728
+    ensures seq % 268435456 == expected % 268435456 && window_size > 0 ==> result matches InOrder
+    ensures result matches InOrder ==> seq % 268435456 == expected % 268435456 && window_size > 0
+    ensures (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217728 ==> result matches OutOfWindow
+    ensures window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727 ==> result matches OutOfWindow
+    ensures window_size < 134217728 && result matches OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size
+    ensures result matches BufferAt(_) ==> 0 < (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727
+    ensures !(result matches BufferAt(0))
+{
+    let offset: u32 = seq_offset(seq, expected);
+    let eff_win: u32 = effective_window(window_size);
+    if offset >= 134217728 {
+        Duplicate
+    } else if offset >= eff_win {
+        OutOfWindow
+    } else if offset == 0 {
+        InOrder
+    } else {
+        let slot: u32 = rx_buffer_offset(seq, expected, window_size);
+        assert slot == offset;
+        assert 0 < slot && slot < eff_win;
+        BufferAt(slot)
+    }
+}
+
+/// Whether the stall watchdog warns on this tick: the gap is old enough, and either
+/// this is its first warning or the repeat interval has passed.
+/// `since_last_warn_ms` is ignored until a warning has been given.
+pub pure fn should_warn_rx_stall(
+    stalled_ms: u64,
+    warn_ms: u64,
+    has_warned: bool,
+    since_last_warn_ms: u64,
+    rewarn_ms: u64,
+) -> bool
+    ensures stalled_ms < warn_ms ==> !result
+    ensures stalled_ms >= warn_ms && !has_warned ==> result
+    ensures has_warned && since_last_warn_ms < rewarn_ms ==> !result
+    ensures stalled_ms >= warn_ms && has_warned && since_last_warn_ms >= rewarn_ms ==> result
+{
+    stalled_ms >= warn_ms && (!has_warned || since_last_warn_ms >= rewarn_ms)
+}

@@ -18,7 +18,7 @@ pub mod repair;
 pub mod sell;
 pub(crate) mod telemetry;
 // Verified quantity, price and cash rules used by the vendor handlers.
-// Generated from `vendor_kernel.ht`; edit that, not the `.rs`.
+// Generated from `vendor_kernel.pf`; edit that, not the `.rs`.
 mod vendor_kernel;
 
 /// Telemetry `reason` for a cash debit the kernel refused.

@@ -40,7 +40,9 @@ data/client-patches/008-dialog-portraits/*.layout -text
 data/client-patches/008-dialog-portraits/*.lua -text
 data/client-patches/009-starter-hotbar/StarterHotbar.lua -text
 
-# HenType generated Rust modules and contract lockfiles (source of truth is the sibling .ht file).
+# Generated Rust and contract lockfiles for the proofc kernels (the source of truth is
+# the sibling .pf file). LF everywhere, so hashes and drift checks agree across OSes.
+*.pf text eol=lf
 *_kernel.rs linguist-generated=true text eol=lf
-hentype_prelude.rs linguist-generated=true text eol=lf
-*.ht.lock linguist-generated=true text eol=lf
+proofc_prelude.rs linguist-generated=true text eol=lf
+*.pf.lock linguist-generated=true text eol=lf

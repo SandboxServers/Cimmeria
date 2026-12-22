@@ -37,8 +37,8 @@ pub mod base {
     pub mod crafting;
 }
 
-mod hentype_prelude;
 mod plugin;
+mod proofc_prelude;
 
 pub use plugin::CraftingPlugin;
 

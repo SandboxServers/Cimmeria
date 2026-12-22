@@ -13,7 +13,7 @@ pub const MAX_LEVEL: u32 = 50;
 /// Cumulative XP thresholds, indexed by the player's CURRENT level: a
 /// level-`L` player advances to `L + 1` once total XP exceeds `LEVEL_XP[L]`.
 /// Keep this public table in sync with the verified threshold lookup in
-/// `progression_kernel.ht`. A parity test checks every entry.
+/// `progression_kernel.pf`. A parity test checks every entry.
 ///
 /// - Index 0 is unused (level 0 does not exist).
 /// - Levels 1-20 are the values ported from `python/common/Constants.py:127-139`,

@@ -1,0 +1,77 @@
+{
+  "enums": {},
+  "functions": {
+    "drain_step": {
+      "ensures": [
+        "result.0 >= 0 && result.1 >= 0",
+        "result.0 + result.1 == remaining",
+        "pool_cur <= 0 ==> result.0 == remaining && result.1 == 0",
+        "pool_cur > 0 && remaining <= pool_cur ==> result.0 == 0 && result.1 == remaining",
+        "pool_cur > 0 && remaining > pool_cur ==> result.0 == remaining - pool_cur && result.1 == pool_cur"
+      ],
+      "hash": "52ea7cb2627cc7c90877c5ea8d4f7a090ecabdfe3542899efa34810e7b9ab03c",
+      "requires": [
+        "remaining >= 0"
+      ],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "remaining",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "pool_cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32)"
+      }
+    },
+    "drain_three_pools": {
+      "ensures": [
+        "result.0 >= 0 && result.1 >= 0",
+        "incoming <= 0 ==> result.0 == 0 && result.1 == 0",
+        "incoming > 0 ==> result.0 + result.1 == incoming",
+        "result.2 >= 0 && result.3 >= 0 && result.4 >= 0",
+        "result.2 + result.3 + result.4 == result.1"
+      ],
+      "hash": "e50f211ef96eff9465f5d81f0cdedad4d0fabdc8000a4c03cc7ba5ee1f38139f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "incoming",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p0",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p1",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p2",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32, i32, i32, i32)"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

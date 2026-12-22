@@ -19,7 +19,7 @@
 //!   the time-left bucket, the next minimum bid, and search paging.
 //! - [`validate`] — pure accept/reject rules, each refusal a `BMError`.
 //! - `black_market_kernel` — the verified arithmetic and decision rules that
-//!   `wire` and `validate` delegate to. Generated from the sibling `.ht` file;
+//!   `wire` and `validate` delegate to. Generated from the sibling `.pf` file;
 //!   edit that, not the `.rs`.
 //! - [`telemetry`] — the `bm.<transition>` events, refusal rows and the
 //!   `bm_outcome_total` counter.

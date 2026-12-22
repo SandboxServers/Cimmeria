@@ -1,0 +1,87 @@
+name: proofc-kernels
+
+# Proof gate for the verified kernels: proves every `*.pf` under crates/ against
+# its approved contract lockfile, then checks that the committed `*_kernel.rs` and
+# `proofc_prelude.rs` are exactly what the compiler emits. It compiles no crates,
+# so it needs no clang/mold, Recast, Postgres or Rust cache.
+#
+# Companion docs: docs/proofc-kernels.md, tools/verify-kernels.py (the gate).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "crates/**/*.pf"
+      - "crates/**/*.pf.lock"
+      - "crates/**/*_kernel.rs"
+      - "crates/**/proofc_prelude.rs"
+      - "tools/verify-kernels.py"
+      # rustfmt formats the generated Rust, so a toolchain bump can move it.
+      - "rust-toolchain.toml"
+      - ".github/workflows/proofc-kernels.yml"
+
+concurrency:
+  group: proofc-kernels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  verify:
+    name: proofc check + generated Rust in sync
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: install Rust toolchain
+        uses: ./.github/actions/rust-toolchain
+        with:
+          components: rustfmt
+
+      # The compiler repo is private for now, so its location is repo configuration:
+      #   vars.PROOFC_REPO_URL     https clone URL of the compiler repo
+      #   secrets.PROOFC_REPO_TOKEN  read-only token for it; drop it once it is public
+      #   vars.PROOFC_SRC_DIR      fallback for self-hosted runners: an existing
+      #                            checkout, installed editable (skips the clone)
+      # PROOFC_REF is pinned here so that a compiler bump is a reviewed change.
+      # Unconfigured, the job fails: a skipped proof must not look like a pass.
+      # Fork PRs get no secrets, so they fail here while the repo is private.
+      - name: install proofc
+        env:
+          PROOFC_REPO_URL: ${{ vars.PROOFC_REPO_URL }}
+          PROOFC_REF: c7b38559ac2b7d30f5839e79b8dbaa1f7d89abee # v0.5.0
+          PROOFC_REPO_TOKEN: ${{ secrets.PROOFC_REPO_TOKEN }}
+          PROOFC_SRC_DIR: ${{ vars.PROOFC_SRC_DIR }}
+        run: |
+          if [ -n "$PROOFC_SRC_DIR" ]; then
+            python -m pip install --quiet --editable "$PROOFC_SRC_DIR"
+          elif [ -n "$PROOFC_REPO_URL" ]; then
+            if [ -n "$PROOFC_REPO_TOKEN" ]; then
+              # Send the token as a header for this step only, never in the URL.
+              auth="$(printf 'x-access-token:%s' "$PROOFC_REPO_TOKEN" | base64 -w0)"
+              echo "::add-mask::$auth"
+              export GIT_CONFIG_COUNT=1
+              export GIT_CONFIG_KEY_0="http.${PROOFC_REPO_URL}.extraheader"
+              export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            fi
+            python -m pip install --quiet "git+${PROOFC_REPO_URL}@${PROOFC_REF}"
+          else
+            echo "::error::Set the PROOFC_REPO_URL repository variable (and PROOFC_REPO_TOKEN while the repo is private); see docs/proofc-kernels.md."
+            exit 1
+          fi
+          proofc --version
+
+      # Runs `proofc check --strict-all --locked --deny-assumptions` on every kernel,
+      # then `proofc build` into a temp dir and compares it with the committed Rust.
+      - name: verify kernels
+        run: python tools/verify-kernels.py

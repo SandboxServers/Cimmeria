@@ -1,0 +1,166 @@
+{
+  "enums": {
+    "VendorCashRejection": {
+      "hash": "adf875c24ff2c1d4215f03fa1c7d5e03d59770da027105ef8bc497e4bd448a76",
+      "variants": [
+        {
+          "name": "NegativeCost",
+          "payload": []
+        },
+        {
+          "name": "InsufficientFunds",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "accumulate_nonneg_cost": {
+      "ensures": [
+        "(result matches Some(_)) == (running_total >= 0 && item_cost >= 0 && running_total + item_cost <= 2147483647)"
+      ],
+      "hash": "4ac7cd04bbb3495a5efcc8aa6f2c10d17dcfc4b0684087279e1d9cbc31f89f98",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "running_total",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "item_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "compute_line_cash_cost": {
+      "ensures": [
+        "(result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)"
+      ],
+      "hash": "3820f5af6042dd6b4ff19ab8c4c7464764128fc102b3a87a76a2bebda237914c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "unit_price",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "compute_positive_line_qty": {
+      "ensures": [
+        "(result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)"
+      ],
+      "hash": "0654e0bd8a77c94dfd5dd8943e8bcfc885e49c4bdfee7d2439d9e4a552f5d2c3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "unit_qty",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "credit_sell_payout": {
+      "ensures": [
+        "(result matches Some(_)) == (payout >= 0 && balance + payout <= 2147483647)"
+      ],
+      "hash": "9f56af2951df0483dc1ecc67b1645daf2f30b13ac9f76db1dd1326a2ac7bff98",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "payout",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "debit_player_cash": {
+      "ensures": [
+        "total_cost < 0 ==> result matches Err(VendorCashRejection::NegativeCost)",
+        "total_cost >= 0 && balance < total_cost ==> result matches Err(VendorCashRejection::InsufficientFunds)",
+        "(result matches Ok(_)) == (total_cost >= 0 && balance >= total_cost)"
+      ],
+      "hash": "82fc518dcf6dc8ba4c8c38c4c401409607383775101d2ec156563a573989e6ae",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "total_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Result<i32, VendorCashRejection>"
+      }
+    },
+    "validate_purchase_qty": {
+      "ensures": [
+        "result == (requested > 0 && requested <= max_qty)",
+        "result ==> requested > 0 && requested <= max_qty"
+      ],
+      "hash": "4c63b1cb396d6b0a81978f9f74daa2dec629f0372ec7e2f089e7ce20e2b8fb72",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max_qty",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

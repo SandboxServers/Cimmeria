@@ -1,0 +1,131 @@
+// Verified rules kernel for the cell side of a player-to-player trade: who may
+// open a session, which proposal version is accepted, what a changed proposal
+// does to the lock states and when both sides have confirmed.
+// Entity ids are `i64` so the client's signed partner id and the server's
+// unsigned caller id compare without a cast.
+/// What the server knows about one side of a requested trade. A missing
+/// entity is reported as not found, not a player and not trading.
+pub struct TradeParty {
+    found: bool,
+    is_player: bool,
+    in_trade: bool,
+}
+
+/// Whether a trade session may open, or the first reason it may not.
+pub enum BeginTradeDecision {
+    Accept,
+    InvalidPartnerId,
+    SelfTrade,
+    CallerMissing,
+    CallerNotPlayer,
+    CallerAlreadyTrading,
+    PartnerMissing,
+    PartnerNotPlayer,
+    SpaceMismatch,
+    OutOfRange,
+    PartnerAlreadyTrading,
+}
+
+/// The `beginTrading` gauntlet. Refusals are checked in the order the variants
+/// of `BeginTradeDecision` are declared. A session opens only between two
+/// distinct, idle players in the same space and within range.
+pub pure fn begin_trade_admission(
+    entity_id: i64,
+    partner_entity_id: i64,
+    caller: TradeParty,
+    partner: TradeParty,
+    same_space: bool,
+    out_of_range: bool,
+) -> BeginTradeDecision
+    ensures partner_entity_id <= 0 ==> result matches InvalidPartnerId
+    ensures partner_entity_id > 0 && partner_entity_id == entity_id ==> result matches SelfTrade
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && !caller.found ==> result matches CallerMissing
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && !caller.is_player ==> result matches CallerNotPlayer
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && caller.in_trade ==> result matches CallerAlreadyTrading
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && !partner.found ==> result matches PartnerMissing
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && !partner.is_player ==> result matches PartnerNotPlayer
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && !same_space ==> result matches SpaceMismatch
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && out_of_range ==> result matches OutOfRange
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && partner.in_trade ==> result matches PartnerAlreadyTrading
+    ensures partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && !partner.in_trade ==> result matches Accept
+    ensures result matches Accept ==> partner_entity_id > 0 && partner_entity_id != entity_id
+    ensures result matches Accept ==> caller.found && caller.is_player && !caller.in_trade
+    ensures result matches Accept ==> partner.found && partner.is_player && !partner.in_trade
+    ensures result matches Accept ==> same_space && !out_of_range
+{
+    if partner_entity_id <= 0 {
+        return InvalidPartnerId;
+    }
+    if partner_entity_id == entity_id {
+        return SelfTrade;
+    }
+    if !caller.found {
+        return CallerMissing;
+    }
+    if !caller.is_player {
+        return CallerNotPlayer;
+    }
+    if caller.in_trade {
+        return CallerAlreadyTrading;
+    }
+    if !partner.found {
+        return PartnerMissing;
+    }
+    if !partner.is_player {
+        return PartnerNotPlayer;
+    }
+    if !same_space {
+        return SpaceMismatch;
+    }
+    if out_of_range {
+        return OutOfRange;
+    }
+    if partner.in_trade {
+        return PartnerAlreadyTrading;
+    }
+    Accept
+}
+
+/// The version the next proposal must carry: 0 when there is no proposal yet,
+/// otherwise one more than the current one, held at the largest `i32`.
+pub pure fn expected_proposal_version(has_proposal: bool, current: i32) -> i32
+    ensures !has_proposal ==> result == 0
+    ensures has_proposal && current < 2147483647 ==> result == (current + 1)
+    ensures has_proposal && current == 2147483647 ==> result == 2147483647
+{
+    if !has_proposal {
+        return 0;
+    }
+    current.saturating_add(1)
+}
+
+/// Whether an offered proposal version is the next one. An accepted version is
+/// always newer than the current one, so a replayed proposal is refused. Once
+/// the current version is the largest `i32` there is no next one.
+pub pure fn proposal_version_accepted(has_proposal: bool, current: i32, offered: i32) -> bool
+    ensures !has_proposal ==> result == (offered == 0)
+    ensures has_proposal && current < 2147483647 ==> result == (offered == (current + 1))
+    ensures has_proposal && current == 2147483647 ==> !result
+    ensures has_proposal && result ==> offered > current
+{
+    if has_proposal && current == 2147483647 {
+        return false;
+    }
+    offered == expected_proposal_version(has_proposal, current)
+}
+
+/// The lock state both sides hold after either proposal changes:
+/// ETRADELOCKSTATE_NONE, so nobody stays locked on contents they have not seen.
+pub pure fn lock_state_after_proposal_change() -> i8
+    ensures result == 0
+{
+    0
+}
+
+/// True only when both sides hold ETRADELOCKSTATE_LOCKED_AND_CONFIRMED (2).
+pub pure fn both_confirmed(my_lock_state: i8, their_lock_state: i8) -> bool
+    ensures result == (my_lock_state == 2 && their_lock_state == 2)
+    ensures result ==> my_lock_state == their_lock_state
+{
+    my_lock_state == 2 && their_lock_state == 2
+}

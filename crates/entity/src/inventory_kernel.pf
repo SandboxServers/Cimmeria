@@ -1,0 +1,21 @@
+/// Verified container capacity clamping and crafting expertise clamping.
+/// Clamps a requested vault/bag slot count into [0, max_slots] (safe even if max_slots < 0).
+pub pure fn clamp_bag_slots(requested: i32, max_slots: i32) -> i32
+    ensures result >= 0
+    ensures max_slots <= 0 ==> result == 0
+    ensures max_slots > 0 ==> result <= max_slots
+    ensures max_slots >= 0 && requested >= 0 && requested <= max_slots ==> result == requested
+{
+    let ceiling: i32 = if max_slots < 0 { 0 } else { max_slots };
+    requested.clamp(0, ceiling)
+}
+
+/// Clamps crafting discipline expertise into [0, 100].
+pub pure fn clamp_expertise(value: i32) -> i32
+    ensures result >= 0 && result <= 100
+    ensures value < 0 ==> result == 0
+    ensures value > 100 ==> result == 100
+    ensures value >= 0 && value <= 100 ==> result == value
+{
+    value.clamp(0, 100)
+}

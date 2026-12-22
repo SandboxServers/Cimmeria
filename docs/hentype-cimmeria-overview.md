@@ -12,7 +12,7 @@ Cimmeria already has strong Rust engineering practices (`clippy -D warnings`, `n
 On `feat/hentype-verified-kernels`, we piloted **HenType** (a small, Z3-backed contract language that compiles directly to plain, neutral, zero-dependency Rust) across **10 core Cimmeria crates**:
 
 - **19 verified kernels / 112 verified functions / 2,776 Z3 SMT proofs** covering combat stats, shield absorption, reliable-UDP Mercury (`rto`, `rx_order`, `tx_ack`), Black Market auctions, player-to-player trade, vendor pricing, crafting, XP/leveling progression, rate limiting, and wire bounds.
-- **Zero lock-in, zero runtime overhead:** every `.ht` kernel compiles to clean, checked-in Rust (`*_kernel.rs`) formatted with `rustfmt --edition 2021`, passing `cargo clippy --all-targets -- -D warnings`, with **zero external runtime dependencies** and **zero meme/jargon identifiers in Rust output**.
+- **Zero lock-in, zero runtime overhead:** every `.pf` kernel compiles to clean, checked-in Rust (`*_kernel.rs`) formatted with `rustfmt --edition 2021`, passing `cargo clippy --all-targets -- -D warnings`, with **zero external runtime dependencies** and **zero meme/jargon identifiers in Rust output**.
 - **Real `cimmeria-server` compiles and links cleanly**, with **4,655 `nextest` tests passing** across the 11 affected crates (`0` failures).
 - **9.4-second zero-Cargo verification gate:** `python tools/verify-kernels.py --check-only` verifies all 19 kernels across the entire integer input space without invoking Cargo, Rust, or Postgres (~20× faster than GitHub's PR quick check and ~71× faster than a warm merge-queue run).
 
@@ -32,8 +32,8 @@ HenType closes both gaps in under a second:
 | Failure Mode | How HenType Prevents It |
 | --- | --- |
 | Overflow / divide-by-zero / `clamp` panic | Z3 proves safety across **all 2³² / 2⁶⁴ inputs** at compile time (~0.6s per kernel). |
-| Agent silently weakens a postcondition | `.ht.lock` hashes every exported signature, invariant, precondition, and postcondition; `--locked` fails with `ContractChanged [E208]` until a human refreshes the lock. |
-| Agent uses escape hatches to bypass proofs | `--strict-all` rejects unchecked `raw` functions (`RawForbidden [E209]`) and `--deny-headcanon` rejects unchecked assumptions (`HeadcanonForbidden [E210]`). |
+| Agent silently weakens a postcondition | `.pf.lock` hashes every exported signature, invariant, precondition, and postcondition; `--locked` fails with `ContractChanged [E208]` until a human refreshes the lock. |
+| Agent uses escape hatches to bypass proofs | `--strict-all` rejects `unchecked fn` functions (`UncheckedForbidden [E209]`) and `--deny-assumptions` rejects unchecked assumptions (`AssumptionForbidden [E210]`). |
 | Slow feedback loop on mistakes | `--agent-json` returns exact line/column spans, a concrete Z3 counterexample, and a safe fix hint in ~0.6s — letting an agent fix root causes before pushing to CI. |
 
 ---
@@ -80,26 +80,26 @@ During Waves 1–6, Z3 verification and boundary testing caught concrete bugs in
 
 | Wave | Crate | Kernel | Scenes | Z3 Checks | What It Proves |
 | --- | --- | --- | ---: | ---: | --- |
-| 1 | `entity` | `crates/entity/src/stats/stat_kernel.ht` | 6 | 76 | `StatBounds` `min <= cur <= max`, saturating delta, non-negative level scaling |
-| 1 | `entity` | `crates/entity/src/cell_entity/bandolier_kernel.ht` | 2 | 16 | Safe `[0, max(0, clip_size)]` ammo clamp, checked ammo stat ID |
-| 1 | `entity` | `crates/entity/src/inventory_kernel.ht` | 2 | 17 | Safe bag slot clamp `[0, max(0, max_slots)]`, expertise `[0, 100]` |
-| 1 | `cell-combat` | `crates/cell-combat/src/cell/combat/damage/absorb_kernel.ht` | 2 | 46 | Exact 3-pool shield drain conservation (`left + absorbed == incoming`) |
-| 2 | `entity` | `crates/entity/src/cell_entity/stat_buff_kernel.ht` | 5 | 123 | `WidenedBounds` invariant across buff shift, refit, unshift, baseline restore |
-| 2 | `entity` | `crates/entity/src/cell_entity/absorb_pool_kernel.ht` | 4 | 93 | Non-negative shield room/release/spent and exact settlement conservation |
-| 3 | `mercury` | `crates/mercury/src/channel/rto_kernel.ht` | 6 | 133 | Exact unbounded-int RFC 6298 smoothing across all `u64` ns, clamped backoff |
-| 3/6 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/black_market/black_market_kernel.ht` | 14 | 368 | Auction tiers, min bid +5%, refusal order, buyout cap, bid debit & settlement |
-| 3 | `game` | `crates/game/src/progression_kernel.ht` | 6 | 233 | Saturating XP, bounded-loop level-50 cap (`climax_bound`), TP & ASP awards |
-| 4 | `mercury` | `crates/mercury/src/channel/rx_order_kernel.ht` | 7 | 281 | 28-bit modular RX window classification, wraparound, stall-warn cadence |
-| 4 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/trade/execute/trade_swap_kernel.ht` | 4 | 118 | Zero-sum trade cash swap, `i32::MAX` overflow refusal, negative parking slots |
-| 4 | `base-crafting` | `crates/base-crafting/src/base/crafting/crafting_kernel.ht` | 11 | 147 | Expertise clamp, saturating ASP grant, conservative spend, stack/alloy/queue |
-| 4 | `entity` | `crates/entity/src/trade_wire_kernel.ht` | 5 | 69 | Overflow-free wire bounds (`offset + count * 8 + 5 <= buf_len`), lock decode |
-| 5 | `mercury` | `crates/mercury/src/channel/tx_ack_kernel.ht` | 6 | 202 | 28-bit modular ACK ordering, `highest_acked` monotonicity, TX-hole cadence |
-| 5 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/vendor/vendor_kernel.ht` | 6 | 85 | Vendor qty caps, line/total cost overflow safety, cash debit & sell credit |
-| 5 | `cell-world` | `crates/cell-world/src/cell/combat/faction_kernel.ht` | 7 | 249 | 1,936-cell faction matrix, aggression precedence, non-positive max-HP guard |
-| 5 | `wire` | `crates/wire/src/wire_kernel.ht` | 9 | 186 | Game-clock tick wraparound, container capacity/membership, WSTRING bounds |
-| 6 | `base-session` | `crates/base-session/src/base/rate_limit/rate_limit_kernel.ht` | 5 | 137 | `BucketLevel` `tokens <= burst`, exact ns refill, debit, notify, next-token cap |
-| 6 | `cell-interactions` | `crates/cell-interactions/src/cell/trade/trade_state_kernel.ht` | 5 | 197 | Trade admission precedence, `i32::MAX` version cap, lock reset, dual-confirm |
-| **Total** | **10 crates** | **19 kernels** | **112** | **2,776** | **0 raw · 0 headcanons · 0 drift · 4,655 Rust nextest passing** |
+| 1 | `entity` | `crates/entity/src/stats/stat_kernel.pf` | 6 | 76 | `StatBounds` `min <= cur <= max`, saturating delta, non-negative level scaling |
+| 1 | `entity` | `crates/entity/src/cell_entity/bandolier_kernel.pf` | 2 | 16 | Safe `[0, max(0, clip_size)]` ammo clamp, checked ammo stat ID |
+| 1 | `entity` | `crates/entity/src/inventory_kernel.pf` | 2 | 17 | Safe bag slot clamp `[0, max(0, max_slots)]`, expertise `[0, 100]` |
+| 1 | `cell-combat` | `crates/cell-combat/src/cell/combat/damage/absorb_kernel.pf` | 2 | 46 | Exact 3-pool shield drain conservation (`left + absorbed == incoming`) |
+| 2 | `entity` | `crates/entity/src/cell_entity/stat_buff_kernel.pf` | 5 | 123 | `WidenedBounds` invariant across buff shift, refit, unshift, baseline restore |
+| 2 | `entity` | `crates/entity/src/cell_entity/absorb_pool_kernel.pf` | 4 | 93 | Non-negative shield room/release/spent and exact settlement conservation |
+| 3 | `mercury` | `crates/mercury/src/channel/rto_kernel.pf` | 6 | 133 | Exact unbounded-int RFC 6298 smoothing across all `u64` ns, clamped backoff |
+| 3/6 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/black_market/black_market_kernel.pf` | 14 | 368 | Auction tiers, min bid +5%, refusal order, buyout cap, bid debit & settlement |
+| 3 | `game` | `crates/game/src/progression_kernel.pf` | 6 | 233 | Saturating XP, bounded-loop level-50 cap (`decreases`), TP & ASP awards |
+| 4 | `mercury` | `crates/mercury/src/channel/rx_order_kernel.pf` | 7 | 281 | 28-bit modular RX window classification, wraparound, stall-warn cadence |
+| 4 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/trade/execute/trade_swap_kernel.pf` | 4 | 118 | Zero-sum trade cash swap, `i32::MAX` overflow refusal, negative parking slots |
+| 4 | `base-crafting` | `crates/base-crafting/src/base/crafting/crafting_kernel.pf` | 11 | 147 | Expertise clamp, saturating ASP grant, conservative spend, stack/alloy/queue |
+| 4 | `entity` | `crates/entity/src/trade_wire_kernel.pf` | 5 | 69 | Overflow-free wire bounds (`offset + count * 8 + 5 <= buf_len`), lock decode |
+| 5 | `mercury` | `crates/mercury/src/channel/tx_ack_kernel.pf` | 6 | 202 | 28-bit modular ACK ordering, `highest_acked` monotonicity, TX-hole cadence |
+| 5 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/vendor/vendor_kernel.pf` | 6 | 85 | Vendor qty caps, line/total cost overflow safety, cash debit & sell credit |
+| 5 | `cell-world` | `crates/cell-world/src/cell/combat/faction_kernel.pf` | 7 | 249 | 1,936-cell faction matrix, aggression precedence, non-positive max-HP guard |
+| 5 | `wire` | `crates/wire/src/wire_kernel.pf` | 9 | 186 | Game-clock tick wraparound, container capacity/membership, WSTRING bounds |
+| 6 | `base-session` | `crates/base-session/src/base/rate_limit/rate_limit_kernel.pf` | 5 | 137 | `BucketLevel` `tokens <= burst`, exact ns refill, debit, notify, next-token cap |
+| 6 | `cell-interactions` | `crates/cell-interactions/src/cell/trade/trade_state_kernel.pf` | 5 | 197 | Trade admission precedence, `i32::MAX` version cap, lock reset, dual-confirm |
+| **Total** | **10 crates** | **19 kernels** | **112** | **2,776** | **0 unchecked · 0 assumptions · 0 drift · 4,655 Rust nextest passing** |
 
 ---
 
@@ -127,7 +127,7 @@ We audited live GitHub Actions data for `SandboxServers/Cimmeria` over 30 days (
 Nothing here forces an all-or-nothing rewrite. Cimmeria can adopt as little or as much as makes sense:
 
 - **Level 0 — Methodology only:** keep ordinary Rust, adopt the CI cache + PR-gate recommendations from [`docs/ci-performance-baseline.md`](ci-performance-baseline.md), and cherry-pick the real bugfixes found in `bucket.rs`, `rto.rs`, `player.rs`, `stat.rs`, `bandolier.rs`, `crafting/`, and `sell/mod.rs`.
-- **Level 1 — Opt-in verified kernels for critical math/protocol/economy code:** keep `.ht` + `.ht.lock` + generated `.rs` co-located only on high-risk modules (stats, combat shields, Mercury framing/RTO, economy/trade/Black Market, rate limiting) with a 15-second zero-Cargo PR gate (`tools/verify-kernels.py`). Generated `.rs` stays checked-in and collapsed in GitHub PR diffs via `.gitattributes` (`linguist-generated=true`).
+- **Level 1 — Opt-in verified kernels for critical math/protocol/economy code:** keep `.pf` + `.pf.lock` + generated `.rs` co-located only on high-risk modules (stats, combat shields, Mercury framing/RTO, economy/trade/Black Market, rate limiting) with a 15-second zero-Cargo PR gate (`tools/verify-kernels.py`). Generated `.rs` stays checked-in and collapsed in GitHub PR diffs via `.gitattributes` (`linguist-generated=true`).
 - **Level 2 — Dedicated zero-dependency `cimmeria-kernels` leaf crate (stretch):** move pure verified kernels into one tiny dependency-free crate so kernel iteration never triggers C++ Recast/Detour rebuilds.
 
 *(Note: this PoC branch was cut from a local `origin/main` snapshot from October 2026 before the December CI refactor; if you want to pull any subset into current `main`, we can rebase cleanly onto latest `origin/main`.)*
@@ -140,8 +140,8 @@ Both tools are stdlib-only Python and strictly **read-only** (mutations run only
 
 ```bash
 # Interactive 4-act demo (verify all 19 kernels, trigger an overflow counterexample in 0.6s,
-# block a weakened postcondition via .ht.lock, and block raw/headcanon escape hatches):
-python tools/demo-hentype.py --pause
+# block a weakened postcondition via .pf.lock, and block unchecked/assume escape hatches):
+python tools/demo-proofc.py --pause
 
 # Fast zero-Cargo verification + generated-Rust drift gate:
 python tools/verify-kernels.py
@@ -149,5 +149,5 @@ python tools/verify-kernels.py --check-only
 ```
 
 See also:
-- [`docs/hentype-kernels.md`](hentype-kernels.md) — regeneration commands and kernel catalog
+- [`docs/proofc-kernels.md`](proofc-kernels.md) — regeneration commands and kernel catalog
 - [`docs/ci-performance-baseline.md`](ci-performance-baseline.md) — full 30-day GitHub Actions + hardware audit
