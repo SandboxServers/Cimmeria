@@ -69,11 +69,9 @@ test('the lane runs fixRounds + 1 rounds, each with its own round number', () =>
   });
 });
 
-test('the concurrency group sits on admit only, with cancel-in-progress false', () => {
+test('one admission queue for every issue, on admit only, that never cancels', () => {
   const j = jobs(code);
-  assert.ok(j.admit.includes('    concurrency:'), 'admit has concurrency');
-  assert.ok(j.admit.includes('      group: factory-code-admit-${{ github.event.issue.number }}'));
-  assert.ok(j.admit.includes('      cancel-in-progress: false'));
+  assert.match(j.admit.join('\n'), /^ {4}concurrency:\n {6}group: factory-code-admit\n {6}cancel-in-progress: false\n {6}queue: max$/m);
   for (const name of Object.keys(j).filter((n) => n !== 'admit')) {
     assert.ok(!j[name].some((l) => /^ {4}concurrency:/.test(l)), `${name} has no concurrency`);
   }
@@ -119,4 +117,57 @@ test('each round job grants the round permissions as reads and the brief upload 
   }
 
   assert.match(code, /if: steps\.admit\.outputs\.state == 'start'\s+uses: actions\/upload-artifact/);
+});
+
+/** block: the keys and values under `header` (at `indent` spaces) in `lines`, one level deeper. */
+function block(lines, header, indent) {
+  const start = lines.indexOf(`${' '.repeat(indent)}${header}:`);
+  assert.ok(start >= 0, `${header} block`);
+  const out = {};
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() && line.length - line.trimStart().length <= indent) break;
+    const m = new RegExp(`^ {${indent + 2}}([A-Za-z0-9_]+):(?: (.*))?$`).exec(line);
+    if (m) out[m[1]] = m[2] ?? '';
+  }
+  return out;
+}
+
+test('each round gets every input and secret, and starts only after the one before', () => {
+  const lines = round.slice(0, round.indexOf('\njobs:')).split('\n');
+  const inputs = Object.keys(block(lines, 'inputs', 4)).sort();
+  const secrets = Object.keys(block(lines, 'secrets', 4)).sort();
+  assert.ok(inputs.length > 0, 'the round declares inputs');
+  assert.ok(secrets.length > 0, 'the round declares secrets');
+
+  const out = (name) => `\${{ needs.admit.outputs.${name} }}`;
+  const expected = {
+    round0: {
+      needs: 'admit',
+      cond: "needs.admit.outputs.state == 'start'",
+      values: { previous_round: "''", prior_head: out('prior_head'), pr: out('pr') },
+    },
+    round1: {
+      needs: '[admit, round0]',
+      cond: "needs.round0.outputs.outcome == 'changes'",
+      values: { previous_round: "'0'", prior_head: "''", pr: '${{ needs.round0.outputs.pr }}' },
+    },
+    round2: {
+      needs: '[admit, round1]',
+      cond: "needs.round1.outputs.outcome == 'changes'",
+      values: { previous_round: "'1'", prior_head: "''", pr: '${{ needs.round1.outputs.pr }}' },
+    },
+  };
+
+  const j = jobs(code);
+  for (const [name, want] of Object.entries(expected)) {
+    const passed = block(j[name], 'with', 4);
+    const given = block(j[name], 'secrets', 4);
+    assert.deepEqual(Object.keys(passed).sort(), inputs, `${name} inputs`);
+    assert.deepEqual(Object.keys(given).sort(), secrets, `${name} secrets`);
+    for (const secret of secrets) assert.equal(given[secret], `\${{ secrets.${secret} }}`, `${name} ${secret}`);
+    assert.ok(j[name].includes(`    needs: ${want.needs}`), `${name} needs`);
+    assert.equal(jobIf(code, name), want.cond, `${name} if`);
+    for (const [key, value] of Object.entries(want.values)) assert.equal(passed[key], value, `${name} ${key}`);
+    for (const key of ['issue', 'branch', 'base_sha', 'status_id']) assert.equal(passed[key], out(key), `${name} ${key}`);
+  }
 });

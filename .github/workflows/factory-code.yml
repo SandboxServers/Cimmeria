@@ -2,7 +2,8 @@ name: factory code
 
 # The code lane's entry point. A `factory:build` label on an issue starts one build: `admit` decides, then up to three
 # rounds of the round workflow run in turn. The round after a `changes` outcome starts only when the one before asked
-# for it. It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; each job's condition reads both.
+# for it. It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; `admit`'s condition reads both, and the
+# programs in each round read them again.
 # `admit` holds the App token and no model token; each round is a called workflow that holds its own tokens.
 
 run-name: "factory build #${{ github.event.issue.number }}"
@@ -15,11 +16,13 @@ permissions: {}
 
 jobs:
   admit:
-    # Two admissions of one issue take turns here, so the second sees the first one's status comment. The workflow
-    # itself has no concurrency group: a second label is refused with ALREADY_RUNNING, not queued behind the build.
+    # All admissions take turns, whatever the issue, so each one sees the status comment of the one before and maxRuns
+    # holds. `queue: max` keeps every waiting admission; the default would cancel all but the newest. The workflow
+    # itself has no group, so a second label is refused with ALREADY_RUNNING or BUSY and does not wait for the build.
     concurrency:
-      group: factory-code-admit-${{ github.event.issue.number }}
+      group: factory-code-admit
       cancel-in-progress: false
+      queue: max
     if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'
     runs-on: ubuntu-latest
     environment: factory-app
