@@ -188,6 +188,12 @@ test('a live planning run and a live build each block; a dead planning run does 
   const dead = await plan({ paged: { '/repos/{repo}/issues/5/comments': [planComment(800)] }, req: { '/repos/{repo}/actions/runs/300': RUN_DONE } });
   assert.equal(dead.result.ok, true);
   assert.equal(dead.writes.length, 1);
+  for (const comment of [planComment(800), buildComment(801)]) {
+    const unread = await plan({ paged: { '/repos/{repo}/issues/5/comments': [comment] }, req: { '/repos/{repo}/actions/runs/300': new Error('boom') } });
+    assert.equal(unread.result.code, 'RUN_UNREADABLE');
+    assert.equal(unread.writes.length, 1);
+    assert.ok(unread.writes[0].body.body.includes(planStopText('RUN_UNREADABLE')));
+  }
 });
 
 test('a thin bug, needs-info, a label by a non-approver and an edit after the label are refused', async () => {
