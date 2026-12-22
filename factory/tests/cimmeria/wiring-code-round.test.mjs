@@ -143,6 +143,17 @@ test('both coder jobs copy the checkout after prepare, and lockdown, the model a
   }
 });
 
+test('the lane leaves out the same crates as test.yml', () => {
+  const ci = readFileSync(resolve(root, '.github/workflows/test.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const want = ci.match(/^ {2}WORKSPACE_EXCLUDES: >-\n((?: {4}--exclude \S+\n)+)/m)[1].match(/--exclude \S+/g).join(' ');
+  const probe = readFileSync(resolve(root, '.github/workflows/factory-code-probe.yml'), 'utf8');
+  for (const src of [text, probe]) {
+    const got = [...src.matchAll(/^ {6}WORKSPACE_EXCLUDES: (.+?)\r?$/gm)].map((m) => m[1]);
+    assert.ok(got.length > 0, 'the variable is set');
+    for (const value of got) assert.equal(value, want);
+  }
+});
+
 test('the code job runs prepare, lockdown, the model, the kill, collect, the kill, export and upload in that order', () => {
   const code = jobBlock('code');
   const order = [
