@@ -101,9 +101,11 @@ function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
     if (review.summary_markdown) lines.push('', cleanText(review.summary_markdown, TEXT_LIMIT));
     const rows = gradeRows(criteria, review.contract);
     if (rows.length) {
+      // The lines are cut at TEXT_LIMIT * 3 with the table in them, so the rows share a budget of 3,000 characters.
+      const cell = Math.min(CELL_LIMIT, Math.floor(3000 / rows.length));
       lines.push('', '| No. | Criterion | Result | Evidence |', '|---|---|---|---|');
       for (const row of rows) {
-        lines.push(`| ${inline(row.id, 20)} | ${inline(row.text, CELL_LIMIT)} | ${RESULT_WORD[row.status]} | ${inline(row.evidence, CELL_LIMIT)} |`);
+        lines.push(`| ${inline(row.id, 20)} | ${inline(row.text, cell)} | ${RESULT_WORD[row.status]} | ${inline(row.evidence, cell)} |`);
       }
     }
     const findings = Array.isArray(review.comments) ? review.comments : [];

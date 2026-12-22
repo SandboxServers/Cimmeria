@@ -274,6 +274,7 @@ test('a ready comment keeps the person-check list and the closing line when the 
   assert.equal(decision.outcome, 'ready');
   const body = writes(calls)[0].body.body;
   assert.match(body, /\*\*A person must check before merging:\*\*\n- AC30: /);
+  assert.match(body, /\| AC30 \| t+ \| a person must check \|/);
   assert.match(body, /close this issue by hand\./);
   assert.ok(body.length < 65536);
 });
