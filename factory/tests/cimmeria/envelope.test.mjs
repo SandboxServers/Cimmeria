@@ -88,3 +88,34 @@ test('spawnModel: a stub whose result is_error is refused, and a clean stub pass
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// R4-05: a coding run may keep a result whose only refusal is a permission denial; every other refusal still applies.
+const denied = { ...clean, permission_denials: [{ tool_name: 'Bash' }] };
+
+test('envelopeRefusal: one permission denial is refused by default and accepted with allowDenials', () => {
+  assert.equal(envelopeRefusal(json([{ type: 'system' }, denied])), '1 permission denial(s)');
+  assert.equal(envelopeRefusal(json([{ type: 'system' }, denied]), { allowDenials: true }), null);
+});
+
+test('envelopeRefusal: with allowDenials, the other refusals still refuse', () => {
+  const opts = { allowDenials: true };
+  assert.equal(envelopeRefusal(json([{ type: 'system' }, { ...denied, is_error: true }]), opts), 'is_error is true');
+  assert.match(envelopeRefusal(json([{ type: 'system' }, { ...denied, subtype: 'error_max_turns' }]), opts), /^subtype /);
+  assert.equal(envelopeRefusal(json({ ...denied, structured_output: undefined }), opts), 'no structured_output');
+  assert.equal(envelopeRefusal(json([{ type: 'system' }]), opts), 'no result message');
+});
+
+// The real launch path with the option: a stub prints a success result with one denial.
+test('spawnModel: a stub with one permission denial is refused by default and passes with allowDenials', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'envelope-denied-'));
+  const stubPath = join(dir, 'denied.mjs');
+  writeFileSync(stubPath, `process.stdout.write(${json(json([{ type: 'system' }, denied]))});\n`);
+  const prev = setModelExecutor((key, args, opts, launch) => launch(args, opts, { bin: process.execPath, args: [stubPath] }));
+  try {
+    assert.equal(spawnModel('k', [], { encoding: 'utf8' }).status, 1);
+    assert.equal(spawnModel('k', [], { encoding: 'utf8', allowDenials: true }).status, 0);
+  } finally {
+    setModelExecutor(prev);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
