@@ -132,8 +132,9 @@ pub pure fn plan_move(source: ItemStack, quantity: i32, occupant: Option<ItemSta
     ensures result matches Write(p) ==> (p.shape matches Merge) ==> quantity > 0 && quantity < source.count ==> p.source_after == (source.count - quantity)
     ensures result matches Write(p) ==> (p.shape matches Merge) ==> !(quantity > 0 && quantity < source.count) ==> p.source_after == 0
     ensures (result matches SplitOntoOccupied) ==> quantity > 0 && quantity < source.count && (occupant matches Some(_))
-    ensures occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && quantity > 0 && quantity < source.count && o.count >= 0 && o.count + quantity <= max ==> result matches Write(p) && (p.shape matches Merge)
-    ensures occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && !(quantity > 0 && quantity < source.count) && source.count >= 0 && o.count >= 0 && o.count + source.count <= max ==> result matches Write(p) && (p.shape matches Merge)
+    ensures (occupant matches Some(_)) && (max_stack matches None) && quantity > 0 && quantity < source.count ==> result matches SplitOntoOccupied
+    ensures occupant matches Some(o) ==> max_stack matches Some(max) ==> quantity > 0 && quantity < source.count ==> (result matches Write(_)) == (source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && o.count >= 0 && o.count + quantity <= max)
+    ensures result matches Write(p) ==> occupant matches Some(o) ==> max_stack matches Some(max) ==> !(quantity > 0 && quantity < source.count) ==> (p.shape matches Merge) == (source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && source.count >= 0 && o.count >= 0 && o.count + source.count <= max)
 {
     let part: bool = quantity > 0 && quantity < source.count;
     let moved: i32 = if part { quantity } else { source.count };

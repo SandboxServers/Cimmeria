@@ -44,15 +44,18 @@ pub pure fn place_grant(requested: i32, unrestricted: bool, lists_requested: boo
     ensures result matches Some(bag) ==> bag < 16 || bag > 20
     ensures requested >= 16 && requested <= 20 ==> result matches Some(bag) ==> bag == 1 || bag == 15
     ensures (result matches None) ==> requested >= 16 && requested <= 20
-    ensures requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(_)
+    ensures requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(bag) && bag == 1
     ensures requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed
     ensures requested >= 16 && requested <= 20 && !unrestricted && (first_loose matches None) ==> result matches None
+    ensures requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> result matches None
     ensures (requested < 16 || requested > 20) && requested != 1 && requested != 15 ==> result matches Some(bag) && bag == requested
     ensures (requested == 1 || requested == 15) && !unrestricted && lists_requested ==> result matches Some(bag) && bag == requested
     ensures (requested == 1 || requested == 15) && unrestricted ==> result matches Some(bag) && bag == 1
     ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed
     ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested && (first_loose matches None) && lists_mission ==> result matches Some(bag) && bag == 2
     ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested && (first_loose matches None) && !lists_mission ==> result matches Some(bag) && bag == requested
+    ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> lists_mission ==> result matches Some(bag) && bag == 2
+    ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> !lists_mission ==> result matches Some(bag) && bag == requested
 {
     let own_bag: Option<i32> = loose_bag(unrestricted, first_loose);
     if never_granted(requested) {

@@ -87,10 +87,11 @@
         "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> quantity > 0 && quantity < source.count ==> p.source_after == source.count - quantity",
         "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> !(quantity > 0 && quantity < source.count) ==> p.source_after == 0",
         "result matches MoveVerdict::SplitOntoOccupied ==> quantity > 0 && quantity < source.count && occupant matches Some(_)",
-        "occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && quantity > 0 && quantity < source.count && o.count >= 0 && o.count + quantity <= max ==> result matches MoveVerdict::Write(p) && p.shape matches MoveShape::Merge",
-        "occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && !(quantity > 0 && quantity < source.count) && source.count >= 0 && o.count >= 0 && o.count + source.count <= max ==> result matches MoveVerdict::Write(p) && p.shape matches MoveShape::Merge"
+        "occupant matches Some(_) && max_stack matches None && quantity > 0 && quantity < source.count ==> result matches MoveVerdict::SplitOntoOccupied",
+        "occupant matches Some(o) ==> max_stack matches Some(max) ==> quantity > 0 && quantity < source.count ==> (result matches MoveVerdict::Write(_)) == (source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && o.count >= 0 && o.count + quantity <= max)",
+        "result matches MoveVerdict::Write(p) ==> occupant matches Some(o) ==> max_stack matches Some(max) ==> !(quantity > 0 && quantity < source.count) ==> (p.shape matches MoveShape::Merge) == (source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && source.count >= 0 && o.count >= 0 && o.count + source.count <= max)"
       ],
-      "hash": "e0d0dde9a3f6495965ff64ee0b58ca2453c1007f513b241a409d4d878b67bd51",
+      "hash": "5a5fea24daae8ed8dbc014d03372fe599d526cb4d794c3fdec83768a534b40ae",
       "requires": [],
       "signature": {
         "flavor": "pure",

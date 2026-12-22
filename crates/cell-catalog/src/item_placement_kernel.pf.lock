@@ -68,17 +68,20 @@
         "result matches Some(bag) ==> bag < 16 || bag > 20",
         "requested >= 16 && requested <= 20 ==> result matches Some(bag) ==> bag == 1 || bag == 15",
         "result matches None ==> requested >= 16 && requested <= 20",
-        "requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(_)",
+        "requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(bag) && bag == 1",
         "requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed",
         "requested >= 16 && requested <= 20 && !unrestricted && first_loose matches None ==> result matches None",
+        "requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> result matches None",
         "(requested < 16 || requested > 20) && requested != 1 && requested != 15 ==> result matches Some(bag) && bag == requested",
         "(requested == 1 || requested == 15) && !unrestricted && lists_requested ==> result matches Some(bag) && bag == requested",
         "(requested == 1 || requested == 15) && unrestricted ==> result matches Some(bag) && bag == 1",
         "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed",
         "(requested == 1 || requested == 15) && !unrestricted && !lists_requested && first_loose matches None && lists_mission ==> result matches Some(bag) && bag == 2",
-        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested && first_loose matches None && !lists_mission ==> result matches Some(bag) && bag == requested"
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested && first_loose matches None && !lists_mission ==> result matches Some(bag) && bag == requested",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> lists_mission ==> result matches Some(bag) && bag == 2",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> !lists_mission ==> result matches Some(bag) && bag == requested"
       ],
-      "hash": "b67e3c69c61f3a8de502ac77ee46af5d7f995d5bde27e7633297ea93b08c5469",
+      "hash": "a2cf27c717b8967b968e57d94e28e2bec3aee7a741fe4ae48e6467711b0afda1",
       "requires": [],
       "signature": {
         "flavor": "pure",
