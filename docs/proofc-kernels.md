@@ -23,6 +23,7 @@ A dash means the change that added the kernel named no edge case it removed.
 | [rate_limit_kernel.pf](../crates/base-session/src/base/rate_limit/rate_limit_kernel.pf) | the session token bucket | A bucket never holds more than its burst. A refill credits exactly one token per whole period and keeps the remainder. The wait for the next token is never longer than one period. | `Instant + Duration` overflow on a huge refill period; a wait longer than the period when `now` is earlier than the last credit. |
 | [ability_gate_kernel.pf](../crates/cell-catalog/src/ability_tree/gates/ability_gate_kernel.pf) | the level, spend, cost and trainer gates of `evaluate_train` | Each comparison matches its threshold. Branch credit and effective spend cannot wrap. Only a live trainer in reach passes both trainer gates. | — |
 | [absorb_kernel.pf](../crates/cell-combat/src/cell/combat/damage/absorb_kernel.pf) | shield absorption in combat damage | Draining the three shield pools never goes negative, incoming damage equals leftover plus absorbed, and the per-pool drains add up to the total absorbed. | Shield drain overflow; absorbing more than the incoming damage; losing or inventing damage across pools. |
+| [armour_kernel.pf](../crates/cell-combat/src/cell/combat/damage/armour_kernel.pf) | the armour step of `resolve_damage` | Damage after armour is never negative, is exactly the roll minus the mitigation inside `i32`, and with non-negative mitigation is never more than the roll. An armour rating is the exact sum of its two stats. Both hold at the `i32` limits. | `i32` wrap in the armour sum and subtraction, where a fully resisted hit could turn into two billion damage. No shipped stat or ability reaches it. |
 | [wander_dwell_kernel.pf](../crates/cell-combat/src/cell/service/npc_ai/wander_dwell_kernel.pf) | the NPC wander pause | A wander pause is drawn from `[min_ms, max(min_ms, max_ms)]` with a 500 ms floor, for every seed and every pair of bounds. | `random_range` panic in the NPC AI tick on a NaN or infinite dwell column, which the `entity_templates` CHECK lets through. |
 | [trade_state_kernel.pf](../crates/cell-interactions/src/cell/trade/trade_state_kernel.pf) | trade admission, proposals and confirmation | A trade opens only between two distinct, idle players in the same space and in range, with refusals in a fixed order. An accepted proposal version is always newer than the current one. Commit needs both sides confirmed. | Proposal version overflow at `i32::MAX`. |
 | [pet_stance_kernel.pf](../crates/cell-pets/src/cell/cell_methods/player/pet/pet_stance_kernel.pf) | pet stance requests | A stance request resolves only to a stance in the pet's list: a listed id first, then a 1-based slot. Passive drops the deferred order. | — |
@@ -31,6 +32,7 @@ A dash means the change that added the kernel named no edge case it removed.
 | [squad_rules_kernel.pf](../crates/cell-world/src/cell/squad/squad_rules_kernel.pf) | the squad registry | A squad is full at 6 members. Only the leader changes the loot mode, to a known mode, or kicks, and never kicks themselves. A departure disbands a squad left with one member before it would promote anyone. | — |
 | [permissions_kernel.pf](../crates/commands/src/permissions_kernel.pf) | `AccessLevel::can_execute` | Ranks run from 0 to 4. A command runs exactly when the actor's rank is at least the required one, and that relation is reflexive, transitive, monotone in the actor and antitone in the requirement. | — |
 | [absorb_pool_kernel.pf](../crates/entity/src/cell_entity/absorb_pool_kernel.pf) | the shield absorb pool ledger | Absorb room, release, spent and settle amounts are non-negative. A settle step conserves spent and remaining capacity. | Shield ledger overflow; returning more capacity than the stat holds; charging a pool past what remains. |
+| [range_check_kernel.pf](../crates/entity/src/abilities/range_check_kernel.pf) | `RangeBounds::refusal`: the launch, warmup, ground-cast and auto-cycle range checks, and deployable placement | A cast is in range exactly when its distance is at most the maximum and, for a caster held to it, at least the minimum. Both ends are included. Too close is never reported beyond the maximum or for a caster the minimum does not bind. | — |
 | [bandolier_kernel.pf](../crates/entity/src/cell_entity/bandolier_kernel.pf) | bandolier ammo and its sync | Clamped ammo is in `[0, max(0, clip_size)]`. All five `AmmoSlot` stats are built from their own slot with `0 <= loaded <= capacity` and no out-of-bounds access. The ammo stat id is a checked add. | `clamp` panic when `clip_size < 0`; `i32` overflow on the stat id; a bandolier sync writing `cur > max` or a negative value to an ammo stat. |
 | [stat_buff_kernel.pf](../crates/entity/src/cell_entity/stat_buff_kernel.pf) | stat buff apply, refit, restore and unshift | `min <= cur <= max` holds across buff apply, refit, restore and unshift. Shift deltas saturate. | A buff leaving `cur` outside its bounds; `i32` overflow in shift deltas; restore when `base_max < base_min`. |
 | [inventory_kernel.pf](../crates/entity/src/inventory_kernel.pf) | bag slot counts and crafting expertise | Bag slot counts stay in `[0, max(0, max_slots)]`. Crafting expertise stays in `[0, 100]`. | `clamp` panic on a negative `max_slots`; out-of-range expertise. |
@@ -61,6 +63,25 @@ What the proofs do not cover, in the permission, ability gate, organization rout
 
 - **Constants kept in Rust.** The lifetimes are passed in, and `session_expiry_tests.rs` checks they are whole seconds. The organization boundaries are written in the kernel and must match `MAX_ORG_ID` and `SQUAD_ORG_ID_MIN`.
 - **Secret formatting.** `session_ticket_kernel.pf` also declares a `SealedTicket` that holds a `Secret<u64>`. `--deny-secret-exposure` rejects a kernel that reveals it. That it prints `[REDACTED]` comes from the generated wrapper and is checked by a unit test, not by Z3, and Rust code can still call `expose_secret`. No production path holds a `SealedTicket` yet.
+
+What the proofs do not cover, in the armour and range check kernels:
+
+- **The float part of the damage formula.** The roll, resistances, cover, ammo scale and mitigation percentage are `f64` and are rounded to whole points before `armour_kernel.pf` sees them. `armour_tests.rs` compares the whole pipeline with the arithmetic it replaced.
+- **The order keys.** `range_check_kernel.pf` compares integers that sort as the `f32` distances do, so no distance is rounded. `order_key` makes them in Rust. A test walks a sample of the floats, and an ignored one walks all of them.
+- **NaN.** A NaN distance is not refused, as before the kernel. Client positions and ground points are checked to be finite before they get here.
+
+### Rules left in floating point
+
+These were measured against a fixed-point version and stay as they are, because a player could see a different result:
+
+| Rule | Largest difference found |
+| --- | --- |
+| Cover reduction (`cover_reduction`) in tenths of a percent | None while every cover stat is a multiple of 10, as all seeded ones are. Any other value can move a hit by 1 point: base 10, `coverDefense` 82, `coverQRModifier` 1 and `coverAccuracy` 182 turn a 15-point hit from 13 into 14. |
+| The damage formula before armour | 1 point with `Fixed<1000000>` or `Fixed<1000000000>`, 29 points with `Fixed<1000>`, over 20 million random hits of up to 5,000 base damage. |
+| Armour mitigation | None for the seeded penetration multipliers (0.5, 0.75, 1 and 2) at every armour rating up to 50,000. 1 point for one that `real` cannot hold exactly, such as 1.1, and the column accepts any positive number. |
+| Cone containment (`collect_cone_targets`) | A target on the cone's edge gained or lost: 26 of 10 million random positions with `Fixed<1000>`, 3 with `Fixed<100000>`. |
+
+`qr_rand_to_result_code` could be matched exactly, but its contract would only repeat its four comparisons.
 
 ## Cross-file imports
 

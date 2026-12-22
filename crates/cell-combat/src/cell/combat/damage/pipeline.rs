@@ -9,6 +9,7 @@
 //! Reference: `python/cell/AbilityManager.py:82-122` (DamageCalc.calculateDamage)
 
 use super::absorb::drain_absorption_pools;
+use super::armour_kernel;
 use super::qr::QrResult;
 use cimmeria_entity::abilities::{
     ClientEffectResult, DT_ENERGY, DT_HAZMAT, DT_PHYSICAL, DT_PSIONIC, SRC_MORTAL, SRC_NONE,
@@ -160,7 +161,7 @@ pub fn resolve_damage(
     // Pipeline up to absorption
     let res_damage = raw * damage_bonus * (1.0 - stat_resist);
     let qr_damage = (res_damage * (1.0 + qr_result.qr) * scale).round() as i32;
-    let af_damage = (qr_damage - af_mitigation).max(0);
+    let af_damage = armour_kernel::damage_after_armour(qr_damage, af_mitigation);
 
     // Absorption shield: drain the matching ABSORB_* stat pool by
     // `min(remaining_damage, pool_cur)`, so shields are consumable, not a
@@ -227,13 +228,14 @@ fn calculate_stat_resistance(defender: &StatList, stat_id: i32) -> f64 {
 }
 
 fn calculate_armor_factor(defender: &StatList, damage_type: i8) -> i32 {
-    match damage_type {
-        DT_PHYSICAL => stat_cur(defender, PHYSICAL_AF) + stat_cur(defender, PHYSICAL_DENSITY),
-        DT_ENERGY => stat_cur(defender, ENERGY_AF) + stat_cur(defender, ENERGY_DENSITY),
-        DT_HAZMAT => stat_cur(defender, HAZMAT_AF) + stat_cur(defender, HAZMAT_DENSITY),
-        DT_PSIONIC => stat_cur(defender, PSIONIC_AF) + stat_cur(defender, PSIONIC_DENSITY),
-        _ => 0, // DT_UNTYPED has no AF
-    }
+    let (factor, density) = match damage_type {
+        DT_PHYSICAL => (PHYSICAL_AF, PHYSICAL_DENSITY),
+        DT_ENERGY => (ENERGY_AF, ENERGY_DENSITY),
+        DT_HAZMAT => (HAZMAT_AF, HAZMAT_DENSITY),
+        DT_PSIONIC => (PSIONIC_AF, PSIONIC_DENSITY),
+        _ => return 0, // DT_UNTYPED has no AF
+    };
+    armour_kernel::armour_rating(stat_cur(defender, factor), stat_cur(defender, density))
 }
 
 /// Sum of all absorption pools for `damage_type`. Read-only —

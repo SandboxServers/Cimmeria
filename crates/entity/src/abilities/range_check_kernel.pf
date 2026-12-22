@@ -1,0 +1,27 @@
+/// Verified range check for a cast: the single rule behind `RangeBounds::refusal`.
+/// Distances and bounds are order keys, integers that sort exactly as the `f32` metres they
+/// stand for, so every comparison here is the float comparison with no rounding.
+pub enum RangeVerdict {
+    InRange,
+    TooFar,
+    TooClose,
+}
+
+/// Judges `distance` against `[min, max]`, both ends included. `min` binds only when
+/// `enforce_min` is set. A distance outside both bounds of an inverted range is too far.
+pub pure fn check_range(distance: i64, min: i64, max: i64, enforce_min: bool) -> RangeVerdict
+    ensures result matches InRange ==> distance <= max
+    ensures result matches InRange ==> !enforce_min || min <= distance
+    ensures distance <= max && min <= distance ==> result matches InRange
+    ensures distance <= max && !enforce_min ==> result matches InRange
+    ensures distance > max ==> result matches TooFar
+    ensures result matches TooClose ==> enforce_min && distance < min && distance <= max
+{
+    if distance > max {
+        TooFar
+    } else if enforce_min && distance < min {
+        TooClose
+    } else {
+        InRange
+    }
+}
