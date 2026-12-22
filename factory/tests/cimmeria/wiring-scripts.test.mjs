@@ -15,6 +15,7 @@ const WORKFLOWS = [
   '.github/workflows/factory-inference.yml',
   '.github/workflows/factory-effects.yml',
   '.github/workflows/factory-code-probe.yml',
+  '.github/workflows/factory-code-review.yml',
   '.github/workflows/factory-code-round.yml',
   '.github/workflows/factory-code.yml',
   '.github/workflows/factory-code-sweep.yml',

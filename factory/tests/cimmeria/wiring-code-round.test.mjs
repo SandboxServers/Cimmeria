@@ -4,20 +4,24 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Static checks on .github/workflows/factory-code-round.yml: the table of jobs, the secrets each job names, the order
-// of the code job's steps, and the options the workflow gives the two programs (read from their own source text).
+// Static checks on .github/workflows/factory-code-round.yml and factory-code-review.yml (its review job): the table of
+// jobs, the secrets each job names, the order of the code job's steps, and the options the workflows give the two
+// programs (read from their own source text).
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const text = readFileSync(resolve(root, '.github/workflows/factory-code-round.yml'), 'utf8');
 const lines = text.split('\n');
+const reviewText = readFileSync(resolve(root, '.github/workflows/factory-code-review.yml'), 'utf8');
+const reviewLines = reviewText.split('\n');
+const allLines = [...lines, ...reviewLines];
 
 // The text of one job: from its `  <name>:` line up to the next key at the same indent.
-function jobBlock(name) {
-  const start = lines.indexOf(`  ${name}:`);
+function jobBlock(name, from = name === 'review' ? reviewLines : lines) {
+  const start = from.indexOf(`  ${name}:`);
   assert.ok(start >= 0, `job ${name} exists`);
   let end = start + 1;
-  while (end < lines.length && !/^  \S/.test(lines[end])) end++;
-  return lines.slice(start, end).join('\n');
+  while (end < from.length && !/^  \S/.test(from[end])) end++;
+  return from.slice(start, end).join('\n');
 }
 
 // The text of one step, from the line that holds the marker up to the next step.
@@ -57,10 +61,12 @@ const jobs = ['code', 'note_code', 'push', 'note_push', 'pr', 'review', 'ci_wait
 const secrets = ['CLAUDE_CODE_OAUTH_TOKEN', 'FACTORY_APP_PRIVATE_KEY', 'FACTORY_PUSH_APP_PRIVATE_KEY'];
 
 test('the file is a workflow_call with no top-level permission and no forbidden trigger', () => {
-  assert.match(text, /^on:\n {2}workflow_call:\n/m);
-  assert.match(text, /^permissions: \{\}$/m);
-  assert.doesNotMatch(text, /workflow_run|pull_request_target|secrets: inherit/);
-  assert.doesNotMatch(text, /always\(\)|failure\(\)|cancelled\(\)/);
+  for (const src of [text, reviewText]) {
+    assert.match(src, /^on:\n {2}workflow_call:\n/m);
+    assert.match(src, /^permissions: \{\}$/m);
+    assert.doesNotMatch(src, /workflow_run|pull_request_target|secrets: inherit/);
+    assert.doesNotMatch(src, /always\(\)|failure\(\)|cancelled\(\)/);
+  }
 });
 
 test('the jobs keep their needs, conditions, Environments, time limits and permissions', () => {
@@ -76,7 +82,7 @@ test('the jobs keep their needs, conditions, Environments, time limits and permi
     },
     note_push: { needs: ['push'], if: "needs.push.outputs.state == 'stop'", env: 'factory-app', timeout: '5', perms: {} },
     pr: { needs: ['push'], if: "needs.push.outputs.state == 'done'", env: 'factory-app', timeout: '10', perms: {} },
-    review: { needs: ['pr', 'push'], if: null, env: 'factory-inference', timeout: '60', perms: { contents: 'read' } },
+    review: { needs: [], if: null, env: 'factory-inference', timeout: '60', perms: { contents: 'read' } },
     ci_wait: {
       needs: ['pr', 'push'],
       if: null,
@@ -115,7 +121,7 @@ test('the push job runs no model, no cargo, no setup action and no program from 
 });
 
 test('the model steps take the brief, the workspace and the out folder, and never the token in an argument', () => {
-  const codeRun = lines.filter((l) => l.includes('code-run.mjs'));
+  const codeRun = allLines.filter((l) => l.includes('code-run.mjs'));
   assert.equal(codeRun.length, 2, 'one implementer and one reviewer line');
   for (const l of codeRun) {
     assert.match(l, /--brief "\$ART\/code-brief\/brief\.json" --workspace "\$WORK" --out "\$OUT"/);
@@ -156,7 +162,7 @@ test('the lane leaves out the same crates as test.yml', () => {
   const ci = readFileSync(resolve(root, '.github/workflows/test.yml'), 'utf8').replace(/\r\n/g, '\n');
   const want = ci.match(/^ {2}WORKSPACE_EXCLUDES: >-\n((?: {4}--exclude \S+\n)+)/m)[1].match(/--exclude \S+/g).join(' ');
   const probe = readFileSync(resolve(root, '.github/workflows/factory-code-probe.yml'), 'utf8');
-  for (const src of [text, probe]) {
+  for (const src of [text, reviewText, probe]) {
     const got = [...src.matchAll(/^ {6}WORKSPACE_EXCLUDES: (.+?)\r?$/gm)].map((m) => m[1]);
     assert.ok(got.length > 0, 'the variable is set');
     for (const value of got) assert.equal(value, want);
@@ -198,6 +204,27 @@ test('push, code and review download the earlier round only when there is one', 
   assert.match(push, /name: push-r\$\{\{ inputs\.previous_round \}\}/);
   assert.match(review, /name: feedback-r\$\{\{ inputs\.previous_round \}\}/);
   assert.match(stepText(review, '- name: run the reviewer'), /--feedback "\$ART\/feedback-r\$PREVIOUS_ROUND\/feedback\.json"/);
+  assert.match(review, /^ {6}PREVIOUS_ROUND: \$\{\{ inputs\.previous_round \}\}$/m);
+  assert.match(stepText(review, '- name: run the reviewer'), /code-run\.mjs" --role reviewer [^\n]*"\$\{extra\[@\]\}"/);
+});
+
+test('the round calls the review workflow with its three inputs, the model token and a read-only token', () => {
+  assert.equal(jobBlock('review', lines).trimEnd(), [
+    '  review:',
+    '    needs: [pr, push]',
+    '    permissions:',
+    '      contents: read',
+    '    uses: ./.github/workflows/factory-code-review.yml',
+    '    with:',
+    '      round: ${{ inputs.round }}',
+    '      previous_round: ${{ inputs.previous_round }}',
+    '      base_sha: ${{ inputs.base_sha }}',
+    '    secrets:',
+    '      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}',
+  ].join('\n'));
+  const jobNames = reviewText.slice(reviewText.indexOf('\njobs:')).match(/^ {2}[\w-]+:$/gm);
+  assert.deepEqual(jobNames, ['  review:'], 'the review workflow has one job');
+  assert.deepEqual([...reviewText.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]), ['CLAUDE_CODE_OAUTH_TOKEN']);
 });
 
 test('the review job uses the reviewer role for the model and the export, and runs no collect', () => {
@@ -233,7 +260,7 @@ test('ci_wait checks each failed id before it uses it', () => {
 
 test('every run step reads no inputs, event or needs value directly', () => {
   let runIndent = -1;
-  lines.forEach((l) => {
+  allLines.forEach((l) => {
     if (/^ *run: /.test(l)) {
       runIndent = l.search(/\S/);
       return;
@@ -250,7 +277,7 @@ test('every option the workflow gives workspace.mjs or code-run.mjs is in that p
   };
   const camel = (o) => o.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
   const seen = [];
-  for (const l of lines) {
+  for (const l of allLines) {
     if (!/workspace\.mjs|code-run\.mjs|extra\+=\(/.test(l)) continue;
     const program = /code-run\.mjs|--feedback/.test(l) ? 'codeRun' : 'workspace';
     for (const m of l.matchAll(/--([a-z][a-z-]*)/g)) {
