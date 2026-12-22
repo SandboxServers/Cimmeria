@@ -1,9 +1,9 @@
-# factory-r4: waves 3 and 4
+# factory-r4: wave 3 and the live wave
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
-> **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [owner steps](worknotes/owner-steps.md), [UAT](worknotes/uat.md)
+> **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [waves 5 to 8](work-packets-w5.md), [owner steps](worknotes/owner-steps.md), [UAT](worknotes/uat.md)
 
-Wave 3 puts the programs in workflows. Wave 4 is live. Wave 3 worktrees start from `origin/main` with wave 2 in it; the integration branch is `factory-r4/w3`. R4-16, 16b, 17 and 18 edit the same test files, so each starts after the one before it is merged into the integration branch, and `ops` first merges that branch into the packet's worktree ([dispatch rules](work-packets.md#dispatch-rules)). R4-15 can run beside them.
+Wave 3 puts the programs in workflows. R4-20 to R4-23 are the live wave. It was wave 4; since 2026-12-21 it is wave 9, because [waves 5 to 8](work-packets-w5.md) come first. Wave 3 worktrees start from `origin/main` with wave 2 in it; the integration branch is `factory-r4/w3`. R4-16, 16b, 17 and 18 edit the same test files, so each starts after the one before it is merged into the integration branch, and `ops` first merges that branch into the packet's worktree ([dispatch rules](work-packets.md#dispatch-rules)). R4-15 can run beside them.
 
 ## Workflow rules for wave 3
 
@@ -385,12 +385,13 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-19-factory.log"; npm run test:fact
 ## R4-20: live probes
 
 - **Agent:** `ops` starts the runs and reads them; the orchestrator records; the owner does the settings. No code.
-- **Needs:** wave 3 on `main`, [owner steps](worknotes/owner-steps.md) 1 to 4, done. The owner decides on turning the lane on after these probes (R4-C1). Tell the owner before the first one starts.
+- **Needs:** wave 8 on `main`, [owner steps](worknotes/owner-steps.md) 1 to 4, done. The owner has already said go for turn-on once the stages are built and these probes pass (R4-C1). Tell the owner before the first one starts.
 
-1. Start `factory-code-probe.yml` on `main` once for each probe, in the order `isolation`, `build`, `review`, `push`. Wait for each one.
+1. Start `factory-code-probe.yml` on `main` once for each probe, in the order `isolation`, `build`, `review`, `push`, `plan`. Wait for each one.
 2. Record the result, the times and the disk space in `worknotes/r4-20-probes.md`.
 3. A failed `isolation` or `push` probe stops the campaign's live part. Its fix is a new packet, reviewed by `network-security-auth`, and then the probe runs again. Do not weaken a check to get a pass.
 4. A `build` over 60 minutes, or that runs out of disk, goes to the architect for a ruling before R4-21.
+5. A `plan` probe that gives no structured output with the read-only tools also goes to the architect. Do not give the planning agents a shell to make it pass.
 
 Entry and exit criteria: [UAT § Phase A](worknotes/uat.md#phase-a-probes).
 
@@ -398,15 +399,15 @@ Entry and exit criteria: [UAT § Phase A](worknotes/uat.md#phase-a-probes).
 
 ## R4-21: turn the lane on
 
-- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** BlockedDecision (the owner's decision to turn the lane on, made after R4-20; R4-C4; R4-C5)
+- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** BlockedDependency (R4-20 passed). The owner approved turn-on on 2026-12-21
 - **Worktree, branch, base:** `r4-21`, `factory-r4/r4-21-enable`, from `main`
-- **Files:** `factory/cimmeria/code/lane.json` (`"enabled": true`); the test that asserts the old value (`code-lane.test.mjs`); the "off until" line in `docs/architecture/factory-code-lane.md`; the decision rows in this ledger.
+- **Files:** `factory/cimmeria/code/lane.json` (`"enabled": true` and `plan.enabled` `true`); the tests that assert the old values (search `factory/tests/cimmeria/` for `LANE_DISABLED`); the "off until" lines in `docs/architecture/factory-code-lane.md` and `factory-plan-lane.md`; the status line and packet rows in this ledger.
 
 One pull request, reviewed by a person. After it merges the lane is still off until the owner sets `FACTORY_CODE` to `on` ([owner step 5](worknotes/owner-steps.md#5-turn-the-lane-on)).
 
-If the owner answers R4-C4 or R4-C5 with something other than the recommendation, this packet goes back to the architect first: each of them changes product code. The protected paths need no change here: all of them have been on since R4-02.
+R4-C4 and R4-C5 are answered as built. If the owner answers R4-C12 with (a) or (b), a small packet for `protected.json` and `coding.md` goes first. The protected paths need no change here: all of them have been on since R4-02.
 
-**Test:** the committed `lane.json` passes `laneRefusal` with a good environment and is refused with `FACTORY_CODE` unset.
+**Test:** the committed `lane.json` passes `laneRefusal` and `planRefusal` with a good environment, and both refuse with `FACTORY_CODE` unset. A test that needs the lane off now passes its own lane with the switch off.
 
 **Fails on revert:** put `enabled` back and the first assertion fails.
 
@@ -438,7 +439,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-21-factory.log"; npm run test:fact
 - **Agent:** the owner or another approver adds each label; the orchestrator records; `packet-reviewer` reads each pull request before a person does.
 - **Needs:** R4-21 on `main`, and `FACTORY_CODE=on`.
 
-Run phases B and C of the [UAT](worknotes/uat.md). One issue at a time, in the order of the ledger's [pilot list](README.md#pilot-issues). Before each one, check on `main` that the work is still needed.
+Run phases B and C of the [UAT](worknotes/uat.md). One issue at a time, in the order of the ledger's [pilot list](README.md#pilot-issues). Each starts with `factory:plan`; the approver reads the plan, and only then adds `factory:build`. Before each one, check on `main` that the work is still needed.
 
 Record every run in `worknotes/r4-22-pilot.md` with the fields in [UAT § What to record](worknotes/uat.md#what-to-record). A defect in the lane becomes a packet; set `FACTORY_CODE` to `off` first when it is a security or a wrong-write defect. The larger size caps (R4-C7) are a one-line `lane.json` pull request after the third pilot merge, with the owner's answer.
 

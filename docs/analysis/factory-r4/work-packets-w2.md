@@ -1,7 +1,7 @@
 # factory-r4: wave 2, the job programs
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
-> **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [waves 3 and 4](work-packets-w3.md)
+> **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [wave 3 and the live wave](work-packets-w3.md)
 
 Each program is one job step. Read the [contract](work-packets.md#contract) first: module names, artifact shapes, stop codes and program conventions are there and are not repeated here. Every program exports its main function with its GitHub client, clock and folders as arguments, so tests need no network. All worktrees start from `origin/main` with wave 1 in it; the integration branch is `factory-r4/w2` ([dispatch rules](work-packets.md#dispatch-rules)).
 
