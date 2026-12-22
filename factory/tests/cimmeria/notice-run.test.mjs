@@ -93,6 +93,13 @@ test('paused snapshot 1: skip-paused, no calls', async () => {
   assert.equal(gh.calls.length, 0);
 });
 
+test('a policy pause gives skip-paused with no calls, although the snapshot is 0', async () => {
+  const gh = stub({ issue: openIssue(INCOMPLETE_BODY) });
+  const r = await runNotice({ env: env({ FACTORY_PAUSED: '1' }), gh, say: silent });
+  assert.deepEqual(r, { action: 'skip-paused', exit: 0 });
+  assert.equal(gh.calls.length, 0);
+});
+
 test('ISSUE_NUMBER 0, 12a and empty: bad-issue, exit 1, no calls', async () => {
   for (const bad of ['0', '12a', '']) {
     const gh = stub({ issue: openIssue(INCOMPLETE_BODY) });
