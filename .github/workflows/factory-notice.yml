@@ -3,8 +3,8 @@ name: factory notice
 # The needs-info notice. Called only by the dispatcher (cimmeria-factory.yml); it has
 # no trigger of its own. It runs only in triage, unpaused, for an issue whose form the
 # admission check found incomplete: the dispatcher's notice gate decides that before this
-# file starts. The pause is read from the job-start snapshot (D-FW12), so a run keeps the
-# value it started with and a later flip applies to the next run only.
+# file starts. The job-start pause snapshot is only a first check: the pause is read live
+# from GitHub before each write (D-R4-33), so a pause set after the run starts stops it.
 # With an issues-write App token it posts or edits the one needs-info comment, and nothing
 # else: no label, no close, no model. It holds no model credential.
 on:

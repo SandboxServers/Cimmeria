@@ -108,7 +108,7 @@ function stubGh(w, { failPaged = [], failPermission = null } = {}) {
   return withLive(gh);
 }
 
-async function run(w,{ env = {}, event = issueEvent(12), failPaged, failPermission } = {}) {
+async function run(w, { env = {}, event = issueEvent(12), failPaged, failPermission } = {}) {
   const gh = stubGh(w, { failPaged, failPermission });
   const lines = [];
   const result = await runRollup({ env: { ...ENV, ...env }, event, gh, say: (line) => lines.push(line) });
@@ -199,12 +199,19 @@ test('a dry run lists its writes and reads no pause variable', async () => {
   approvedShip(w);
   const gh = stubGh(w);
   gh.vars.FACTORY_PAUSED = '1';
+  const seen = [];
+  const inner = gh.req;
+  gh.req = (method, path, body) => {
+    seen.push(path);
+    return inner(method, path, body);
+  };
   const lines = [];
   const result = await runRollup({ env: { ...ENV, FACTORY_ROLLUP: undefined }, event: issueEvent(12), gh, say: (line) => lines.push(line) });
   assert.notEqual(result.action, 'off');
   assert.ok(result.writes.length > 0);
   assert.ok(lines.some((line) => line.startsWith('dry run:')));
   assert.deepEqual(w.issues.get(2).state, 'open');
+  assert.deepEqual(seen.filter((path) => path.includes('/actions/variables/')), []);
 });
 
 test('without FACTORY_ROLLUP=1 nothing is written and each planned write is logged as a dry run', async () => {
