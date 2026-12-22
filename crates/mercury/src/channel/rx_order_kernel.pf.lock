@@ -1,0 +1,238 @@
+{
+  "enums": {
+    "RxWindowDecision": {
+      "hash": "df2461122b3d13bdb012d0c2efd3e15ee6b19d90f02bd577936b12215a2eb1ec",
+      "variants": [
+        {
+          "name": "Duplicate",
+          "payload": []
+        },
+        {
+          "name": "OutOfWindow",
+          "payload": []
+        },
+        {
+          "name": "InOrder",
+          "payload": []
+        },
+        {
+          "name": "BufferAt",
+          "payload": [
+            "u32"
+          ]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "advance_seq": {
+      "ensures": [
+        "result < 268435456",
+        "result == (seq + steps) % 268435456",
+        "seq == 268435455 && steps == 1 ==> result == 0"
+      ],
+      "hash": "750bf6b47381a54ddf18e110a9d591ce3e66b3f184630ad136fa0978c130e29a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "steps",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "classify_rx_packet": {
+      "ensures": [
+        "(seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728 ==> result matches RxWindowDecision::Duplicate",
+        "result matches RxWindowDecision::Duplicate ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728",
+        "seq % 268435456 == expected % 268435456 && window_size > 0 ==> result matches RxWindowDecision::InOrder",
+        "result matches RxWindowDecision::InOrder ==> seq % 268435456 == expected % 268435456 && window_size > 0",
+        "(seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217728 ==> result matches RxWindowDecision::OutOfWindow",
+        "window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727 ==> result matches RxWindowDecision::OutOfWindow",
+        "window_size < 134217728 && result matches RxWindowDecision::OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size",
+        "result matches RxWindowDecision::BufferAt(_) ==> 0 < (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727",
+        "!(result matches RxWindowDecision::BufferAt(0))"
+      ],
+      "hash": "cc163af25b08d3ca3aa399c9a34610fbf893d67ceaf5ddf017a022fd38057f3c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "expected",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "window_size",
+            "type": "u32"
+          }
+        ],
+        "returns": "RxWindowDecision"
+      }
+    },
+    "effective_window": {
+      "ensures": [
+        "result < 134217728",
+        "result <= window_size",
+        "window_size < 134217728 ==> result == window_size",
+        "window_size >= 134217728 ==> result == 134217727"
+      ],
+      "hash": "d552d4fc9f77684771877aae4072f8b68e30d6eaf89c502670c2efe843a5a106",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "window_size",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "mask_seq": {
+      "ensures": [
+        "result < 268435456",
+        "result == raw_seq % 268435456",
+        "raw_seq < 268435456 ==> result == raw_seq"
+      ],
+      "hash": "c6740140f05fcd4a449c9bdd063227c7abffc7d96b259a80b7be8bae97ce1ec7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "raw_seq",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "rx_buffer_offset": {
+      "ensures": [
+        "result < 134217728",
+        "result > 0 ==> result < window_size",
+        "result > 0 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
+        "window_size < 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
+        "window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456"
+      ],
+      "hash": "89f5ba791b798a7cd25e1c35971c5cf9026a8d3f4c9903e1dff65c02eab96e58",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "expected",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "window_size",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "seq_offset": {
+      "ensures": [
+        "result < 268435456",
+        "result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
+        "(expected + result) % 268435456 == seq % 268435456",
+        "seq % 268435456 == expected % 268435456 ==> result == 0",
+        "result == 0 ==> seq % 268435456 == expected % 268435456",
+        "expected % 268435456 == 268435455 && seq % 268435456 == 0 ==> result == 1"
+      ],
+      "hash": "6914fbb5b2c868f13558a36cb6b9e1d47b830aaf99c198a32163d247abf747e9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "expected",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "should_warn_rx_stall": {
+      "ensures": [
+        "stalled_ms < warn_ms ==> !result",
+        "stalled_ms >= warn_ms && !has_warned ==> result",
+        "has_warned && since_last_warn_ms < rewarn_ms ==> !result",
+        "stalled_ms >= warn_ms && has_warned && since_last_warn_ms >= rewarn_ms ==> result"
+      ],
+      "hash": "7e71ed67415de62aa0b4dceaaa8d359fd05d924eb66903beed5688ff31d8ae66",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stalled_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "warn_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "has_warned",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "since_last_warn_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "rewarn_ms",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

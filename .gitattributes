@@ -68,3 +68,10 @@ data/client-patches/017-launcher-sign-in/test/*.lua -text
 # these exact bytes and a test compares them, so never convert.
 data/client-patches/012-gm-slash-commands/InternalSlashCommands.xml -text
 tools/build-lane/fixtures/*.tsv text eol=lf
+
+# Generated Rust and contract lockfiles for the proofc kernels (the source of truth is
+# the sibling .pf file). LF everywhere, so hashes and drift checks agree across OSes.
+*.pf text eol=lf
+*_kernel.rs linguist-generated=true text eol=lf
+proofc_prelude.rs linguist-generated=true text eol=lf
+*.pf.lock linguist-generated=true text eol=lf

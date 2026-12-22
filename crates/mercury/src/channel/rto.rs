@@ -29,8 +29,14 @@
 //! hand-computed to the nanosecond. The only loss is the
 //! integer-division truncation at each step (`(3*x + y) / 4` rounds
 //! toward zero), which is RFC-conformant and stable.
+//!
+//! The math itself lives in `rto_kernel`, generated from `rto_kernel.pf`,
+//! where it is proven equal to the exact formulas for every `u64` input.
+//! Durations past `u64::MAX` ns (~584 years) saturate on the way in.
 
 use std::time::Duration;
+
+use super::rto_kernel::{self, RtoSmoothing};
 
 /// Configuration knobs for the [`Rto`] state machine.
 ///
@@ -47,6 +53,8 @@ pub struct RtoConfig {
     /// the link goes briefly catastrophic (mobile handoff, congestion
     /// event). Past this, connection-dead detection should be taking
     /// over via the max-retransmit count. Default: 4 s.
+    ///
+    /// Wins over `min` if the two are configured the wrong way round.
     pub max: Duration,
 
     /// Seed value used until the first ACK sample lands. Choose
@@ -79,14 +87,10 @@ impl Default for RtoConfig {
 pub struct Rto {
     config: RtoConfig,
 
-    /// Smoothed round-trip time. `None` until the first sample arrives;
-    /// `Some(r)` thereafter, never reverting to `None`.
-    srtt: Option<Duration>,
-
-    /// Round-trip time variance. Same lifecycle as `srtt` — `None`
-    /// until first sample, then `Some(_)` for the lifetime of the
-    /// channel.
-    rttvar: Option<Duration>,
+    /// Smoothed round-trip time and variance. `None` until the first
+    /// sample arrives; `Some(_)` thereafter, never reverting to `None`.
+    /// One field, because the two are only ever set together.
+    smoothing: Option<RtoSmoothing>,
 
     /// Currently-effective retransmission timeout. Always within
     /// `[config.min, config.max]`. Seeded from `config.initial_srtt`
@@ -106,16 +110,20 @@ impl Rto {
     /// represents *what the first sample would have been*, not the
     /// RTO value directly.
     pub fn new(config: RtoConfig) -> Self {
-        let initial_rto = clamp(config.initial_srtt * 3, config.min, config.max);
+        let initial_rto_ns = rto_kernel::initial_rto_ns(
+            saturating_ns(config.initial_srtt),
+            saturating_ns(config.min),
+            saturating_ns(config.max),
+        );
         Self {
             config,
-            srtt: None,
-            rttvar: None,
-            rto: initial_rto,
+            smoothing: None,
+            rto: Duration::from_nanos(initial_rto_ns),
         }
     }
 
-    /// Currently-effective RTO. Always within `[config.min, config.max]`.
+    /// Currently-effective RTO. Always within `[config.min, config.max]`,
+    /// or exactly `config.max` if that range is inverted.
     pub fn current(&self) -> Duration {
         self.rto
     }
@@ -131,13 +139,13 @@ impl Rto {
     /// Exposed for diagnostics / logging — not used by the algorithm
     /// itself outside this struct.
     pub fn srtt(&self) -> Option<Duration> {
-        self.srtt
+        self.smoothing.map(|s| Duration::from_nanos(s.srtt_ns))
     }
 
     /// Currently-smoothed RTT variance. `None` until the first sample
     /// arrives. Exposed for diagnostics / logging.
     pub fn rttvar(&self) -> Option<Duration> {
-        self.rttvar
+        self.smoothing.map(|s| Duration::from_nanos(s.rttvar_ns))
     }
 
     /// Record a clean ACK sample.
@@ -150,33 +158,18 @@ impl Rto {
     /// On the first call: `SRTT = R`, `RTTVAR = R / 2`, per RFC 6298 §2.2.
     /// On subsequent calls: standard smoothing with α = 1/8, β = 1/4.
     pub fn on_sample(&mut self, rtt: Duration) {
-        let rtt_ns: u128 = rtt.as_nanos();
+        let rtt_ns = saturating_ns(rtt);
+        let min_ns = saturating_ns(self.config.min);
+        let max_ns = saturating_ns(self.config.max);
 
-        match (self.srtt, self.rttvar) {
-            (None, _) => {
-                // First sample: SRTT = R, RTTVAR = R/2 (RFC 6298 §2.2)
-                self.srtt = Some(rtt);
-                self.rttvar = Some(Duration::from_nanos((rtt_ns / 2) as u64));
+        let (smoothing, bounds) = match self.smoothing {
+            None => rto_kernel::first_sample(rtt_ns, min_ns, max_ns),
+            Some(prev) => {
+                rto_kernel::next_sample(prev.srtt_ns, prev.rttvar_ns, rtt_ns, min_ns, max_ns)
             }
-            (Some(srtt), Some(rttvar)) => {
-                let srtt_ns = srtt.as_nanos();
-                let rttvar_ns = rttvar.as_nanos();
-                let abs_diff_ns = srtt_ns.max(rtt_ns) - srtt_ns.min(rtt_ns);
-
-                // RTTVAR = (3 × RTTVAR + |SRTT − R|) / 4
-                let new_rttvar_ns = (3 * rttvar_ns + abs_diff_ns) / 4;
-                // SRTT   = (7 × SRTT + R) / 8
-                let new_srtt_ns = (7 * srtt_ns + rtt_ns) / 8;
-
-                self.srtt = Some(Duration::from_nanos(new_srtt_ns as u64));
-                self.rttvar = Some(Duration::from_nanos(new_rttvar_ns as u64));
-            }
-            (Some(_), None) => {
-                // Invariant violation — srtt and rttvar move together.
-                unreachable!("rttvar must be Some whenever srtt is Some");
-            }
-        }
-        self.recompute_rto_from_smoothing();
+        };
+        self.smoothing = Some(smoothing);
+        self.rto = Duration::from_nanos(bounds.rto_ns());
     }
 
     /// Record a retransmission of the oldest in-flight packet.
@@ -186,29 +179,18 @@ impl Rto {
     /// their pre-retransmit values so the next clean ACK sample can
     /// resume smoothing from a known-good state.
     pub fn on_retransmit(&mut self) {
-        let doubled = self.rto.saturating_mul(2);
-        self.rto = clamp(doubled, self.config.min, self.config.max);
-    }
-
-    /// Recompute `rto` from the current `srtt` / `rttvar` and clamp.
-    /// Called after every [`on_sample`].
-    fn recompute_rto_from_smoothing(&mut self) {
-        let srtt = self.srtt.expect("on_sample sets srtt before this runs");
-        let rttvar = self.rttvar.expect("on_sample sets rttvar before this runs");
-        let raw = srtt.saturating_add(rttvar.saturating_mul(4));
-        self.rto = clamp(raw, self.config.min, self.config.max);
+        self.rto = Duration::from_nanos(rto_kernel::retransmit_rto_ns(
+            saturating_ns(self.rto),
+            saturating_ns(self.config.min),
+            saturating_ns(self.config.max),
+        ));
     }
 }
 
-/// `Duration::clamp` is unstable; provide our own.
-fn clamp(value: Duration, min: Duration, max: Duration) -> Duration {
-    if value < min {
-        min
-    } else if value > max {
-        max
-    } else {
-        value
-    }
+/// Whole nanoseconds in `value`, saturating at `u64::MAX` (~584 years)
+/// instead of wrapping.
+fn saturating_ns(value: Duration) -> u64 {
+    u64::try_from(value.as_nanos()).unwrap_or(u64::MAX)
 }
 
 #[cfg(test)]
@@ -423,5 +405,66 @@ mod tests {
         assert_eq!(rto.srtt(), Some(Duration::ZERO));
         assert_eq!(rto.rttvar(), Some(Duration::ZERO));
         assert_eq!(rto.current(), RtoConfig::default().min);
+    }
+
+    /// An `initial_srtt` too large to triple must hit the ceiling, not
+    /// panic in `Duration`'s multiplication while opening a channel.
+    #[test]
+    fn huge_initial_srtt_clamps_to_max_instead_of_panicking() {
+        let rto = Rto::new(RtoConfig {
+            initial_srtt: Duration::MAX,
+            ..RtoConfig::default()
+        });
+        assert_eq!(rto.current(), RtoConfig::default().max);
+    }
+
+    /// Samples past `u64::MAX` ns saturate instead of wrapping to an
+    /// unrelated small value, and later smoothing at that extreme still
+    /// matches the RFC formulas evaluated exactly in `u128`.
+    #[test]
+    fn extreme_samples_saturate_and_match_exact_formula() {
+        const TOP: u128 = u64::MAX as u128;
+        let nanos = |ns: u128| Duration::from_nanos(u64::try_from(ns).expect("fits in u64"));
+        let mut rto = Rto::new(RtoConfig {
+            max: Duration::MAX,
+            ..RtoConfig::default()
+        });
+
+        rto.on_sample(Duration::MAX);
+        let (mut srtt, mut rttvar) = (TOP, TOP / 2);
+        assert_eq!(rto.srtt(), Some(nanos(srtt)));
+        assert_eq!(rto.rttvar(), Some(nanos(rttvar)));
+        assert_eq!(rto.current(), Duration::from_nanos(u64::MAX));
+
+        rto.on_retransmit();
+        assert_eq!(rto.current(), Duration::from_nanos(u64::MAX));
+
+        for rtt in [TOP, 0, TOP - 1, 1, TOP / 2, 7, TOP] {
+            rto.on_sample(nanos(rtt));
+            rttvar = (3 * rttvar + srtt.abs_diff(rtt)) / 4;
+            srtt = (7 * srtt + rtt) / 8;
+            assert_eq!(rto.srtt(), Some(nanos(srtt)), "srtt after rtt={rtt}");
+            assert_eq!(rto.rttvar(), Some(nanos(rttvar)), "rttvar after rtt={rtt}");
+            assert_eq!(rto.current(), nanos((srtt + 4 * rttvar).min(TOP)));
+        }
+    }
+
+    /// With `min > max` the ceiling wins on every path, so a
+    /// misconfigured channel can never wait longer than `max`.
+    #[test]
+    fn inverted_clamp_range_pins_rto_to_max() {
+        let max = Duration::from_secs(1);
+        let mut rto = Rto::new(RtoConfig {
+            min: Duration::from_secs(10),
+            max,
+            initial_srtt: Duration::from_millis(500),
+        });
+        assert_eq!(rto.current(), max);
+        rto.on_sample(Duration::from_millis(50));
+        assert_eq!(rto.current(), max);
+        rto.on_sample(Duration::from_secs(60));
+        assert_eq!(rto.current(), max);
+        rto.on_retransmit();
+        assert_eq!(rto.current(), max);
     }
 }

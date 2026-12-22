@@ -1,0 +1,84 @@
+/// Distance from `b` forward to `a`, modulo 2^28.
+/// Above 134217728 (half the space), `a` is behind `b`.
+pure fn seq_distance(a: u32, b: u32) -> u32
+    ensures result < 268435456
+    ensures result == (a % 268435456 + 268435456 - b % 268435456) % 268435456
+{
+    let x: u32 = a % 268435456;
+    let y: u32 = b % 268435456;
+    if x >= y {
+        x - y
+    } else {
+        268435456 - y + x
+    }
+}
+
+/// Whether `a` is at or before `b` in the 28-bit sequence space.
+/// Bits above the 28th are ignored. Two sequences exactly half the space apart
+/// are unordered: neither is at or before the other.
+pub pure fn seq_mod_leq(a: u32, b: u32) -> bool
+    ensures result == ((a % 268435456 + 268435456 - b % 268435456) % 268435456 == 0 || (a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728)
+    ensures result == ((b % 268435456 + 268435456 - a % 268435456) % 268435456 < 134217728)
+    ensures a % 268435456 == b % 268435456 ==> result
+    ensures a % 268435456 == 268435455 && b % 268435456 == 0 ==> result
+{
+    let distance: u32 = seq_distance(a, b);
+    distance == 0 || distance > 134217728
+}
+
+/// Whether `a` is strictly before `b` in the 28-bit sequence space.
+/// The second clause restates `seq_mod_leq`: strictly before implies at or before.
+/// The last clause is asymmetry: when `a` is before `b`, `b` is not before `a`.
+pub pure fn seq_mod_lt(a: u32, b: u32) -> bool
+    ensures result == ((a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728)
+    ensures result ==> (a % 268435456 + 268435456 - b % 268435456) % 268435456 == 0 || (a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728
+    ensures a % 268435456 == b % 268435456 ==> !result
+    ensures a % 268435456 == 268435455 && b % 268435456 == 0 ==> result
+    ensures result ==> !((b % 268435456 + 268435456 - a % 268435456) % 268435456 > 134217728)
+{
+    a % 268435456 != b % 268435456 && seq_mod_leq(a, b)
+}
+
+/// Highest acked sequence after one more ACK, reduced to 28 bits.
+/// It moves only forward. The first ACK sets it, and `current_highest` is ignored
+/// until then.
+pub pure fn advance_highest_acked(has_highest: bool, current_highest: u32, ack_seq: u32) -> u32
+    ensures result < 268435456
+    ensures !has_highest ==> result == ack_seq % 268435456
+    ensures has_highest && (current_highest % 268435456 + 268435456 - ack_seq % 268435456) % 268435456 > 134217728 ==> result == ack_seq % 268435456
+    ensures has_highest && (current_highest % 268435456 + 268435456 - ack_seq % 268435456) % 268435456 <= 134217728 ==> result == current_highest % 268435456
+    ensures has_highest ==> (current_highest % 268435456 + 268435456 - result % 268435456) % 268435456 == 0 || (current_highest % 268435456 + 268435456 - result % 268435456) % 268435456 > 134217728
+{
+    if !has_highest || seq_mod_lt(current_highest, ack_seq) {
+        ack_seq % 268435456
+    } else {
+        current_highest % 268435456
+    }
+}
+
+/// Whether an outstanding packet is a transmit hole: the peer has acked a packet
+/// sent after it.
+pub pure fn is_tx_hole_candidate(outstanding_seq: u32, highest_acked: u32) -> bool
+    ensures result == ((outstanding_seq % 268435456 + 268435456 - highest_acked % 268435456) % 268435456 > 134217728)
+    ensures outstanding_seq % 268435456 == highest_acked % 268435456 ==> !result
+{
+    seq_mod_lt(outstanding_seq, highest_acked)
+}
+
+/// Whether the transmit-hole watchdog warns on this tick: the hole is old enough,
+/// and either this is its first warning or the repeat interval has passed.
+/// `since_last_warn_ms` is ignored until a warning has been given.
+pub pure fn should_warn_tx_hole(
+    stalled_ms: u64,
+    warn_ms: u64,
+    has_warned: bool,
+    since_last_warn_ms: u64,
+    rewarn_ms: u64,
+) -> bool
+    ensures stalled_ms < warn_ms ==> !result
+    ensures stalled_ms >= warn_ms && !has_warned ==> result
+    ensures has_warned && since_last_warn_ms < rewarn_ms ==> !result
+    ensures stalled_ms >= warn_ms && has_warned && since_last_warn_ms >= rewarn_ms ==> result
+{
+    stalled_ms >= warn_ms && (!has_warned || since_last_warn_ms >= rewarn_ms)
+}
