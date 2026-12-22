@@ -28,12 +28,12 @@ function jobBlocks(text) {
 const JOBS = jobBlocks(WORKFLOW);
 
 test('the workflow has one job per probe, each started only for its own choice on main', () => {
-  for (const name of ['isolation', 'build', 'review', 'push']) {
+  for (const name of ['isolation', 'build', 'review', 'plan', 'push']) {
     const block = JOBS[name];
     assert.ok(block, `job ${name} exists`);
     assert.match(block, new RegExp(`if: github\\.ref == 'refs/heads/main' && inputs\\.probe == '${name}'`));
   }
-  assert.equal(Object.keys(JOBS).length, 4);
+  assert.equal(Object.keys(JOBS).length, 5);
 });
 
 test('each probe job has its environment, and no job has contents write', () => {
