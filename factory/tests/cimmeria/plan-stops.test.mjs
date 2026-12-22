@@ -1,6 +1,7 @@
 // Offline tests for the planning switch: refusal order, stop codes and silent codes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { PLAN_STOPS, planRefusal, planStopText } from '../../cimmeria/plan/stops.mjs';
 
@@ -74,6 +75,15 @@ test('the texts name the label removal, the three forms, builds and the posted c
 test('planRefusal says planning is switched off when only plan.enabled is false', () => {
   assert.match(planRefusal(PASSING_ENV).reason, /planning switched off/);
   assert.equal(planRefusal(PASSING_ENV, { ...LANE, enabled: true, plan: { enabled: false } }).reason, 'lane.json has planning switched off');
+});
+
+test('factory-plan-lane.md has a row for exactly the codes that are not silent, with their exact texts', () => {
+  const page = readFileSync(new URL('../../../docs/architecture/factory-plan-lane.md', import.meta.url), 'utf8');
+  const rows = page.split(/\r?\n/).filter((line) => /^\| `[A-Z_]+` \|/.test(line));
+  const expected = Object.entries(PLAN_STOPS)
+    .filter(([, stop]) => !stop.silent)
+    .map(([code, stop]) => `| \`${code}\` | ${stop.text} |`);
+  assert.deepEqual(rows.sort(), expected.sort());
 });
 
 test('the fixed texts for PLAN_INVALID and PLAN_QUESTIONS match the packet', () => {
