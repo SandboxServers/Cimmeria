@@ -62,6 +62,7 @@ export async function runRollup({ env, event, gh, map = loadMap(), say = console
     writes: [],
     visited: new Set(),
     assumeOpen: new Set(),
+    approvers: new Map(),
   };
   const out = (action, exit = 0) => ({ action, writes: ctx.writes, exit });
   if (!['shadow', 'triage', 'pilot'].includes(env.FACTORY_MODE) || env.FACTORY_PAUSED_SNAPSHOT !== '0' || ctx.policy.paused) return out('off');
@@ -204,11 +205,11 @@ async function readParent(number, ctx) {
   const tooMany = kids.length > CHILD_LIMIT;
   if (tooMany) say(`rollup: #${number} has more than ${CHILD_LIMIT} children; it is not closed`);
   const comments = await commentsOf(await api.paged(`/repos/{repo}/issues/${number}/comments`), kind, ctx);
-  const children = kids.map((kid) => ({
-    number: kid.number,
-    state: ctx.assumeOpen.has(kid.number) ? 'open' : childState(kid),
-    own: inRepo(kid, repo),
-  }));
+  const children = [];
+  for (const kid of kids) {
+    const state = ctx.assumeOpen.has(kid.number) ? 'open' : await countedState(kid, ctx);
+    children.push({ number: kid.number, state, own: inRepo(kid, repo) });
+  }
 
   let verdict = null;
   if (kind === 'wave') {
@@ -248,15 +249,7 @@ async function commentsOf(raw, kind, ctx) {
   if (kind === 'wave') {
     const authors = new Set(raw.filter((comment) => String(comment.body ?? '').includes('wave-review:')).map((comment) => comment.user?.login));
     for (const login of authors) {
-      let failure = null;
-      const probe = {
-        async req(...args) {
-          try { return await ctx.api.req(...args); } catch (err) { failure = err; throw err; }
-        },
-      };
-      const approved = await approverOk(login, ctx.policy, probe);
-      // approverOk reads any error as "no approval", which would drop a later `fix` and leave an older `ship` standing.
-      if (failure !== null && !/ -> 404:/.test(failure.message)) throw failure;
+      const approved = await hasWrite(login, ctx);
       if (!approved && login) ctx.say(`rollup: wave-review by ${login} ignored, not an approver`);
       approvers.set(login, approved);
     }
@@ -269,6 +262,38 @@ async function commentsOf(raw, kind, ctx) {
     created_at: comment.created_at,
     html_url: comment.html_url,
   }));
+}
+
+/**
+ * Whether `login` passes approverOk, read once per run. approverOk reads any error as "no", which would drop a later `fix` and
+ * leave an older `ship` standing, so every failure but a 404 throws and the parent fails closed.
+ */
+async function hasWrite(login, ctx) {
+  if (ctx.approvers.has(login)) return ctx.approvers.get(login);
+  let failure = null;
+  const probe = {
+    async req(...args) {
+      try { return await ctx.api.req(...args); } catch (err) { failure = err; throw err; }
+    },
+  };
+  const approved = await approverOk(login, ctx.policy, probe);
+  if (failure !== null && !/ -> 404:/.test(failure.message)) throw failure;
+  ctx.approvers.set(login, approved);
+  return approved;
+}
+
+/**
+ * A child's state for the rollup. A child closed as completed is `unverified`, not `done`, when its author has no write access
+ * and closed it, or when GitHub does not name its author or its closer (D-IT21). The closer is read only for such an author,
+ * and never for a child of another repo, whose number is a different issue here.
+ */
+async function countedState(kid, ctx) {
+  const state = childState(kid);
+  const author = kid.user?.login;
+  if (state !== 'done' || sameLogin(author, ctx.botLogin) || await hasWrite(author, ctx)) return state;
+  if (!author || !inRepo(kid, ctx.repo)) return 'unverified';
+  const closer = (await ctx.api.req('GET', `/repos/{repo}/issues/${kid.number}`)).closed_by?.login;
+  return closer && !sameLogin(closer, author) ? 'done' : 'unverified';
 }
 
 /** A child in this repo: its repository_url ends in this repo's path (ignoring case), else the same number is another issue. */

@@ -26,7 +26,7 @@ const verdictComment = (id, login, text, at) => ({ id, user: { login }, body: te
 
 /** A world with campaign 1, wave 2 (packets 11 and 12) and wave 3 (no packets). Every packet is open until a test sets it. */
 function makeWorld() {
-  const issue = (number, body, state = 'open', reason = null) => ({ number, state, state_reason: reason, title: `Issue ${number}`, body, repository_url: REPO_URL });
+  const issue = (number, body, state = 'open', reason = null) => ({ number, state, state_reason: reason, title: `Issue ${number}`, body, repository_url: REPO_URL, user: { login: 'alice' } });
   return {
     nextId: 900,
     issues: new Map([
@@ -379,7 +379,7 @@ test('a wave with more than 100 children is never closed', async () => {
   const w = makeWorld();
   const kids = Array.from({ length: 101 }, (_, i) => 1000 + i);
   for (const n of kids) {
-    w.issues.set(n, { number: n, state: 'closed', state_reason: 'completed', title: `Issue ${n}`, body: '', repository_url: REPO_URL });
+    w.issues.set(n, { number: n, state: 'closed', state_reason: 'completed', title: `Issue ${n}`, body: '', repository_url: REPO_URL, user: { login: 'alice' } });
   }
   w.subs.set(2, kids);
   approvedShip(w);
