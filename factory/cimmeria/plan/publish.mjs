@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { validate } from '../../lib/validate.mjs';
 import { args, readJson, runUrlOf, setOutput } from '../../commands/shared.mjs';
 import { codeClient, rawClient } from '../code/client.mjs';
+import { orStop } from '../code/live.mjs';
 import { LANE } from '../code/lane.mjs';
 import { inputHash } from '../approval.mjs';
 import { loadPolicy } from '../policy.mjs';
@@ -73,7 +74,7 @@ async function ownStatus(gh, statusId, intake, runNo, botLogin) {
  *   statusId: number, workspace: string, outDir: string, lane?: object, env?: object, botLogin: string, runUrl?: string }} input
  * @returns {Promise<{ verdict: 'go' | 'stop', code: string | null }>}
  */
-export async function publishStage({ gh, stage, records, output, run, statusId, workspace, outDir, lane = LANE, env = process.env, botLogin, runUrl }) {
+async function publishRun({ gh, stage, records, output, run, statusId, workspace, outDir, lane = LANE, env = process.env, botLogin, runUrl }) {
   if (!Object.hasOwn(READS, stage)) throw new TypeError(`unknown planning stage: ${String(stage)}`);
   const runNo = Number(env.GITHUB_RUN_ID);
   const intake = records?.intake;
@@ -90,7 +91,8 @@ export async function publishStage({ gh, stage, records, output, run, statusId, 
 
   // 1. The planning switch, then the run's own state and its output.
   const refused = planRefusal(env, lane);
-  if (refused) return stop(refused.code, refused.reason);
+  // A paused or switched-off factory writes nothing, not even the reason. The sweep corrects the status later.
+  if (refused) return { verdict: 'stop', code: refused.code };
   if (run?.state === 'stop') {
     return stop(typeof run.code === 'string' && Object.hasOwn(PLAN_STOPS, run.code) ? run.code : 'MODEL_FAILED', run.detail);
   }
@@ -149,6 +151,9 @@ export async function publishStage({ gh, stage, records, output, run, statusId, 
   writeFileSync(join(outDir, `${stage}.json`), `${JSON.stringify(record, null, 2)}\n`);
   return { verdict, code };
 }
+
+/** publishRun, where a pause or a lane switched off during the write ends it with no further write. */
+export const publishStage = (input) => orStop(() => publishRun(input), (stop) => ({ verdict: 'stop', code: stop.code }));
 
 /**
  * recordsForPublish: the records the CLI publishes with. When a later record cannot be read, only the intake comes back,

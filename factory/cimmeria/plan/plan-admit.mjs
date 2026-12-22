@@ -15,6 +15,7 @@ import { loadPolicy } from '../policy.mjs';
 import { inputHash } from '../approval.mjs';
 import { LANE } from '../code/lane.mjs';
 import { codeClient, rawClient } from '../code/client.mjs';
+import { orStop } from '../code/live.mjs';
 import { cleanText, latestStatus } from '../code/status.mjs';
 import { approverComments, labelGate, readRun } from '../code/label-gate.mjs';
 import { makeRecord } from './record.mjs';
@@ -63,7 +64,7 @@ export function triageText(comments, botLogin) {
  * planAdmit: decide one factory:plan event. `event` is the issue webhook payload, `baseSha` the head of the default
  * branch (read by the caller, as admitCode reads it). Returns { ok: true, status_id, record } or { ok: false, code, silent }.
  */
-export async function planAdmit({ gh, raw, event, env, policy, lane = LANE, baseSha }) {
+async function planAdmitRun({ gh, raw, event, env, policy, lane = LANE, baseSha }) {
   const issue = Number(event.issue?.number);
   const refusal = planRefusal(env, lane);
   if (refusal) return refuse(gh, issue, refusal.code);
@@ -111,6 +112,9 @@ export async function planAdmit({ gh, raw, event, env, policy, lane = LANE, base
   if (!Number.isSafeInteger(posted?.id) || posted.id <= 0) throw new Error('status comment has no id');
   return { ok: true, status_id: posted.id, record };
 }
+
+/** planAdmitRun, where a pause or a lane switched off during admission ends it with no further write. */
+export const planAdmit = (input) => orStop(() => planAdmitRun(input), (stop) => ({ ok: false, code: stop.code, silent: true }));
 
 /** The value after a `--flag`, or undefined. */
 function argValue(flag) {

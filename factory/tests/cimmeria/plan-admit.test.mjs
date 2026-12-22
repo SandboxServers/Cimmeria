@@ -110,7 +110,7 @@ async function plan(patch = {}) {
       if (patch.gql instanceof Error) throw patch.gql;
       return patch.gql ?? base.gql;
     },
-  });
+  }, patch.live);
   const result = await planAdmit({
     gh: codeClient(raw, 'plan', { issue: 5 }),
     raw,
@@ -223,6 +223,12 @@ test('a thin bug, needs-info, a label by a non-approver and an edit after the la
   }
   const thinOnly = await plan(cases[0][1]);
   assert.ok(thinOnly.writes[0].body.body.includes('Too thin to build: repro.'));
+});
+
+test('a pause set during planning admission ends a start with no write and no reason', async () => {
+  const { result, writes } = await plan({ live: { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' } });
+  assert.deepEqual(result, { ok: false, code: 'PAUSED', silent: true });
+  assert.equal(writes.length, 0);
 });
 
 test('with FACTORY_BOT_LOGIN unset the run stops as a broken environment, with no write', async () => {

@@ -133,7 +133,7 @@ async function admit(patch = {}) {
       if (patch.gql instanceof Error) throw patch.gql;
       return patch.gql ?? base.gql;
     },
-  });
+  }, patch.live);
   const result = await admitCode({
     gh: codeClient(raw, 'admit', { issue: 5 }),
     raw,
@@ -293,6 +293,16 @@ for (const [name, patch, silent, text] of STOP_ROWS) {
     assert.equal(parseStatus(writes[0].body.body), null);
   });
 }
+
+test('a pause set during admission ends a start and a refusal with no write and no reason', async () => {
+  const live = { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' };
+  const start = await admit({ live });
+  assert.deepEqual(start.result, { state: 'stop', code: 'PAUSED', silent: true });
+  assert.equal(start.writes.length, 0);
+  const refusal = await admit({ live, gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } } });
+  assert.deepEqual(refusal.result, { state: 'stop', code: 'PAUSED', silent: true });
+  assert.equal(refusal.writes.length, 0);
+});
 
 test('an edit after the label refuses even when the refusal write fails, and writes once', async () => {
   const writes = [];

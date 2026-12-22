@@ -19,12 +19,12 @@ const sorted = (perms) => [...new Set(perms)].sort();
 
 // One list of permissions per App token step, in file order. `live: true` adds LIVE to each.
 const TABLE = {
-  'factory-code.yml/admit': { steps: [[...writesOf('admit'), ...READS]] },
-  'factory-plan.yml/admit': { steps: [[...writesOf('plan'), ...READS]] },
-  'factory-plan.yml/post_research': { steps: [writesOf('plan')] },
-  'factory-plan.yml/post_refine': { steps: [writesOf('plan')] },
-  'factory-plan.yml/post_plan': { steps: [writesOf('plan')] },
-  'factory-code-sweep.yml/sweep': { steps: [[...writesOf('sweep'), 'actions: read']] },
+  'factory-code.yml/admit': { steps: [[...writesOf('admit'), ...READS]], live: true },
+  'factory-plan.yml/admit': { steps: [[...writesOf('plan'), ...READS]], live: true },
+  'factory-plan.yml/post_research': { steps: [writesOf('plan')], live: true },
+  'factory-plan.yml/post_refine': { steps: [writesOf('plan')], live: true },
+  'factory-plan.yml/post_plan': { steps: [writesOf('plan')], live: true },
+  'factory-code-sweep.yml/sweep': { steps: [[...writesOf('sweep'), 'actions: read']], live: true },
   'factory-code-round.yml/note_code': { steps: [writesOf('note')], live: true },
   'factory-code-round.yml/push': { steps: [writesOf('push')], live: true },
   'factory-code-round.yml/note_push': { steps: [writesOf('note')], live: true },

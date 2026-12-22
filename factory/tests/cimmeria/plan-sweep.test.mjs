@@ -132,6 +132,23 @@ test('a planning run that wrote its own stop during the sweep is not overwritten
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0);
 });
 
+test('a pause or a switched-off code lane ends the sweep at the first write, with no change', async () => {
+  for (const [name, value] of [['FACTORY_PAUSED', '1'], ['FACTORY_CODE', 'off']]) {
+    const { calls, raw } = stubRaw({
+      issues: [issue(20), issue(21)],
+      comments: {
+        20: [comment(2001, BOT, planMarker(20, 601, 'running'))],
+        21: [comment(2101, BOT, planMarker(21, 602, 'running'))],
+      },
+      runs: { 601: { status: 'completed' }, 602: { status: 'completed' } },
+    });
+    raw.vars[name] = value;
+    const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: LIVE });
+    assert.deepEqual(changed, [], name);
+    assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0, name);
+  }
+});
+
 test('a build status comment is never touched', async () => {
   const { calls, raw } = stubRaw({
     issues: [issue(30)],

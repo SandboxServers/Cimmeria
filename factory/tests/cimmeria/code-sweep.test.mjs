@@ -116,6 +116,23 @@ test('a run that wrote its own stop during the sweep is not overwritten', async 
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0);
 });
 
+test('a pause or a switched-off code lane ends the sweep at the first write, with no change', async () => {
+  for (const [name, value] of [['FACTORY_PAUSED', '1'], ['FACTORY_CODE', 'off']]) {
+    const { calls, raw } = stubRaw({
+      issues: [issue(20), issue(21)],
+      comments: {
+        20: [comment(2001, BOT, marker(20, 601, 'running'))],
+        21: [comment(2101, BOT, marker(21, 602, 'running'))],
+      },
+      runs: { 601: { status: 'completed' }, 602: { status: 'completed' } },
+    });
+    raw.vars[name] = value;
+    const changed = await sweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: LIVE });
+    assert.deepEqual(changed, [], name);
+    assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0, name);
+  }
+});
+
 test('a switched-off lane ends the sweep before any read', async () => {
   const { calls, raw } = stubRaw({ issues: [issue(30)], comments: {}, runs: {} });
   const changed = await sweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: { ...LIVE, enabled: false } });

@@ -63,7 +63,7 @@ Each stage comment holds a readable part and the whole record as JSON in a folde
 
 ## Stop codes
 
-A run refused at the start gets a plain comment with the sentence below. A run that stops later changes its status comment to "stopped" with the sentence, sometimes with a short quoted detail. Five codes are silent at the start and are not in the table: `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. If the factory is paused or planning is switched off while a run is going, the posting job puts that sentence in the status comment. All codes live in [stops.mjs](../../factory/cimmeria/plan/stops.mjs), and a test fails if this table differs from them.
+A run refused at the start gets a plain comment with the sentence below. A run that stops later changes its status comment to "stopped" with the sentence, sometimes with a short quoted detail. Five codes are silent at the start and are not in the table: `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. If the factory is paused or the lane is switched off while a run is going, the run posts nothing more and no later stage starts. Its status comment stays on "working on" until the sweep corrects it. All codes live in [stops.mjs](../../factory/cimmeria/plan/stops.mjs), and a test fails if this table differs from them.
 
 | Code | Sentence |
 |---|---|
@@ -83,7 +83,7 @@ A run refused at the start gets a plain comment with the sentence below. A run t
 | `PLAN_QUESTIONS` | Planning stopped because a person must answer a question first. Answer in the issue text or a comment, then add factory:plan again. |
 | `RUN_DIED` | Planning stopped unexpectedly before it finished. Add `factory:plan` again to start a new planning run. |
 
-A run that dies without writing its stop keeps a "working on" comment until the [sweep](../../.github/workflows/factory-code-sweep.yml) marks it `RUN_DIED`. The sweep looks only at open issues that still have `factory:plan`, and does nothing while `FACTORY_CODE` is not `on` or planning is switched off.
+A run that dies without writing its stop keeps a "working on" comment until the [sweep](../../.github/workflows/factory-code-sweep.yml) marks it `RUN_DIED`. The sweep looks only at open issues that still have `factory:plan`, and does nothing while `FACTORY_CODE` is not `on` or planning is switched off. It also changes nothing while the factory is paused.
 
 ## What planning cannot do
 
