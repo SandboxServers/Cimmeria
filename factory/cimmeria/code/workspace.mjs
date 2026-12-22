@@ -1,9 +1,10 @@
 // The coder's workspace (R4-10). `prepare` runs before the model, `collect` runs as the model's own user after it, and
 // `exportHandoff` runs no Git at all, so the repository's own configuration (a filter or an fsmonitor program in
-// .git/config) runs only where it is safe. Every Git call goes through gitPlain from tree.mjs. Run as
-// `node factory/cimmeria/code/workspace.mjs <prepare|collect|export> --repo|--from ... --out|--to ...`.
+// .git/config) runs only where it is safe. Every Git call goes through gitPlain from tree.mjs. Run it from the control
+// copy, never from the coder's workspace, whose files the model wrote:
+// `node <control>/factory/cimmeria/code/workspace.mjs <prepare|collect|export> --repo|--from ... --out|--to ...`.
 
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -15,6 +16,13 @@ import { setOutput } from '../../commands/shared.mjs';
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
+const BINARY_HUNK_RE = /(^|\n)(GIT binary patch|Binary files )/;
+
+/** ROLE_RESULTS: the files each role's handoff carries; they are required once the run is done. */
+const ROLE_RESULTS = Object.freeze({
+  implementer: Object.freeze(['result.json', 'changes.patch']),
+  reviewer: Object.freeze(['review.json']),
+});
 
 /** checkSha: throw unless value is a 40 character lower-case hex commit id. */
 function checkSha(value, label) {
@@ -52,8 +60,9 @@ function applyThreeWay(repoDir, patch) {
 
 /**
  * prepare: set up the coder's work tree at baseSha. HEAD must be baseSha and the tree clean. With patchFile (a fix
- * round, or the reviewer) the patch is applied; with priorHead (a continuation) the change from the merge base to
- * priorHead is applied. Writes out/conflicts.json as { conflicts } and returns the same object.
+ * round, or the reviewer) the patch is applied; otherwise, with priorHead (a continuation), the change from the merge
+ * base to priorHead is applied. An empty change applies nothing. Writes out/conflicts.json as { conflicts } and returns
+ * the same object.
  */
 export function prepare({ repoDir, baseSha, patchFile = null, priorHead = null, out }) {
   checkSha(baseSha, 'baseSha');
@@ -66,13 +75,16 @@ export function prepare({ repoDir, baseSha, patchFile = null, priorHead = null, 
     const work = mkdtempSync(join(tmpdir(), 'cim-ws-'));
     try {
       let patch = patchFile === null ? null : resolve(patchFile);
-      if (priorHead !== null) {
+      if (patch === null) {
         const mergeBase = gitPlain(repoDir, ['merge-base', baseSha, priorHead]).trim();
-        patch = join(work, 'prior.patch');
         const diff = gitPlain(repoDir, ['diff', '--binary', '--full-index', mergeBase, priorHead], { buffer: true });
-        writeFileSync(patch, diff);
+        // An empty diff means the prior change is already in the base, so there is nothing to apply.
+        if (diff.length > 0) {
+          patch = join(work, 'prior.patch');
+          writeFileSync(patch, diff);
+        }
       }
-      conflicts = applyThreeWay(repoDir, patch);
+      if (patch !== null) conflicts = applyThreeWay(repoDir, patch);
     } finally {
       rmSync(work, { recursive: true, force: true });
     }
@@ -105,18 +117,44 @@ export function collect({ repoDir, baseSha, out }) {
   }
 }
 
-/** refuse: a BAD_HANDOFF result with a detail that names a file and never its text. */
-function refuse(detail) {
-  return { ok: false, code: 'BAD_HANDOFF', detail };
+/** refuse: a refused handoff with a detail that names a file and never its text. */
+function refuse(detail, code = 'BAD_HANDOFF') {
+  return { ok: false, code, detail };
+}
+
+/** present: true when something exists at path, a dangling symbolic link included. */
+function present(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** checkFolders: a refusal unless from is a real folder (not a link) and nothing exists yet at to. */
+function checkFolders(from, to) {
+  let isFolder = false;
+  try {
+    isFolder = lstatSync(from).isDirectory();
+  } catch {
+    isFolder = false;
+  }
+  if (!isFolder) return refuse('from: not a real folder');
+  if (present(to)) return refuse('to: already exists');
+  return null;
+}
+
+/** credentialHit: the index of the first CREDENTIAL_PATTERNS entry that matches text, or -1. */
+function credentialHit(text) {
+  return CREDENTIAL_PATTERNS.findIndex((re) => re.test(text));
 }
 
 /**
- * exportHandoff: copy the named files from `from` to `to`. Every name must be a regular file with one hard link and at
- * most maxBytes, hold no CREDENTIAL_PATTERNS match, and parse when it is JSON. One refusal refuses the whole handoff,
- * and nothing is copied then. Other entries in `from` are ignored.
- * @returns {{ ok: true } | { ok: false, code: 'BAD_HANDOFF', detail: string }}
+ * stageHandoff: read and check the named files in from without copying anything. A name in optional may be absent.
+ * @returns {{ ok: true, staged: { name: string, body: Buffer }[] } | { ok: false, code: string, detail: string }}
  */
-export function exportHandoff({ from, to, names, maxBytes }) {
+function stageHandoff({ from, names, optional = [], maxBytes }) {
   const staged = [];
   for (const name of names) {
     if (!NAME_RE.test(name) || name === '.' || name === '..') return refuse(`${name}: unsafe file name`);
@@ -125,6 +163,7 @@ export function exportHandoff({ from, to, names, maxBytes }) {
     try {
       st = lstatSync(path);
     } catch {
+      if (optional.includes(name)) continue;
       return refuse(`${name}: missing`);
     }
     if (st.isSymbolicLink()) return refuse(`${name}: symbolic link is not allowed`);
@@ -134,40 +173,85 @@ export function exportHandoff({ from, to, names, maxBytes }) {
     const body = readFileSync(path);
     if (body.length > maxBytes) return refuse(`${name}: larger than ${maxBytes} bytes`);
     const text = body.toString('utf8');
-    const hit = CREDENTIAL_PATTERNS.findIndex((re) => re.test(text));
+    // A binary hunk holds compressed, encoded bytes, so no credential scan can see into it: refuse the whole handoff.
+    if (name === 'changes.patch' && BINARY_HUNK_RE.test(text)) return refuse(`${name}: binary hunk is not allowed`, 'BINARY_FILE');
+    const hit = credentialHit(text);
     if (hit !== -1) return refuse(`${name}: matches credential pattern ${hit}`);
     if (name.endsWith('.json')) {
+      let parsed;
       try {
-        JSON.parse(text);
+        parsed = JSON.parse(text);
       } catch {
         return refuse(`${name}: not valid JSON`);
       }
+      // A JSON string may spell a token with escapes, so the decoded value is scanned as well.
+      const decoded = credentialHit(JSON.stringify(parsed));
+      if (decoded !== -1) return refuse(`${name}: matches credential pattern ${decoded}`);
     }
     staged.push({ name, body });
   }
+  return { ok: true, staged };
+}
+
+/** copyStaged: write the checked files into to, which checkFolders found absent. */
+function copyStaged(to, staged) {
   mkdirSync(to, { recursive: true });
-  for (const { name, body } of staged) writeFileSync(join(to, name), body);
-  return { ok: true };
+  for (const { name, body } of staged) writeFileSync(join(to, name), body, { flag: 'wx' });
 }
 
 /**
- * exportStep: the outcome of the export job. result.json is always required; run.json is required for a run that
- * finished (a missing one is MODEL_FAILED). The state and code come from the copied run.json: a code in STOPS
- * stops with it, any other code becomes MODEL_FAILED, and state `done` with no code passes.
+ * exportHandoff: copy the named files from `from` to `to`. Every name must be a regular file with one hard link and at
+ * most maxBytes, hold no CREDENTIAL_PATTERNS match, and parse when it is JSON. A changes.patch with a binary hunk is
+ * refused as BINARY_FILE. One refusal refuses the whole handoff, and nothing is copied then. Other entries in `from`
+ * are ignored, and `to` must not exist yet.
+ * @returns {{ ok: true } | { ok: false, code: 'BAD_HANDOFF' | 'BINARY_FILE', detail: string }}
+ */
+export function exportHandoff({ from, to, names, maxBytes }) {
+  const folders = checkFolders(from, to);
+  if (folders !== null) return folders;
+  const handoff = stageHandoff({ from, names, maxBytes });
+  if (!handoff.ok) return handoff;
+  copyStaged(to, handoff.staged);
+  return { ok: true };
+}
+
+/** parseRun: the run.json object in body, or an empty object when it is not an object. */
+function parseRun(body) {
+  const parsed = JSON.parse(body.toString('utf8'));
+  return parsed !== null && typeof parsed === 'object' ? parsed : {};
+}
+
+/** stopFor: the stop outcome of a refused handoff. The detail goes to the log: it names a file and never its text. */
+function stopFor(refusal) {
+  console.error(refusal.detail);
+  return { state: 'stop', code: refusal.code };
+}
+
+/**
+ * exportStep: the outcome of the export job for a role (implementer or reviewer). run.json is always read first. The
+ * role's result files are required only when the run is done; otherwise whichever of them exist are copied, still
+ * checked. The state and code come from run.json: a code in STOPS stops with it, any other code becomes MODEL_FAILED,
+ * and state `done` with no code passes. No run.json is MODEL_FAILED, unless the handoff itself is refused.
  * @returns {{ state: 'done' | 'stop', code: string }}
  */
-export function exportStep({ from, to }) {
-  const names = ['result.json'];
-  if (existsSync(join(from, 'run.json'))) names.push('run.json');
-  const handoff = exportHandoff({ from, to, names, maxBytes: LANE.caps.patchBytes });
-  if (!handoff.ok) return { state: 'stop', code: handoff.code };
-  if (!names.includes('run.json')) return { state: 'stop', code: 'MODEL_FAILED' };
-  const parsed = JSON.parse(readFileSync(join(to, 'run.json'), 'utf8'));
-  const run = parsed !== null && typeof parsed === 'object' ? parsed : {};
+export function exportStep({ from, to, role = 'implementer' }) {
+  if (!Object.hasOwn(ROLE_RESULTS, role)) throw new Error(`workspace: unknown role ${JSON.stringify(String(role))}`);
+  const folders = checkFolders(from, to);
+  if (folders !== null) return stopFor(folders);
+  const maxBytes = LANE.caps.patchBytes;
+  const runFile = stageHandoff({ from, names: ['run.json'], optional: ['run.json'], maxBytes });
+  if (!runFile.ok) return stopFor(runFile);
+  const run = runFile.staged.length === 0 ? null : parseRun(runFile.staged[0].body);
+  const done = run !== null && run.state === 'done';
+  const results = ROLE_RESULTS[role];
+  const resultFiles = stageHandoff({ from, names: results, optional: done ? [] : results, maxBytes });
+  if (!resultFiles.ok) return stopFor(resultFiles);
+  copyStaged(to, [...runFile.staged, ...resultFiles.staged]);
+  if (run === null) return { state: 'stop', code: 'MODEL_FAILED' };
   if (typeof run.code === 'string' && run.code !== '') {
     return { state: 'stop', code: Object.hasOwn(STOPS, run.code) ? run.code : 'MODEL_FAILED' };
   }
-  if (run.state === 'done') return { state: 'done', code: '' };
+  if (done) return { state: 'done', code: '' };
   return { state: 'stop', code: 'MODEL_FAILED' };
 }
 
@@ -199,8 +283,12 @@ function main(argv) {
     return;
   }
   if (cmd === 'export') {
-    const { values } = parseArgs({ args: rest, options: { from: { type: 'string' }, to: { type: 'string' } }, strict: true });
-    const outcome = exportStep({ from: values.from, to: values.to });
+    const { values } = parseArgs({
+      args: rest,
+      options: { from: { type: 'string' }, to: { type: 'string' }, role: { type: 'string' } },
+      strict: true,
+    });
+    const outcome = exportStep({ from: values.from, to: values.to, role: values.role });
     setOutput('state', outcome.state);
     setOutput('code', outcome.code);
     return;

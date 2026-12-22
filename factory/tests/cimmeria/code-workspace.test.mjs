@@ -111,6 +111,38 @@ test('a continuation applies cleanly when main moved on other lines, and marks a
   assert.equal(git(conflicted, ['ls-files', '-u']), '');
 });
 
+test('a continuation whose prior change is already in the base applies nothing and does not throw', (t) => {
+  const root = newRoot(t);
+  const { dir, base } = makeRepo(root);
+  const out = join(root, 'p');
+  const result = prepare({ repoDir: dir, baseSha: base, priorHead: base, out });
+  assert.deepEqual(result.conflicts, []);
+  assert.equal(git(dir, ['status', '--porcelain']), '');
+  assert.deepEqual(JSON.parse(readFileSync(join(out, 'conflicts.json'), 'utf8')), { conflicts: [] });
+});
+
+test('a fix round with both patchFile and priorHead applies the patch, not the branch', (t) => {
+  const root = newRoot(t);
+  const { dir, base } = makeRepo(root);
+  writeFile(dir, 'notes.txt', ['patched-l1', ...Array.from({ length: 9 }, (_, i) => `l${i + 2}`)].join('\n') + '\n');
+  const patchText = execFileSync('git', [...IDENT, 'diff', '--binary', '--full-index', base], { cwd: dir });
+  git(dir, ['checkout', '-q', '--', 'notes.txt']);
+  const patchFile = join(root, 'fix.patch');
+  writeFileSync(patchFile, patchText);
+  git(dir, ['checkout', '-q', '-b', 'other']);
+  writeFile(dir, 'README.md', 'other\n');
+  const priorHead = commitAll(dir, 'other change');
+  git(dir, ['checkout', '-q', '--detach', base]);
+
+  const clone = join(root, 'clone');
+  execFileSync('git', ['clone', '-q', dir, clone]);
+  git(clone, ['checkout', '-q', '--detach', base]);
+  const result = prepare({ repoDir: clone, baseSha: base, patchFile, priorHead, out: join(root, 'p') });
+  assert.deepEqual(result.conflicts, []);
+  assert.match(readFileSync(join(clone, 'notes.txt'), 'utf8'), /patched-l1/);
+  assert.equal(readFileSync(join(clone, 'README.md'), 'utf8'), 'readme\n');
+});
+
 test('an ignored file stays out of the patch and a new untracked file is in it', (t) => {
   const root = newRoot(t);
   const { dir } = makeRepo(root);
@@ -129,13 +161,14 @@ test('an ignored file stays out of the patch and a new untracked file is in it',
 test('exportHandoff copies a clean handoff and refuses each bad file, naming it and never its text', (t) => {
   const root = newRoot(t);
   const from = join(root, 'from');
-  const to = join(root, 'to');
   mkdirSync(from);
-  const go = (names, maxBytes = 1024) => exportHandoff({ from, to, names, maxBytes });
+  let n = 0;
+  // Every call gets a fresh `to`, since a handoff never writes into a folder that already exists.
+  const go = (names, maxBytes = 1024) => exportHandoff({ from, to: join(root, `to${++n}`), names, maxBytes });
 
   writeFileSync(join(from, 'result.json'), '{"ok":true}\n');
   assert.deepEqual(go(['result.json']), { ok: true });
-  assert.equal(readFileSync(join(to, 'result.json'), 'utf8'), '{"ok":true}\n');
+  assert.equal(readFileSync(join(root, 'to1', 'result.json'), 'utf8'), '{"ok":true}\n');
 
   rmSync(join(from, 'result.json'));
   const missing = go(['result.json']);
@@ -161,7 +194,44 @@ test('exportHandoff copies a clean handoff and refuses each bad file, naming it 
   assert.equal(token.ok, false);
   assert.match(token.detail, /matches credential pattern 1/);
   assert.equal(token.detail.includes('ghp_'), false);
-  assert.equal(readFileSync(join(to, 'result.json'), 'utf8'), '{"ok":true}\n');
+  assert.equal(existsSync(join(root, `to${n}`)), false);
+
+  // The same token spelt with a JSON unicode escape: the raw text does not match, the decoded value does.
+  writeFileSync(join(from, 'result.json'), `{"note":"\\u0067hp_${'0'.repeat(36)}"}`);
+  const escaped = go(['result.json']);
+  assert.equal(escaped.ok, false);
+  assert.match(escaped.detail, /matches credential pattern 1/);
+  assert.equal(existsSync(join(root, `to${n}`)), false);
+});
+
+test('exportHandoff refuses a changes.patch with a binary hunk as BINARY_FILE and copies nothing', (t) => {
+  const root = newRoot(t);
+  const from = join(root, 'from');
+  mkdirSync(from);
+  writeFileSync(join(from, 'result.json'), '{}\n');
+  writeFileSync(join(from, 'changes.patch'), `diff --git a/x.bin b/x.bin\nGIT binary patch\nliteral 8\n\u0000${FAKE_TOKEN}\n`);
+  const to = join(root, 'to');
+  const refused = exportHandoff({ from, to, names: ['result.json', 'changes.patch'], maxBytes: 4096 });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.code, 'BINARY_FILE');
+  assert.match(refused.detail, /changes\.patch/);
+  assert.equal(refused.detail.includes('ghp_'), false);
+  assert.equal(existsSync(to), false);
+});
+
+test('exportHandoff refuses a from that is not a folder and a to that already exists', (t) => {
+  const root = newRoot(t);
+  const from = join(root, 'from');
+  mkdirSync(from);
+  writeFileSync(join(from, 'result.json'), '{}\n');
+  const existing = join(root, 'existing');
+  mkdirSync(existing);
+  const taken = exportHandoff({ from, to: existing, names: ['result.json'], maxBytes: 1024 });
+  assert.equal(taken.ok, false);
+  assert.match(taken.detail, /already exists/);
+  const absent = exportHandoff({ from: join(root, 'nowhere'), to: join(root, 'x'), names: ['result.json'], maxBytes: 1024 });
+  assert.equal(absent.ok, false);
+  assert.match(absent.detail, /not a real folder/);
 });
 
 test('exportHandoff refuses a symbolic link named in the handoff', (t) => {
@@ -196,7 +266,29 @@ test('exportStep passes a done run and stops with BAD_HANDOFF or MODEL_FAILED ot
   writeFileSync(join(from, 'result.json'), '{}\n');
   assert.deepEqual(exportStep({ from, to: join(root, 'a') }), { state: 'stop', code: 'MODEL_FAILED' });
   writeFileSync(join(from, 'run.json'), JSON.stringify({ state: 'done' }));
-  assert.deepEqual(exportStep({ from, to: join(root, 'b') }), { state: 'done', code: '' });
+  assert.deepEqual(exportStep({ from, to: join(root, 'b') }), { state: 'stop', code: 'BAD_HANDOFF' });
+  writeFileSync(join(from, 'changes.patch'), 'diff --git a/x b/x\n');
+  assert.deepEqual(exportStep({ from, to: join(root, 'c') }), { state: 'done', code: '' });
   rmSync(join(from, 'result.json'));
-  assert.deepEqual(exportStep({ from, to: join(root, 'c') }), { state: 'stop', code: 'BAD_HANDOFF' });
+  assert.deepEqual(exportStep({ from, to: join(root, 'd') }), { state: 'stop', code: 'BAD_HANDOFF' });
+});
+
+test('exportStep returns the stop code of a run that failed before any result was written', (t) => {
+  const root = newRoot(t);
+  const from = join(root, 'from');
+  mkdirSync(from);
+  writeFileSync(join(from, 'run.json'), JSON.stringify({ state: 'stop', code: 'PAUSED' }));
+  assert.deepEqual(exportStep({ from, to: join(root, 'to') }), { state: 'stop', code: 'PAUSED' });
+});
+
+test('exportStep requires the implementer patch when the run is done, and the reviewer file for a reviewer', (t) => {
+  const root = newRoot(t);
+  const from = join(root, 'from');
+  mkdirSync(from);
+  writeFileSync(join(from, 'run.json'), JSON.stringify({ state: 'done' }));
+  writeFileSync(join(from, 'review.json'), '{}\n');
+  assert.deepEqual(exportStep({ from, to: join(root, 'a'), role: 'reviewer' }), { state: 'done', code: '' });
+  assert.equal(readFileSync(join(root, 'a', 'review.json'), 'utf8'), '{}\n');
+  assert.deepEqual(exportStep({ from, to: join(root, 'b') }), { state: 'stop', code: 'BAD_HANDOFF' });
+  assert.throws(() => exportStep({ from, to: join(root, 'c'), role: 'planner' }), /unknown role/);
 });
