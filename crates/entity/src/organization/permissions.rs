@@ -2,6 +2,7 @@
 
 use std::ops::{BitAnd, BitOr, BitOrAssign, Not};
 
+use super::org_authority_kernel::{edit_mask, MaskEdit};
 use super::types::{OrgRank, OrgType};
 
 /// `EOrganizationPermission` names, for log lines (`from_mask_names`,
@@ -163,13 +164,10 @@ impl OrgPermission {
         org_type: OrgType,
         actor: OrgPermission,
     ) -> Result<OrgPermission, PermEditReject> {
-        let editable = Self::editable_for(org_type);
-        let stored = OrgPermission((old.0 & !editable.0) | (wire.0 & editable.0));
-        let unheld = (stored.0 ^ old.0) & !actor.0;
-        if unheld != 0 {
-            return Err(PermEditReject::ChangesUnheldBits(OrgPermission(unheld)));
+        match edit_mask(old.0, wire.0, Self::editable_for(org_type).0, actor.0) {
+            MaskEdit::Store(stored) => Ok(OrgPermission(stored)),
+            MaskEdit::Unheld(bits) => Err(PermEditReject::ChangesUnheldBits(OrgPermission(bits))),
         }
-        Ok(stored)
     }
 }
 

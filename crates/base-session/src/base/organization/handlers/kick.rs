@@ -22,6 +22,7 @@ use cimmeria_wire::cell::client_methods::organization::{
 use sqlx::{Postgres, Transaction};
 
 use super::answer::{db_failed, refusal_text, refuse};
+use super::authority;
 use super::broadcast::broadcast_to_org;
 use super::fanout::{feedback, membership_ended, send_to_player};
 use super::log_names::{identity_of_player, label};
@@ -192,7 +193,8 @@ async fn kick_locked(
         .ok_or(OrgReject::NotMember)?;
     row.actor_rank = Some(access.rank().as_u8());
     if !access.permissions().contains(OrgPermission::EJECT) {
-        return Err(OrgReject::MissingPermission);
+        // Refused before the name is looked up, so it stays out of the row.
+        authority::act_on_member(&access, player, OrgPermission::EJECT, None)?;
     }
     let target = member_by_name(tx, org_id, target_name)
         .await
@@ -202,12 +204,7 @@ async fn kick_locked(
     row.target_player_name = label(&target.name);
     row.name_target(ctx);
     row.target_rank = Some(target.rank.as_u8());
-    if target.player_id == player.player_id {
-        return Err(OrgReject::SelfTarget);
-    }
-    if access.rank() <= target.rank {
-        return Err(OrgReject::RankTooLow);
-    }
+    authority::act_on_member(&access, player, OrgPermission::EJECT, Some(&target))?;
     let removal = remove_member(tx, &access, org_id, target.player_id)
         .await
         .map_err(|e| db(row, &e))?;

@@ -11,9 +11,11 @@
 //! - [`permissions`]: `OrgPermission` and the D-ORG08 / D-ORG21 default rank table.
 //! - [`limits`]: the id-space constants (D-ORG05, D-ORG06) and the size and
 //!   text caps (D-ORG10).
+//! - [`org_authority_kernel`]: the verified D-ORG09 rules of who may do what.
 //! - [`org_text`]: the one implementation of the D-ORG10 text rules.
 
 pub mod limits;
+pub mod org_authority_kernel;
 mod org_route_kernel;
 pub mod org_text;
 pub mod permissions;
@@ -28,5 +30,7 @@ pub use org_text::{TextField, TextReject};
 pub use permissions::{default_rank_permissions, OrgPermission, PermEditReject, ORG_PERMISSIONS};
 pub use types::{CashDir, OrgLeaveReason, OrgRank, OrgType, SquadLootType, UnknownValue};
 
+#[cfg(test)]
+mod org_authority_tests;
 #[cfg(test)]
 mod tests;

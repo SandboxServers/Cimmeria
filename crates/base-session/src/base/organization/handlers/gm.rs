@@ -334,16 +334,7 @@ async fn rank_locked(
     row.target_player_name = label(&target.name);
     row.name_target(ctx);
     row.target_rank = Some(target.rank.as_u8());
-    let to = OrgRank::try_from(rank)
-        .ok()
-        .filter(|r| r.is_valid_for(access.org_type()))
-        .ok_or(OrgReject::RankNotInType)?;
-    if to == OrgRank::LEADER || target.rank == OrgRank::LEADER {
-        return Err(OrgReject::LeaderNotAssignable);
-    }
-    if to == target.rank {
-        return Err(OrgReject::RankUnchanged);
-    }
+    let to = super::authority::gm_change_rank(access.org_type(), target.rank, rank)?;
     let org_name: String =
         sqlx::query_scalar("SELECT name FROM sgw_organizations WHERE org_id = $1")
             .bind(org_id)

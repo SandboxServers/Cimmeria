@@ -1,0 +1,254 @@
+// Verified rules of who may do what in a Team or Command (D-ORG09). Ranks run
+// from 1 (Initiate) to 8 (Leader). `mask` is what the actor's rank holds, and
+// `needed` the permission bits the action asks for. A GM acts with rank 8 and
+// every bit. The caller reads all of it under the organization's lock.
+
+/// The three organization types (`EOrganizationType`).
+pub enum OrgKind {
+    Squad,
+    Team,
+    Command,
+}
+
+/// The member an action is aimed at, once a name has found one.
+pub struct MemberRef {
+    player_id: i32,
+    rank: u8,
+}
+
+/// Whether an action goes ahead, or the first reason it does not. Each
+/// function names the verdicts it can give.
+pub enum OrgVerdict {
+    Allowed,
+    MissingPermission,
+    NoTarget,
+    SelfTarget,
+    RankTooLow,
+    OwnRank,
+    RankNotInType,
+    RankUnchanged,
+    LeaderPinned,
+    NeedsLeader,
+    AlreadyMember,
+    AlreadyInType,
+}
+
+/// What a member leaving does.
+pub enum LeavePlan {
+    Leave,
+    Disband,
+    LeaderMustStay,
+}
+
+/// The outcome of a rank-permission edit: the mask to store, or the bits it
+/// would have changed that the actor does not hold.
+pub enum MaskEdit {
+    Store(u32),
+    Unheld(u32),
+}
+
+/// The ranks each type uses (D-ORG07): Member and Leader in a Squad, Senior
+/// Member as well in a Team, and all of 1 to 8 in a Command.
+pub pure fn rank_in_type(kind: OrgKind, rank: i32) -> bool
+    ensures kind matches Squad ==> result == (rank == 2 || rank == 8)
+    ensures kind matches Team ==> result == (rank == 2 || rank == 3 || rank == 8)
+    ensures kind matches Command ==> result == (rank >= 1 && rank <= 8)
+{
+    match kind {
+        Squad => rank == 2 || rank == 8,
+        Team => rank == 2 || rank == 3 || rank == 8,
+        Command => rank >= 1 && rank <= 8,
+    }
+}
+
+/// Kicking a member, or writing an officer note on one. Allowed exactly when
+/// the actor holds the needed bits, a member was found, it is not the actor,
+/// and it ranks strictly below them.
+pub pure fn act_on_member(mask: u32, needed: u32, actor_id: i32, actor_rank: u8, target: Option<MemberRef>) -> OrgVerdict
+    ensures (result matches MissingPermission) == (mask & needed != needed)
+    ensures (result matches NoTarget) == (mask & needed == needed && (target matches None))
+    ensures mask & needed == needed && target matches Some(a) && a.player_id == actor_id ==> result matches SelfTarget
+    ensures mask & needed == needed && target matches Some(b) && b.player_id != actor_id && b.rank >= actor_rank ==> result matches RankTooLow
+    ensures mask & needed == needed && target matches Some(c) && c.player_id != actor_id && c.rank < actor_rank ==> result matches Allowed
+{
+    if mask & needed != needed {
+        return MissingPermission;
+    }
+    match target {
+        Some(member) => if member.player_id == actor_id {
+            SelfTarget
+        } else if member.rank >= actor_rank {
+            RankTooLow
+        } else {
+            Allowed
+        },
+        None => NoTarget,
+    }
+}
+
+/// A member moving another from rank `current` to `wanted`. A raise needs the
+/// `promote` bits and a lowering the `demote` bits. The actor must rank
+/// strictly above both ranks, so nobody raises anyone to their own rank, and
+/// Leader (8) is neither given nor taken away.
+pub pure fn change_rank(kind: OrgKind, mask: u32, promote: u32, demote: u32, actor_rank: u8, is_self: bool, current: u8, wanted: u8) -> OrgVerdict
+    ensures (result matches SelfTarget) == is_self
+    ensures (kind matches Squad) ==> (result matches RankNotInType) == (!is_self && wanted != 2 && wanted != 8)
+    ensures (kind matches Team) ==> (result matches RankNotInType) == (!is_self && wanted != 2 && wanted != 3 && wanted != 8)
+    ensures (kind matches Command) ==> (result matches RankNotInType) == (!is_self && (wanted < 1 || wanted > 8))
+    ensures (result matches LeaderPinned) == (!is_self && wanted == 8)
+    ensures (result matches RankUnchanged) == (!is_self && !(result matches RankNotInType) && wanted != 8 && wanted == current)
+    ensures (result matches MissingPermission) == (!is_self && !(result matches RankNotInType) && wanted != 8 && ((wanted > current && mask & promote != promote) || (wanted < current && mask & demote != demote)))
+    ensures (result matches Allowed) == (!is_self && !(result matches RankNotInType) && wanted != 8 && ((wanted > current && mask & promote == promote) || (wanted < current && mask & demote == demote)) && actor_rank > current && actor_rank > wanted)
+    ensures (result matches RankTooLow) == (!is_self && !(result matches RankNotInType) && wanted != 8 && ((wanted > current && mask & promote == promote) || (wanted < current && mask & demote == demote)) && (actor_rank <= current || actor_rank <= wanted))
+    ensures (result matches Allowed) && actor_rank <= 8 ==> current < 8 && wanted < 8
+{
+    if is_self {
+        return SelfTarget;
+    }
+    if !rank_in_type(kind, i32_from(wanted)) {
+        return RankNotInType;
+    }
+    if wanted == 8 {
+        return LeaderPinned;
+    }
+    if wanted == current {
+        return RankUnchanged;
+    }
+    let needed: u32 = if wanted > current { promote } else { demote };
+    if mask & needed != needed {
+        return MissingPermission;
+    }
+    if actor_rank <= current || actor_rank <= wanted {
+        return RankTooLow;
+    }
+    Allowed
+}
+
+/// A GM moving a member from rank `current` to `wanted` (`.org_rank`): no
+/// authority check, but only to another rank of the type, and never to or from
+/// Leader.
+pub pure fn gm_change_rank(kind: OrgKind, current: u8, wanted: u8) -> OrgVerdict
+    ensures (kind matches Squad) ==> (result matches RankNotInType) == (wanted != 2 && wanted != 8)
+    ensures (kind matches Team) ==> (result matches RankNotInType) == (wanted != 2 && wanted != 3 && wanted != 8)
+    ensures (kind matches Command) ==> (result matches RankNotInType) == (wanted < 1 || wanted > 8)
+    ensures (result matches LeaderPinned) == (!(result matches RankNotInType) && (wanted == 8 || current == 8))
+    ensures (result matches RankUnchanged) == (!(result matches RankNotInType) && wanted != 8 && wanted == current)
+    ensures (result matches Allowed) == (!(result matches RankNotInType) && wanted != 8 && current != 8 && wanted != current)
+{
+    if !rank_in_type(kind, i32_from(wanted)) {
+        return RankNotInType;
+    }
+    if wanted == 8 || current == 8 {
+        return LeaderPinned;
+    }
+    if wanted == current {
+        return RankUnchanged;
+    }
+    Allowed
+}
+
+/// Editing a rank's own row: its permissions, or its name when `leader_pinned`
+/// is not set. Allowed exactly for a rank of the type strictly below the
+/// actor's own, with the needed bits held. The permissions of the Leader rank
+/// are pinned for everyone, a GM included.
+pub pure fn edit_rank_row(kind: OrgKind, mask: u32, needed: u32, actor_rank: u8, rank: i32, leader_pinned: bool) -> OrgVerdict
+    ensures (kind matches Squad) ==> (result matches RankNotInType) == (rank != 2 && rank != 8)
+    ensures (kind matches Team) ==> (result matches RankNotInType) == (rank != 2 && rank != 3 && rank != 8)
+    ensures (kind matches Command) ==> (result matches RankNotInType) == (rank < 1 || rank > 8)
+    ensures (result matches LeaderPinned) == (leader_pinned && rank == 8)
+    ensures (result matches MissingPermission) == (!(result matches RankNotInType) && !(leader_pinned && rank == 8) && mask & needed != needed)
+    ensures (result matches OwnRank) == (!(result matches RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank == actor_rank)
+    ensures (result matches RankTooLow) == (!(result matches RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank > actor_rank)
+    ensures (result matches Allowed) == (!(result matches RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank < actor_rank)
+{
+    if !rank_in_type(kind, rank) {
+        return RankNotInType;
+    }
+    if leader_pinned && rank == 8 {
+        return LeaderPinned;
+    }
+    if mask & needed != needed {
+        return MissingPermission;
+    }
+    if rank == i32_from(actor_rank) {
+        return OwnRank;
+    }
+    if rank > i32_from(actor_rank) {
+        return RankTooLow;
+    }
+    Allowed
+}
+
+/// The mask a rank-permission edit stores (D-ORG22). Only `editable` bits move,
+/// each to what the client asked for, and only bits the actor holds may change.
+/// One changed bit the actor lacks refuses the whole edit.
+pub pure fn edit_mask(stored: u32, asked: u32, editable: u32, held: u32) -> MaskEdit
+    ensures (result matches Unheld(_)) == ((stored ^ asked) & editable & ~held != 0)
+    ensures result matches Unheld(lacking) ==> lacking == (stored ^ asked) & editable & ~held
+    ensures result matches Store(a) ==> a & editable == asked & editable
+    ensures result matches Store(b) ==> b & ~editable == stored & ~editable
+    ensures result matches Store(c) ==> c & ~held == stored & ~held
+{
+    let next: u32 = (stored & ~editable) | (asked & editable);
+    let unheld: u32 = (next ^ stored) & ~held;
+    if unheld != 0 {
+        Unheld(unheld)
+    } else {
+        Store(next)
+    }
+}
+
+/// A member leaving of their own accord (D-ORG12). The last one disbands the
+/// organization, the leader among others must stay, and anyone else goes.
+pub pure fn leave_plan(member_count: usize, rank: u8) -> LeavePlan
+    ensures (result matches Disband) == (member_count <= 1)
+    ensures (result matches LeaderMustStay) == (member_count > 1 && rank == 8)
+    ensures (result matches Leave) == (member_count > 1 && rank != 8)
+{
+    if member_count <= 1 {
+        return Disband;
+    }
+    if rank == 8 {
+        return LeaderMustStay;
+    }
+    Leave
+}
+
+/// Inviting a character. `in_org` is the organization of this type they are
+/// already in. A character is in one Team and one Command at most.
+pub pure fn invite(mask: u32, needed: u32, org_id: i32, in_org: Option<i32>) -> OrgVerdict
+    ensures (result matches MissingPermission) == (mask & needed != needed)
+    ensures mask & needed == needed && (in_org matches None) ==> result matches Allowed
+    ensures mask & needed == needed && in_org matches Some(a) && a == org_id ==> result matches AlreadyMember
+    ensures mask & needed == needed && in_org matches Some(b) && b != org_id ==> result matches AlreadyInType
+{
+    if mask & needed != needed {
+        return MissingPermission;
+    }
+    match in_org {
+        Some(held) => if held == org_id { AlreadyMember } else { AlreadyInType },
+        None => Allowed,
+    }
+}
+
+/// Adding a member row at `rank`. The first member of a memberless organization
+/// must be its leader, and an organization with members takes no second one.
+pub pure fn add_at_rank(kind: OrgKind, rank: u8, memberless: bool) -> OrgVerdict
+    ensures (kind matches Squad) ==> (result matches RankNotInType) == (rank != 2 && rank != 8)
+    ensures (kind matches Team) ==> (result matches RankNotInType) == (rank != 2 && rank != 3 && rank != 8)
+    ensures (kind matches Command) ==> (result matches RankNotInType) == (rank < 1 || rank > 8)
+    ensures (result matches NeedsLeader) == (!(result matches RankNotInType) && memberless && rank != 8)
+    ensures (result matches LeaderPinned) == (!memberless && rank == 8)
+    ensures (result matches Allowed) == (!(result matches RankNotInType) && memberless == (rank == 8))
+{
+    if !rank_in_type(kind, i32_from(rank)) {
+        return RankNotInType;
+    }
+    if memberless && rank != 8 {
+        return NeedsLeader;
+    }
+    if !memberless && rank == 8 {
+        return LeaderPinned;
+    }
+    Allowed
+}

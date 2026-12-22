@@ -1,5 +1,6 @@
 //! Membership writes: add, remove and change rank.
 
+use cimmeria_entity::organization::org_authority_kernel::{add_at_rank, OrgVerdict};
 use cimmeria_entity::organization::{OrgRank, OrgType};
 use sqlx::{Postgres, Transaction};
 
@@ -71,19 +72,17 @@ pub async fn add_member(
 ) -> Result<(), OrgStoreError> {
     observed("add_member", Some(org_id), Some(player_id), async {
         let header = authorize(tx, actor, org_id).await?;
-        if !rank.is_valid_for(header.org_type) {
-            return Err(OrgStoreError::RankNotInType(rank));
-        }
         let memberless: bool = sqlx::query_scalar(
             "SELECT NOT EXISTS (SELECT 1 FROM sgw_organization_members WHERE org_id = $1)",
         )
         .bind(org_id)
         .fetch_one(&mut **tx)
         .await?;
-        match (memberless, rank == OrgRank::LEADER) {
-            (true, false) => return Err(OrgStoreError::NeedsLeader),
-            (false, true) => return Err(OrgStoreError::LeaderPinned),
-            _ => {}
+        match add_at_rank(header.org_type.into(), rank.as_u8(), memberless) {
+            OrgVerdict::Allowed => {}
+            OrgVerdict::NeedsLeader => return Err(OrgStoreError::NeedsLeader),
+            OrgVerdict::LeaderPinned => return Err(OrgStoreError::LeaderPinned),
+            _ => return Err(OrgStoreError::RankNotInType(rank)),
         }
         let account_id = insert_member(tx, org_id, header.org_type, player_id, rank).await?;
         tracing::debug!(
