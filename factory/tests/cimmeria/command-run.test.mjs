@@ -101,6 +101,13 @@ test('triage resume by an admin re-run (attempt 2) of the old comment: refused-r
   assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
 });
 
+test('triage resume by an admin with no run attempt set: refused-resume, no PATCH', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume', GITHUB_RUN_ATTEMPT: undefined }), { raw, vars });
+  assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
+});
+
 test('triage resume by an admin: the PATCH sets FACTORY_PAUSED to 0', async () => {
   const { raw, vars } = fakes('1');
   const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume' }), { raw, vars });

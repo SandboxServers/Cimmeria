@@ -53,7 +53,7 @@ No `permission denied:` line, `result envelope` refusal or credential-pattern ma
 - **D-FW21:** the factory may change any part of Cimmeria except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md` and `AGENTS.md`. R4 pushes use a second GitHub App, used only by the push job. R4 is built on the GitHub Actions design; the colo controller stays post-v1.
 - **D-FW49:** `FACTORY_TRIAGE_LABELS=1`.
 - **D-FW56:** the App has Variables write.
-- **D-FW61:** only a repository admin may `/factory resume`. The packet that builds it, W5-04 ([template campaign](../../factory-issue-templates/work-packets.md)), is **not built**, so today any approver can still resume.
+- **D-FW61:** only a repository admin may `/factory resume`. Built by W5-04 (`factory/cimmeria/admin.mjs`; [template campaign](../../factory-issue-templates/work-packets.md)).
 - **D-FW65:** R3 is closed and new issues may be opted in. The two known flaws (GitHub 5xx, triage footer) are fixed as follow-ups.
 
 Not decided: the R4 go or no-go.
