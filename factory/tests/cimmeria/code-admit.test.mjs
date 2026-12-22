@@ -32,7 +32,7 @@ const PACKET = [
   ['Open questions', 'none'], ['Size', 'Fits one packet (about 40k working tokens or less)'],
   ['Exit criteria', '- [ ] A guard test fails when the fix is reverted'],
 ];
-// Complete docs and chore forms: the code lane does not take either one.
+// Complete docs and chore forms: the code lane takes the chore form and not the docs form.
 const DOCS_FORM = [
   ['Docs to change', 'docs/analysis/factory/README.md'], ['Description', 'Explain the admit step.'],
   ['Game systems impacted', 'Factory, CI and tooling'], ['Evidence and sources', 'Contract C3 in the campaign folder.'],
@@ -216,8 +216,12 @@ test('a complete chore starts a build, and its brief has kind chore and numbered
 });
 
 test('a thin bug, a needs-spec issue and an issue with an open dependency each get one comment and no status', async () => {
-  // A complete packet whose open questions are not settled: the form is complete, but too thin to build.
-  const thin = PACKET.map(([label, value]) => [label, label === 'Open questions' ? 'Should the stop text change?' : value]);
+  // A bug with no reproduction: the bug form only reports the gap, so only the work gate refuses it.
+  const thin = [
+    ['What happened', 'The admit step accepts a thin bug.'], ['Expected behaviour', 'A thin bug is refused.'],
+    ['Evidence and sources', 'Contract C3 in the campaign folder.'], ['Client impact', 'Free (server-side only)'],
+    ['Acceptance criteria', 'A thin bug is refused.'], ['Open questions', 'none'],
+  ];
   const cases = [
     ['thin', { req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(thin) } } }, 'FORM_INCOMPLETE'],
     ['needs-spec', { req: { '/repos/{repo}/issues/5': { ...ISSUE, labels: [...ISSUE.labels, { name: 'needs-spec' }] } } }, 'ISSUE_NOT_READY'],
@@ -234,6 +238,7 @@ test('a thin bug, a needs-spec issue and an issue with an open dependency each g
     assert.equal(result.silent, false, name);
     assert.equal(writes.length, 1, name);
     assert.ok(!writes[0].body.body.includes('cimmeria-factory:code'), `${name} has no status marker`);
+    if (name === 'thin') assert.ok(writes[0].body.body.includes('Too thin to build: repro.'), name);
   }
 });
 
