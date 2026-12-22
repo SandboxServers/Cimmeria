@@ -221,6 +221,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" research --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
 
       - name: upload the research record
+        if: steps.publish.outputs.verdict == 'go'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: plan-research
@@ -381,6 +382,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" refine --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
 
       - name: upload the refine record
+        if: steps.publish.outputs.verdict == 'go'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: plan-refine
@@ -553,6 +555,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" plan --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
 
       - name: upload the plan record
+        if: steps.publish.outputs.verdict == 'go'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: plan-plan

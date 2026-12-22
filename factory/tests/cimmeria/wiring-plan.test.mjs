@@ -166,15 +166,20 @@ test('no trigger or secret pattern the planning lane must not use appears, comme
   assert.match(plan, /on:\n {2}issues:\n {4}types: \[labeled\]/);
 });
 
-test('every step that runs a factory program carries the three factory variables', () => {
+test('every step that runs a factory program carries the four factory variables', () => {
   let checked = 0;
   for (const lines of Object.values(jobsOf)) {
     for (const step of steps(lines)) {
       const text = step.join('\n');
       if (!/factory\/cimmeria\/plan\//.test(text)) continue;
       checked += 1;
-      for (const v of ['FACTORY_MODE', 'FACTORY_CODE', 'FACTORY_PAUSED_SNAPSHOT']) {
-        assert.match(text, new RegExp(`^ {10}${v}:`, 'm'), `${v} in ${step[0].trim()}`);
+      for (const line of [
+        '          FACTORY_MODE: ${{ vars.FACTORY_MODE }}',
+        '          FACTORY_CODE: ${{ vars.FACTORY_CODE }}',
+        '          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}',
+        '          FACTORY_BOT_LOGIN: cimmeria-factory[bot]',
+      ]) {
+        assert.ok(step.includes(line), `${line.trim()} in ${step[0].trim()}`);
       }
     }
   }
@@ -196,4 +201,16 @@ test('the sweep runs the code sweep, then the plan sweep, with the same environm
   assert.ok(sweepSteps.indexOf(code) < sweepSteps.indexOf(planSweep), 'the code sweep comes first');
   const envOf = (step) => step.filter((l) => /^ {10}[A-Z_]+:/.test(l)).map((l) => l.trim());
   assert.deepEqual(envOf(planSweep), envOf(code));
+});
+
+test('a posting job uploads its record only on go, as an early stop writes none', () => {
+  for (const name of POSTING_JOBS) {
+    const upload = steps(jobsOf[name]).find((s) => s.join('\n').includes('actions/upload-artifact@'));
+    assert.ok(upload, `${name} uploads a record`);
+    assert.ok(upload.includes("        if: steps.publish.outputs.verdict == 'go'"), name);
+  }
+});
+
+test('no checkout keeps credentials', () => {
+  assert.equal(plan.match(/actions\/checkout@/g).length, plan.match(/^ {10}persist-credentials: false$/gm).length);
 });
