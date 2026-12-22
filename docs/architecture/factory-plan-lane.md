@@ -39,7 +39,7 @@ The approval does not survive these:
 | A newer planning run exists and is unfinished or stopped | `PLAN_MISSING` |
 | The plan is more than 14 days old | `PLAN_OLD` (not checked when the build continues earlier factory work) |
 
-The hash covers the issue's title and body, **not comments**. A comment added after the plan does not cancel it, and the coder still reads approvers' comments. The sentences for these codes are in the [code lane's stop table](factory-code-lane.md#stop-codes). These checks are made when the build starts. After that, only a change to the title or body stops the run, with `ISSUE_CHANGED`, before anything is pushed.
+The hash covers the issue's title and body, **not comments**. A comment added after the plan does not cancel it, and the coder still reads approvers' comments. The sentences for these codes are in the [code lane's stop table](factory-code-lane.md#stop-codes). These checks are made when the build starts, and an edit to a plan comment after that does not stop the run. Before each push, the run checks again that the issue is open and its title and body are unchanged; if not, it stops with `ISSUE_CHANGED` and pushes nothing more.
 
 ## Who reads, writes and posts what
 
