@@ -39,7 +39,7 @@ A dash means the change that added the kernel named no edge case it removed.
 | [faction_kernel.pf](../crates/cell-world/src/cell/combat/faction_kernel.pf) | faction reaction and aggression | Unknown factions are neutral, a faction is never hostile to itself, a pet is never hostile to players, and an override can only disarm an NPC against other NPCs. | A bad matrix cell turning a faction hostile to itself. |
 | [duel_rules_kernel.pf](../crates/cell-world/src/cell/duel/duel_rules_kernel.pf) | the duel registry | A challenge opens exactly when it is not against oneself, neither side is busy and the pair has no cooldown. Opponent lookup is symmetric. Harm is allowed exactly between the two players of an engaged duel. Engage and withdraw work only in the countdown. Deadline and range grace match their thresholds. | — |
 | [org_offer_kernel.pf](../crates/cell-world/src/cell/org_creation/org_offer_kernel.pf) | `PendingCreations`: the registrar offers | An offer lasts 5 minutes and allows 3 refused names, and asking again never refills it. A name is sent exactly when the offer is open, in the same space, with an attempt left and no other name at the base. Refusals come in a fixed order. | — |
-| [loot_kernel.pf](../crates/cell-world/src/cell/ownership/loot_kernel.pf) | loot rolls, round-robin dealing, `LootRights`, `lootItem` and putting a refused item back | A rolled quantity is between the row's least and most. Items go round the eligible players in turn. Only an eligible player takes an item, and one dealt to someone else only after its reservation. A refused item goes back only to the same body, at an index nothing holds. A corpse stops being lootable only when it is empty. | A panic in `may_take` when the reservation is too long for the clock; overflow in a loot row that spans all of `0..=i32::MAX`. |
+| [loot_kernel.pf](../crates/cell-world/src/cell/ownership/loot_kernel.pf) | loot rolls, round-robin dealing, `LootRights`, `lootItem` and putting a refused item back | A rolled quantity is between the row's least and most, or the least when the row has them the wrong way round. Items go round the eligible players in turn. Only an eligible player takes an item, and one dealt to someone else only after its reservation. A refused item goes back only to the same body, at an index nothing holds. A corpse stops being lootable only when it is empty. | A panic in `may_take` when the reservation is too long for the clock; overflow in a loot row that spans all of `0..=i32::MAX`. |
 | [ownership_kernel.pf](../crates/cell-world/src/cell/ownership/ownership_kernel.pf) | NPC taps, hold expiry, kill credit and the XP split | Nobody takes a hold from a player. A player's hold ends only when both their damage and their presence are too old. Each player has exactly one credit role. The XP shares plus what is left over is the kill's XP, with less than one point each left over. | — |
 | [space_id_kernel.pf](../crates/cell-world/src/cell/space_manager/space_id_kernel.pf) | `allocate_space_id` | A space id belongs to the cell that issued it and is never issued twice. A cell whose 65,536 ids are spent issues no more. | The local index ran into the cell half of the id: the 65,537th space of cell 1 got the id of its first one. |
 | [squad_join_kernel.pf](../crates/cell-world/src/cell/squad/squad_join_kernel.pf) | `SquadRegistry::accept`, `force_join` and `check_ping` | An accepted invite joins only the squad the inviter leads now, which is the one the invite named if it named one, and only when it has room. A GM join skips the leader check but not the size limit or the one-squad rule. A ping passes only to the sender's own squad, once a second. | — |
@@ -169,6 +169,15 @@ It looks for `proofc` in `--proofc PATH`, then `PROOFC_BIN`, then `PATH`. For ev
 3. rebuilds the Rust into a temporary directory and compares it, and the crate's prelude, with the committed files.
 
 It also fails if generated Rust or a `.pf.lock` has lost its `.pf` source.
+
+## Test the code that calls a kernel
+
+The gate proves the kernels. `cargo test` checks the Rust around them. Four things can make a run misleading:
+
+- **Database tests pass without a database.** The `live_db_*` tests report `ok` when `DATABASE_URL` isn't set. To test the SQL, load `db/database.sql` into a throwaway PostgreSQL and set the variable.
+- **One target directory per checkout.** Two worktrees that share a `CARGO_TARGET_DIR` overwrite each other's test programs, so a pass can belong to the other branch.
+- **Log-capture tests are flaky in parallel.** Run `cimmeria-mercury`, `cimmeria-cell-combat` and `cimmeria-cell-world` with `-- --test-threads=1`.
+- **`proofc fmt` moves `//` comments off enum variants.** Read the diff after you run it.
 
 ## How CI enforces the contracts
 
