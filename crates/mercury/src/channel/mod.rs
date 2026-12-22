@@ -40,6 +40,9 @@ mod fragment_caps;
 mod health;
 mod retransmit;
 mod retransmit_cap;
+mod retransmit_kernel;
+#[cfg(test)]
+mod retransmit_kernel_tests;
 mod rto_kernel;
 mod rx_order;
 mod rx_order_kernel;

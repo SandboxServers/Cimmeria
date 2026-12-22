@@ -383,7 +383,6 @@ fn saturating_ms(value: Duration) -> u64 {
 mod tx_ack_kernel_bridge_tests {
     use std::sync::Arc;
 
-    use super::super::channel_core::seq_mod_leq as channel_seq_mod_leq;
     use super::*;
     use crate::packet::Packet;
     use crate::test_harness::TestClock;
@@ -402,9 +401,15 @@ mod tx_ack_kernel_bridge_tests {
         (ch, clock)
     }
 
-    /// `register_sent_packet` sorts with the `channel_core` comparator and
-    /// this file reads the sorted queues with the kernel's, so the two must
-    /// agree everywhere, including at exactly half the space.
+    /// The comparator `register_sent_packet` sorted with before it used the
+    /// kernel's.
+    fn channel_seq_mod_leq(a: u32, b: u32) -> bool {
+        let diff = (a & SEQUENCE_MASK).wrapping_sub(b & SEQUENCE_MASK) & SEQUENCE_MASK;
+        diff == 0 || diff > 0x0800_0000
+    }
+
+    /// The queues are sorted and read with the same comparator now. It must
+    /// order them as the old one did, including at exactly half the space.
     #[test]
     fn kernel_order_matches_the_channel_comparator_and_is_asymmetric() {
         let points = [
