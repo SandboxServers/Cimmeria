@@ -2,7 +2,7 @@
 // the feedback. The stub raw client records every call; nothing here reaches the network or gh.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decide, finishRound, makeFeedback, readOptional, stopNote } from '../../cimmeria/code/outcome.mjs';
@@ -285,6 +285,8 @@ test('the round comment words an unmet and an unanswered criterion', async () =>
   const outDir = join(mkdtempSync(join(tmpdir(), 'r4-27-words-')), 'round');
   const decision = await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review: { ...PASS, contract }, ci: GREEN, log: '', outDir, fixRounds: 2 });
   assert.equal(decision.outcome, 'changes');
+  const written = JSON.parse(readFileSync(join(outDir, 'feedback.json'), 'utf8'));
+  assert.deepEqual(written.criteria.map((row) => [row.id, row.status]), [['AC1', 'not_met'], ['AC2', 'missing']]);
   const body = writes(calls)[0].body.body;
   assert.match(body, /\| AC1 \| Keep the old path\. \| not met \| Gone\. \|/);
   assert.match(body, /\| AC2 \| Add the new check\. \| no answer \| The reviewer gave no answer for this one\. Check it yourself and say how\. \|/);
