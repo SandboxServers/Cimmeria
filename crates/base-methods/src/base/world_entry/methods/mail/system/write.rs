@@ -9,10 +9,9 @@ use sqlx::PgConnection;
 
 use super::super::expiry::expires_at;
 use super::super::send::escrow::{escrow_item, SourceItem};
+use super::super::send::escrow_kernel::{mint_stack_limit, server_held_verdict, ServerHeldVerdict};
 use super::super::take::carried_bag;
-use super::{
-    SystemEscrow, SystemItem, SystemMailError, SERVER_HELD_CONTAINERS, SYSTEM_SOURCE_CHARACTER_ID,
-};
+use super::{SystemEscrow, SystemItem, SystemMailError, SYSTEM_SOURCE_CHARACTER_ID};
 use crate::base::inventory_locks::take_inventory_locks;
 use crate::cell::mail::codes::flags::MAIL_ARCHIVE;
 
@@ -177,7 +176,7 @@ async fn prepare_item(
                 return Err(SystemMailError::UnknownItemType);
             };
             // A template with a stack size below 1 still holds one item.
-            let max_stack_size = max.max(1);
+            let max_stack_size = mint_stack_limit(max);
             if qty > max_stack_size {
                 return Err(SystemMailError::QuantityExceedsStack { max_stack_size });
             }
@@ -202,10 +201,14 @@ async fn prepare_item(
             };
             // A wrong id (an off-by-one listing, a stale cache) must not
             // take another seller's row.
-            if owner != owner_player_id {
-                return Err(SystemMailError::ItemOwnerMismatch { owner });
-            }
-            require_server_held(owner, container_id)?;
+            // The binding is only known from the locked row, checked below.
+            require_server_held(
+                owner,
+                owner_player_id,
+                container_id,
+                false,
+                recipient_player_id,
+            )?;
             take_inventory_locks(&mut *conn, owner, &[container_id]).await?;
             let source: Option<SourceItem> = sqlx::query_as(
                 "SELECT item_id, type_id, stack_size, container_id, bound \
@@ -218,13 +221,16 @@ async fn prepare_item(
             let Some(source) = source else {
                 return Err(SystemMailError::ItemNotFound);
             };
-            require_server_held(owner, source.container_id)?;
             // A bound item never changes hands, the rule every player path
             // enforces: it may only go back to its owner (a cancelled or
             // expired listing).
-            if source.bound && recipient_player_id != owner {
-                return Err(SystemMailError::ItemBound { owner });
-            }
+            require_server_held(
+                owner,
+                owner_player_id,
+                source.container_id,
+                source.bound,
+                recipient_player_id,
+            )?;
             // Only the Black Market mails an existing instance, and its
             // listings come from a carried bag, so this should never fire;
             // if a legacy row ever does, the sweep quarantines the auction
@@ -247,16 +253,30 @@ async fn require_carried_bag(conn: &mut PgConnection, type_id: i32) -> Result<()
     }
 }
 
-/// Refuse a row a player holds. The system is a trusted sender, so the
-/// player send path's allowlist (main bag) does not apply; this is the
-/// check that stands in for it.
-fn require_server_held(owner: i32, container_id: i32) -> Result<(), SystemMailError> {
-    if SERVER_HELD_CONTAINERS.contains(&container_id) {
-        Ok(())
-    } else {
-        Err(SystemMailError::ItemNotServerHeld {
+/// Refuse a row that is not the named owner's, that a player holds, or that
+/// is bound and would change hands. The system is a trusted sender, so the
+/// player send path's allowlist (main bag) does not apply; this is the check
+/// that stands in for it.
+fn require_server_held(
+    owner: i32,
+    expected_owner: i32,
+    container_id: i32,
+    bound: bool,
+    recipient_player_id: i32,
+) -> Result<(), SystemMailError> {
+    match server_held_verdict(
+        owner,
+        expected_owner,
+        container_id,
+        bound,
+        recipient_player_id,
+    ) {
+        ServerHeldVerdict::Movable => Ok(()),
+        ServerHeldVerdict::WrongOwner => Err(SystemMailError::ItemOwnerMismatch { owner }),
+        ServerHeldVerdict::NotServerHeld => Err(SystemMailError::ItemNotServerHeld {
             container_id,
             owner,
-        })
+        }),
+        ServerHeldVerdict::BoundToOwner => Err(SystemMailError::ItemBound { owner }),
     }
 }

@@ -6,13 +6,15 @@
 //! postage), so a refusal here means a modified client or a stale UI. It is
 //! still answered, with a result code and a feedback line, like any other.
 
+use super::escrow_kernel::{self, AttachmentVerdict};
 use crate::cell::mail::codes::{flags::MAIL_COD, MailResult};
 use crate::cell::messages::MailSend;
 
 /// Postage for a send with cash or an item attached, in naquadah (D-SS02:
 /// `GateMailMod.attachmentCost = 25`, `GateMail.lua:10`). A sink: it is
 /// debited from the sender and credited to nobody. Project policy recovered
-/// from the client's UI, not a server constant.
+/// from the client's UI, not a server constant. `escrow_kernel.pf` charges it;
+/// this copy is for the log, and a test holds the two equal.
 pub(in super::super) const POSTAGE: i64 = 25;
 
 /// The item a send asks to attach: an inventory instance id (SS-E1 M-Q2)
@@ -37,8 +39,7 @@ impl Attachment {
     /// not the sender's money; the recipient pays it later (SS-M3). In `i64`
     /// so `i32::MAX` cash plus postage cannot wrap.
     pub(in super::super) fn sender_cost(&self) -> i64 {
-        let gift = if self.cod { 0 } else { i64::from(self.cash) };
-        POSTAGE + gift
+        escrow_kernel::sender_cost(self.cash, self.cod)
     }
 
     /// The mail row's `flags`.
@@ -132,53 +133,48 @@ pub(in super::super) const NOT_ENOUGH_CASH: AttachmentRefusal = AttachmentRefusa
 );
 
 /// Check the attachment fields of `send` that need no database. `Ok(None)`
-/// is a text-only mail.
+/// is a text-only mail. The verified rule is
+/// [`escrow_kernel::attachment_verdict`]; this names its refusals.
 pub(in super::super) fn validate(send: &MailSend) -> Result<Option<Attachment>, AttachmentRefusal> {
-    if !send.has_attachment() {
-        return Ok(None);
-    }
-    if send.cash < 0 {
-        return Err(AttachmentRefusal::new(
+    let verdict =
+        escrow_kernel::attachment_verdict(send.cash, send.cod, send.item_id, send.item_quantity);
+    Err(match verdict {
+        AttachmentVerdict::TextOnly => return Ok(None),
+        AttachmentVerdict::Attached => {
+            return Ok(Some(Attachment {
+                cash: send.cash,
+                cod: send.cod,
+                item: (send.item_id != 0).then_some(ItemRequest {
+                    item_id: send.item_id,
+                    quantity: send.item_quantity,
+                }),
+            }))
+        }
+        AttachmentVerdict::NegativeCash => AttachmentRefusal::new(
             MailResult::NoRecipients,
             "negative_cash",
             "The attached naquadah cannot be negative. The message was not sent.",
-        ));
-    }
-    if send.item_id == 0 && send.item_quantity != 0 {
-        return Err(AttachmentRefusal::new(
+        ),
+        AttachmentVerdict::QuantityWithoutItem => AttachmentRefusal::new(
             MailResult::NoRecipients,
             "item_quantity_without_item",
             "Your gate-mail message could not be read. It was not sent.",
-        ));
-    }
-    if send.item_id != 0 && send.item_quantity <= 0 {
-        return Err(AttachmentRefusal::new(
+        ),
+        AttachmentVerdict::InvalidQuantity => AttachmentRefusal::new(
             MailResult::ItemNotAvailable,
             "invalid_item_quantity",
             "The attached item quantity is not valid. The message was not sent.",
-        ));
-    }
-    // D-SS09, both directions, as the client itself refuses them.
-    if send.cod && send.item_id == 0 {
-        return Err(AttachmentRefusal::new(
+        ),
+        // D-SS09, both directions, as the client itself refuses them.
+        AttachmentVerdict::CodWithoutItem => AttachmentRefusal::new(
             MailResult::ItemNotAvailable,
             "cod_without_item",
             "A COD gate-mail message needs an attached item. It was not sent.",
-        ));
-    }
-    if send.cod && send.cash <= 0 {
-        return Err(AttachmentRefusal::new(
+        ),
+        AttachmentVerdict::CodWithoutPrice => AttachmentRefusal::new(
             MailResult::NoRecipients,
             "cod_without_price",
             "A COD gate-mail message needs a price above zero. It was not sent.",
-        ));
-    }
-    Ok(Some(Attachment {
-        cash: send.cash,
-        cod: send.cod,
-        item: (send.item_id != 0).then_some(ItemRequest {
-            item_id: send.item_id,
-            quantity: send.item_quantity,
-        }),
-    }))
+        ),
+    })
 }

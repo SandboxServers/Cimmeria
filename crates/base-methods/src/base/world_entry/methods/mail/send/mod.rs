@@ -32,6 +32,7 @@ pub(super) mod attachment;
 mod bucket;
 mod deliver;
 pub(super) mod escrow;
+pub(super) mod escrow_kernel;
 pub(super) mod recipients;
 mod sender_sync;
 mod texts;
@@ -470,5 +471,7 @@ fn distinct_names(names: &[String]) -> usize {
     folded.len()
 }
 
+#[cfg(test)]
+mod escrow_kernel_tests;
 #[cfg(test)]
 mod tests;

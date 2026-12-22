@@ -10,6 +10,7 @@ use super::super::expiry::expires_at;
 use super::super::take::carried_bag;
 use super::attachment::{Attachment, AttachmentRefusal, ITEM_NO_CARRIED_BAG};
 use super::escrow::{check_source, debit, escrow_item, lock_source_item, Debit, EscrowedItem};
+use super::escrow_kernel::{recipient_verdict, RecipientVerdict};
 use super::recipients::{
     candidate_rows, ignoring_sender, resolve_names, FailReason, FailedRecipient, Resolution,
 };
@@ -21,7 +22,7 @@ use crate::cell::messages::MailSend;
 /// (D-SS03: the client warns at 90 and shows "100% Full" at 100). Counts
 /// mail that is neither archived nor quarantined (SS-M4: a quarantined mail
 /// is out of the mailbox). Project policy; server-generated mail (SS-M3,
-/// SS-M4) is exempt.
+/// SS-M4) is exempt. `escrow_kernel.pf` applies it; a test holds the two equal.
 pub(in super::super) const MAILBOX_CAP: i64 = 100;
 
 /// One delivered copy.
@@ -186,15 +187,17 @@ pub(super) async fn deliver(
 
     let mut deliver_to: Vec<i32> = Vec::new();
     for (typed, player_id) in targets {
-        let reason = if !names.contains_key(&player_id) {
+        let verdict = recipient_verdict(
+            names.contains_key(&player_id),
+            ignoring.contains(&player_id),
+            open.get(&player_id).copied().unwrap_or(0),
+        );
+        let reason = match verdict {
+            RecipientVerdict::Deliver => None,
             // Deleted between the name lookup and the lock.
-            Some(FailReason::Unknown)
-        } else if ignoring.contains(&player_id) {
-            Some(FailReason::Ignoring)
-        } else if open.get(&player_id).copied().unwrap_or(0) >= MAILBOX_CAP {
-            Some(FailReason::MailboxFull)
-        } else {
-            None
+            RecipientVerdict::Gone => Some(FailReason::Unknown),
+            RecipientVerdict::Ignoring => Some(FailReason::Ignoring),
+            RecipientVerdict::MailboxFull => Some(FailReason::MailboxFull),
         };
         match reason {
             Some(reason) => delivery.failed.push(FailedRecipient {
