@@ -1,6 +1,6 @@
 # Triage Labels
 
-> **Last updated**: 2026-10-18
+> **Last updated**: 2026-12-21
 > **Audience**: Agent skills that triage, and the maintainers who label
 > **Type**: Reference
 
@@ -16,9 +16,9 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Only `wontfix` exists on the repo today. The other four are created the first time a maintainer's `/triage` run applies them. Only a maintainer should apply `ready-for-agent`. An agent that thinks an issue qualifies does not label it: it comments with the missing pieces filled in (evidence, acceptance criteria, test type, doc rows) and leaves the label to the maintainer. If a label it needs does not exist yet, it says so in the comment and moves on.
+The decision form applies `ready-for-human`. A label that does not exist yet is created the first time a maintainer's `/triage` run applies it. Only a maintainer should apply `ready-for-agent`. An agent that thinks an issue qualifies does not label it: it comments with the missing pieces filled in (evidence, acceptance criteria, test type, doc rows) and leaves the label to the maintainer. If a label it needs does not exist yet, it says so in the comment and moves on.
 
-**Autonomous kickoff:** unattended agents following [autonomous-agent-kickoff.md](../guides/autonomous-agent-kickoff.md) may pick work **only** from issues that already carry `ready-for-agent`. The `/triage` skill is how maintainers promote an issue from `needs-triage` (or unlabeled) into that queue.
+**Autonomous kickoff:** unattended agents following [autonomous-agent-kickoff.md](../guides/autonomous-agent-kickoff.md) may pick work **only** from issues that already carry `ready-for-agent`. The `/triage` skill is how maintainers promote an issue from `needs-triage` (or unlabeled) into that queue. `ready-for-agent` is the queue for unattended agents a person starts. The factory does not read it: an approver starts the factory with `factory:opt-in`.
 
 ## What `ready-for-agent` means here
 
@@ -40,9 +40,22 @@ The ticket body should follow the contract in [`issue-tracker.md`](issue-tracker
 - Anything that changes wire encryption, adds an opcode, or otherwise needs a client patch.
 - Architecture decisions. Write the proposal, let a human decide.
 
+## Label families
+
+| Family | Labels | Who sets them |
+|---|---|---|
+| Triage role | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` | Maintainers, through `/triage`. The decision form sets `ready-for-human` |
+| Factory start | `factory:opt-in` | An approver, by hand, after reading the issue. Editing the issue voids it |
+| Factory result | `kind:bug`, `kind:systems`, `kind:chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved` | The factory or a maintainer. The bug, docs and chore forms set their `kind:` label |
+| Lab | `needs-lab-slot` | Nobody yet. The label exists, but nothing adds it and nothing reads it |
+| Intake | `intake:untrusted` | A maintainer, by hand, to hold a packet. No form applies it, and only a maintainer removes it |
+| Campaign ledger | `status:*`, `archive`, `campaign:<slug>` | Maintainers. `status:writing` is no longer applied by a form |
+
+The names and colours are in [`.github/labels.toml`](../../.github/labels.toml). What each form applies is in [factory-issue-forms.md](../architecture/factory-issue-forms.md#the-forms).
+
 ## Category labels
 
-These existing labels describe what an issue is about and sit alongside the triage role: `bug`, `enhancement`, `documentation`, `security`. `duplicate` and `invalid` are closing reasons, applied by a maintainer when closing. `good first issue` and `help wanted` are for human newcomers and do not imply `ready-for-agent`. `question` is not a substitute for `needs-info`.
+These existing labels describe what an issue is about and sit alongside the triage role: `bug`, `enhancement`, `documentation`, `security`. `duplicate` and `invalid` are closing reasons, applied by a maintainer when closing. `good first issue` and `help wanted` are for human newcomers and do not imply `ready-for-agent`. `question` marks a research issue (its form applies it) and is not a substitute for `needs-info`.
 
 `/wayfinder` adds its own `wayfinder:map` and `wayfinder:<type>` labels as described in [`issue-tracker.md`](issue-tracker.md).
 
