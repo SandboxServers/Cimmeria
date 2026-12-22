@@ -63,6 +63,24 @@ test('no job holds both the subscription token and the push App key', () => {
   }
 });
 
+test('every cargo, live-DB and model-probe command in build, isolation and review runs under sudo -u coder', () => {
+  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|probe\.mjs"? (isolation|review)/;
+  for (const name of ['isolation', 'build', 'review']) {
+    const lines = JOBS[name].split('\n');
+    lines.forEach((line, i) => {
+      if (!RUN_AS_CODER.test(line)) return;
+      assert.match(`${lines[i - 1] ?? ''}\n${line}`, /sudo -u coder/, `${name}: ${line.trim()}`);
+    });
+  }
+});
+
+test('the model steps pass the bot login and kill the coder processes after the model, keeping its exit code', () => {
+  for (const name of ['isolation', 'review']) {
+    assert.match(JOBS[name], /FACTORY_BOT_LOGIN: cimmeria-factory\[bot\]/, `${name} bot login`);
+    assert.match(JOBS[name], /sudo pkill -KILL -u coder \|\| true\n\s+exit "\$code"/, `${name} kill`);
+  }
+});
+
 test('the live-DB step names a real live-DB test in the repo', () => {
   const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
   assert.ok(m, 'the build job filters the live-DB run by a live_db name');
