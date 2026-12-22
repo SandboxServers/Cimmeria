@@ -7,7 +7,7 @@
 //! sign-in and counts the methods under a row lock (contract C15 e).
 
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{ConnectInfo, Path, State};
@@ -28,18 +28,17 @@ use crate::routes::bearer::Bearer;
 use crate::routes::ctx::{client_ip, RouteState};
 use crate::routes::error::ApiError;
 use crate::routes::signin::{record_outcome, valid_challenge, valid_redirect_uri, valid_state};
-use crate::stores::{AccessGrant, LinkIntent};
+use crate::sign_in_rules_kernel as rules;
+use crate::stores::{age_ns, AccessGrant, LinkIntent};
 use crate::telemetry;
 
-/// How recent the token's code sign-in must be to unlink (C6). A refresh-minted
-/// token does not qualify, so a stolen refresh token cannot remove a method.
-const REAUTH_LIFE: Duration = Duration::from_secs(10 * 60);
-
-/// Whether `grant` is a code sign-in token no older than `REAUTH_LIFE` at `now`.
+/// Whether `grant` is a code sign-in token at most 10 minutes old at `now` (C6).
+/// A refresh-minted token does not qualify, so a stolen refresh token cannot
+/// remove a method. Verified in `sign_in_rules_kernel.pf`.
 /// Adding a method needs it as much as removing one: a method added from a
 /// stolen token would otherwise pass the unlink check (W3-1).
 fn fresh_code_token(grant: &AccessGrant, now: Instant) -> bool {
-    grant.via_code && now.duration_since(grant.issued_at) <= REAUTH_LIFE
+    rules::may_change_methods(grant.via_code, age_ns(grant.issued_at, now))
 }
 
 /// The body of `POST /link/start` (C6). Every field is optional here so that a

@@ -20,6 +20,7 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 use crate::provider::VerifiedIdentity;
+use crate::sign_in_rules_kernel as rules;
 
 pub use crate::access_tokens::{AccessGrant, AccessTokens};
 
@@ -346,9 +347,20 @@ pub(crate) fn hash_of(text: &str) -> [u8; 32] {
     Sha256::digest(text.as_bytes()).into()
 }
 
-/// Whether an entry issued at `issued` is still inside `life` at `now`.
+/// Whether an entry issued at `issued` is still inside `life` at `now`. Verified
+/// in `sign_in_rules_kernel.pf`.
 pub(crate) fn live(issued: Instant, now: Instant, life: Duration) -> bool {
-    now.saturating_duration_since(issued) < life
+    rules::within_life(age_ns(issued, now), duration_ns(life))
+}
+
+/// How long ago `issued` was at `now`, in nanoseconds: 0 when it lies ahead.
+pub(crate) fn age_ns(issued: Instant, now: Instant) -> u64 {
+    duration_ns(now.saturating_duration_since(issued))
+}
+
+/// `d` in nanoseconds. Anything past `u64::MAX` (584 years) reads as that.
+pub(crate) fn duration_ns(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// Past `cap` entries, drops the one issued longest ago, so a flood of issues
