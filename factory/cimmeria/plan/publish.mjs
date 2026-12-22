@@ -42,6 +42,7 @@ export function exists(workspace, path) {
   const full = resolve(root, path);
   const rel = relative(root, full);
   if (rel === '' || isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) return false;
+  if (rel.split(sep).some((part) => part.toLowerCase() === '.git')) return false;
   let at = root;
   for (const part of rel.split(sep)) {
     at = join(at, part);

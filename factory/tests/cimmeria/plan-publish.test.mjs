@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { publishStage } from '../../cimmeria/plan/publish.mjs';
+import { exists, publishStage } from '../../cimmeria/plan/publish.mjs';
 import { makeRecord, readRecord, recordSha } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { inputHash } from '../../cimmeria/approval.mjs';
@@ -241,6 +241,18 @@ test('a symbolic link and a .. path do not count as existing files', async () =>
     const { record } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, output, root, out: join(root, 'out') });
     assert.deepEqual(record.data.files, []);
     assert.equal(record.data.unsupported.length, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a path under .git does not count as an existing file', () => {
+  const root = workspace();
+  try {
+    mkdirSync(join(root, '.git'));
+    writeFileSync(join(root, '.git', 'config'), '[core]\n');
+    assert.equal(exists(root, '.git/config'), false);
+    assert.equal(exists(root, 'lib/a.mjs'), true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
