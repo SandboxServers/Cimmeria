@@ -91,6 +91,8 @@ const inline = (text, max) => cleanText(text, max).replace(/[\r\n]+/g, ' ').repl
 /** The pull request comment for one round: verdict, contract table, findings, and the CI result. */
 function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
   const lines = [`**Factory build, round ${round + 1}**`, ''];
+  // The person-check list and the closing line go after the findings, in their own cut, so they stay in the comment.
+  const closing = [];
   if (decision.outcome === 'ready') lines.push('The review passes and the checks are green.');
   else if (decision.outcome === 'changes') lines.push('Changes are needed. The next round will fix the findings and the failed checks.');
   else lines.push(`The build stopped: ${decision.code}. ${stopText(decision.code)}`);
@@ -104,17 +106,17 @@ function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
         lines.push(`| ${inline(row.id, 20)} | ${inline(row.text, CELL_LIMIT)} | ${RESULT_WORD[row.status]} | ${inline(row.evidence, CELL_LIMIT)} |`);
       }
     }
-    const toCheck = rows.filter((row) => row.status === 'cannot_check');
-    if (decision.outcome === 'ready' && toCheck.length) {
-      lines.push('', '**A person must check before merging:**');
-      for (const row of toCheck) lines.push(`- ${inline(row.id, 20)}: ${inline(row.text, CELL_LIMIT)}`);
-    }
-    if (decision.outcome === 'ready') lines.push('', 'When this is merged and every item is checked, close this issue by hand.');
     const findings = Array.isArray(review.comments) ? review.comments : [];
     for (const f of findings) {
       const at = `${inline(f?.path, 200).replace(/\s/g, '')}:${Number.isSafeInteger(f?.line) ? f.line : 0}`;
       lines.push(`- \`${at}\` (${inline(f?.severity, 20)}) ${inline(f?.body, FINDING_LIMIT)}`);
     }
+    const toCheck = rows.filter((row) => row.status === 'cannot_check');
+    if (decision.outcome === 'ready' && toCheck.length) {
+      closing.push('', '**A person must check before merging:**');
+      for (const row of toCheck) closing.push(`- ${inline(row.id, 20)}: ${inline(row.text, CELL_LIMIT)}`);
+    }
+    if (decision.outcome === 'ready') closing.push('', 'When this is merged and every item is checked, close this issue by hand.');
   } else {
     lines.push('', 'No review was returned for this round.');
   }
@@ -126,7 +128,11 @@ function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
     tail.push(`- ${inline(run.conclusion, 40)}: ${base}/${gh.repo}/actions/runs/${run.id}`);
   }
   if (runUrl) tail.push('', `Run log: ${runUrl}`);
-  return `${cleanText(lines.join('\n'), TEXT_LIMIT * 3)}\n${cleanText(tail.join('\n'), TEXT_LIMIT)}`;
+  return [
+    cleanText(lines.join('\n'), TEXT_LIMIT * 3),
+    cleanText(closing.join('\n'), TEXT_LIMIT * 4),
+    cleanText(tail.join('\n'), TEXT_LIMIT),
+  ].filter((part) => part !== '').join('\n');
 }
 
 /**

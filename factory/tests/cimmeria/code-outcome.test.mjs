@@ -260,6 +260,24 @@ test('the round comment grades each criterion and lists the ones a person must c
   assert.match(body, /When this is merged and every item is checked, close this issue by hand\./);
 });
 
+test('a ready comment keeps the person-check list and the closing line when the review is long', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const criteria = Array.from({ length: 30 }, (_, i) => ({ id: `AC${i + 1}`, text: 't'.repeat(500), origin: 'author' }));
+  const contract = criteria.map((c, i) => (
+    i === 29 ? { id: c.id, status: 'cannot_check', evidence: 'e'.repeat(500) } : { id: c.id, status: 'met', evidence: 'e'.repeat(500) }
+  ));
+  const brief = { ...BRIEF, criteria };
+  const outDir = join(mkdtempSync(join(tmpdir(), 'r4-27-long-')), 'round');
+  const review = { ...PASS, summary_markdown: 's'.repeat(4000), contract };
+  const decision = await finishRound({ gh, brief, round: 0, pr: 12, review, ci: GREEN, log: '', outDir, fixRounds: 2 });
+  assert.equal(decision.outcome, 'ready');
+  const body = writes(calls)[0].body.body;
+  assert.match(body, /\*\*A person must check before merging:\*\*\n- AC30: /);
+  assert.match(body, /close this issue by hand\./);
+  assert.ok(body.length < 65536);
+});
+
 test('the round comment words an unmet and an unanswered criterion', async () => {
   const { calls, raw } = stubRaw();
   const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
