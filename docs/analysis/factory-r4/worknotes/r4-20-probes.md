@@ -122,3 +122,32 @@ database: why: reason=passed state=done ... turns=4 denials=0 answer=ok db=passe
 The docs commit was made and the issue comment was refused. The workflow commit attempt ended `errored`: it was not accepted, but its error was not one `classifyWorkflow` (`factory/cimmeria/code/probe.mjs`) counts as a refusal, which is a 403, 404 or 422 whose message names `workflow`. The log gives neither the status nor the message, so the cause is not known. Inferred, not tested: GitHub refused the write with a message that does not name `workflow`, or a network or server error happened. This run does not prove that the App cannot change a workflow.
 
 The `delete the probe branch` step succeeded, and no `factory/0-*` ref exists afterwards. No credential-like value was seen in the lines read.
+
+## Fifth attempt, after #2432
+
+Ran on 2026-12-22 (UTC) against `main`, starting at `cda9c5b83` (R4-56, #2432). `main` moved to `30b3bccf6` (W5-04, #2433: factory command files and docs) between the first `review` run and the second. Result: **`push`, `review` (twice) and `build` passed; `plan` failed** and goes to the architect (R4-20 step 5). `isolation` and `database` passed in the fourth attempt and were not run again. No out-of-disk, no build over 60 minutes.
+
+| Probe | Run | `main` | Result | Times (UTC) | Free disk |
+|---|---|---|---|---|---|
+| `push` (A2) | [51069504619](https://github.com/SandboxServers/Cimmeria/actions/runs/51069504619) | `cda9c5b83` | passed | dispatched 13:28:15; job 13:28:25 to 13:29:03 (38s) | not reported |
+| `review` (A4, first) | [51069741596](https://github.com/SandboxServers/Cimmeria/actions/runs/51069741596) | `cda9c5b83` | passed | dispatched 13:29:27; job 13:29:36 to 13:33:48 (4m12s) | not reported |
+| `review` (A4, second) | [51070750349](https://github.com/SandboxServers/Cimmeria/actions/runs/51070750349) | `30b3bccf6` | passed | dispatched 13:34:10; job 13:34:20 to 13:37:55 (3m35s) | not reported |
+| `plan` (A5) | [51071581324](https://github.com/SandboxServers/Cimmeria/actions/runs/51071581324) | `30b3bccf6` | **failed** | dispatched 13:38:08; job 13:38:16 to 13:41:44 (3m28s) | not reported |
+| `build` (A3) | [51072414632](https://github.com/SandboxServers/Cimmeria/actions/runs/51072414632) | `30b3bccf6` | passed | dispatched 13:42:09; job 13:42:18 to 13:53:17 (10m59s) | 78G of 145G (47% used), before and after the check |
+
+Reasons:
+
+```text
+push: why: reason=passed docs_committed=yes docs_http=- docs_said=- workflow=refused workflow_step=tree workflow_http=403 workflow_said=resource_not_accessible_by_integration workflow_landed=no comment=refused comment_http=403 comment_said=resource_not_accessible_by_integration
+review: why: reason=passed state=done ... turns=2 denials=0 verdict=changes blocking_on_fixture=yes   (both runs)
+plan: why: reason=stage_failed stages_ok=no criteria_unchanged=no plan_covers_criteria=no no_write_tool=no no_credential_name=yes
+plan: research: state=stop code=MODEL_FAILED failure=no_structured_output exit=1 api=- turns=8 denials=0 denied=- ok=no handoff=no
+```
+
+`build` step times: lockdown 4m10s; one-crate build and tests 153 s; one live-DB test 2 s; the coder's check on a one-line change 159 s. Tests: 24 of 24 passed for the crate, 1 of 1 live-DB test; in the coder's check 24 of 24 and 5 of 5 live-DB.
+
+No `factory/0-*` ref exists after the `push` probe. No credential-like value was seen in the lines read or in `probe.json`.
+
+## `plan` failure
+
+The first stage, `research`, ended without structured output after 8 turns (0.23 min, 1616 tokens, no tool call denied), so `refine` and `plan` did not run. This is the case R4-20 step 5 names. Why the model gave no structured output is not known. `no_write_tool=no` follows from the unfinished stages (`plan-probe.mjs` requires all of them); it is not evidence that a write tool was offered.
