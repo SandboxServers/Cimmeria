@@ -12,6 +12,7 @@ export const MAX_CRITERION_CHARS = 1000;
 const STATUSES = new Set(['met', 'not_met', 'cannot_check']);
 const ITEM = /^([-*+]|\d+[.)])\s+(.*)$/;
 const CHECKBOX = /^\[[ xX]\](?:\s+|$)/;
+const RULE = /^([-*])(?:[ \t]*\1){2,}[ \t]*$/;
 
 /**
  * Tags each line. `code` is true for a line inside a fence (the fence lines too), so no list mark in it starts an
@@ -28,7 +29,7 @@ function tagLines(lines) {
       fence = line.slice(0, 3);
       return { line, code: true, start: false };
     }
-    return { line, code: false, start: ITEM.test(line) };
+    return { line, code: false, start: ITEM.test(line) && !RULE.test(line) };
   });
 }
 

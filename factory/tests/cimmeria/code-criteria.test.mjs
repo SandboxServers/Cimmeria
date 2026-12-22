@@ -30,6 +30,8 @@ test('criteria: a nested item and a wrapped line stay in their parent; a dash in
 
   const fenced = withCriteria('Run this:\n```\n- inside the fence\n```');
   assert.deepEqual(authorCriteria(fenced).map((c) => c.text), ['Run this:\n```\n- inside the fence\n```']);
+
+  assert.deepEqual(authorCriteria(withCriteria('- a\n* * *\n- b')).map((c) => c.text), ['a\n* * *', 'b']);
 });
 
 test('criteria: an intro ending with a colon is dropped; other paragraphs are criteria', () => {
