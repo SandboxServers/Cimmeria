@@ -8,6 +8,7 @@ import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
 import { approverOk, loadPolicy } from './policy.mjs';
 import { pauseVerdict } from './pause.mjs';
+import { sendWrite } from './rate-limit.mjs';
 import { parseSections, singleRef } from './sections.mjs';
 import {
   assertBoxOnlyDiff, childState, closingText, lastReopenedAt, parentState, parseRollupMarker, progressText, ROLLUP_MARKER,
@@ -320,7 +321,7 @@ async function tickParent(number, kind, states, ctx) {
   const after = tickBody(before, states, kind === 'campaign' ? 'Waves' : 'Packets');
   if (after === before) return;
   assertBoxOnlyDiff(before, after);
-  await send(ctx, 'PATCH', `/repos/{repo}/issues/${number}`, { body: after }, `tick the boxes of #${number}`);
+  await send(ctx, 'PATCH', `/repos/{repo}/issues/${number}`, { body: after }, `tick the boxes of #${number}`, before);
 }
 
 /** The progress comment body: the marker, the summary and the closing text when the factory closes the parent. */
@@ -360,15 +361,28 @@ async function cascade(number, ctx, depth) {
 class RollupPaused extends Error {}
 
 /** One planned write: recorded in the result, then sent when live, else logged as a dry run. */
-async function send(ctx, method, path, body, label) {
-  if (ctx.live && await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
-  ctx.writes.push({ method, path, body });
-  if (ctx.live) {
-    ctx.say(`rollup: ${label}`);
-    await ctx.api.req(method, path, body);
-  } else {
-    ctx.say(`dry run: ${label}`);
-  }
+async function send(ctx, method, path, body, label, before = null) {
+  const record = () => {
+    ctx.writes.push({ method, path, body });
+    ctx.say(`${ctx.live ? 'rollup' : 'dry run'}: ${label}`);
+  };
+  if (!ctx.live) return record();
+  let recorded = false;
+  // The pause is read right before each send, also after a rate-limit wait (D-R4-37). The write is recorded once.
+  // A body rewrite was built from the read `before`: after a wait, the body must still be that read, or the edit is lost.
+  const check = async ({ again }) => {
+    if (again && before !== null && String((await ctx.api.req('GET', path)).body ?? '') !== before) {
+      throw new Error(`${label}: the body changed while the write waited, not sent`);
+    }
+    if (await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
+  };
+  // Recorded once, when the transport is actually called: a check that refuses a later run records nothing.
+  const transmit = () => {
+    if (!recorded) record();
+    recorded = true;
+    return ctx.api.req(method, path, body);
+  };
+  await sendWrite({ check, send: transmit });
 }
 
 /** A `say` that logs each line and, inside Actions, also adds it to the step summary. */

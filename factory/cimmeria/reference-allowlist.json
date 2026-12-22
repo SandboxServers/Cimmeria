@@ -36,6 +36,12 @@
     "why": "builds the real client under test with a stubbed fetch"
   },
   {
+    "path": "factory/tests/cimmeria/rate-limit.test.mjs",
+    "pattern": "client(",
+    "count": 2,
+    "why": "builds the real client under test with a stubbed fetch, in process and in a child process"
+  },
+  {
     "path": "factory/tests/cimmeria/review-probes.test.mjs",
     "pattern": "client(",
     "count": 1,
