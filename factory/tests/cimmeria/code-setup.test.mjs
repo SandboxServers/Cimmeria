@@ -15,6 +15,7 @@ const INFERENCE_YML = join(ROOT, '.github/workflows/factory-inference.yml');
 
 /** CHECKS: the names of the checks in step 3 of lockdown.sh, in the order the script runs them. */
 const CHECKS = [
+  'no_extra_group',
   'sudo_denied',
   'docker_socket',
   'github_env',
@@ -23,6 +24,7 @@ const CHECKS = [
   'control_readonly',
   'runner_environ',
   'runner_credentials',
+  'path_readonly',
   'toolchain_workspace',
 ];
 
@@ -81,7 +83,16 @@ test('lockdown.sh holds every check by name, with LF endings and set -euo pipefa
   assert.equal(lines[first], 'set -euo pipefail');
 });
 
-test('bash -n accepts lockdown.sh', { skip: process.platform === 'win32' ? 'needs a POSIX bash; skipped on Windows' : false }, () => {
+test('lockdown.sh never gives coder a tree on the runner PATH, and no check passes on nothing', () => {
+  const script = read(LOCKDOWN);
+  assert.doesNotMatch(script, /chown -R coder "\$(CARGO|RUSTUP)_HOME"/);
+  assert.match(script, /^for tree in "\$WORKSPACE" "\$OUT"; do\n {2}grant_traverse/m);
+  assert.match(script, /^sudo chmod -R o-w \/opt \/usr\/local \/usr\/share$/m);
+  assert.match(script, /no runner credential files found/);
+  assert.match(script, /for tree in [^\n]*"\$CONTROL"[^\n]*; do\n {2}\[ -e/);
+});
+
+test('bash -n accepts lockdown.sh',{ skip: process.platform === 'win32' ? 'needs a POSIX bash; skipped on Windows' : false }, () => {
   const res = spawnSync('bash', ['-n', LOCKDOWN], { encoding: 'utf8' });
   assert.equal(res.status, 0, res.stderr);
 });
