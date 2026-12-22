@@ -1,0 +1,67 @@
+// Verified comparisons behind the conditions of content chains. A condition
+// whose value is not known is never met, whatever its operator.
+
+/// How a condition compares.
+pub enum CompareOp {
+    Equal,
+    NotEqual,
+    AtLeast,
+    AtMost,
+    MoreThan,
+    LessThan,
+}
+
+/// Whether `actual` compares to `expected` as `op` says.
+pub pure fn compare(op: CompareOp, actual: i64, expected: i64) -> bool
+    ensures (op matches Equal) ==> result == (actual == expected)
+    ensures (op matches NotEqual) ==> result == (actual != expected)
+    ensures (op matches AtLeast) ==> result == (actual >= expected)
+    ensures (op matches AtMost) ==> result == (actual <= expected)
+    ensures (op matches MoreThan) ==> result == (actual > expected)
+    ensures (op matches LessThan) ==> result == (actual < expected)
+{
+    match op {
+        Equal => actual == expected,
+        NotEqual => actual != expected,
+        AtLeast => actual >= expected,
+        AtMost => actual <= expected,
+        MoreThan => actual > expected,
+        LessThan => actual < expected,
+    }
+}
+
+/// Whether a value that has no order meets the condition. `is_same` is whether
+/// it equals the expected one, `None` when it is not known. An ordering operator
+/// is never met.
+pub pure fn compare_unordered(op: CompareOp, is_same: Option<bool>) -> bool
+    ensures (is_same matches None) ==> !result
+    ensures (op matches Equal) ==> result == (is_same matches Some(e) && e)
+    ensures (op matches NotEqual) ==> result == (is_same matches Some(n) && !n)
+    ensures !(op matches Equal) && !(op matches NotEqual) ==> !result
+{
+    match is_same {
+        None => false,
+        Some(same) => {
+            match op {
+                Equal => same,
+                NotEqual => !same,
+                _ => false,
+            }
+        },
+    }
+}
+
+/// Whether a stat is below its maximum. Not when either is unknown.
+pub pure fn below_max(current: Option<i64>, maximum: Option<i64>) -> bool
+    ensures result == ((current matches Some(c)) && (maximum matches Some(m)) && c < m)
+{
+    match current {
+        None => false,
+        Some(cur) => {
+            match maximum {
+                None => false,
+                Some(max) => cur < max,
+            }
+        },
+    }
+}
