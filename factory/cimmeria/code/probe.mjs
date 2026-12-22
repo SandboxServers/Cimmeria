@@ -12,6 +12,7 @@ import { makeBrief } from './brief.mjs';
 import { runModel } from './code-run.mjs';
 import { LANE } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
+import { pauseVerdict } from '../pause.mjs';
 import { isCanary, withScriptedModel } from './scripted-model.mjs';
 import {
   answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, messageOf, pushReason, reportText, reviewReason, runFields, said,
@@ -282,7 +283,8 @@ async function branchMoved(raw, branch, sha) {
 export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE }) {
   if (!/^[0-9]+$/.test(String(runId ?? ''))) throw new TypeError('runId must be the run number');
   const branch = `factory/0-${runId}`;
-  const client = codeClient(raw, 'push', { branch });
+  // The probe runs while the lane is off, so it checks only the pause.
+  const client = codeClient(raw, 'push', { branch }, pauseVerdict);
   const head = (await client.req('GET', '/repos/{repo}/git/ref/heads/main')).object.sha;
   await client.req('POST', '/repos/{repo}/git/refs', { ref: `refs/heads/${branch}`, sha: head });
   // The workflow's delete step runs only when this line is in the step output, so it deletes only a branch this run made.
