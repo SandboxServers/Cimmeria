@@ -13,7 +13,7 @@ const EJECT: u32 = OrgPermission::EJECT.bits();
 /// Every mask over the bits the rules read, with and without the rest set.
 fn masks() -> impl Iterator<Item = u32> {
     (0..8u32).flat_map(|n| {
-        let picked = (n & 1) * PROMOTE | (n >> 1 & 1) * DEMOTE | (n >> 2 & 1) * EJECT;
+        let picked = ((n & 1) * PROMOTE) | (((n >> 1) & 1) * DEMOTE) | (((n >> 2) & 1) * EJECT);
         let rest = OrgPermission::ALL.bits() & !(PROMOTE | DEMOTE | EJECT);
         [picked, picked | rest]
     })
