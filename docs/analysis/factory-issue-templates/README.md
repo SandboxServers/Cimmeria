@@ -56,6 +56,8 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT19 | The machine check for "owner only" (D-IT12): a `lab-approval:` line counts only if its author holds repository permission `admin` (owner, 2026-12-21) | Decided |
 | D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | Decided: (b), merge in triage (owner, 2026-12-21). Then re-apply `factory:opt-in` on #2402, the one issue in flight |
 
+| D-IT21 | Does a child closed by its own author, who has no write access, count as done? (a) No: it counts as open until an approver closes it (recommended). (b) Yes: accept the risk (design § 4.4). Blocks only `FACTORY_ROLLUP=1` | BlockedDecision (owner) |
+
 **Related factory-wiring rulings (owner, 2026-12-21):** D-FW61, only a repository admin may `/factory resume` (pause stays open to approvers), is built by packet W5-04 in this campaign. D-FW49, `FACTORY_TRIAGE_LABELS=1` is set, so triage label effects apply.
 
 **Architect rulings (2026-12-21):**
@@ -67,7 +69,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 - IT-15 review O1: IT-23 replaces the slow `HEADING` regex in the merged `sections.mjs` with one shared `headingText`, used by `rollup.mjs` too. It merges after IT-15 and before IT-16.
 - Wave 3 may ship without IT-14a and IT-14b. They then ship as a follow-up integration PR from `origin/main` once W5-04 and wave 3 have merged. Until then no lab gate exists and nothing adds `needs-lab-slot`, so the PR body, the wave-4 docs and UAT U3 must not claim one.
 
-**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough.
+**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling); it needs a small packet.
 
 **Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (wave 3).
 
@@ -93,14 +95,14 @@ Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR,
 | IT-10a notice runner (+ one reference-allowlist row) | 2 | ~35k | IT-09 | Integrated |
 | IT-10b notice workflow | 2 | ~35k | IT-10a | Integrated |
 | IT-22 drift test tolerates CRLF checkouts | 2 | ~5k | W1 | Integrated |
-| IT-13a form facts | 3 | ~30k | W2 | BlockedDependency |
-| IT-13b form overlay | 3 | ~35k | IT-13a | BlockedDependency |
+| IT-13a form facts | 3 | ~30k | W2 | Integrated |
+| IT-13b form overlay | 3 | ~35k | IT-13a | Integrated |
 | IT-14a lab gate module | 3, or a follow-up PR | ~35k | W2, W5-04 | BlockedDependency (W5-04) |
 | IT-14b lab wiring + needs-lab-slot | 3, or a follow-up PR | ~35k | IT-14a, IT-13b | BlockedDependency (W5-04) |
-| IT-15 rollup logic | 3 | ~40k | W2 | Review (ruling to apply) |
-| IT-23 one linear heading reader | 3 | ~15k | IT-15 | BlockedDependency |
-| IT-16 rollup runner | 3 | ~40k | IT-15, IT-23 | BlockedDependency |
-| IT-17 rollup workflow | 3 | ~30k | IT-16 | BlockedDependency |
+| IT-15 rollup logic | 3 | ~40k | W2 | Integrated |
+| IT-23 one linear heading reader | 3 | ~15k | IT-15 | Integrated |
+| IT-16 rollup runner | 3 | ~40k | IT-15, IT-23 | Integrated |
+| IT-17 rollup workflow | 3 | ~30k | IT-16 | Review (ruling to apply) |
 | IT-18 architecture docs | 4 | - | W3 | BlockedDependency |
 | IT-19 agent docs | 4 | - | W3 | BlockedDependency |
 | IT-20 skill + ops | 4 | - | W3 | BlockedDependency |

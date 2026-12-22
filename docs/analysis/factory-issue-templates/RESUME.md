@@ -1,6 +1,6 @@
 # Resume: factory-issue-templates
 
-**State (2026-12-21):** wave 1 (#2400), slicing (#2407) and wave 2 (#2412) are merged. Wave 3 is in progress in `fit-wave3` (from `origin/main` ff6518800). Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`; incomplete strict forms are now refused.
+**State (2026-12-21):** wave 1 (#2400), slicing (#2407) and wave 2 (#2412) are merged. Wave 3 is in progress in `fit-wave3`. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`; incomplete strict forms are now refused.
 
 **Ownership (2026-12-21):** the template-campaign orchestrator session owns waves 2 and 3 (IT-07..IT-17). W5-04 belongs to the factory-wiring session (`handoff-next-session`); this session does not dispatch it.
 
@@ -9,11 +9,10 @@
 - [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. IT-13a and IT-15 are merged into `fit-wave3`. IT-13b is in ruling 1 (no `sections.mjs` change; a strict form sets the kind only when it starts the body). IT-23 runs in parallel and must ship with wave 3. Then IT-16, IT-17. Before dispatching IT-14b, amend it: `lab` and `partOf` can come from hidden text (`IT-13b-ruling.md`).
-2. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Ship wave 3 without them if W5-04 has not merged when the other packets are done; they then ship as a follow-up PR.
-3. Retire `fit-10b` once its memory note is committed in `fit-wave3`; the local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
-
-**Merge order into wave3:** IT-13a, IT-15, IT-13b, IT-23, IT-16, IT-17 (IT-14a after IT-13a and IT-14b after IT-16 if W5-04 lands in time).
+1. IT-13a, IT-13b, IT-15, IT-16 and IT-23 are merged into `fit-wave3`. IT-17 is in ruling 1 (`fit-17`); then one ruling check, merge, wave review, wave PR (merge `origin/main` first; it moved to 5a9053dd0).
+2. After the wave branch is pushed, check Actions for an "Invalid workflow file" error on `factory-rollup.yml` (`queue: max`). If rejected, return for a ruling.
+3. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Wave 3 ships without them. Before dispatching IT-14b, amend it: `lab` and `partOf` can come from hidden text (`IT-13b-ruling.md`).
+4. Local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
 
 **Hard rules:**
 - Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
@@ -23,10 +22,10 @@
 - `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.
 - Docs under `docs/` are CRLF. `factory/**` and workflows are LF.
 
-**Open decisions:** none in this campaign.
+**Open decisions:** D-IT21 (BlockedDecision, blocks only `FACTORY_ROLLUP=1`): does a child closed by its own author, who has no write access, count as done? Recommended: no.
 
-**Waiting on the owner:** re-apply `factory:opt-in` on #2402 (D-IT20).
+**Waiting on the owner:** D-IT21 before `FACTORY_ROLLUP=1`; re-apply `factory:opt-in` on #2402 (D-IT20).
 
 **Seen, not ours:** the #2402 triage run died in `effects / apply` on a GitHub 503 with no retry of the read.
 
-**Later:** wave 4 docs (IT-18..IT-20) and close-out IT-21 are written at the wave-3 boundary. Follow-up FU-1 (triage proposing `needs-info`).
+**Later:** wave 4 docs (IT-18..IT-20; IT-18 adds the `factory-rollup.yml` row in `docs/architecture/factory.md` and the actionlint `-ignore` note) and close-out IT-21. Follow-ups FU-1, FU-2.

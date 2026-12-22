@@ -291,10 +291,10 @@ IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is
 - **Host:** windows. **Agent:** packet-coder. **Size:** about 30k tokens.
 - **Worktree:** `fit-17`, branch `factory-issue-templates/it-17-rollup-workflow`, from the wave-3 tip once IT-16 is merged.
 - **Depends:** IT-16.
-- **Files:** `.github/workflows/factory-rollup.yml` (new), `factory/tests/cimmeria/wiring-rollup.test.mjs` (new), `factory/tests/cimmeria/wiring-dispatcher.test.mjs` (the App-key `filesWith` list only).
-- **Contract (design § 4.1):** copy the shape of `factory-command.yml` (pinned SHAs, `permissions: {}`, job `permissions: contents: read`, environment `factory-app`, `timeout-minutes: 10`, checkout with `persist-credentials: false`, setup-node, App token with `permission-issues: write` only; no variables token).
+- **Files:** `.github/workflows/factory-rollup.yml` (new), `factory/tests/cimmeria/wiring-rollup.test.mjs` (new), `factory/tests/cimmeria/wiring-dispatcher.test.mjs` (the App-key `filesWith` list only). **Fix pass only (ruling 1):** also `factory/cimmeria/rollup-run.mjs` and `factory/tests/cimmeria/rollup-run.test.mjs`.
+- **Contract (design § 4.1):** copy the shape of `factory-command.yml` (pinned SHAs, `permissions: {}`, job `permissions: contents: read`, environment `factory-app`, `timeout-minutes: 10`, checkout with `persist-credentials: false` and `sparse-checkout: factory`, setup-node, App token with `permission-issues: write` only; no variables token).
   - `on:` `issues: types: [closed, reopened]`, `issue_comment: types: [created]`, and `workflow_dispatch` with input `issue` (string, required).
-  - Job `rollup`, concurrency `group: factory-rollup`, `cancel-in-progress: false`, `if:`:
+  - Job `rollup`, concurrency `group: factory-rollup`, `cancel-in-progress: false`, `queue: max`, `if:`:
 
     ```yaml
     if: |
@@ -307,8 +307,9 @@ IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is
     ```
 
   - Run step `node factory/cimmeria/rollup-run.mjs`, env `GH_TOKEN`, `FACTORY_MODE: ${{ vars.FACTORY_MODE }}`, `FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}`, `FACTORY_ROLLUP: ${{ vars.FACTORY_ROLLUP }}`, `ROLLUP_ISSUE: ${{ inputs.issue }}`, and the `FACTORY_BOT_LOGIN` line copied from `factory-claim.yml`.
-- **Test (static, `workflow-guards.mjs` evaluator):** (1) an approver's `wave-review: ship` comment runs; (2) a Bot user, a marker comment, a `NONE` association, a PR comment and a comment without `wave-review:` are each skipped; (3) a closed event runs with no actor filter; (4) mode `off` skips every event; (5) the only token permission is `permission-issues: write`; (6) no model secret, no `secrets: inherit`, no `workflow_run` or `pull_request_target`; (7) the env names `FACTORY_ROLLUP`; (8) concurrency is the single global group. In `wiring-dispatcher.test.mjs` add `factory-rollup.yml` to the App-key `filesWith` list (alphabetical order) and the test title.
+- **Test (static, `workflow-guards.mjs` evaluator):** (1) an approver's `wave-review: ship` comment runs; (2) a Bot user, a marker comment, a `NONE` association, a PR comment and a comment without `wave-review:` are each skipped; (3) a closed event runs with no actor filter; (4) mode `off` skips every event; (5) the only token permission is `permission-issues: write`; (6) no model secret, no `secrets: inherit`, no `workflow_run` or `pull_request_target`; (7) the env reads `FACTORY_MODE`, `FACTORY_PAUSED_SNAPSHOT` and `FACTORY_ROLLUP` from `vars`; (8) concurrency is the single global group with `queue: max`; (9) the `on:` triggers and their types; (10) the checkout is limited to `factory`. In `wiring-dispatcher.test.mjs` add `factory-rollup.yml` to the App-key `filesWith` list (alphabetical order) and the test title.
 - **Revert proof:** dropping the author-association clause fails case 2 (`NONE`).
+- **Fix pass (ruling 1, 2026-12-21; the full text is in the ruling note):** in the workflow, `queue: max` and `sparse-checkout: factory`. In `rollup-run.mjs`: the off gate also honours `policy.paused`; no first progress comment on a parent with no sub-issues; the progress comment must start with the marker; one plan line per parent; the CLI also writes each line to the step summary. Each has a test that fails when it is reverted. Who may close a child (D-IT21) is the owner's decision and is not built here.
 - **Commands (PowerShell, each prefixed `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fit-17;`):**
   1. `python -c "import sys,yaml; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" .github/workflows/factory-rollup.yml`
   2. `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/wiring-rollup.test.mjs factory/tests/cimmeria/wiring-dispatcher.test.mjs factory/tests/cimmeria/token-permissions.test.mjs factory/tests/cimmeria/workflow-guards.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs`
