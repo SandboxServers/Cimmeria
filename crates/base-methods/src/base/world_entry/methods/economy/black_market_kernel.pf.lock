@@ -246,10 +246,11 @@
         "has_bidder && current_bid > 0 && current_bid < 9223372036854775807 ==> result > current_bid",
         "has_bidder && current_bid > 0 && current_bid < 40 ==> result == current_bid + 1",
         "has_bidder && current_bid >= 20 && current_bid + current_bid / 20 <= 9223372036854775807 ==> result == current_bid + current_bid / 20",
+        "has_bidder && current_bid >= 20 && current_bid + current_bid / 20 > 9223372036854775807 ==> result == 9223372036854775807",
         "!(has_bidder && current_bid > 0) && starting_price >= 1 ==> result == starting_price",
         "!(has_bidder && current_bid > 0) && starting_price < 1 ==> result == 1"
       ],
-      "hash": "fd39cf291b458e5fae76cc67b0036ea3d929422bf86bf1879f5790a0d60fc94d",
+      "hash": "8149eab152500c598e2da3a4f76cbd3b3dce6c85abeeb2729f0095e673cfb92e",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -363,11 +364,13 @@
         "is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance < bid_amount ==> result matches Err(BidRejection::NotEnoughFunds)",
         "is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance >= buyout_price ==> result matches Ok(_)",
         "is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance >= bid_amount ==> result matches Ok(_)",
+        "result matches Ok(charge) ==> buyout_price > 0 ==> bid_amount >= buyout_price ==> charge == buyout_price",
+        "result matches Ok(charge) ==> !(buyout_price > 0 && bid_amount >= buyout_price) ==> charge == bid_amount",
         "result matches Ok(_) ==> is_open && !is_seller",
         "result matches Ok(_) && (buyout_price > 0 && bid_amount >= buyout_price) ==> buyout_price <= effective_balance",
         "result matches Ok(_) && !(buyout_price > 0 && bid_amount >= buyout_price) ==> bid_amount >= min_bid && bid_amount <= effective_balance"
       ],
-      "hash": "22c96634ebeedd518d720d5892af3da1947aa2c2321cd033644bc25f4179047c",
+      "hash": "479d6c59edb9a2e48ca984080c4464e46a9d5c59621959ba2eced6fd1499fe72",
       "requires": [],
       "signature": {
         "flavor": "pure",

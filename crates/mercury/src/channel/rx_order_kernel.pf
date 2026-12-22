@@ -67,7 +67,7 @@ pub pure fn effective_window(window_size: u32) -> u32
 /// Window slot a packet is buffered in, or 0 when it is not buffered.
 /// A nonzero slot is the exact distance and is strictly inside the window.
 pub pure fn rx_buffer_offset(seq: u32, expected: u32, window_size: u32) -> u32
-    ensures result < 134217728
+    ensures result < 134217727
     ensures result > 0 ==> result < window_size
     ensures result > 0 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
     ensures window_size < 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
@@ -93,6 +93,8 @@ pub pure fn classify_rx_packet(seq: u32, expected: u32, window_size: u32) -> RxW
     ensures window_size < 134217728 && result matches OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size
     ensures result matches BufferAt(_) ==> 0 < (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727
     ensures !(result matches BufferAt(0))
+    ensures result matches BufferAt(slot) ==> slot == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+    ensures window_size >= 134217728 && result matches OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727
 {
     let offset: u32 = seq_offset(seq, expected);
     let eff_win: u32 = effective_window(window_size);

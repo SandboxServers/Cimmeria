@@ -14,6 +14,8 @@ pub pure fn normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> StatBo
     ensures raw_min <= raw_max ==> result.min == raw_min && result.max == raw_max
     ensures raw_min > raw_max ==> result.min == raw_max && result.cur == raw_max && result.max == raw_max
     ensures raw_min <= raw_cur && raw_cur <= raw_max ==> result.cur == raw_cur
+    ensures raw_min <= raw_max && raw_cur < raw_min ==> result.cur == raw_min
+    ensures raw_min <= raw_max && raw_cur > raw_max ==> result.cur == raw_max
 {
     let eff_min: i32 = if raw_min > raw_max { raw_max } else { raw_min };
     let eff_cur: i32 = raw_cur.clamp(eff_min, raw_max);
@@ -36,9 +38,12 @@ pub pure fn set_current(s: &mut StatBounds, value: i32) -> i32
 /// Returns the saturated change applied (exact whenever representable in i32).
 pub pure fn change_stat(s: &mut StatBounds, delta: i32) -> i32
     ensures s.min == old(s.min) && s.max == old(s.max)
-    ensures delta >= 0 ==> s.cur >= old(s.cur)
-    ensures delta <= 0 ==> s.cur <= old(s.cur)
-    ensures s.cur == old(s.cur) ==> result == 0
+    ensures old(s.cur) + delta < s.min ==> s.cur == s.min
+    ensures old(s.cur) + delta > s.max ==> s.cur == s.max
+    ensures old(s.cur) + delta >= s.min && old(s.cur) + delta <= s.max ==> s.cur == old(s.cur) + delta
+    ensures s.cur - old(s.cur) > 2147483647 ==> result == 2147483647
+    ensures s.cur - old(s.cur) < -2147483648 ==> result == -2147483648
+    ensures s.cur - old(s.cur) >= -2147483648 && s.cur - old(s.cur) <= 2147483647 ==> result == s.cur - old(s.cur)
 {
     let prev: i32 = s.cur;
     s.cur = s.cur.saturating_add(delta).clamp(s.min, s.max);
@@ -51,6 +56,8 @@ pub pure fn set_max(s: &mut StatBounds, new_max: i32)
     ensures old(s.min) > new_max ==> s.min == new_max
     ensures old(s.min) <= new_max ==> s.min == old(s.min)
     ensures s.min <= s.cur && s.cur <= s.max
+    ensures old(s.cur) <= new_max ==> s.cur == old(s.cur)
+    ensures old(s.cur) > new_max ==> s.cur == new_max
 {
     s.max = new_max;
     if s.min > s.max {
@@ -65,6 +72,8 @@ pub pure fn set_min(s: &mut StatBounds, new_min: i32)
     ensures old(s.max) < new_min ==> s.max == new_min
     ensures old(s.max) >= new_min ==> s.max == old(s.max)
     ensures s.min <= s.cur && s.cur <= s.max
+    ensures old(s.cur) >= new_min ==> s.cur == old(s.cur)
+    ensures old(s.cur) < new_min ==> s.cur == new_min
 {
     s.min = new_min;
     if s.max < s.min {
@@ -80,6 +89,9 @@ pub pure fn scale_stat_max(base: i32, per_level: i32, level: i32) -> i32
     ensures level <= 1 && base >= 0 ==> result == base
     ensures level <= 1 && base < 0 ==> result == 0
     ensures base >= 0 && per_level >= 0 ==> result >= base
+    ensures level > 1 && per_level * (level - 1) >= -2147483648 && per_level * (level - 1) <= 2147483647
+        && base + per_level * (level - 1) >= 0 && base + per_level * (level - 1) <= 2147483647
+        ==> result == base + per_level * (level - 1)
 {
     let eff_level: i32 = if level < 1 { 1 } else { level };
     let extra_levels: i32 = eff_level - 1;

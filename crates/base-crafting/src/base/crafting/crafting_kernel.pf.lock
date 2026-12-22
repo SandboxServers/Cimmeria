@@ -31,9 +31,10 @@
     },
     "craft_quantity": {
       "ensures": [
-        "(result matches Some(_)) == (units > 0 && runs > 0 && units * runs <= 2147483647)"
+        "(result matches Some(_)) == (units > 0 && runs > 0 && units * runs <= 2147483647)",
+        "result matches Some(total) ==> total == units * runs"
       ],
-      "hash": "1711a1d57afb7f008c4152f3b5d0fa9d9716933075049304adba58396782c47a",
+      "hash": "5ab672986046183b25c24c95ff92eb34dbc477eb952c56d350da360851e8b21c",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -54,9 +55,10 @@
     },
     "elementary_tier": {
       "ensures": [
-        "(result matches Some(_)) == (tier > -2147483648)"
+        "(result matches Some(_)) == (tier > -2147483648)",
+        "result matches Some(below) ==> below == tier - 1"
       ],
-      "hash": "6663ba3ea3c8126c9d79aee055b5226dc7d6c39fec8d76267c24a3f525965a10",
+      "hash": "064b6ba43876647d353efc2afaf5bef4d15c54ddcce88ae8d6fa91ded7426a13",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -155,9 +157,10 @@
     },
     "merge_stack": {
       "ensures": [
-        "(result matches Some(_)) == (stock >= 0 && quantity > 0 && stock + quantity <= capacity)"
+        "(result matches Some(_)) == (stock >= 0 && quantity > 0 && stock + quantity <= capacity)",
+        "result matches Some(after) ==> after == stock + quantity"
       ],
-      "hash": "e0e7dde9c6b8eb00adc54c5d89bcbed083ce21c79499749b465186ae6eff469e",
+      "hash": "c7bd887d5a616fe3995649b050e18e78c29a15720c33f0c4affbd9c44a9b3960",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -183,9 +186,10 @@
     },
     "raise_paradigm": {
       "ensures": [
-        "(result matches Some(_)) == (level < cap)"
+        "(result matches Some(_)) == (level < cap)",
+        "result matches Some(next) ==> next == level + 1"
       ],
-      "hash": "f9097ba9678f1f452207cb19bb4087bf005d944893eab489c143dda3a6bd90cf",
+      "hash": "30a4e2bb2b9d610f1912675c7c712e6e0424adabd6741e98226930a9f438ef9c",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -229,9 +233,10 @@
     },
     "spend_asp": {
       "ensures": [
-        "(result matches Some(_)) == (0 <= cost && cost <= current)"
+        "(result matches Some(_)) == (0 <= cost && cost <= current)",
+        "result matches Some(left) ==> left == current - cost"
       ],
-      "hash": "9b1fa6964a45270cf47d6d51675a6c004a67d75d9f1a38420d63898bf949c1fb",
+      "hash": "73abc0f130a524fa71fd66cc1085b82637064789c4dc9cb62c7596b968e19f79",
       "requires": [],
       "signature": {
         "flavor": "pure",

@@ -77,6 +77,7 @@ pub pure fn apply_level_ups_summary(
 ) -> (u32, u32, u32)
     ensures start_level <= 50 ==> result.0 <= 50 && result.0 >= start_level
     ensures start_level >= 50 ==> result.0 == start_level && result.2 == 0 && result.1 == start_tp
+    ensures start_level < 50 && total_xp > 26_525_000 ==> result.0 == 50
     ensures result.2 == (result.0 - start_level)
     ensures result.1 >= start_tp
     ensures start_tp + result.2 <= 4_294_967_295 ==> result.1 == (start_tp + result.2)

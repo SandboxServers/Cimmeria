@@ -56,10 +56,11 @@
         "result matches Ok(s) ==> (begin % 268435456 + s.index) % 268435456 == seq % 268435456",
         "result matches Ok(s) ==> (begin % 268435456 + s.total - 1) % 268435456 == end % 268435456",
         "result matches Err(FragmentRangeError::TooMany(n)) ==> n > 64 && n <= 268435456 && (begin % 268435456 + n - 1) % 268435456 == end % 268435456",
+        "result matches Err(FragmentRangeError::Outside) ==> (end % 268435456 + 268435456 - begin % 268435456) % 268435456 < 64",
         "result matches Err(FragmentRangeError::Outside) ==> (forall j in 0..64 => begin % 268435456 + j == seq % 268435456 || begin % 268435456 + j == seq % 268435456 + 268435456 ==> end % 268435456 >= begin % 268435456 && end % 268435456 - begin % 268435456 < j || end % 268435456 < begin % 268435456 && end % 268435456 - begin % 268435456 + 268435456 < j)",
         "begin % 268435456 == end % 268435456 && seq % 268435456 == begin % 268435456 ==> result matches Ok(_)"
       ],
-      "hash": "d7b4cff4f0c287df34f3575fb5bd03402f0aa70985fe72425ba26df952fd2508",
+      "hash": "63926161be8107628e92eb500203f2ab709c385d19da2bf99b73123ddabe5eaf",
       "requires": [],
       "signature": {
         "flavor": "pure",

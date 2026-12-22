@@ -83,6 +83,9 @@ pub pure fn npc_may_target(
 pub pure fn health_pct_inputs(cur: i32, max: i32) -> Option<(i32, i32)>
     ensures (result matches None) == (max <= 0)
     ensures (result matches Some(_)) == (max > 0)
+    ensures result matches Some(x) ==> x.1 == max
+    ensures (result matches Some(x)) && cur >= 0 ==> x.0 == cur
+    ensures (result matches Some(x)) && cur < 0 ==> x.0 == 0
 {
     if max <= 0 {
         return None;

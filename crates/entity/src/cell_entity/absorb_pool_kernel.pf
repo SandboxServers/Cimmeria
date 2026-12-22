@@ -4,7 +4,12 @@
 pub pure fn absorb_pool_room(amount: i32, stat_cur: i32, stat_max: i32, freed: i32) -> i32
     ensures result >= 0
     ensures amount <= 0 ==> result == 0
-    ensures amount > 0 ==> result <= amount
+    ensures amount > 0 && freed <= 0 && stat_max - stat_cur >= amount ==> result == amount
+    ensures amount > 0 && freed <= 0 && 0 <= stat_max - stat_cur && stat_max - stat_cur < amount ==> result == stat_max - stat_cur
+    ensures amount > 0 && freed <= 0 && stat_max - stat_cur < 0 ==> result == 0
+    ensures amount > 0 && freed > 0 && stat_max - stat_cur + freed >= amount ==> result == amount
+    ensures amount > 0 && freed > 0 && 0 <= stat_max - stat_cur + freed && stat_max - stat_cur + freed < amount ==> result == stat_max - stat_cur + freed
+    ensures amount > 0 && freed > 0 && stat_max - stat_cur + freed < 0 ==> result == 0
 {
     if amount <= 0 {
         return 0;
@@ -23,8 +28,8 @@ pub pure fn absorb_pool_room(amount: i32, stat_cur: i32, stat_max: i32, freed: i
 pub pure fn clamp_release_amount(remaining: i32, stat_cur: i32) -> i32
     ensures result >= 0
     ensures remaining <= 0 || stat_cur <= 0 ==> result == 0
-    ensures remaining > 0 ==> result <= remaining
-    ensures stat_cur > 0 ==> result <= stat_cur
+    ensures remaining > 0 && remaining <= stat_cur ==> result == remaining
+    ensures stat_cur > 0 && stat_cur < remaining ==> result == stat_cur
 {
     let eff_cur: i32 = if stat_cur < 0 { 0 } else { stat_cur };
     remaining.clamp(0, eff_cur)
@@ -34,6 +39,8 @@ pub pure fn clamp_release_amount(remaining: i32, stat_cur: i32) -> i32
 pub pure fn compute_spent(owned: i32, cur: i32) -> i32
     ensures result >= 0
     ensures cur >= owned ==> result == 0
+    ensures cur < owned && owned - cur <= 2147483647 ==> result == owned - cur
+    ensures owned - cur > 2147483647 ==> result == 2147483647
 {
     let diff: i32 = owned.saturating_sub(cur);
     if diff < 0 {
@@ -50,6 +57,9 @@ pub pure fn settle_pool_step(spent: i32, pool_remaining: i32) -> (i32, i32, i32)
     ensures spent <= 0 || pool_remaining <= 0 ==> result.2 == 0
     ensures spent > 0 ==> result.0 + result.2 == spent
     ensures pool_remaining > 0 ==> result.1 + result.2 == pool_remaining
+    ensures spent <= 0 ==> result.0 == 0
+    ensures pool_remaining <= 0 ==> result.1 == 0
+    ensures result.0 == 0 || result.1 == 0
 {
     let eff_spent: i32 = if spent < 0 { 0 } else { spent };
     let eff_rem: i32 = if pool_remaining < 0 { 0 } else { pool_remaining };

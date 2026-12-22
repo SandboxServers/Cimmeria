@@ -60,9 +60,11 @@
         "window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727 ==> result matches RxWindowDecision::OutOfWindow",
         "window_size < 134217728 && result matches RxWindowDecision::OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size",
         "result matches RxWindowDecision::BufferAt(_) ==> 0 < (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727",
-        "!(result matches RxWindowDecision::BufferAt(0))"
+        "!(result matches RxWindowDecision::BufferAt(0))",
+        "result matches RxWindowDecision::BufferAt(slot) ==> slot == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
+        "window_size >= 134217728 && result matches RxWindowDecision::OutOfWindow ==> (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727"
       ],
-      "hash": "cc163af25b08d3ca3aa399c9a34610fbf893d67ceaf5ddf017a022fd38057f3c",
+      "hash": "736440ec0d80ac5e196018cbeac0ae6c741aa081f4bd9293c76ebbfcbffc0797",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -129,13 +131,13 @@
     },
     "rx_buffer_offset": {
       "ensures": [
-        "result < 134217728",
+        "result < 134217727",
         "result > 0 ==> result < window_size",
         "result > 0 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
         "window_size < 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456",
         "window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727 ==> result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456"
       ],
-      "hash": "89f5ba791b798a7cd25e1c35971c5cf9026a8d3f4c9903e1dff65c02eab96e58",
+      "hash": "ca35b730c0e8f833193ad08d393b548cc72c07a0ceb53fe4649a274aac2f80e0",
       "requires": [],
       "signature": {
         "flavor": "pure",

@@ -18,6 +18,7 @@ pub pure fn validate_purchase_qty(requested: i32, max_qty: i32) -> bool
 /// the product does not fit in an `i32`.
 pub pure fn compute_positive_line_qty(unit_qty: i32, requested: i32) -> Option<i32>
     ensures (result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)
+    ensures result matches Some(total) ==> total == unit_qty * requested
 {
     if unit_qty <= 0 || requested <= 0 {
         None
@@ -25,10 +26,6 @@ pub pure fn compute_positive_line_qty(unit_qty: i32, requested: i32) -> Option<i
         None
     } else {
         let total: i32 = unit_qty * requested;
-        // The contract does not bind the value inside `Some`, so the product is
-        // proven here, at the only place one is returned.
-        assert total == unit_qty * requested;
-        assert total > 0;
         Some(total)
     }
 }
@@ -37,6 +34,7 @@ pub pure fn compute_positive_line_qty(unit_qty: i32, requested: i32) -> Option<i
 /// negative or the product does not fit in an `i32`.
 pub pure fn compute_line_cash_cost(unit_price: i32, requested: i32) -> Option<i32>
     ensures (result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)
+    ensures result matches Some(cost) ==> cost == unit_price * requested
 {
     if unit_price < 0 || requested < 0 {
         None
@@ -44,8 +42,6 @@ pub pure fn compute_line_cash_cost(unit_price: i32, requested: i32) -> Option<i3
         None
     } else {
         let cost: i32 = unit_price * requested;
-        assert cost == unit_price * requested;
-        assert cost >= 0;
         Some(cost)
     }
 }

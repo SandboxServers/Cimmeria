@@ -30,12 +30,13 @@
       "ensures": [
         "start_level <= 50 ==> result.0 <= 50 && result.0 >= start_level",
         "start_level >= 50 ==> result.0 == start_level && result.2 == 0 && result.1 == start_tp",
+        "start_level < 50 && total_xp > 26525000 ==> result.0 == 50",
         "result.2 == result.0 - start_level",
         "result.1 >= start_tp",
         "start_tp + result.2 <= 4294967295 ==> result.1 == start_tp + result.2",
         "start_tp + result.2 > 4294967295 ==> result.1 == 4294967295"
       ],
-      "hash": "a0325e89e3e4c108a0b1ba8bde1e20088e75cf8ad3d9cda7b0c4f75a69300c50",
+      "hash": "d576652e7f93b5d275b4a9c429e6bf7288b732f815d086aa27560b91a29bd6b6",
       "requires": [],
       "signature": {
         "flavor": "pure",

@@ -65,6 +65,8 @@ pub pure fn settle_trade_cash(
     ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer > 2147483647 ==> result matches Err(BalanceOverflowP1)
     ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer > 2147483647 ==> result matches Err(BalanceOverflowP2)
     ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647 ==> result matches Ok(_)
+    ensures result matches Ok(s) ==> s.p1_delta == p2_offer - p1_offer && s.p2_delta == p1_offer - p2_offer
+    ensures result matches Ok(s) ==> s.p1_final == p1_balance + s.p1_delta && s.p2_final == p2_balance + s.p2_delta
     ensures result matches Ok(_) ==> p1_offer >= 0 && p2_offer >= 0
     ensures result matches Ok(_) ==> p1_balance >= p1_offer && p2_balance >= p2_offer
     ensures result matches Ok(_) ==> p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647
@@ -99,15 +101,7 @@ pub pure fn settle_trade_cash(
             return Err(BalanceOverflowP2);
         },
     }
-    // The contract does not bind the value inside `Ok`, so conservation of the
-    // returned settlement is proven here, at the only place one is returned.
-    let settlement: CashSettlement = settle_cash_exact(p1_balance, p2_balance, p1_offer, p2_offer);
-    assert settlement.p1_final + settlement.p2_final == (p1_balance + p2_balance);
-    assert settlement.p1_delta + settlement.p2_delta == 0;
-    assert settlement.p1_final == (p1_balance + settlement.p1_delta);
-    assert settlement.p2_final == (p2_balance + settlement.p2_delta);
-    assert settlement.p1_final >= 0 && settlement.p2_final >= 0;
-    Ok(settlement)
+    Ok(settle_cash_exact(p1_balance, p2_balance, p1_offer, p2_offer))
 }
 
 /// The INV_MAIN slot an outgoing item is parked in during phase 1, counting

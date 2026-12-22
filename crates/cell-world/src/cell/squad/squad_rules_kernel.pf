@@ -55,6 +55,7 @@ pub pure fn kick_admission(in_that_squad: bool, actor_is_leader: bool, actor: i3
     ensures in_that_squad && !actor_is_leader ==> result matches NotLeader
     ensures in_that_squad && actor_is_leader && (target matches None) ==> result matches TargetNotInSquad
     ensures in_that_squad && actor_is_leader && (target matches Some(t) && t == actor) ==> result matches SelfKick
+    ensures in_that_squad && actor_is_leader && (target matches Some(t) && t != actor) ==> result matches Allowed
     ensures result matches Allowed ==> in_that_squad && actor_is_leader
     ensures result matches Allowed ==> target matches Some(t) && t != actor
 {

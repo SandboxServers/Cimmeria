@@ -5,9 +5,14 @@
       "ensures": [
         "result >= 0",
         "amount <= 0 ==> result == 0",
-        "amount > 0 ==> result <= amount"
+        "amount > 0 && freed <= 0 && stat_max - stat_cur >= amount ==> result == amount",
+        "amount > 0 && freed <= 0 && 0 <= stat_max - stat_cur && stat_max - stat_cur < amount ==> result == stat_max - stat_cur",
+        "amount > 0 && freed <= 0 && stat_max - stat_cur < 0 ==> result == 0",
+        "amount > 0 && freed > 0 && stat_max - stat_cur + freed >= amount ==> result == amount",
+        "amount > 0 && freed > 0 && 0 <= stat_max - stat_cur + freed && stat_max - stat_cur + freed < amount ==> result == stat_max - stat_cur + freed",
+        "amount > 0 && freed > 0 && stat_max - stat_cur + freed < 0 ==> result == 0"
       ],
-      "hash": "a41f2cef03f116598dcf603c4130902f7ace286d25c333c62d6c9b6e212a0d1a",
+      "hash": "2556bded0d416204a9ba7fbd9a8a010f3d389b250362e21dedb66b7e303e115a",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -40,10 +45,10 @@
       "ensures": [
         "result >= 0",
         "remaining <= 0 || stat_cur <= 0 ==> result == 0",
-        "remaining > 0 ==> result <= remaining",
-        "stat_cur > 0 ==> result <= stat_cur"
+        "remaining > 0 && remaining <= stat_cur ==> result == remaining",
+        "stat_cur > 0 && stat_cur < remaining ==> result == stat_cur"
       ],
-      "hash": "9f312d008fdd3cbcb09af10a79352e39d117958175134cb668f808b3c747264b",
+      "hash": "981b63d74ae7ba969fe3b7cbbf8ae2c9608bf7f19be582f655132dac98fdb862",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -65,9 +70,11 @@
     "compute_spent": {
       "ensures": [
         "result >= 0",
-        "cur >= owned ==> result == 0"
+        "cur >= owned ==> result == 0",
+        "cur < owned && owned - cur <= 2147483647 ==> result == owned - cur",
+        "owned - cur > 2147483647 ==> result == 2147483647"
       ],
-      "hash": "37b058b0b323fb97d0bcecb8a9eded565f6ab6c2214a4e0d67b8132b68ea0969",
+      "hash": "76cf2cb6a9d35b8365af94ec2042d8b5675d6f9a10ac98456f3326858fd3ef4a",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -91,9 +98,12 @@
         "result.0 >= 0 && result.1 >= 0 && result.2 >= 0",
         "spent <= 0 || pool_remaining <= 0 ==> result.2 == 0",
         "spent > 0 ==> result.0 + result.2 == spent",
-        "pool_remaining > 0 ==> result.1 + result.2 == pool_remaining"
+        "pool_remaining > 0 ==> result.1 + result.2 == pool_remaining",
+        "spent <= 0 ==> result.0 == 0",
+        "pool_remaining <= 0 ==> result.1 == 0",
+        "result.0 == 0 || result.1 == 0"
       ],
-      "hash": "059491255f9d8eebdcfe1b41827318a171ea47ed1d25deeb19b5abdc06c1d57b",
+      "hash": "e28593ca3c336840dd360200b6a4d1ba916705e313f45dc6633db8b1e965ddec",
       "requires": [],
       "signature": {
         "flavor": "pure",

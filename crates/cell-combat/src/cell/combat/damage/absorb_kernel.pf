@@ -23,6 +23,15 @@ pub pure fn drain_three_pools(incoming: i32, p0: i32, p1: i32, p2: i32) -> (i32,
     ensures incoming > 0 ==> result.0 + result.1 == incoming
     ensures result.2 >= 0 && result.3 >= 0 && result.4 >= 0
     ensures result.2 + result.3 + result.4 == result.1
+    ensures p0 <= 0 ==> result.2 == 0
+    ensures p0 > 0 && incoming > 0 && incoming <= p0 ==> result.2 == incoming
+    ensures p0 > 0 && incoming > 0 && incoming > p0 ==> result.2 == p0
+    ensures p1 <= 0 ==> result.3 == 0
+    ensures p1 > 0 && incoming > 0 && incoming - result.2 <= p1 ==> result.3 == incoming - result.2
+    ensures p1 > 0 && incoming > 0 && incoming - result.2 > p1 ==> result.3 == p1
+    ensures p2 <= 0 ==> result.4 == 0
+    ensures p2 > 0 && incoming > 0 && incoming - result.2 - result.3 <= p2 ==> result.4 == incoming - result.2 - result.3
+    ensures p2 > 0 && incoming > 0 && incoming - result.2 - result.3 > p2 ==> result.4 == p2
 {
     let start: i32 = if incoming < 0 { 0 } else { incoming };
     let s0: (i32, i32) = drain_step(start, p0);

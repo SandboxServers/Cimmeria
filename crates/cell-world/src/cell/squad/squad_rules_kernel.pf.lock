@@ -113,10 +113,11 @@
         "in_that_squad && !actor_is_leader ==> result matches KickVerdict::NotLeader",
         "in_that_squad && actor_is_leader && target matches None ==> result matches KickVerdict::TargetNotInSquad",
         "in_that_squad ==> actor_is_leader ==> target matches Some(t) ==> t == actor ==> result matches KickVerdict::SelfKick",
+        "in_that_squad ==> actor_is_leader ==> target matches Some(t) ==> t != actor ==> result matches KickVerdict::Allowed",
         "result matches KickVerdict::Allowed ==> in_that_squad && actor_is_leader",
         "result matches KickVerdict::Allowed ==> target matches Some(t) && t != actor"
       ],
-      "hash": "a83aca48d52297d1bc9c85678dc0fcf53a4f8cb01b663e83261ffb2dcdd67246",
+      "hash": "ad912e5fb8f7a1f3111c489f7a8174a0450341ee7ed15f8980f52d63906e505f",
       "requires": [],
       "signature": {
         "flavor": "pure",

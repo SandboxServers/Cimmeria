@@ -61,6 +61,7 @@ pub pure fn fragment_slot(seq: u32, begin: u32, end: u32) -> Result<FragmentSlot
     ensures result matches Ok(s) ==> (begin % 268435456 + s.index) % 268435456 == seq % 268435456
     ensures result matches Ok(s) ==> (begin % 268435456 + s.total - 1) % 268435456 == end % 268435456
     ensures result matches Err(TooMany(n)) ==> n > 64 && n <= 268435456 && (begin % 268435456 + n - 1) % 268435456 == end % 268435456
+    ensures result matches Err(Outside) ==> (end % 268435456 + 268435456 - begin % 268435456) % 268435456 < 64
     ensures result matches Err(Outside) ==> (forall j in 0..64 => begin % 268435456 + j == seq % 268435456 || begin % 268435456 + j == seq % 268435456 + 268435456 ==> (end % 268435456 >= begin % 268435456 && end % 268435456 - begin % 268435456 < j) || (end % 268435456 < begin % 268435456 && end % 268435456 - begin % 268435456 + 268435456 < j))
     ensures begin % 268435456 == end % 268435456 && seq % 268435456 == begin % 268435456 ==> result matches Ok(_)
 {

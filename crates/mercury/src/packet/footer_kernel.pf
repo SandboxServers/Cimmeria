@@ -120,6 +120,8 @@ pub pure fn footer_layout(raw: &[u8]) -> Result<FooterLayout, FooterError>
     ensures result matches Err(Short(_, _)) && raw.len() >= 15 ==> (raw[0] & 4) != 0
     ensures result matches Err(NoAcks) ==> raw.len() >= 1 && (raw[0] & 4) != 0 && raw[raw.len() - 1] == 0
     ensures result matches Err(BadAck(ack)) ==> ack >= 268435456 && (raw[0] & 4) != 0
+    ensures raw.len() >= 1 && (raw[0] & 101) == 0 ==> result matches Ok(_)
+    ensures result matches Err(BadSeq(seq)) && (raw[0] & 4) == 0 ==> raw.len() >= 4 && seq == u32_from_le_bytes([raw[raw.len() - 4], raw[raw.len() - 3], raw[raw.len() - 2], raw[raw.len() - 1]])
     ensures result matches Err(BadSeq(seq)) ==> seq >= 268435456 && (raw[0] & 64) != 0
     ensures result matches Ok(p) ==> 1 <= p.body_end && p.body_end <= p.frag_at && p.frag_at <= p.seq_at && p.seq_at <= p.acks_at && p.acks_at <= raw.len()
     ensures result matches Ok(p) && (raw[0] & 4) != 0 ==> p.ack_count >= 1 && p.ack_count == raw[raw.len() - 1] && p.acks_at + 4 * p.ack_count + 1 == raw.len()

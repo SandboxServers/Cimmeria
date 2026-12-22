@@ -95,9 +95,12 @@
     "health_pct_inputs": {
       "ensures": [
         "(result matches None) == (max <= 0)",
-        "(result matches Some(_)) == (max > 0)"
+        "(result matches Some(_)) == (max > 0)",
+        "result matches Some(x) ==> x.1 == max",
+        "result matches Some(x) ==> cur >= 0 ==> x.0 == cur",
+        "result matches Some(x) ==> cur < 0 ==> x.0 == 0"
       ],
-      "hash": "ddcafa787d8a10d42208e94a132f76275be8c7d3afb457137268e6fdd44e8d7e",
+      "hash": "db0c229393c41b492ba936e0f6b7e99b29729facf4f086ac2da0d6cd5a508878",
       "requires": [],
       "signature": {
         "flavor": "pure",

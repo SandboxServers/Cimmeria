@@ -5,11 +5,12 @@
       "ensures": [
         "result.min <= result.cur && result.cur <= result.max",
         "result.cur == cur",
-        "result.min <= base_min",
-        "result.max >= base_max",
-        "base_min <= cur && cur <= base_max ==> result.min == base_min && result.max == base_max"
+        "base_min <= cur ==> result.min == base_min",
+        "base_min > cur ==> result.min == cur",
+        "base_max >= cur ==> result.max == base_max",
+        "base_max < cur ==> result.max == cur"
       ],
-      "hash": "b7e78d3329792c2d2cbeadc6aa8d0abc41546d2b92c34679e2280e34864ecd70",
+      "hash": "453becf3742f0b88d7d12065b44f94d825ccd7c489f53fee721ef937c85185b6",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -38,9 +39,12 @@
         "result.min <= result.cur && result.cur <= result.max",
         "result.min == base_min",
         "base_max >= base_min ==> result.max == base_max",
-        "base_max < base_min ==> result.max == base_min"
+        "base_max < base_min ==> result.max == base_min",
+        "cur < base_min ==> result.cur == base_min",
+        "cur > result.max ==> result.cur == result.max",
+        "cur >= base_min && cur <= result.max ==> result.cur == cur"
       ],
-      "hash": "be31cbe3df3289d839ca83adac965b980f76033c31d7dea9f567ce6bfcd0c7c4",
+      "hash": "084953bd525a215634d6f1c6dc1be22c247191ea185eea3294d5630539650474",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -66,11 +70,17 @@
     },
     "saturating_shift_deltas": {
       "ensures": [
-        "new_min == old_min ==> result.0 == 0",
-        "new_cur == old_cur ==> result.1 == 0",
-        "new_max == old_max ==> result.2 == 0"
+        "new_min - old_min > 2147483647 ==> result.0 == 2147483647",
+        "new_min - old_min < -2147483648 ==> result.0 == -2147483648",
+        "new_min - old_min >= -2147483648 && new_min - old_min <= 2147483647 ==> result.0 == new_min - old_min",
+        "new_cur - old_cur > 2147483647 ==> result.1 == 2147483647",
+        "new_cur - old_cur < -2147483648 ==> result.1 == -2147483648",
+        "new_cur - old_cur >= -2147483648 && new_cur - old_cur <= 2147483647 ==> result.1 == new_cur - old_cur",
+        "new_max - old_max > 2147483647 ==> result.2 == 2147483647",
+        "new_max - old_max < -2147483648 ==> result.2 == -2147483648",
+        "new_max - old_max >= -2147483648 && new_max - old_max <= 2147483647 ==> result.2 == new_max - old_max"
       ],
-      "hash": "58e847722d5feb57e668782bd807177a681c4010fa2292bf6b1f72647bae73d8",
+      "hash": "994f6dd89a0327bb59f19c4f5fb4a13f51806b2ba1ab08683bf2d837d2c65358",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -112,12 +122,24 @@
     "shift_widening": {
       "ensures": [
         "result.0.min <= result.0.cur && result.0.cur <= result.0.max",
-        "delta >= 0 ==> result.0.cur >= cur",
-        "delta <= 0 ==> result.0.cur <= cur",
-        "result.0.min <= min",
-        "result.0.max >= max"
+        "cur + delta > 2147483647 ==> result.0.cur == 2147483647",
+        "cur + delta < -2147483648 ==> result.0.cur == -2147483648",
+        "cur + delta >= -2147483648 && cur + delta <= 2147483647 ==> result.0.cur == cur + delta",
+        "min <= result.0.cur ==> result.0.min == min",
+        "min > result.0.cur ==> result.0.min == result.0.cur",
+        "max >= result.0.cur ==> result.0.max == max",
+        "max < result.0.cur ==> result.0.max == result.0.cur",
+        "result.0.min - min > 2147483647 ==> result.1 == 2147483647",
+        "result.0.min - min < -2147483648 ==> result.1 == -2147483648",
+        "result.0.min - min >= -2147483648 && result.0.min - min <= 2147483647 ==> result.1 == result.0.min - min",
+        "result.0.cur - cur > 2147483647 ==> result.2 == 2147483647",
+        "result.0.cur - cur < -2147483648 ==> result.2 == -2147483648",
+        "result.0.cur - cur >= -2147483648 && result.0.cur - cur <= 2147483647 ==> result.2 == result.0.cur - cur",
+        "result.0.max - max > 2147483647 ==> result.3 == 2147483647",
+        "result.0.max - max < -2147483648 ==> result.3 == -2147483648",
+        "result.0.max - max >= -2147483648 && result.0.max - max <= 2147483647 ==> result.3 == result.0.max - max"
       ],
-      "hash": "dae1b1f1b928ba2ebdbe234da910851096238473ab3e535a513c54c483e947a1",
+      "hash": "efeb5893695ceb7b29cb99c6605cb6d30a39b3e42333e8ed1d32ca489ed5eee1",
       "requires": [],
       "signature": {
         "flavor": "pure",

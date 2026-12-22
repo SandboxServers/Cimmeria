@@ -5,10 +5,11 @@
       "ensures": [
         "result >= 0",
         "max_slots <= 0 ==> result == 0",
-        "max_slots > 0 ==> result <= max_slots",
+        "requested < 0 ==> result == 0",
+        "max_slots > 0 && requested > max_slots ==> result == max_slots",
         "max_slots >= 0 && requested >= 0 && requested <= max_slots ==> result == requested"
       ],
-      "hash": "0f6c8583452406c9fc5f473708a929b1a5ffb8744d5033649087bd02bcb661ec",
+      "hash": "78300532dfa88b9dfe1e3b93d431d031547eb16a251041f9af2d7de5fa306816",
       "requires": [],
       "signature": {
         "flavor": "pure",

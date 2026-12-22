@@ -3,7 +3,8 @@
 pub pure fn clamp_bag_slots(requested: i32, max_slots: i32) -> i32
     ensures result >= 0
     ensures max_slots <= 0 ==> result == 0
-    ensures max_slots > 0 ==> result <= max_slots
+    ensures requested < 0 ==> result == 0
+    ensures max_slots > 0 && requested > max_slots ==> result == max_slots
     ensures max_slots >= 0 && requested >= 0 && requested <= max_slots ==> result == requested
 {
     let ceiling: i32 = if max_slots < 0 { 0 } else { max_slots };

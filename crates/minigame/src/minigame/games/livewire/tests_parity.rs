@@ -274,3 +274,28 @@ fn ignored_playfield_wire_stays_uncut() {
         "an ignored playfield wire must stay uncut"
     );
 }
+
+/// The kernel proves each draw is in range. It can't prove that draws vary or
+/// follow the seed, so a stuck generator would only show up here.
+#[test]
+fn draws_vary_and_follow_the_seed() {
+    use super::livewire_rng_kernel::{
+        depth_rng, draw_depth, draw_index, draw_timer_type, draw_wire_variant,
+    };
+    use std::collections::BTreeSet;
+
+    let seeds = 0..200u64;
+    let variants: BTreeSet<u32> = seeds.clone().map(draw_wire_variant).collect();
+    assert_eq!(variants, BTreeSet::from([1, 2, 3, 4]));
+    let indexes: BTreeSet<u32> = seeds.clone().map(|s| draw_index(s, 7)).collect();
+    assert_eq!(indexes, (0..7).collect());
+    let timers: BTreeSet<String> = seeds.map(|s| format!("{:?}", draw_timer_type(s))).collect();
+    assert!(timers.len() > 1, "{timers:?}");
+
+    let depths = |seed: u64| -> Vec<u32> {
+        let mut rng = depth_rng(seed, 10, 1000);
+        (0..8).map(|_| draw_depth(&mut rng)).collect()
+    };
+    assert_eq!(depths(1), depths(1));
+    assert_ne!(depths(1), depths(2));
+}

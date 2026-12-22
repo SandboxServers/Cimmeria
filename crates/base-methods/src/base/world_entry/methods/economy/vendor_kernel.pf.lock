@@ -27,9 +27,10 @@
     },
     "compute_line_cash_cost": {
       "ensures": [
-        "(result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)"
+        "(result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)",
+        "result matches Some(cost) ==> cost == unit_price * requested"
       ],
-      "hash": "3820f5af6042dd6b4ff19ab8c4c7464764128fc102b3a87a76a2bebda237914c",
+      "hash": "99f2b7444649460342490c1e81ef8d6ab7ed628939f950d204c30ca2ad61eb81",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -50,9 +51,10 @@
     },
     "compute_positive_line_qty": {
       "ensures": [
-        "(result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)"
+        "(result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)",
+        "result matches Some(total) ==> total == unit_qty * requested"
       ],
-      "hash": "0654e0bd8a77c94dfd5dd8943e8bcfc885e49c4bdfee7d2439d9e4a552f5d2c3",
+      "hash": "f7ec5ea51f980fae04a743742e2b401747b824024dd73dc7becc4428cd2c5665",
       "requires": [],
       "signature": {
         "flavor": "pure",

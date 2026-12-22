@@ -36,9 +36,18 @@
         "incoming <= 0 ==> result.0 == 0 && result.1 == 0",
         "incoming > 0 ==> result.0 + result.1 == incoming",
         "result.2 >= 0 && result.3 >= 0 && result.4 >= 0",
-        "result.2 + result.3 + result.4 == result.1"
+        "result.2 + result.3 + result.4 == result.1",
+        "p0 <= 0 ==> result.2 == 0",
+        "p0 > 0 && incoming > 0 && incoming <= p0 ==> result.2 == incoming",
+        "p0 > 0 && incoming > 0 && incoming > p0 ==> result.2 == p0",
+        "p1 <= 0 ==> result.3 == 0",
+        "p1 > 0 && incoming > 0 && incoming - result.2 <= p1 ==> result.3 == incoming - result.2",
+        "p1 > 0 && incoming > 0 && incoming - result.2 > p1 ==> result.3 == p1",
+        "p2 <= 0 ==> result.4 == 0",
+        "p2 > 0 && incoming > 0 && incoming - result.2 - result.3 <= p2 ==> result.4 == incoming - result.2 - result.3",
+        "p2 > 0 && incoming > 0 && incoming - result.2 - result.3 > p2 ==> result.4 == p2"
       ],
-      "hash": "e50f211ef96eff9465f5d81f0cdedad4d0fabdc8000a4c03cc7ba5ee1f38139f",
+      "hash": "75bca52fe4394ef867aa6bf23d91d88239329194de2f99caaf853f9e68a5d68f",
       "requires": [],
       "signature": {
         "flavor": "pure",

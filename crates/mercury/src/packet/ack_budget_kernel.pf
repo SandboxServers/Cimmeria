@@ -7,6 +7,7 @@
 /// past a billion bytes stop at the largest `usize` instead of wrapping.
 pub pure fn encrypted_size(len: usize, overhead: usize) -> usize
     ensures len <= 1000000000 && overhead <= 1000000000 ==> result == (len / 16 + 1) * 16 + overhead
+    ensures result >= len
     ensures len <= 1000000000 && overhead <= 1000000000 ==> len + overhead < result && result <= len + overhead + 16
 {
     (len / 16).saturating_add(1).saturating_mul(16).saturating_add(overhead)

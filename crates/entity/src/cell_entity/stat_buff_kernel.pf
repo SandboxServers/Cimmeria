@@ -16,10 +16,22 @@ pub pure fn shift_widening(
     delta: i32,
 ) -> (WidenedBounds, i32, i32, i32)
     ensures result.0.min <= result.0.cur && result.0.cur <= result.0.max
-    ensures delta >= 0 ==> result.0.cur >= cur
-    ensures delta <= 0 ==> result.0.cur <= cur
-    ensures result.0.min <= min
-    ensures result.0.max >= max
+    ensures cur + delta > 2147483647 ==> result.0.cur == 2147483647
+    ensures cur + delta < -2147483648 ==> result.0.cur == -2147483648
+    ensures cur + delta >= -2147483648 && cur + delta <= 2147483647 ==> result.0.cur == cur + delta
+    ensures min <= result.0.cur ==> result.0.min == min
+    ensures min > result.0.cur ==> result.0.min == result.0.cur
+    ensures max >= result.0.cur ==> result.0.max == max
+    ensures max < result.0.cur ==> result.0.max == result.0.cur
+    ensures result.0.min - min > 2147483647 ==> result.1 == 2147483647
+    ensures result.0.min - min < -2147483648 ==> result.1 == -2147483648
+    ensures result.0.min - min >= -2147483648 && result.0.min - min <= 2147483647 ==> result.1 == result.0.min - min
+    ensures result.0.cur - cur > 2147483647 ==> result.2 == 2147483647
+    ensures result.0.cur - cur < -2147483648 ==> result.2 == -2147483648
+    ensures result.0.cur - cur >= -2147483648 && result.0.cur - cur <= 2147483647 ==> result.2 == result.0.cur - cur
+    ensures result.0.max - max > 2147483647 ==> result.3 == 2147483647
+    ensures result.0.max - max < -2147483648 ==> result.3 == -2147483648
+    ensures result.0.max - max >= -2147483648 && result.0.max - max <= 2147483647 ==> result.3 == result.0.max - max
 {
     let new_cur: i32 = cur.saturating_add(delta);
     let new_min: i32 = if min < new_cur { min } else { new_cur };
@@ -63,9 +75,10 @@ pub pure fn unshift_bounds(
 pub pure fn refit_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedBounds
     ensures result.min <= result.cur && result.cur <= result.max
     ensures result.cur == cur
-    ensures result.min <= base_min
-    ensures result.max >= base_max
-    ensures base_min <= cur && cur <= base_max ==> result.min == base_min && result.max == base_max
+    ensures base_min <= cur ==> result.min == base_min
+    ensures base_min > cur ==> result.min == cur
+    ensures base_max >= cur ==> result.max == base_max
+    ensures base_max < cur ==> result.max == cur
 {
     let new_min: i32 = if base_min < cur { base_min } else { cur };
     let new_max: i32 = if base_max > cur { base_max } else { cur };
@@ -78,6 +91,9 @@ pub pure fn restore_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedB
     ensures result.min == base_min
     ensures base_max >= base_min ==> result.max == base_max
     ensures base_max < base_min ==> result.max == base_min
+    ensures cur < base_min ==> result.cur == base_min
+    ensures cur > result.max ==> result.cur == result.max
+    ensures cur >= base_min && cur <= result.max ==> result.cur == cur
 {
     let eff_max: i32 = if base_max < base_min { base_min } else { base_max };
     let eff_cur: i32 = cur.clamp(base_min, eff_max);
@@ -93,9 +109,15 @@ pub pure fn saturating_shift_deltas(
     new_cur: i32,
     new_max: i32,
 ) -> (i32, i32, i32)
-    ensures new_min == old_min ==> result.0 == 0
-    ensures new_cur == old_cur ==> result.1 == 0
-    ensures new_max == old_max ==> result.2 == 0
+    ensures new_min - old_min > 2147483647 ==> result.0 == 2147483647
+    ensures new_min - old_min < -2147483648 ==> result.0 == -2147483648
+    ensures new_min - old_min >= -2147483648 && new_min - old_min <= 2147483647 ==> result.0 == new_min - old_min
+    ensures new_cur - old_cur > 2147483647 ==> result.1 == 2147483647
+    ensures new_cur - old_cur < -2147483648 ==> result.1 == -2147483648
+    ensures new_cur - old_cur >= -2147483648 && new_cur - old_cur <= 2147483647 ==> result.1 == new_cur - old_cur
+    ensures new_max - old_max > 2147483647 ==> result.2 == 2147483647
+    ensures new_max - old_max < -2147483648 ==> result.2 == -2147483648
+    ensures new_max - old_max >= -2147483648 && new_max - old_max <= 2147483647 ==> result.2 == new_max - old_max
 {
     (new_min.saturating_sub(old_min), new_cur.saturating_sub(old_cur), new_max.saturating_sub(old_max))
 }

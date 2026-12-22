@@ -117,6 +117,7 @@ pub pure fn required_min_bid(has_bidder: bool, current_bid: i64, starting_price:
     ensures has_bidder && current_bid > 0 && current_bid < 9223372036854775807 ==> result > current_bid
     ensures has_bidder && current_bid > 0 && current_bid < 40 ==> result == (current_bid + 1)
     ensures has_bidder && current_bid >= 20 && current_bid + current_bid / 20 <= 9223372036854775807 ==> result == (current_bid + current_bid / 20)
+    ensures has_bidder && current_bid >= 20 && current_bid + current_bid / 20 > 9223372036854775807 ==> result == 9223372036854775807
     ensures !(has_bidder && current_bid > 0) && starting_price >= 1 ==> result == starting_price
     ensures !(has_bidder && current_bid > 0) && starting_price < 1 ==> result == 1
 {
@@ -183,6 +184,8 @@ pub pure fn validate_bid_decision(
     ensures is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance < bid_amount ==> result matches Err(NotEnoughFunds)
     ensures is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance >= buyout_price ==> result matches Ok(_)
     ensures is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance >= bid_amount ==> result matches Ok(_)
+    ensures result matches Ok(charge) && (buyout_price > 0 && bid_amount >= buyout_price) ==> charge == buyout_price
+    ensures result matches Ok(charge) && !(buyout_price > 0 && bid_amount >= buyout_price) ==> charge == bid_amount
     ensures result matches Ok(_) ==> is_open && !is_seller
     ensures result matches Ok(_) && (buyout_price > 0 && bid_amount >= buyout_price) ==> buyout_price <= effective_balance
     ensures result matches Ok(_) && !(buyout_price > 0 && bid_amount >= buyout_price) ==> bid_amount >= min_bid && bid_amount <= effective_balance
@@ -201,10 +204,6 @@ pub pure fn validate_bid_decision(
     if effective_balance < charge {
         return Err(NotEnoughFunds);
     }
-    // The payload of an accepted bid: affordable, and the buyout price on a buyout.
-    assert charge <= effective_balance;
-    assert buyout_price > 0 && bid_amount >= buyout_price ==> charge == buyout_price;
-    assert !(buyout_price > 0 && bid_amount >= buyout_price) ==> charge == bid_amount;
     Ok(charge)
 }
 

@@ -42,6 +42,14 @@ fn sealed_ticket_expires_at_its_lifetime() {
     assert!(sealed_ticket_expired(&ticket, 130));
 }
 
+/// A contract can't compare secrets: this pins that sealing keeps the one passed in.
+#[test]
+fn sealed_ticket_keeps_its_secret() {
+    for secret in [0, 1, 0xDEAD_BEEF_CAFE_F00D, u64::MAX] {
+        assert_eq!(seal_ticket(secret, 100, 30).secret.expose_secret(), secret);
+    }
+}
+
 /// No proof covers formatting: this pins what the generated wrapper prints.
 #[test]
 fn sealed_ticket_formatting_never_shows_the_secret() {
