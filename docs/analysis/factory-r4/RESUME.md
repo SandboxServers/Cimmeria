@@ -13,6 +13,6 @@
 - No packet edits a donor file, `paths.json`, `policy.mjs` or an issue-template file.
 - Merge only when every check except CodeRabbit has passed; the merge queue does not require all of them (#2415 merged with a failing `agent-skills` job).
 
-**Not proven:** that bubblewrap starts for the `coder` user on a hosted runner, so the CLI's token scrub works there (UAT A1); the live login; structured output from a model with only read tools, and whether it can read its own token (UAT A5, T21); the first App's permissions; run times and token use; a continuation over newer workflow files (UAT C4).
+**Not proven:** whether a planning model can read its own token (the A5 pass shows only that no token variable name appeared in its output, T21); the first App's permissions; run times and token use on a real issue; a continuation over newer workflow files (UAT C4).
 
 **Owner calls:** answered: C1 to C6. Open, built to the recommendation: C13 to C16 (planning; cheapest to change before wave 7) and C7 to C11. C12 was answered on 2026-12-22 (R4-58). The owner also adds the label `factory:plan` (step 4). [Ledger](README.md#owner-calls).
