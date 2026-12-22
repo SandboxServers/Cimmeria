@@ -1,12 +1,12 @@
 # factory-r4: the factory writes code and opens pull requests
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
-> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [waves 3 and 4](work-packets-w3.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off; wave 4 (live) is not started; nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
+> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that and are not started. Wave 9 is the live wave. The number 4 is not used.
 
 ## Purpose
 
-An approver puts a label on an issue that already carries `factory:opt-in`. The factory writes the change on GitHub Actions, a second GitHub App pushes the branch, the first App opens the pull request, a second model reviews it, and CI checks it. A person reads the pull request and queues it. The factory never merges.
+An approver puts `factory:plan` on an issue that already carries `factory:opt-in`. The factory researches the issue, numbers its acceptance criteria and writes a plan, and posts each on the issue. A person reads the plan and approves it by adding `factory:build`. The factory then writes the change on GitHub Actions, a second GitHub App pushes the branch, the first App opens the pull request, a second model reviews it, and CI checks it. A person reads the pull request and queues it. The factory never merges.
 
 The owner's decisions of 2026-12-21 are the fixed points:
 
@@ -16,18 +16,22 @@ The owner's decisions of 2026-12-21 are the fixed points:
 - R4 runs on GitHub Actions. The colo controller stays post-v1.
 - "We will be using this for all future Cimmeria development", so the design covers Rust, tests, seeds and live-DB work.
 - `--dangerously-skip-permissions` stays (D-FW27).
+- Acceptance criteria are numbered and enforced, thin bugs are refused, and nothing a stage found is dropped on the way.
+- Packets, bugs, chores and every other issue meant for coding go through research, criteria and plan. A person approves the plan before coding starts.
 
 ## The short version
 
 | Question | Answer |
 |---|---|
-| What starts a build? | An approver adds `factory:build` to an opted-in issue with a complete work form (D-R4-3) |
-| What turns the lane on? | Two keys: `enabled: true` in a reviewed file, and the repo variable `FACTORY_CODE=on` (D-R4-2) |
+| What starts planning? | An approver adds `factory:plan` to an opted-in issue with a complete packet, bug or chore form (D-R4-17) |
+| What starts a build? | An approver has read the posted plan and adds `factory:build`. That approves this exact plan (D-R4-19) |
+| What turns the lane on? | Two keys: the switches in a reviewed file (`plan.enabled` and `enabled`), and the repo variable `FACTORY_CODE=on` (D-R4-2) |
 | What turns it off? | Delete the variable or set it to `off`. Triage keeps running. `/factory pause` stops both |
 | Who builds and tests? | The coder job on a hosted Linux runner, then the repo's own CI on the pull request (D-R4-6) |
 | Who pushes? | A job that holds only the push App's token and never runs a model or the changed code (D-R4-7) |
 | What stops a bad path? | A gate on the raw diff inside the push job, before any write (D-R4-8) |
-| Who merges? | A person, through the merge queue |
+| When is a change called ready? | CI is green, the reviewer passed it, and every numbered criterion is met or handed to a person to check (D-R4-20) |
+| Who merges? | A person, through the merge queue. The person also closes the issue |
 | How many tries? | One build and at most two fix rounds per label. Adding the label again continues the same pull request |
 
 ## Findings
@@ -48,8 +52,30 @@ The owner's decisions of 2026-12-21 are the fixed points:
 | F12 | The merge queue is the first place the changed code meets `main` as it is now. The pull request CI tests the merge with `main` at push time | UAT C5 |
 | F13 | Six workspace crates do not build on Linux: `cimmeria-app`, `content-editor`, `scene-editor`, `client-telemetry`, `client-patches`, `lab` | [Rust, seeds and Windows](#rust-seeds-and-windows) |
 | F14 | Nested `CLAUDE.md`, `AGENTS.md` and `.claude/` folders steer an agent that works in that folder. There are none today, so a rule that names only the root files would let the factory add one | D-R4-8 |
+| F15 | The outcome never reads the reviewer's answers on the acceptance criteria. A review that says "pass" and "criterion not met" gives `ready` | D-R4-20, R4-24 to R4-27 |
+| F16 | A bug with no reproduction, no expected behaviour and no criteria is admitted: the bug form reports gaps, and nothing reads them | R4-30 |
+| F17 | `lane.json` takes packets and bugs, but all five pilot issues are chores | D-R4-3, R4-31 |
+| F18 | Material is lost between steps: approver comments on a first build, the triage result, the coder's open questions and facts, and what the last review asked for | R4-25, R4-28, R4-32, the [stage contract](work-packets-w6.md#stage-contract) |
+| F19 | The donor's `spec-writer`, `architect`, `decompose.mjs` and `routes.mjs` cannot be switched on as they are: their schemas have no criterion numbers or sources, `decompose` files child issues that our own form check refuses, and the routes sit behind the donor's pilot switch | D-R4-24 |
+
+## How planning works
+
+```mermaid
+flowchart LR
+  L["Approver adds factory:plan"] --> A["admit<br/>first App"]
+  A --> R["research<br/>model, read only"] --> PR["post the research<br/>first App"]
+  PR --> C["criteria<br/>model, read only"] --> PC["post the criteria<br/>first App"]
+  PC --> P["plan<br/>model, read only"] --> PP["post the plan<br/>first App"]
+  PP --> H["Person reads the plan"]
+  H -->|"adds factory:build"| B["The build starts"]
+  H -->|"changes the issue, adds factory:plan"| A
+```
+
+Each stage writes a record with the hashes of everything it read, and its own hash is in the comment. The build reads the three records back from the comments and refuses when one was edited, when they do not belong together, or when the issue changed since. A stage that has a question for a person stops there. What each step reads, writes and posts is in the [stage contract](work-packets-w6.md#stage-contract).
 
 ## How a run works
+
+A build starts from the approved plan.
 
 ```mermaid
 flowchart LR
@@ -85,20 +111,29 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 |---|---|---|---|
 | D-R4-1 | The code lane is new code in `factory/cimmeria/code/` and new `factory-code*.yml` workflows. It reuses the policy, form, path-parsing, executor and validation helpers. It does not turn on the donor's implementer route | Proposed | F1. It also leaves only docs, workflow tests and one allowlist row in common with the parallel work. Rejected: activating the donor route |
 | D-R4-2 | The lane has its own two keys: `enabled` in `factory/cimmeria/code/lane.json` and the repo variable `FACTORY_CODE`. `FACTORY_MODE` stays `triage` and `pilot.enabled` stays `false` | Proposed | F2. Turning the lane off cannot disturb triage. This replaces the "pilot mode" wording of the activation matrix |
-| D-R4-3 | A build starts when an approver adds `factory:build` to an issue that has `factory:opt-in` and a complete packet or bug form. The issue body is the specification. Nothing starts by itself | Decided (owner, R4-C3) | Each run is a person's choice while the lane is new. Rejected for now: starting straight after triage |
-| D-R4-4 | One open factory pull request per issue. Adding the label again continues it: new `main`, the old change, and approvers' comments since. After a merge, the label starts a new one | Proposed | "One issue may turn into multiple PRs" (D-FW38) still holds, one after another |
+| D-R4-3 | A build starts when an approver adds `factory:build` to an issue that has `factory:opt-in`, a complete packet, bug or chore form, and a finished plan (D-R4-19). Nothing starts by itself | Decided (owner, R4-C3; chores and the plan added 2026-12-21) | Each run is a person's choice while the lane is new. Rejected for now: starting straight after triage |
+| D-R4-4 | One open factory pull request per issue. Adding the label again continues it: new `main`, the old change, and all approvers' comments. After a merge, the label starts a new one | Proposed | "One issue may turn into multiple PRs" (D-FW38) still holds, one after another |
 | D-R4-5 | Live runs are found by asking GitHub whether the recorded run is still going, not by claim age or label generation | Proposed | See [Label bypass](#label-bypass-of-live-claims) |
-| D-R4-6 | CI on the pull request is the proof, not the coder's word. The lane adds `full-ci`, then closes and reopens the pull request once so CI sees the label | BlockedDecision (R4-C4) | F5. The coder cannot change `.github/`, so it cannot weaken the check |
+| D-R4-6 | CI on the pull request is the proof, not the coder's word. The lane adds `full-ci`, then closes and reopens the pull request once so CI sees the label | Decided (owner, R4-C4) | F5. The coder cannot change `.github/`, so it cannot weaken the check |
 | D-R4-7 | The coder hands over a patch. The push job rebuilds the tree from it with Git plumbing, and creates blobs, tree, commit and branch through the GitHub API. Every SHA GitHub returns must equal the one computed locally | Proposed | No working tree, hooks, filters or Git credential in the job that holds write access. Rejected: a Git bundle and `git push` |
 | D-R4-8 | The path gate runs on the raw diff in the push job. The list is a new `protected.json`; `paths.json` is not changed | Proposed; the protected list is decided (owner, R4-C2) | Editing `paths.json` voids triage approvals in flight. See [Protected paths](#protected-paths) |
 | D-R4-9 | The model runs as a separate Linux user with no sudo, no Docker socket and no view of the runner's processes. Factory jobs restore the Rust cache and never save it. Bash commands may run for 60 minutes | Proposed | F7, F8, F9. The job stops if any isolation check fails |
 | D-R4-10 | A scheduled sweep every 30 minutes marks a dead run's status comment as stopped | Proposed | F10. Rejected: `always()` and the banned trigger |
 | D-R4-11 | The coder's repo rules come from a factory-owned file that is put in the prompt | Proposed | See [How the coder gets the rules](#how-the-coder-gets-the-repo-rules) |
-| D-R4-12 | For the coder and reviewer, a permission denial is counted and reported; it no longer voids the run. Triage is unchanged | BlockedDecision (R4-C5) | See [D-FW50 revisited](#d-fw50-revisited) |
+| D-R4-12 | For the coder and reviewer, a permission denial is counted and reported; it no longer voids the run. Triage is unchanged | Decided (owner, R4-C5) | See [D-FW50 revisited](#d-fw50-revisited) |
 | D-R4-13 | Limits: 1 run at a time, 120 minutes and 120 turns for the coder, 2 fix rounds, attempt 1 only. The first three pull requests are at most 10 files and 300 lines | Proposed; later caps R4-C7 | R4-2 and D-FW38. All live in `lane.json`, so a change is a reviewed diff |
 | D-R4-14 | Implementer: Sonnet, high effort. Reviewer: Sonnet, medium effort | Decided (D-FW43) | Set in `lane.json`, not in repo variables |
 | D-R4-15 | Hosted runs get no MCP servers, no lab and no game client. An issue that needs them stops with `blocked` | Proposed | R4-6, R4-7 and R4-8 wait for a later campaign |
 | D-R4-16 | The factory never queues, merges, approves or closes a pull request for good | Decided (owner: a person queues) | The only close is the one-second close and reopen of D-R4-6 |
+| D-R4-17 | Planning has its own label, `factory:plan`, and its own switch, `plan.enabled` in `lane.json`. `FACTORY_CODE` and the pause cover it too | Proposed (R4-C13) | Rejected for now: planning every triaged issue by itself, which spends tokens on issues nobody has chosen |
+| D-R4-18 | Every stage writes a record: what it read (hashes), its verdict and its data. The research, criteria and plan records are posted whole, in readable form and as JSON, with a SHA-256 in the comment. A later step accepts one only if the bot wrote it, nobody edited it and it renders again to the same text | Decided (owner: every stage posts its result); the format is proposed | The issue is the only store that lasts longer than a run's artifacts and that a person can read. Rejected: hidden state, or a file in the repo |
+| D-R4-19 | Adding `factory:build` after the plan was posted approves that plan, by its hash. An edit to the issue, or a newer planning run, cancels it. A plan is good for 14 days; a continuation keeps its plan | Decided (owner: a person approves the plan); the way to approve is proposed (R4-C14) | One action, checked against GitHub's own label event. Rejected: a typed command, which is a second way to do the same thing |
+| D-R4-20 | Acceptance criteria get numbers. Planning may add some, but cannot change or drop the author's. The reviewer answers `met`, `not_met` or `cannot_check` for each; a missing answer counts as not met. `ready` needs none unmet. `cannot_check` goes on a list for the person | Decided (owner: number and enforce) | F15 |
+| D-R4-21 | An issue is refused when it is a thin bug, has a `needs-spec`, `needs-info` or `duplicate` label, has an open question, or depends on an open issue | Decided (owner: reject thin bugs); the labels and dependencies are proposed | F16 |
+| D-R4-22 | A plan over the size limit is posted, but cannot be built. A person splits the issue | Proposed (R4-C15) | Rejected for now: the factory files child issues by itself |
+| D-R4-23 | A factory pull request says `Refs`, never `Closes`. The person closes the issue | Proposed (R4-C16) | The pull request is written before the review, so it cannot know what a person still has to check |
+| D-R4-24 | The planning models can only read: `Read`, `Grep` and `Glob`. The donor's spec and architect code is a design source, not switched on. Its `topoOrder` and our own form, hash and executor helpers are imported | Proposed | F19. With no shell, a hostile issue has much less to work with |
+| D-R4-25 | Verify, CI Doctor, automatic updates and the lab are not needed for turn-on | Decided (owner), and the architect agrees | Full CI, enforced criteria, the plan approval and a person's review cover the first pull requests. What only a running game can show ends up on the person's list (`cannot_check`) |
 
 ## Protected paths
 
@@ -177,7 +212,7 @@ Measured from recent runs:
 | Full merge-queue run | about 18 minutes; the build and test job took 12.7 |
 | Triage run | 0.5 to 4.7 minutes |
 
-Not measured: how long the coder takes, how many tokens it uses, and how a build does on a runner that shares its time with a model. The hard limits are 120 minutes for a coder job, 60 for a review and 60 for the CI wait. The pilot records the real figures ([UAT](worknotes/uat.md#what-to-record)).
+Planning adds three short model runs, each with a 30-minute limit. Not measured: how long those take, how long the coder takes, how many tokens it uses, and how a build does on a runner that shares its time with a model. The hard limits are 120 minutes for a coder job, 60 for a review and 60 for the CI wait. The pilot records the real figures ([UAT](worknotes/uat.md#what-to-record)).
 
 - **Money:** the repository is public, so hosted minutes are free. The model runs on the subscription, so the cost is its usage limit, shared with everyone who uses that account. When the limit is hit, the run stops and says so.
 - **One extra short job:** adding `factory:build` also starts the triage dispatcher, which refuses the label before it calls GitHub.
@@ -189,7 +224,7 @@ D-FW50 voids a run when the model's result lists one or more permission denials.
 
 For a coding run it is wrong. The run is long, a denied command is often followed by a working one, and the result is checked three more times: the path gate, CI and a second model.
 
-**Proposed (D-R4-12):** the coder and the reviewer keep their result. The number and shape of the denials go into `run.json` and the pull request body. Every other D-FW50 check stays: an error result, a missing result and a wrong subtype still void the run. If a denied command left the work incomplete, the coder must say `blocked`.
+**Decided (D-R4-12, owner, 2026-12-21):** the coder and the reviewer keep their result. The number and shape of the denials go into `run.json` and the pull request body. Every other D-FW50 check stays: an error result, a missing result and a wrong subtype still void the run. If a denied command left the work incomplete, the coder must say `blocked`.
 
 ## Label bypass of live claims
 
@@ -220,7 +255,7 @@ Useful but not required: R3F-02 (retry GitHub reads) makes the CI wait sturdier.
 
 ## Pilot issues
 
-All five are open with `factory:opt-in` and `kind:chore`. Their text is data for the factory, not instructions to it.
+All five are open with `factory:opt-in` and `kind:chore`. Their text is data for the factory, not instructions to it. Each one goes through planning first. A test issue with one criterion that cannot be met on purpose comes before them ([UAT B17](worknotes/uat.md#phase-b-refusals)).
 
 | Order | Issue | Why there |
 |---|---|---|
@@ -243,38 +278,42 @@ Before each one, check that nobody has already done it.
 | R4-5 coder credential | D-R4-9, R4-16, R4-16b, UAT P1 |
 | R4-6, R4-7 lab | Not in this campaign (D-R4-15) |
 | R4-8 tool inventory | No MCP; `--strict-mcp-config`; R4-09 |
-| R4-10 owner go | R4-C1: go for building waves 1 to 3. The decision to turn the lane on comes after R4-20 |
+| R4-10 owner go | R4-C1: go for building waves 1 to 3, then go for turn-on once waves 5 to 8 are built and the probes (R4-20) pass |
 | Items D-FW58 put off to R4: status writer, stop recovery | The code lane has its own (R4-03, R4-18). The triage versions stay deferred |
 
-**Stays after v1** (from the factory gap study): the colo controller and its runners, Azure storage and Key Vault, the status board, usage per person, planning with `/factory approve`, refining and diagnosing issues, automatic branch updates and CI reruns, the lab and wire-client Verify step, and a maintenance agent.
+**Stays after v1** (from the factory gap study): the colo controller and its runners, Azure storage and Key Vault, the status board, usage per person, child issues made from a plan, diagnosing failed runs, automatic branch updates and CI reruns, the lab and wire-client Verify step, and a maintenance agent. None of them is needed for turn-on (D-R4-25).
 
 ## Owner calls
 
-The owner answered four of these on 2026-12-21:
+The owner answered these on 2026-12-21:
 
 | # | Question | Answer |
 |---|---|---|
-| R4-C1 | Go or no-go on R4 (R4-10) | **Build waves 1 to 3 now.** Turning the lane on is decided after the probes (R4-20) |
+| R4-C1 | Go or no-go on R4 (R4-10) | **Go, with the stages first.** Waves 1 to 3 were built at once. The lane is turned on after waves 5 to 8 are on `main` and the probes (R4-20) pass |
 | R4-C2 | Protect the extra files? | **All five groups** |
 | R4-C3 | What starts a build? | **A `factory:build` label** |
 | R4-C6 | Limit the factory Environments to `main`? | **No, leave them open to any branch.** This is against the recommendation. The risk is recorded in the [threat model](worknotes/threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments) |
+| R4-C4 | Full CI on every factory pull request? | **Yes** |
+| R4-C5 | Keep a coding run that had a permission denial? | **Yes, and report it** |
 
-The rest are open. Before the lane is turned on, the owner must answer R4-C4 and R4-C5 and decide to turn it on. R4-C12 is best answered at the same time. None of them blocks waves 1 to 3: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet.
+The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts. R4-C12 is best answered before the lane is turned on.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| R4-C4 | Full CI on every factory pull request? | (a) Yes, with `full-ci`. (b) Quick CI only, and let the merge queue find the rest | **(a)**. It is free, and it lets the factory fix its own failures |
-| R4-C5 | Keep a coding run that had a permission denial? | (a) Yes, and report it. (b) Void it, as now | **(a)** |
 | R4-C7 | Size caps after the first three pull requests | (a) 30 files and 1,500 lines. (b) Stay at 10 and 300. (c) No cap | **(a)**, then review it after ten pull requests |
 | R4-C8 | Stop the push App from creating tags and other branches with a ruleset? | (a) Not now. (b) Add tag and branch rulesets with a bypass for people and release jobs | **(a)**. A wrong bypass list would break releases. The job's own code allows only its one branch |
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
 | R4-C10 | Triage time limit: 45 minutes in the workflow, 120 in the docs | (a) Correct the docs to 45. (b) Raise the workflow | **(a)**. The longest triage run read took 4.7 minutes |
 | R4-C11 | Lab and client work for the factory (R4-6, R4-7) | (a) A later campaign. (b) Add it here | **(a)** |
 | R4-C12 | May the factory change the release and image-scan files? Release jobs that hold the launcher signing key or can publish run `tools/launcher-release/`, `docker/` and `tools/container-smoke.sh` after a merge, and `.trivyignore` hides scan findings | (a) Refuse those four. (b) Refuse all of `tools/` and `docker/`, and the scan and lint settings. (c) Allow them and list them in the pull request, as built now | **(a)**. A person can still change them. It needs a small packet: `protected.json` and `coding.md` change together |
+| R4-C13 | What starts planning? | (a) An approver adds `factory:plan`. (b) It starts by itself after triage, for every opted-in issue with a good form | **(a)** for now. Every run is a choice while the figures are unknown. (b) is a small change later |
+| R4-C14 | How does a person approve a plan? | (a) By adding `factory:build` after the plan is posted. (b) By a comment such as `/factory approve`, and then the label | **(a)**. One action, tied to the plan's hash |
+| R4-C15 | What happens when a plan is bigger than one pull request may be? | (a) It stops, and a person splits the issue with the plan's parts as a guide. (b) The factory files one child issue for each part | **(a)** for the pilot. (b) is the next step once the plans prove good |
+| R4-C16 | Who closes the issue after the merge? | (a) A person, after checking the list. (b) The merge does it by itself when no item is left for a person | **(a)**. (b) needs one more write permission in the last job |
 
 ## Packets
 
-Waves 1 to 3 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 4 is live work with the owner.
+Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 9 is live work with the owner. Waves 5 to 8 have 26 packets; the order inside each wave is at the top of its file, and the general rules are in [wave 5](work-packets-w5.md#dispatch-rules-for-waves-5-to-8). "Security" means a second, read-only review by `network-security-auth`.
 
 | Packet | Wave | What | Agent | Status | Depends on |
 |---|---|---|---|---|---|
@@ -299,9 +338,35 @@ Waves 1 to 3 each ship as **one pull request** from an integration branch, in or
 | [R4-17](work-packets-w3.md#r4-17-the-round-workflow) | 3 | Round workflow | packet-coder | Done | R4-16b |
 | [R4-18](work-packets-w3.md#r4-18-the-caller-and-the-sweep-workflow) | 3 | Caller and sweep workflows | packet-coder | Done | R4-17 |
 | [R4-19](work-packets-w3.md#r4-19-docs) | 3 | Docs | documentation-writer | Done | R4-18, R3F-05 |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 4 | Live probes P1 to P4 | orchestrator, ops, owner | BlockedDependency | wave 3 on `main`, owner steps 1 to 4 |
-| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 4 | Turn the lane on | packet-coder | BlockedDecision | R4-20, the owner's decision to turn the lane on, R4-C4, R4-C5 |
-| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 4 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
-| [R4-23](work-packets-w3.md#r4-23-close-out) | 4 | Close-out | documentation-writer | BlockedDependency | R4-22 |
+| [R4-24](work-packets-w5.md#r4-24-number-the-acceptance-criteria) | 5 | Number and grade the criteria | packet-coder | Ready | wave 3 |
+| [R4-25](work-packets-w5.md#r4-25-brief-version-2) | 5 | Brief version 2, with comments | packet-coder | BlockedDependency | R4-24 |
+| [R4-26](work-packets-w5.md#r4-26-the-reviewer-answers-by-number) | 5 | Review by criterion number | packet-coder | Ready | wave 3 |
+| [R4-27](work-packets-w5.md#r4-27-an-unmet-criterion-is-never-ready) | 5 | Unmet is never ready | packet-coder, security | BlockedDependency | R4-24, R4-25, R4-26 |
+| [R4-28](work-packets-w5.md#r4-28-give-both-models-what-they-were-missing) | 5 | Prompts with all the material | packet-coder, security | BlockedDependency | R4-25 |
+| [R4-29](work-packets-w5.md#r4-29-the-coders-proof-in-the-pull-request) | 5 | Proof in the pull request | packet-coder | BlockedDependency | R4-25, R4-26 |
+| [R4-30](work-packets-w6.md#r4-30-refuse-work-that-is-not-ready) | 6 | Refuse thin and blocked issues | packet-coder, security | BlockedDependency | wave 5 |
+| [R4-31](work-packets-w6.md#r4-31-admission-uses-the-gate-and-takes-chores) | 6 | Shared label gate, chores | packet-coder, security | BlockedDependency | R4-30 |
+| [R4-32](work-packets-w6.md#r4-32-the-reviewer-sees-the-last-round) | 6 | Last findings to the reviewer | packet-coder, security | BlockedDependency | wave 5 |
+| [R4-33](work-packets-w6.md#r4-33-the-stage-record) | 6 | Stage record and hash | packet-coder, security | BlockedDependency | wave 5 |
+| [R4-34](work-packets-w6.md#r4-34-the-planning-switch-and-its-status-comment) | 6 | Planning switch, stops, status | packet-coder | BlockedDependency | wave 5 |
+| [R4-35](work-packets-w6.md#r4-35-the-three-stage-agents) | 6 | Three read-only agents, schemas | packet-coder, security | BlockedDependency | wave 5 |
+| [R4-36](work-packets-w7.md#r4-36-check-what-each-model-stage-says) | 7 | Check each stage's output | packet-coder | BlockedDependency | wave 6 |
+| [R4-37](work-packets-w7.md#r4-37-the-stage-prompts) | 7 | Stage prompts | packet-coder, security | BlockedDependency | wave 6 |
+| [R4-38](work-packets-w7.md#r4-38-start-a-planning-run) | 7 | Planning admission | packet-coder, security | BlockedDependency | wave 6 |
+| [R4-39](work-packets-w7.md#r4-39-run-one-planning-model) | 7 | Planning runner | packet-coder, security | BlockedDependency | R4-37 |
+| [R4-40](work-packets-w7.md#r4-40-post-a-stages-result) | 7 | Post a stage's result | packet-coder, security | BlockedDependency | R4-36, R4-38, R4-39 |
+| [R4-41](work-packets-w7.md#r4-41-correct-a-dead-planning-run) | 7 | Planning sweep | packet-coder, security | BlockedDependency | R4-38 |
+| [R4-42](work-packets-w8.md#r4-42-the-planning-workflow) | 8 | Planning workflow | packet-coder, security | BlockedDependency | wave 7 |
+| [R4-43](work-packets-w8.md#r4-43-is-there-an-approved-plan) | 8 | Read back the approved plan | packet-coder, security | BlockedDependency | wave 7 |
+| [R4-44](work-packets-w8.md#r4-44-no-build-without-it) | 8 | No build without a plan | packet-coder, security | BlockedDependency | R4-43 |
+| [R4-45](work-packets-w8.md#r4-45-the-plan-reaches-the-coder-the-reviewer-and-the-pull-request) | 8 | Plan in prompts and pull request | packet-coder, security | BlockedDependency | R4-44, R4-46 |
+| [R4-46](work-packets-w8.md#r4-46-record-what-each-run-read) | 8 | Hashes of what each run read | packet-coder, security | BlockedDependency | wave 7 |
+| [R4-47](work-packets-w8.md#r4-47-the-whole-chain-offline) | 8 | Plan to build, offline test | packet-coder | BlockedDependency | R4-42, R4-45 |
+| [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | BlockedDependency | R4-42 |
+| [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | BlockedDependency | R4-45 |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 | orchestrator, ops, owner | BlockedDependency | wave 8 on `main`, owner steps 1 to 4 |
+| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
+| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
+| [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |
 
 The factory cannot build itself, so all of these are built by local agents.

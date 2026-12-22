@@ -51,18 +51,22 @@ Add what is missing, then accept the new permissions on the installation page. D
 
 ## 4. Add the label and the variable
 
-1. Label `factory:build`. Suggested text: "An approver asks the factory to write this change".
-2. Repository variable `FACTORY_CODE` with the value `off`.
+1. Label `factory:plan`. Suggested text: "An approver asks the factory to research and plan this issue".
+2. Label `factory:build`. Suggested text: "An approver has read the plan and asks the factory to write this change".
+3. Repository variable `FACTORY_CODE` with the value `off`.
 
 ## 5. Turn the lane on
 
-Only after the probes pass, you have decided to turn the lane on, and the R4-21 pull request has merged:
+You approved this on 2026-12-21, on the condition that the planning stages are built first. Do it only after waves 5 to 8 are on `main`, the probes pass, and the R4-21 pull request has merged:
 
 1. Set `FACTORY_CODE` to `on`.
-2. Add `factory:build` to the first pilot issue.
+2. Add `factory:plan` to the first test issue, then to the first pilot issue.
+3. Read the three comments the factory posts: research, acceptance criteria, plan. If something is wrong, change the issue text or write a comment, and add `factory:plan` again (remove it first if it is still there).
+4. When the plan is right, add `factory:build`. That is your approval of this exact plan. If someone edits the issue or the plan after that, the build is refused.
+5. After the merge, check the items the factory left for a person, and close the issue. The factory does not close it.
 
 To turn it off again: [UAT § Rollback](uat.md#rollback).
 
 ## Decisions to give first
 
-Steps 1 to 4 need no more decisions. Step 5 needs three: turning the lane on (after the probes), R4-C4 and R4-C5. R4-C7 can wait until the third pilot merge, and R4-C8 to R4-C11 until the pilot. They are in the [ledger](../README.md#owner-calls).
+Steps 1 to 4 need no more decisions, and neither does step 5: turn-on, R4-C4 and R4-C5 are decided. Four calls about planning (R4-C13 to R4-C16) are built to the recommendation; say so before wave 7 starts if you want something else. R4-C12, which files the factory may not touch in the release tools, is best answered before step 5. R4-C7 can wait until the third pilot merge, and R4-C8 to R4-C11 until the pilot. They are in the [ledger](../README.md#owner-calls).
