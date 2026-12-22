@@ -112,7 +112,7 @@ It does nothing in mode `off`, while paused, or with no bot login. The comment t
 wave-review: ship docs/analysis/<campaign>/worknotes/<report>.md
 ```
 
-The word is `ship`, `fix` or `decision`, and the report path is optional. `wave-review:` must start its line, outside code fences and HTML comments. A `ship` followed by anything but a report path does not count. The latest verdict wins. A `ship` no longer counts once a child reopens after it, when a child's reopen time cannot be read, or when a child belongs to another repository.
+The word is `ship`, `fix` or `decision`, and the report path is optional. `wave-review:` must start its line, outside code fences and HTML comments. A `ship` followed by anything but a report path does not count, and it cancels any earlier verdict. The latest verdict wins. A `ship` no longer counts once a child reopens after it, when a child's reopen time cannot be read, or when a child belongs to another repository.
 
 **What it writes, when it may write.** It ticks boxes under `### Packets` (wave) or `### Waves` (campaign) and refuses any other body change. It keeps one progress comment marked `<!-- cimmeria-factory:rollup v=1 parent=N -->`. If a child reopens, it reopens the parent only when the factory closed it, then checks the campaign once. A parent that a person closed is never reopened.
 
