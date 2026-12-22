@@ -1,11 +1,11 @@
 // Runs one /factory command (W4-12, D-FW46) from an issue comment: an approver may pause, only a repository admin may
-// resume (D-FW61). In shadow it prints a dry run and sends no write; only triage sets FACTORY_PAUSED, notices and replies.
+// resume (D-FW61). In shadow it prints a dry run and sends no write; only triage sets FACTORY_PAUSED and replies.
 
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { loadPolicy, approverOk } from './policy.mjs';
-import { parseCommand, noticeBody, replyBody } from './command.mjs';
+import { parseCommand, replyBody } from './command.mjs';
 import { commandClient, openCommandClients, PAUSED_PATH } from './command-client.mjs';
 import { adminOk } from './admin.mjs';
 
@@ -65,7 +65,7 @@ export async function runCommand(env = process.env, { clients, log = console.log
     return { action: 'manual', exit: 1 };
   };
   if (!live) {
-    say(`factory command (shadow, dry run): would set FACTORY_PAUSED=${value} and post notices; variables token ${clients.vars ? 'present' : 'absent'}`);
+    say(`factory command (shadow, dry run): would set FACTORY_PAUSED=${value}; variables token ${clients.vars ? 'present' : 'absent'}`);
     return { action: 'dry-run', exit: 0 };
   }
   if (!clients.vars) {
@@ -90,23 +90,8 @@ export async function runCommand(env = process.env, { clients, log = console.log
     return failed(e);
   }
 
-  let list = [];
-  try {
-    list = (await gh.req('GET', `/repos/{repo}/issues?state=open&labels=${encodeURIComponent(policy.optInLabel)}&per_page=100`)) ?? [];
-  } catch (e) {
-    say(`factory command: cannot list opt-in issues: ${e.message}`);
-  }
-  let notices = 0;
-  for (const i of list.filter((x) => !x.pull_request && x.number !== number).slice(0, 30)) {
-    try {
-      await gh.req('POST', `/repos/{repo}/issues/${i.number}/comments`, { body: noticeBody(cmd.verb, by) });
-      notices += 1;
-    } catch (e) {
-      say(`factory command: notice on #${i.number} failed: ${e.message}`);
-    }
-  }
-  await reply('done', { value, notices });
-  say(`factory command: FACTORY_PAUSED=${value}, ${notices} notice(s)`);
+  await reply('done', { value });
+  say(`factory command: FACTORY_PAUSED=${value}`);
   return { action: cmd.verb, exit: 0 };
 }
 

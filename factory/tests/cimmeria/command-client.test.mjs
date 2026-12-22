@@ -37,11 +37,12 @@ test('triage: the issues token reads a permission and comments; the variables to
   assert.equal(raw.calls.length, 2);
 });
 
-test('triage: the open opt-in issues list with the fixed query goes to the issues token', async () => {
+test('triage: the open issues list is refused', async () => {
+  // Guard: a revert allows the read.
   const raw = fakeToken('o/r');
   const gh = commandClient(raw, fakeToken('o/r'), { mode: 'triage' });
-  await gh.req('GET', '/repos/{repo}/issues?state=open&labels=opt-in&per_page=100');
-  assert.equal(raw.calls.length, 1);
+  await assert.rejects(gh.req('GET', '/repos/{repo}/issues?state=open&labels=opt-in&per_page=100'), /is not allowed/);
+  assert.equal(raw.calls.length, 0);
 });
 
 test('triage: a PATCH of FACTORY_PAUSED with a value other than 0 or 1, or an extra key, throws', async () => {
