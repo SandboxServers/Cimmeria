@@ -260,7 +260,7 @@ jobs:
     outputs:
       state: ${{ steps.push.outputs.state || steps.check.outputs.state }}
       head_sha: ${{ steps.push.outputs.head_sha }}
-      code: ${{ needs.code.outputs.code }}
+      code: ${{ steps.push.outputs.code || steps.check.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
