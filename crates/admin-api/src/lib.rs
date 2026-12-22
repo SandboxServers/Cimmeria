@@ -10,6 +10,7 @@
 
 mod login_port;
 pub mod middleware;
+mod proofc_prelude;
 mod request_span;
 pub mod routes;
 pub mod ws;

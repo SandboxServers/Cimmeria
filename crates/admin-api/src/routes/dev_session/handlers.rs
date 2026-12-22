@@ -13,6 +13,7 @@ use super::forwarded_for::rate_limit_ip;
 use super::launcher_kind;
 use super::quota::{ip_key, validate_install_id, WindowTable};
 use super::refusal_log;
+use super::session_quota_kernel::{self, RefreshStep};
 use super::token::{
     encode_token, load_secret, AuthError, TokenClaims, SESSION_KIND_LAB, SESSION_KIND_LAUNCHER,
     SESSION_KIND_PLAYER,
@@ -447,25 +448,36 @@ pub(super) fn refresh_with_headers(
     // Checked before the expiry test on purpose: once the expiry is
     // clamped to the session deadline the two coincide, and
     // "mint a fresh session" is the actionable message of the two.
-    let elapsed = now_unix.saturating_sub(claims.iat).max(0);
-    if elapsed >= policy.max_session_secs {
-        return Err(AuthError::SessionLifetimeExceeded {
-            elapsed,
-            cap: policy.max_session_secs,
-        });
-    }
+    //
     // Refresh of an already-expired token: forbid. The launcher's
     // 401-on-expiry path mints a fresh session instead — refresh is
     // only for "almost-expired but still valid."
-    if claims.exp <= now_unix {
-        return Err(AuthError::Expired {
-            exp: claims.exp,
-            now: now_unix,
-        });
-    }
+    //
+    // Both rules, and the clamp to the session deadline, are verified in
+    // `session_quota_kernel.pf`.
+    let step = session_quota_kernel::refresh_token(
+        claims.iat,
+        claims.exp,
+        now_unix,
+        TOKEN_TTL_SECONDS,
+        policy.max_session_secs,
+    );
+    let new_exp = match step {
+        RefreshStep::Renew(new_exp) => new_exp,
+        RefreshStep::SessionOver(elapsed) => {
+            return Err(AuthError::SessionLifetimeExceeded {
+                elapsed,
+                cap: policy.max_session_secs,
+            })
+        }
+        RefreshStep::TokenExpired => {
+            return Err(AuthError::Expired {
+                exp: claims.exp,
+                now: now_unix,
+            })
+        }
+    };
     let endpoint = endpoint_for(peer_ip, headers)?;
-    let session_deadline = claims.iat.saturating_add(policy.max_session_secs);
-    let new_exp = (now_unix + TOKEN_TTL_SECONDS).min(session_deadline);
     let new_claims = TokenClaims {
         iss: claims.iss,
         sub: claims.sub,
@@ -492,7 +504,7 @@ pub(super) fn refresh_with_headers(
         account_name = new_claims.acct.as_deref(),
         old_exp = claims.exp,
         new_exp,
-        session_age_secs = elapsed,
+        session_age_secs = now_unix.saturating_sub(claims.iat).max(0),
         caller_forwarded,
         peer_loopback,
         "Refreshed dev-session telemetry token"
