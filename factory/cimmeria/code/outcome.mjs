@@ -1,6 +1,7 @@
 // The outcome of one code lane round: whether the change is ready, goes back for another
 // round, or stops. It posts the round's pull request comment, updates the status comment,
 // writes the feedback for the next round, and writes the note when a build stops.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,6 +22,50 @@ const RESULT_WORD = { met: 'met', not_met: 'not met', cannot_check: 'a person mu
 
 const stop = (code) => ({ outcome: 'stopped', code });
 const hasBlocking = (review) => Array.isArray(review.comments) && review.comments.some((c) => c?.severity === 'blocking');
+const HASH = /^[0-9a-f]{64}$/;
+
+/** The SHA-256 of a file's bytes as 64 hex characters, or null when the file cannot be read. */
+export function fileHash(path) {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/** The run.json in `dir` as an object, or null when it is missing, unparsable or not an object. */
+function runOf(dir) {
+  try {
+    const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+    return run && typeof run === 'object' ? run : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * handoffCheck: whether the reviewer read this round's files. With a review, the reviewer's run.json must hold the brief
+ * hash and the patch hash computed here, and the implementer's run.json must agree with the patch when it recorded one.
+ * Returns 'BAD_HANDOFF' on a difference or a missing hash, else null.
+ */
+export function handoffCheck({ review, briefHash, patchHash, codeRun, reviewRun }) {
+  if (!review) return null;
+  const same = (got, want) => typeof want === 'string' && HASH.test(want) && got === want;
+  if (!codeRun || !same(reviewRun?.inputs?.patch, patchHash) || !same(reviewRun?.inputs?.brief, briefHash)) return 'BAD_HANDOFF';
+  const recorded = codeRun.outputs?.patch;
+  if (typeof recorded === 'string' && recorded !== patchHash) return 'BAD_HANDOFF';
+  return null;
+}
+
+/** The round's build line: the plan (when there is one), the patch, and the patch the review read, each in 12 characters. */
+function builtLine({ plan, patchHash, reviewedHash }) {
+  const short = (hash) => (typeof hash === 'string' && HASH.test(hash) ? hash.slice(0, 12) : 'none');
+  const parts = [];
+  if (plan !== null && plan !== undefined) parts.push(`plan ${createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12)}`);
+  parts.push(`patch ${short(patchHash)}`);
+  if (reviewedHash !== undefined) parts.push(`reviewed patch ${short(reviewedHash)}`);
+  return `Built from ${parts.join(', ')}.`;
+}
 
 /**
  * The graded row of each criterion, in order. A criterion the review left out gets the missing-answer evidence.
@@ -37,14 +82,16 @@ function gradeRows(criteria, contract) {
  * the build; a missing review is a model failure; a brief with no criteria is a bad handoff; a passing
  * review with no blocking finding, green CI and every criterion graded met or left for a person to check
  * is ready; anything else goes back for another round until the rounds run out.
- * @param {{ review?: object | null, ci?: object | null, round: number, fixRounds: number, criteria?: object[] }} input
+ * A handoff code from handoffCheck stops the build before the criteria are read.
+ * @param {{ review?: object | null, ci?: object | null, round: number, fixRounds: number, criteria?: object[], handoff?: string | null }} input
  * @returns {{ outcome: 'ready' | 'changes' | 'stopped', code?: string }}
  */
-export function decide({ review, ci, round, fixRounds, criteria }) {
+export function decide({ review, ci, round, fixRounds, criteria, handoff = null }) {
   const state = ci?.state;
   if (state === 'timeout') return stop('CI_TIMEOUT');
   if (state === 'not_full') return stop('CI_NOT_FULL');
   if (!review) return stop('MODEL_FAILED');
+  if (handoff) return stop(handoff);
   if (!Array.isArray(criteria) || criteria.length === 0) return stop('BAD_HANDOFF');
   const grade = gradeContract(criteria, review.contract);
   if (review.verdict === 'pass' && !hasBlocking(review) && state === 'green' && grade.ok) return { outcome: 'ready' };
@@ -89,7 +136,7 @@ export function readOptional(path, fallback, read = readJson) {
 const inline = (text, max) => cleanText(text, max).replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|').replace(/`/g, "'");
 
 /** The pull request comment for one round: verdict, contract table, findings, and the CI result. */
-function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
+function roundComment({ gh, round, decision, review, ci, runUrl, criteria, built }) {
   const lines = [`**Factory build, round ${round + 1}**`, ''];
   // The person-check list and the closing line go after the findings, in their own cut, so they stay in the comment.
   const closing = [];
@@ -130,24 +177,32 @@ function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
     tail.push(`- ${inline(run.conclusion, 40)}: ${base}/${gh.repo}/actions/runs/${run.id}`);
   }
   if (runUrl) tail.push('', `Run log: ${runUrl}`);
+  // The build line ends the comment, after the CI lines.
   return [
     cleanText(lines.join('\n'), TEXT_LIMIT * 3),
     cleanText(closing.join('\n'), TEXT_LIMIT * 4),
     cleanText(tail.join('\n'), TEXT_LIMIT),
+    built ?? '',
   ].filter((part) => part !== '').join('\n');
 }
 
 /**
  * Closes one round: posts the pull request comment, edits the status comment to ready, stopped, or
  * running with the next round, and writes feedback.json into `outDir`. Returns the decision.
- * The criteria are `brief.criteria`.
- * @param {{ gh: object, brief: object, round: number, pr: number, review?: object | null, ci?: object | null, log?: unknown, outDir: string, fixRounds?: number, runUrl?: string }} input
+ * The criteria are `brief.criteria`. `files` names the round's inputs on disk: `briefFile`, the implementer's
+ * output folder `codeDir` (changes.patch and run.json) and the reviewer's output folder `reviewDir` (run.json).
+ * @param {{ gh: object, brief: object, round: number, pr: number, review?: object | null, ci?: object | null, log?: unknown, outDir: string, fixRounds?: number, runUrl?: string, files?: { briefFile?: string, codeDir?: string, reviewDir?: string } }} input
  */
-export async function finishRound({ gh, brief, round, pr, review, ci, log, outDir, fixRounds = LANE.fixRounds, runUrl = runUrlOf() }) {
+export async function finishRound({ gh, brief, round, pr, review, ci, log, outDir, fixRounds = LANE.fixRounds, runUrl = runUrlOf(), files = {} }) {
   const criteria = brief.criteria;
-  const decision = decide({ review, ci, round, fixRounds, criteria });
+  const patchHash = fileHash(files.codeDir === undefined ? undefined : join(files.codeDir, 'changes.patch'));
+  const codeRun = files.codeDir === undefined ? null : runOf(files.codeDir);
+  const reviewRun = review && files.reviewDir !== undefined ? runOf(files.reviewDir) : null;
+  const handoff = handoffCheck({ review, briefHash: fileHash(files.briefFile), patchHash, codeRun, reviewRun });
+  const decision = decide({ review, ci, round, fixRounds, criteria, handoff });
+  const built = builtLine({ plan: brief.plan, patchHash, reviewedHash: review ? (reviewRun?.inputs?.patch ?? null) : undefined });
   await gh.req('POST', `/repos/{repo}/issues/${pr}/comments`, {
-    body: roundComment({ gh, round, decision, review, ci, runUrl, criteria }),
+    body: roundComment({ gh, round, decision, review, ci, runUrl, criteria, built }),
   });
   const next = decision.outcome === 'changes' ? round + 1 : round;
   const state = decision.outcome === 'changes' ? 'running' : decision.outcome;
@@ -216,7 +271,8 @@ async function main(argv) {
     const review = readOptional(a.review, null);
     const ci = readJson(a.ci);
     const log = readOptional(a.log, '', (p) => readFileSync(p, 'utf8'));
-    const decision = await finishRound({ gh, brief, round, pr, review, ci, log, outDir: a.out });
+    const files = { briefFile: a.brief, codeDir: a['code-dir'], reviewDir: a['review-dir'] };
+    const decision = await finishRound({ gh, brief, round, pr, review, ci, log, outDir: a.out, files });
     setOutput('state', decision.outcome);
     if (decision.code) setOutput('code', decision.code);
     return;

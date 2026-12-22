@@ -1,7 +1,7 @@
 // R4-09: the model runner. One coder (implementer) or one reviewer run: it checks the lane, builds the prompt from the
 // control copy's rules, runs the agent through the executor boundary and writes what it got. It writes no GitHub output;
 // a later step reads run.json. The prompt and the transcript never reach a file or the log, nor does a denial's text.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -26,9 +26,26 @@ const DETAIL_MAX = 300;
 /** The first line of a text, cut to 300 characters: the only part of an error that reaches run.json. */
 const firstLine = (text) => String(text ?? '').split('\n')[0].slice(0, DETAIL_MAX);
 
+/** The SHA-256 of bytes, as 64 hex characters. */
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/** The SHA-256 of a file's bytes, or null when the file cannot be read. */
+const hashOf = (path) => {
+  try {
+    return sha256(readFileSync(path));
+  } catch {
+    return null;
+  }
+};
+
+/** The input hashes of a run whose role was given none. */
+const NO_INPUTS = Object.freeze({ brief: null, patch: null, result: null, feedback: null });
+
 /** Removes the files a run writes, so a file the model planted (or a link at its name) is never read or kept. */
 const clearOutputs = (role, out) => {
-  for (const name of [OUTPUT[role], 'run.json']) rmSync(join(out, name), { force: true, recursive: true });
+  // The implementer's changes.patch is written by the collect step after this run, so a copy the model left is removed here.
+  const names = role === 'implementer' ? [OUTPUT[role], 'run.json', 'changes.patch'] : [OUTPUT[role], 'run.json'];
+  for (const name of names) rmSync(join(out, name), { force: true, recursive: true });
 };
 
 /** The detail of a BAD_RESULT. A schema's extra-field error quotes the model's own key, so that case gets a fixed text. */
@@ -39,20 +56,24 @@ const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result h
  * into `out` on every outcome, and the result file (result.json or review.json) when the model produced a result.
  * `handoffError` is set by the CLI when an input file could not be read; the run then stops as BAD_HANDOFF.
  * `control` (the control copy's root) is not read here: the rules and schemas come from this file's own location.
+ * `inputs` holds the SHA-256 of each input file as readHandoff read it; the run.json records it.
  * @param {{ role: 'implementer'|'reviewer', brief: object, feedback?: object|null, patch?: string, coderResult?: object|null,
- *   conflicts?: string[], workspace: string, out: string, env?: object, lane?: object, handoffError?: string|null }} input
+ *   conflicts?: string[], workspace: string, out: string, env?: object, lane?: object, handoffError?: string|null,
+ *   inputs?: object }} input
  */
-export function runModel({ role, brief, feedback = null, patch = '', coderResult = null, conflicts = [], workspace, out, env = process.env, lane = LANE, handoffError = null }) {
+export function runModel({ role, brief, feedback = null, patch = '', coderResult = null, conflicts = [], workspace, out, env = process.env, lane = LANE, handoffError = null, inputs = NO_INPUTS }) {
   if (!Object.hasOwn(OUTPUT, role)) throw new TypeError(`unknown role: ${role}`);
   const stage = lane.stages[role];
   mkdirSync(out, { recursive: true });
   clearOutputs(role, out);
   const run = {
     role, model: stage.model, effort: stage.effort, duration_ms: null, turns: null, usage: null,
-    denials: { count: 0, shapes: [] }, state: 'stop', code: null, detail: null,
+    denials: { count: 0, shapes: [] }, state: 'stop', code: null, detail: null, inputs: { ...NO_INPUTS, ...inputs },
   };
   const finish = (state, code = null, detail = null, result = null) => {
     Object.assign(run, { state, code, detail: detail === null ? null : firstLine(detail) });
+    // The implementer's outputs are hashed here, after its result file is written.
+    if (role === 'implementer') run.outputs = { patch: hashOf(join(out, 'changes.patch')), result: hashOf(join(out, OUTPUT[role])) };
     writeFileSync(join(out, 'run.json'), JSON.stringify(run, null, 2));
     return state === 'done' ? { state, result } : { state, code, detail: run.detail };
   };
@@ -135,23 +156,27 @@ function parseCli(argv) {
 const HANDOFF = Object.freeze({ brief: 'brief', feedback: 'feedback', patch: 'patch', result: 'coderResult', conflicts: 'conflicts' });
 
 /**
- * readHandoff: the input files the CLI names, as runModel keys. A file that cannot be read or parsed gives back only its
- * option name as `handoffError`: the parser's text quotes the input, so it is never used.
+ * readHandoff: the input files the CLI names, as runModel keys, and `inputs`, the SHA-256 of the bytes of each of the
+ * four input files that was read. A file that cannot be read or parsed gives back only its option name as `handoffError`:
+ * the parser's text quotes the input, so it is never used. Its hash, and any after it, stay null.
  */
 export function readHandoff(v) {
   const handoff = {};
+  const inputs = { ...NO_INPUTS };
   for (const [option, key] of Object.entries(HANDOFF)) {
     if (v[option] === undefined) continue;
     try {
-      const text = readFileSync(v[option], 'utf8');
+      const bytes = readFileSync(v[option]);
+      const text = bytes.toString('utf8');
       const value = option === 'patch' ? text : JSON.parse(text);
       if (option === 'conflicts' && !Array.isArray(value?.conflicts)) throw new TypeError('no conflicts list');
+      if (Object.hasOwn(inputs, option)) inputs[option] = sha256(bytes);
       handoff[key] = option === 'conflicts' ? value.conflicts : value;
     } catch {
-      return { handoffError: `could not read --${option}` };
+      return { handoffError: `could not read --${option}`, inputs };
     }
   }
-  return handoff;
+  return { ...handoff, inputs };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

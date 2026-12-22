@@ -593,7 +593,7 @@ jobs:
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
         run: |
-          node factory/cimmeria/code/outcome.mjs finish --brief "$ART/code-brief/brief.json" --round "$ROUND" --pr "$PR" --review "$ART/review-r$ROUND/review.json" --ci "$ART/ci-r$ROUND/ci.json" --log "$ART/ci-r$ROUND/ci-log.txt" --out "$ART/feedback-r$ROUND"
+          node factory/cimmeria/code/outcome.mjs finish --brief "$ART/code-brief/brief.json" --round "$ROUND" --pr "$PR" --review "$ART/review-r$ROUND/review.json" --review-dir "$ART/review-r$ROUND" --code-dir "$ART/code-r$ROUND" --ci "$ART/ci-r$ROUND/ci.json" --log "$ART/ci-r$ROUND/ci-log.txt" --out "$ART/feedback-r$ROUND"
 
       - name: upload the round's feedback artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
