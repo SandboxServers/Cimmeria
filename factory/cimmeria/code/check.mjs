@@ -115,8 +115,14 @@ const runStep = (step, workspace, env) => spawnSync(step.cmd, step.args, { cwd: 
 export function runCheck({ workspace, env = process.env, io = {} }) {
   const { paths = changedPaths, metadata = readMetadata, step: run = runStep, log = console.log } = io;
   const excluded = excludedCrates(env.WORKSPACE_EXCLUDES);
-  const live = liveDbCrates(readFileSync(join(workspace, LIVE_SCRIPT), 'utf8'));
-  const plan = planCheck({ paths: paths(workspace), metadata: metadata(workspace, env), excluded, live });
+  let plan;
+  try {
+    const live = liveDbCrates(readFileSync(join(workspace, LIVE_SCRIPT), 'utf8'));
+    plan = planCheck({ paths: paths(workspace), metadata: metadata(workspace, env), excluded, live });
+  } catch (error) {
+    log(`check result: FAILED: could not plan the check: ${error.message}`);
+    return false;
+  }
   const steps = checkSteps(plan, excluded);
   const results = [];
   if (steps.length === 0) results.push('no crate of this workspace changed: nothing to build');

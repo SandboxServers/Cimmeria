@@ -1,11 +1,13 @@
 // The coder's last check (R4-52): which crates a change needs, the commands it runs and the environment each one gets.
-// Offline: the crate graph is made up, and git, cargo and the printer are replaced, so no process starts.
+// Offline: the crate graph is made up, and cargo and the printer are replaced. Only the changed-files test runs git, in a temp folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkSteps, excludedCrates, liveDbCrates, planCheck, runCheck } from '../../cimmeria/code/check.mjs';
+import { changedPaths, checkSteps, excludedCrates, liveDbCrates, planCheck, runCheck } from '../../cimmeria/code/check.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -142,4 +144,27 @@ test('the exclude list and the live-DB list are read from their own sources', ()
   assert.ok(live.includes('cimmeria-names'));
   assert.ok(live.every((name) => /^cimmeria-[a-z-]+$/.test(name)));
   assert.throws(() => liveDbCrates('nothing'), /no LIVE_DB_CRATES block/);
+});
+
+test('the changed files come from git: edited, deleted, both names of a rename, and new files', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cim-check-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Factory Test', '-c', 'user.email=factory-test@example.invalid', ...args], { cwd: dir });
+  git('init', '-q');
+  for (const name of ['edit.rs', 'gone.rs', 'old.rs']) writeFileSync(join(dir, name), `${name}\n`);
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  writeFileSync(join(dir, 'edit.rs'), 'changed\n');
+  git('rm', '-q', 'gone.rs');
+  git('mv', 'old.rs', 'moved.rs');
+  writeFileSync(join(dir, 'new.rs'), 'new\n');
+  assert.deepEqual(changedPaths(dir).sort(), ['edit.rs', 'gone.rs', 'moved.rs', 'new.rs', 'old.rs']);
+});
+
+test('a check that cannot be planned still prints a result line', () => {
+  const lines = [];
+  const metadata = () => { throw new Error('cargo metadata failed: bad manifest'); };
+  const ok = runCheck({ workspace: root, env: {}, io: { paths: () => [], metadata, log: (line) => lines.push(line) } });
+  assert.equal(ok, false);
+  assert.deepEqual(lines, ['check result: FAILED: could not plan the check: cargo metadata failed: bad manifest']);
 });
