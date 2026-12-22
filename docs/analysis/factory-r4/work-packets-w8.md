@@ -92,21 +92,22 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-42-factory.log"; npm run test:fact
 `{ ok: true, research, criteria, plan, hashes: { research, refine, plan }, plan_comment }` with each stage's `data` (plus the plan's `base_sha`), or `{ ok: false, code, details }`. First match wins:
 
 1. `PLAN_MISSING`, from `stageComments`: any of the three is absent; `record` is `null`; `edited`; `issue` is not this one; the three differ in `gen`, `run`, `base_sha` or `issue_hash`; the `from` hashes of `refine` and `plan` do not equal the hashes of the posted research and criteria; the `intake` hashes in the three differ. Details say which stage and why.
-2. `PLAN_MISSING`: a `verdict` is `stop`, or the newest planning status comment (`latestPlanStatus`) is not `done` or belongs to another run. So a planning run that started later and is unfinished, or stopped, blocks the older plan.
-3. `PLAN_TOO_BIG`: `plan.too_big`.
-4. `PLAN_CHANGED`: the plan comment's `created_at` is not before `labelMs` (GitHub times have whole seconds: the same second is refused), or `inputHash(body, title)` differs from `issue_hash`.
-5. `PLAN_OLD`: the plan comment is older than `maxAgeDays`. Skipped when `continuing` is true: a build that already has a pull request goes on with its plan.
+2. `PLAN_MISSING`: the newest planning status comment (`latestPlanStatus`) is absent, or its `issue`, `gen` or `run` is not the plan's. So a planning run that started later blocks the older plan, whatever its state.
+3. `PLAN_TOO_BIG`: `plan.too_big`, whatever the verdict and the status say. This comes before rule 4 because the publisher posts a too-big plan with `verdict` `stop` and the status `stopped`.
+4. `PLAN_MISSING`: a `verdict` is `stop`, or that status is not `done`.
+5. `PLAN_CHANGED`: the plan comment's `created_at` is not before `labelMs` (GitHub times have whole seconds: the same second is refused), or `inputHash(body, title)` differs from `issue_hash`.
+6. `PLAN_OLD`: the plan comment is older than `maxAgeDays`. Skipped when `continuing` is true: a build that already has a pull request goes on with its plan.
 
 A time that does not parse, or an unreadable `labelMs`, is refused (`PLAN_MISSING`), never passed.
 
-Helper `plan-fixture.mjs`: `approvedComments({ issue, title, body, criteria, files, gen, run, createdAt, botLogin, change })` returns the four bot comments (planning status, three records) as GitHub gives them, made with the real `makeRecord` and `renderRecord`. `change(stage, record)` lets a test alter one before it is rendered.
+Helper `plan-fixture.mjs`: `approvedComments({ issue, title, body, criteria, files, gen, run, createdAt, botLogin, state, change })` returns the four bot comments (three records, then the planning status) as GitHub gives them, made with the real `makeRecord` and `renderRecord`. `change(stage, record)` lets a test alter one before it is rendered; `state` is the status comment's state (default `done`). The default records must pass `planData`, and their criteria must pass `makeBrief`: ids `AC1`, `AC2` and `WP1`, every criterion in a part, no protected file.
 
 **Test**
 
 1. The helper's comments pass, and the result has the criteria, the plan and the three hashes.
 2. One case for each reason in rule 1. A changed character in each of the three comments. A forged comment by a person, newer than the bot's, changes nothing.
 3. A newer planning run that is `running` or `stopped` blocks the old plan.
-4. `too_big`; a label in the same second as the plan; a label before it; an edited issue title; 15 days old, and the same with `continuing`.
+4. `too_big` as the publisher posts it (`verdict` `stop`, status `stopped`); a label in the same second as the plan; a label before it; an edited issue title; 15 days old, and the same with `continuing`.
 5. A broken newest plan does not fall back to an older good one.
 
 **Fails on revert:** skip the `labelMs` check and case 4 fails.
@@ -159,7 +160,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-43-factory.log"; npm run test:fact
 **Test**
 
 1. Give the good-issue helper of `code-admit.test.mjs` and the chain's stub issue the comments from `approvedComments`. Then every existing case must pass with its assertion unchanged.
-2. No plan, an edited plan comment, an issue edited after the plan, and a label before the plan are each refused with one comment, no status comment and no brief.
+2. No plan, an edited plan comment, an issue edited after the plan, a label before the plan, and a too-big plan as the publisher posts it (`approvedComments` with `state: 'stopped'` and a `change` that sets the plan's `verdict` to `stop` and `data.too_big` to `true`) are each refused with one comment, no status comment and no brief. The too-big comment is the `PLAN_TOO_BIG` text, not the `PLAN_MISSING` one.
 3. The brief holds the added criterion AC3, the plan, the research and both hashes. With an author criterion that has `actions/checkout@v4`, `<!-- x -->` and `fixes #12`, the author's rows in `brief.criteria` deep-equal `authorCriteria(body)`.
 4. A continuation with a 20-day-old plan starts; a first build with it does not.
 5. An approver's comment written after the plan is in `brief.comments`.
