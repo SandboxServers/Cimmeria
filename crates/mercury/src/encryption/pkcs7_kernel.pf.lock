@@ -1,0 +1,80 @@
+{
+  "enums": {
+    "Unpadded": {
+      "hash": "99b164f84358b51f021bdf60648a7a70fd30d04c803ce60c80a64fe208da9e7d",
+      "variants": [
+        {
+          "name": "Plain",
+          "payload": [
+            "usize"
+          ]
+        },
+        {
+          "name": "Empty",
+          "payload": []
+        },
+        {
+          "name": "BadLength",
+          "payload": [
+            "u8"
+          ]
+        },
+        {
+          "name": "BadByte",
+          "payload": [
+            "usize"
+          ]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "pad_len": {
+      "ensures": [
+        "1 <= result && result <= 16",
+        "(len + result) % 16 == 0"
+      ],
+      "hash": "2b8334a052c3e360290b6f3df952ac3c71db52c32eaace7f735fbac262b7b648",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "len",
+            "type": "usize"
+          }
+        ],
+        "returns": "u8"
+      }
+    },
+    "unpad": {
+      "ensures": [
+        "(result matches Unpadded::Empty) == (data.len() == 0)",
+        "result matches Unpadded::BadLength(last) ==> data.len() > 0 && last == data[data.len() - 1]",
+        "(result matches Unpadded::BadLength(_)) == (data.len() > 0 && (data[data.len() - 1] == 0 || data[data.len() - 1] > 16 || data[data.len() - 1] > data.len()))",
+        "result matches Unpadded::Plain(len) ==> data.len() > 0 && data[data.len() - 1] >= 1 && data[data.len() - 1] <= 16 && len + data[data.len() - 1] == data.len() && (forall k in 0..16 => k < data[data.len() - 1] && k < data.len() ==> data[data.len() - 1 - k] == data[data.len() - 1])",
+        "result matches Unpadded::BadByte(at) ==> data.len() > 0 && data[data.len() - 1] <= 16 && data[data.len() - 1] <= data.len() && at < data.len() && at + data[data.len() - 1] >= data.len() && data[at] != data[data.len() - 1] && (forall k in 0..16 => k < data.len() && data.len() - 1 - k < at && k < data[data.len() - 1] ==> data[data.len() - 1 - k] == data[data.len() - 1])"
+      ],
+      "hash": "52708a59d8b981dd908060fd5140db4ccc0fa07c25478c0dd55d4f00474dd28b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "data",
+            "type": "&[u8]"
+          }
+        ],
+        "returns": "Unpadded"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}
