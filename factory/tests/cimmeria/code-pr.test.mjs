@@ -15,6 +15,7 @@ const BRIEF = { version: 1, issue: 2404, generation: 900, title: 'Fix the thing'
 const RESULT = {
   status: 'ready', title: 'feat(factory): open the pull request', body_markdown: 'Did the thing.', tests_run: ['npm run test:factory: pass'],
   remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+  criteria: [], revert_proof: [], docs_checked: [],
 };
 const RUN = { role: 'implementer', model: 'sonnet', effort: 'high', duration_ms: 600000, turns: 12, usage: { input_tokens: 1000, output_tokens: 200 }, denials: { count: 1, shapes: ['Bash:git push'] } };
 const PUSHED = { head_sha: 'b'.repeat(40), tree_sha: 'c'.repeat(40), files: 2, lines: 30, sensitive: [] };
@@ -95,11 +96,32 @@ test('a closed pull request a person closed is not opened again', async () => {
   assert.equal(writes(raw).some((c) => c.path.endsWith('/pulls/9')), false);
 });
 
-test('Closes when nothing remains, Refs when something does', () => {
-  assert.equal(prBody(input()).split('\n').at(-1), 'Closes #2404');
+test('the last line is Refs, also when nothing remains, and no closing keyword is written', () => {
+  assert.equal(prBody(input()).split('\n').at(-1), 'Refs #2404');
+  assert.doesNotMatch(prBody(input()), /Closes/);
   const some = prBody(input({ result: { ...RESULT, remaining_criteria: ['the lint passes'] } }));
   assert.equal(some.split('\n').at(-1), 'Refs #2404');
   assert.match(some, /## Not done\n\n- the lint passes/);
+});
+
+test('the criteria show the coder\'s how, and say so when it is missing', () => {
+  const brief = { ...BRIEF, criteria: [{ id: 'AC1', text: 'a quantity of 0 returns Err', origin: 'author' }, { id: 'AC2', text: 'a negative quantity returns Err', origin: 'author' }] };
+  const result = { ...RESULT, criteria: [{ id: 'AC1', how: 'the test adds_zero_is_refused' }, { id: 'AC9', how: 'ignored text' }] };
+  const body = prBody(input({ brief, result }));
+  assert.ok(body.includes('## Acceptance criteria\n\n- AC1: a quantity of 0 returns Err\n  - the test adds_zero_is_refused\n- AC2: a negative quantity returns Err\n  - the coder did not say how'), body);
+  assert.equal(body.includes('AC9'), false);
+  assert.equal(body.includes('ignored text'), false);
+  assert.equal(prBody(input()).includes('## Acceptance criteria'), false, 'no criteria, no section');
+});
+
+test('the proof sections list their items, or say None reported', () => {
+  const body = prBody(input({ result: { ...RESULT, revert_proof: ['npm run test:factory: fails without the fix'], docs_checked: ['docs/x.md: unchanged'] } }));
+  assert.ok(body.includes('## Shown to fail without the fix\n\n- npm run test:factory: fails without the fix'));
+  assert.ok(body.includes('## Docs checked\n\n- docs/x.md: unchanged'));
+  assert.ok(body.indexOf('## Shown to fail') < body.indexOf('## Checks the coder ran'), 'after What changed');
+  const empty = prBody(input());
+  assert.ok(empty.includes('## Shown to fail without the fix\n\nNone reported'));
+  assert.ok(empty.includes('## Docs checked\n\nNone reported'));
 });
 
 test('model text keeps no mention, closing keyword or comment marker live', async () => {
@@ -120,13 +142,14 @@ test('the closing forms that cleanText let through are defused in every text fie
   const shapes = [hostile];
   const result = {
     ...RESULT, title: hostile, body_markdown: hostile, tests_run: [hostile], remaining_criteria: [hostile],
-    open_decisions: [hostile], facts: [hostile],
+    open_decisions: [hostile], facts: [hostile], criteria: [{ id: 'AC1', how: hostile }], revert_proof: [hostile], docs_checked: [hostile],
   };
+  const brief = { ...BRIEF, criteria: [{ id: 'AC1', text: hostile, origin: 'author' }] };
   const run = { ...RUN, model: hostile, denials: { count: 1, shapes } };
   const pushed = { ...PUSHED, sensitive: [hostile] };
-  const body = prBody(input({ result, run, pushed }));
+  const body = prBody(input({ brief, result, run, pushed }));
   const raw = fakeRaw();
-  await upsertPr({ gh: prGh(raw), ...input({ result, run, pushed }) });
+  await upsertPr({ gh: prGh(raw), ...input({ brief, result, run, pushed }) });
   const title = writes(raw)[0].body.title;
   for (const bad of ['Fixes GH-1', '__Fixes #1', '_closes #1', 'Fixes <https', 'Fixes [#1', 'Fixes **#1', '&#64;', '&commat;']) {
     assert.equal(body.includes(bad), false, `${bad} stays live in the body`);
@@ -138,10 +161,10 @@ test('the closing forms that cleanText let through are defused in every text fie
   }
 });
 
-test('an open code fence in the model text does not swallow the sections or the Closes line', () => {
+test('an open code fence in the model text does not swallow the sections or the Refs line', () => {
   const body = prBody(input({ result: { ...RESULT, body_markdown: '```rust\nfn a() {}' } }));
-  assert.match(body, /fn a\(\) \{\}\n```\n\n## Checks/);
-  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+  assert.match(body, /fn a\(\) \{\}\n```\n\n## Shown to fail/);
+  assert.equal(body.split('\n').at(-1), 'Refs #2404');
 });
 
 test('a fence left open in a list item is closed before the sections', () => {
@@ -153,19 +176,19 @@ test('a fence left open in a list item is closed before the sections', () => {
 
 test('a fence indented under a list item is closed when the list ends', () => {
   const body = prBody(input({ result: { ...RESULT, body_markdown: '- item\n  ```\n  code\nDone.' } }));
-  assert.equal(body.includes('code\nDone.\n\n## Checks'), true);
+  assert.equal(body.includes('code\nDone.\n\n## Shown to fail'), true);
 });
 
 test('a fence indented under the first line of the markdown is closed', () => {
   const body = prBody(input({ result: { ...RESULT, body_markdown: '    ```bash\n    cmd\n    ```' } }));
-  assert.equal(body.includes('    ```\n```\n\n## Checks'), true);
+  assert.equal(body.includes('    ```\n```\n\n## Shown to fail'), true);
 });
 
-test('the Run section and the Closes line survive when the other sections pass the cap', () => {
+test('the Run section and the Refs line survive when the other sections pass the cap', () => {
   const body = prBody(input({ result: { ...RESULT, facts: Array(40).fill('f'.repeat(2000)) } }));
   assert.ok(body.length <= 60000);
   assert.ok(body.includes('## Run'));
-  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+  assert.equal(body.split('\n').at(-1), 'Refs #2404');
 });
 
 test('raw HTML that could hide the sections is shown as text', () => {
@@ -177,7 +200,7 @@ test('the body is capped at 60,000 characters and the coder text is cut first', 
   const body = prBody(input({ result: { ...RESULT, body_markdown: 'a'.repeat(70000) } }));
   assert.ok(body.length <= 60000);
   assert.match(body, /cut here to fit the 60,000 character limit/);
-  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+  assert.equal(body.split('\n').at(-1), 'Refs #2404');
 });
 
 test('an empty section is left out, except the checks', () => {
