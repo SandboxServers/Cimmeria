@@ -222,6 +222,40 @@ test('a new file whose name hides .git with a zero-width joiner is PATCH_FAILED'
   assert.deepEqual([result.ok, result.code], [false, 'PATCH_FAILED']);
 });
 
+test('the repository cannot turn off the NTFS .git protection', (t) => {
+  const root = newRoot(t);
+  const dir = makeRepo(root);
+  const base = git(dir, ['rev-parse', 'HEAD']);
+  git(dir, ['config', 'core.protectNTFS', 'false']);
+  const patch = [
+    'diff --git a/git~1/x b/git~1/x',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/git~1/x',
+    '@@ -0,0 +1 @@',
+    '+x',
+    '',
+  ].join('\n');
+  const result = buildTree({ repoDir: dir, baseSha: base, patchFile: writePatch(root, patch) });
+  assert.deepEqual([result.ok, result.code], [false, 'PATCH_FAILED']);
+});
+
+test('a replace ref does not change the base that the patch is applied to', (t) => {
+  const root = newRoot(t);
+  const dir = makeRepo(root);
+  const base = git(dir, ['rev-parse', 'HEAD']);
+  writeFile(dir, 'added.txt', 'added\n');
+  const patch = stagedPatch(dir);
+  git(dir, ['commit', '-q', '-m', 'change']);
+  const expected = git(dir, ['rev-parse', 'HEAD^{tree}']);
+  writeFile(dir, 'other.txt', 'other\n');
+  git(dir, ['add', '-A']);
+  git(dir, ['commit', '-q', '-m', 'other']);
+  git(dir, ['replace', base, git(dir, ['rev-parse', 'HEAD'])]);
+  const result = buildTree({ repoDir: dir, baseSha: base, patchFile: writePatch(root, patch) });
+  assert.deepEqual([result.ok, result.tree], [true, expected]);
+});
+
 test('the repository status is the same before and after buildTree', (t) => {
   const root = newRoot(t);
   const dir = makeRepo(root);
