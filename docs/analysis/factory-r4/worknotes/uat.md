@@ -118,7 +118,7 @@ Fastest first. Triage keeps working in every case except where it says so.
 
 | Step | Effect |
 |---|---|
-| 1. Set `FACTORY_CODE` to `off` | No new run starts. A job of a running build stops when it next checks. The coder job already running goes on, but nothing it makes is pushed |
+| 1. Set `FACTORY_CODE` to `off` | No new run starts, and a running build writes nothing more. A model already running goes on until step 2 |
 | 2. Cancel the run in GitHub | The model stops |
 | 3. `/factory pause` | Stops builds **and** triage |
 | 4. Close the pull request and delete its `factory/` branch | Nothing of the change is left |

@@ -141,7 +141,7 @@ test('each posting job takes an App token with issues write and nothing else', (
     const tokens = steps(jobsOf[name]).filter((s) => s.some((l) => /uses: actions\/create-github-app-token@/.test(l)));
     assert.equal(tokens.length, 1, `${name} has one App token step`);
     const perms = tokens[0].filter((l) => /^\s+permission-/.test(l)).map((l) => l.trim());
-    assert.deepEqual(perms, ['permission-issues: write'], name);
+    assert.deepEqual(perms, ['permission-issues: write', 'permission-actions-variables: read'], name);
   }
 });
 

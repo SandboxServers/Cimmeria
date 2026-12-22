@@ -10,6 +10,7 @@ import { setOutput } from '../../commands/shared.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { LANE, STOPS, laneRefusal, stopText } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
+import { orStop } from './live.mjs';
 import { branchFor, makeBrief } from './brief.mjs';
 import { cleanText, latestStatus, renderStatus } from './status.mjs';
 import { approverComments, labelGate, readRun, runLive } from './label-gate.mjs';
@@ -52,7 +53,7 @@ function topBranch(refs, issue) {
  * GITHUB_EVENT_NAME). `nowMs` is the clock the plan's age is read against. Returns { state: 'start', brief } or
  * { state: 'stop', code, silent }.
  */
-export async function admitCode({ gh, raw, event, env, policy, lane, baseSha, nowMs = Date.now() }) {
+async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Date.now() }) {
   const issue = Number(event.issue?.number);
   const refusal = laneRefusal(env, lane);
   if (refusal) return refuse(gh, issue, refusal.code);
@@ -143,6 +144,12 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha, no
   const brief = makeBrief({ ...input, status_id: posted.id });
   return { state: 'start', brief };
 }
+
+/** admitRun, where a pause or a lane switched off during admission ends it with no further write. */
+export const admitCode = (input) => orStop(() => admitRun(input), (stop) => {
+  console.error(`admit: ${stop.message}`);
+  return { state: 'stop', code: stop.code, silent: true };
+});
 
 /** startOutputs: the job outputs of an admitted build. prior_head and pr are empty when there is no prior work. */
 export function startOutputs(brief) {

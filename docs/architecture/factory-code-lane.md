@@ -58,14 +58,14 @@ flowchart LR
 
 | Job | Environment | Credential it holds | Runs changed code? |
 |---|---|---|---|
-| `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents) | no |
+| `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents); Variables: Read-only | no |
 | `code` | `factory-inference` | model token | **yes**, as an unprivileged user |
-| `push` | `factory-push` | workflow token read only, then the second App: contents write | no |
-| `pr` | `factory-app` | first App: issues write, pull requests write | no |
+| `push` | `factory-push` | workflow token read only, then the second App: contents write; Variables: Read-only | no |
+| `pr` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |
 | `review` | `factory-inference` | model token | it can, as an unprivileged user |
 | `ci-wait` | none | the workflow token, read only | no |
-| `outcome` | `factory-app` | first App: issues write, pull requests write | no |
-| the two stop notes | `factory-app` | first App: issues write | no |
+| `outcome` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |
+| the two stop notes | `factory-app` | first App: issues write; Variables: Read-only | no |
 
 Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`. The round's `review` job is in its own file, [factory-code-review.yml](../../.github/workflows/factory-code-review.yml).
 
@@ -78,8 +78,10 @@ Details worth knowing:
 - **The push job rebuilds the change** from the patch, gates it, and creates it through the GitHub API. It never forces and never targets `main`.
 - **The factory never builds the whole workspace; CI does.** While it works, the coder builds one crate and names the test. Its last check is [check.mjs](../../factory/cimmeria/code/check.mjs), which finds the crates from the changed files: it lints those crates and every crate that uses them, and tests only the changed ones. A change to the root Cargo files or `crates/workspace-hack` lints the whole workspace. A change to no crate builds nothing. The reviewer builds nothing unless one named test settles a doubt. The check is an early warning, not a gate: the push job does not look at it. It misses a test that breaks in a crate that only uses the changed one, a test or `include_str!` that reads a changed file outside the crate folders (`db/`, `data/`, `entities/`, `tools/`, `config/`, `docker/`, `docs/`), and the slow live-database tests. Those show in CI and can cost a fix round.
 - **CI is the proof.** The `pr` job adds `full-ci`, then closes and reopens the pull request once so CI sees the label. A change under `crates/` or `db/`, or to the root Cargo files, is green only if the full build job passed.
-- **A dead run** can't clean up after itself. [factory-code-sweep.yml](../../.github/workflows/factory-code-sweep.yml) marks its status comment as stopped, every 30 minutes, only while `FACTORY_CODE` is `on` and only on open issues that still have the label.
+- **A dead run** can't clean up after itself. [factory-code-sweep.yml](../../.github/workflows/factory-code-sweep.yml) marks its status comment as stopped, every 30 minutes, only while `FACTORY_CODE` is `on` and only on open issues that still have the label. It also changes nothing while the factory is paused.
 - **The coder's repo rules** come from [coding.md](../../plugins/cimmeria-factory/rules/coding.md). Hosted runs have no MCP servers, lab or game client, and six crates don't build on Linux (`cimmeria-app`, `content-editor`, `scene-editor`, `client-telemetry`, `client-patches`, `lab`).
+
+The switches are read from GitHub again before every write. A pause, or `FACTORY_CODE` set to anything but `on`, therefore also stops a build that is already running. That build posts nothing more, and its status comment stays on running until the sweep corrects it.
 
 ## Protected paths
 
@@ -155,9 +157,9 @@ The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer 
 
 Fastest first:
 
-1. Set the repository variable `FACTORY_CODE` to `off`. No new run starts, and running jobs stop at their next check. A coder that is already running carries on, but nothing is pushed. Triage keeps working.
+1. Set the repository variable `FACTORY_CODE` to `off`. No new run starts, and a running build writes nothing more: no push, no pull request, no comment. A model that is already running carries on until it ends or you cancel the run. Triage keeps working.
 2. Cancel the run in GitHub.
-3. Comment `/factory pause`. This stops builds and triage.
+3. Comment `/factory pause`. This stops builds and triage. A running build writes nothing more.
 4. Close the pull request and delete its `factory/` branch.
 5. Correct the status comment by hand if it still says "writing the change". The sweep does not run while the lane is off.
 6. Suspend the push App's installation.
