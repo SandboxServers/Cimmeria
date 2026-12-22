@@ -1,0 +1,71 @@
+// Verified rules for which bag a granted item lands in. Bag 1 is the main bag,
+// 2 the mission bag, 15 the crafting bag, 16 vendor buyback and 17 to 20 the
+// vaults and auction store. The caller reads the item's list of allowed bags.
+
+/// Bags no grant may write to: buyback and storage.
+pub pure fn never_granted(container_id: i32) -> bool
+    ensures result == (container_id >= 16 && container_id <= 20)
+{
+    container_id >= 16 && container_id <= 20
+}
+
+/// The bags a character carries loose items in: main and crafting.
+pub pure fn is_loose_bag(container_id: i32) -> bool
+    ensures result == (container_id == 1 || container_id == 15)
+{
+    container_id == 1 || container_id == 15
+}
+
+/// The loose bag an item goes to. An item with no list may go anywhere and
+/// goes to the main bag. `first_loose` is the first loose bag on its list, and
+/// without one the item has none.
+pub pure fn loose_bag(unrestricted: bool, first_loose: Option<i32>) -> Option<i32>
+    ensures unrestricted ==> result matches Some(bag) && bag == 1
+    ensures !unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed
+    ensures !unrestricted ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> result matches None
+    ensures !unrestricted && (first_loose matches None) ==> result matches None
+{
+    if unrestricted {
+        return Some(1);
+    }
+    match first_loose {
+        Some(listed) => if is_loose_bag(listed) { Some(listed) } else { None },
+        None => None,
+    }
+}
+
+/// Where a grant lands when its caller asked for `requested`, or nothing when
+/// it is refused. No answer is ever buyback or storage. A request for one of
+/// those falls through to a loose bag. A bag that is neither loose nor storage
+/// is kept as asked. A loose bag is kept when the item may sit there, and
+/// otherwise the item goes to its own loose bag, then to the mission bag when it
+/// lists that, and then stays with the request.
+pub pure fn place_grant(requested: i32, unrestricted: bool, lists_requested: bool, first_loose: Option<i32>, lists_mission: bool) -> Option<i32>
+    ensures result matches Some(bag) ==> bag < 16 || bag > 20
+    ensures requested >= 16 && requested <= 20 ==> result matches Some(bag) ==> bag == 1 || bag == 15
+    ensures (result matches None) ==> requested >= 16 && requested <= 20
+    ensures requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(_)
+    ensures requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed
+    ensures requested >= 16 && requested <= 20 && !unrestricted && (first_loose matches None) ==> result matches None
+    ensures (requested < 16 || requested > 20) && requested != 1 && requested != 15 ==> result matches Some(bag) && bag == requested
+    ensures (requested == 1 || requested == 15) && !unrestricted && lists_requested ==> result matches Some(bag) && bag == requested
+    ensures (requested == 1 || requested == 15) && unrestricted ==> result matches Some(bag) && bag == 1
+    ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed
+    ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested && (first_loose matches None) && lists_mission ==> result matches Some(bag) && bag == 2
+    ensures (requested == 1 || requested == 15) && !unrestricted && !lists_requested && (first_loose matches None) && !lists_mission ==> result matches Some(bag) && bag == requested
+{
+    let own_bag: Option<i32> = loose_bag(unrestricted, first_loose);
+    if never_granted(requested) {
+        return own_bag;
+    }
+    if !is_loose_bag(requested) {
+        return Some(requested);
+    }
+    if !unrestricted && lists_requested {
+        return Some(requested);
+    }
+    match own_bag {
+        Some(bag) => Some(bag),
+        None => if lists_mission { Some(2) } else { Some(requested) },
+    }
+}
