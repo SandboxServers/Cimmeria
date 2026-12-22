@@ -141,7 +141,7 @@ Want to start contributing? Read **[../CONTRIBUTING.md](../CONTRIBUTING.md)** â€
 | [How SGW Works](how-sgw-works.md) | Technology overview -- BigWorld, CME, and how the pieces fit together |
 | [Client Tools](client-tools.md) | Launcher, editor mode, debug tools available in the client |
 | [Building the Server](building.md) | How to build and run the Cimmeria server emulator |
-| [proofc Kernels](proofc-kernels.md) | Formally verified rule modules: what each one proves, how to regenerate the Rust, and the CI proof gate |
+| [proofc Kernels](proofc-kernels.md) | Formally verified math and rule modules: what each one proves, how to regenerate the Rust, and the CI proof gate |
 | [Container Distribution](operations/container.md) | `docker run` the published `ghcr.io/sandboxservers/cimmeria-server` image â€” env reference, volume layout, reset workflow |
 | [Colo Auto-Update Deployment](operations/colo-deploy.md) | Self-maintaining single-host deploy: Watchtower auto-pulls `latest-prerelease`; the database persists on a named volume. Game stack [`docker/compose.yml`](../docker/compose.yml) and SigNoz stack [`docker/signoz/`](../docker/signoz/), as the colo runs them |
 | [Persistent Player Data Runbook](operations/persistent-player-data.md) | What survives a restart or release, backups, restore (disaster recovery), the forced resources rebuild, reading `[db-sync]` log lines, fail-closed starts, and the `cimmeria-server-pgdata` volume. |
