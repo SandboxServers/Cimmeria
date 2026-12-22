@@ -35,7 +35,7 @@ const clearOutputs = (role, out) => {
 const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result has a field the schema does not allow' : error);
 
 /**
- * runModel: one coder or reviewer run. Returns { state: 'done', result } or { state: 'stop', code, detail }. Writes run.json
+ * runModel: one coder or reviewer run (`feedback` is the last round's, for either role). Returns { state: 'done', result } or { state: 'stop', code, detail }. Writes run.json
  * into `out` on every outcome, and the result file (result.json or review.json) when the model produced a result.
  * `handoffError` is set by the CLI when an input file could not be read; the run then stops as BAD_HANDOFF.
  * `control` (the control copy's root) is not read here: the rules and schemas come from this file's own location.
@@ -70,7 +70,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     const nonce = randomBytes(8).toString('hex');
     prompt = role === 'implementer'
       ? implementerPrompt({ brief, feedback, rules, conflicts, caps: lane.caps, nonce })
-      : reviewerPrompt({ brief, patch, result: coderResult, rules, nonce });
+      : reviewerPrompt({ brief, patch, result: coderResult, rules, nonce, feedback });
     schemaText = readFileSync(new URL(SCHEMA[role], import.meta.url), 'utf8');
   } catch (e) {
     return finish('stop', 'BAD_HANDOFF', e.message);

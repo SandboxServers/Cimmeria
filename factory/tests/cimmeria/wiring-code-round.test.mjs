@@ -183,17 +183,21 @@ test('the code job runs prepare, lockdown, the model, the kill, collect, the kil
   }
 });
 
-test('push and code download the earlier round only when there is one', () => {
+test('push, code and review download the earlier round only when there is one', () => {
   const code = jobBlock('code');
   const push = jobBlock('push');
+  const review = jobBlock('review');
   for (const [job, name] of [
     [code, 'download the feedback of the earlier round'],
     [code, 'download the patch of the earlier round'],
     [push, 'download the push of the earlier round'],
+    [review, 'download the feedback of the earlier round'],
   ]) {
     assert.match(job, new RegExp(`- name: ${name}\\n {8}if: inputs\\.previous_round != ''\\n`));
   }
   assert.match(push, /name: push-r\$\{\{ inputs\.previous_round \}\}/);
+  assert.match(review, /name: feedback-r\$\{\{ inputs\.previous_round \}\}/);
+  assert.match(stepText(review, '- name: run the reviewer'), /--feedback "\$ART\/feedback-r\$PREVIOUS_ROUND\/feedback\.json"/);
 });
 
 test('the review job uses the reviewer role for the model and the export, and runs no collect', () => {

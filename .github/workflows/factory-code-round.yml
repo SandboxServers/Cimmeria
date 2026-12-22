@@ -472,6 +472,7 @@ jobs:
       contents: read
     env:
       ROUND: ${{ inputs.round }}
+      PREVIOUS_ROUND: ${{ inputs.previous_round }}
       BASE_SHA: ${{ inputs.base_sha }}
       DATABASE_URL: postgres://factory:factory@localhost:5432/sgw
       WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor --exclude cimmeria-client-telemetry --exclude cimmeria-client-patches --exclude cimmeria-lab
@@ -511,6 +512,13 @@ jobs:
           name: code-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
 
+      - name: download the feedback of the earlier round
+        if: inputs.previous_round != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: feedback-r${{ inputs.previous_round }}
+          path: ${{ runner.temp }}/artifacts/feedback-r${{ inputs.previous_round }}
+
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
@@ -545,8 +553,10 @@ jobs:
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
         run: |
+          extra=()
+          if [ -n "$PREVIOUS_ROUND" ]; then extra+=(--feedback "$ART/feedback-r$PREVIOUS_ROUND/feedback.json"); fi
           sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
-            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/code-run.mjs" --role reviewer --brief "$ART/code-brief/brief.json" --workspace "$WORK" --out "$OUT" --patch "$ART/code-r$ROUND/changes.patch" --result "$ART/code-r$ROUND/result.json"
+            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/code-run.mjs" --role reviewer --brief "$ART/code-brief/brief.json" --workspace "$WORK" --out "$OUT" --patch "$ART/code-r$ROUND/changes.patch" --result "$ART/code-r$ROUND/result.json" "${extra[@]}"
 
       - name: stop the reviewer's processes
         run: sudo pkill -KILL -u coder || true
