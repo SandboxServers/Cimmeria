@@ -2,21 +2,21 @@
 
 > **Updated:** 2026-12-21 · **Companions:** [ledger](README.md), [packets](work-packets.md), [owner steps](worknotes/owner-steps.md)
 
-**State:** wave 1 (R4-01, 01b, 02 to 06) is merged into `factory-wiring/r4-plan`, worktree `r4-plan`, switched off. Nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
+**State:** waves 1 (R4-01, 01b, 02 to 06) and 2 (R4-07 to 14) are built and reviewed, switched off. Nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
 
-**Next action:** wave 2, from `origin/main` once the wave 1 pull request (reviewed, plan included) has merged. Retire the wave 1 packet worktrees if any are left.
+**Next action:** wave 3 (R4-15 to 19, with 16b), from `origin/main` once the wave 2 pull request has merged. Retire the wave 2 packet worktrees if any are left.
 
-**After that:** wave 2 = R4-07 to 14, wave 3 = R4-15 to 19 (with 16b), wave 4 = live. How each is run: [dispatch rules](work-packets.md#dispatch-rules).
+**After that:** wave 4 = live. How each wave is run: [dispatch rules](work-packets.md#dispatch-rules).
 
 **In flight:** nothing.
 
 **Watch**
 
-- A coder that stops on context: a fresh one continues, at most three sessions for each packet. R4-04 is the longest to write.
-- R4-01b and R3F-02 each add a row at the end of `reference-allowlist.json`. If they meet, keep both.
-- R4-19 waits for R3F-05 on `main`. R3F-02 should be on `main` before R4-21.
+- A coder that stops on context: a fresh one continues, at most three sessions for each packet. In wave 2, R4-08 and R4-11 needed two.
+- R4-19 waits for R3F-05 on `main` (merged in #2414). R3F-02 must be on `main` before R4-21 (also #2414).
 - After an issue-template or R3 merge, run the factory suite again on the integration branch.
 - No packet edits a donor file, `paths.json` or `policy.mjs`.
+- Merge only when every check except CodeRabbit has passed; the merge queue does not require all of them (#2415 merged with a failing `agent-skills` job).
 
 **Not proven:** the CLI's token scrub (UAT A1), the first App's permissions, coder run time and token use, a continuation over newer workflow files (UAT C4).
 

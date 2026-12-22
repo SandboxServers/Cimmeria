@@ -95,7 +95,7 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha })
 
 For a stop that is not silent, post one plain comment on the issue: `cleanText(<stopText(code), then any details>, 4000)`. For `ALREADY_RUNNING` the details are the `html_url` of the run read in check 8. The comment has **no** `cimmeria-factory:code` marker, so do not use `renderStatus`, and no stop edits an existing comment. `latestStatus` takes the newest marker comment, so a refusal with a marker would hide a live build from checks 8 and 9 and from the sweep. Step 12 is the only place that posts a marker.
 
-`main` writes `brief.json` to `--out` and sets the outputs `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`.
+`main` writes `brief.json` to `--out` (it makes the folder before it calls `admitCode`) and sets the outputs `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`, `prior_head`, `pr`. The last two come from `brief.prior` and are empty without it.
 
 **Test:** one table, with a stub `raw` that records requests.
 
@@ -211,7 +211,7 @@ export function exportHandoff({ from, to, names, maxBytes })                    
 - `prepare`: `HEAD` must be `baseSha` and the tree clean, else throw. With `patchFile` (a fix round, or the reviewer): `git apply --3way --whitespace=nowarn`. With `priorHead` (a continuation; the workflow has fetched it): find `git merge-base <baseSha> <priorHead>`, write `git diff --binary --full-index <merge-base> <priorHead>` to a temp file, and apply it the same way. Paths left unmerged (`git diff --name-only --diff-filter=U -z`) go to `conflicts`. Then `git reset -q`, so the markers stay in the files and the index is clean. An apply that fails without conflicts throws. Use `gitPlain` from `tree.mjs` for every call (R4-06 is on `main` by now).
 - `collect`: with a private `GIT_INDEX_FILE`: `read-tree <baseSha>`, `add -A`, then `diff --cached --binary --full-index --no-ext-diff --no-textconv <baseSha>` to `out/changes.patch`. `.gitignore` applies, so `target/` stays out.
 - `exportHandoff`: for each name, `lstat` in `from`; it must be a regular file with one hard link and at most `maxBytes`; copy it to `to`. Any other entry in `from` is ignored. Text that matches a `CREDENTIAL_PATTERNS` entry of `handoff.mjs` refuses the whole handoff, naming the file and the pattern's index only. JSON files must parse.
-- The CLI for `export` passes `LANE.caps.patchBytes` as `maxBytes`, the same limit `buildTree` applies. It also sets the outputs `state` and `code`: from `run.json`, or `stop` and `BAD_HANDOFF`, or `stop` and `MODEL_FAILED` when `run.json` is missing. A `code` that is not in `STOPS` becomes `MODEL_FAILED`.
+- The CLI for `export` passes `LANE.caps.patchBytes` as `maxBytes`, the same limit `buildTree` applies. It also sets the outputs `state` and `code`: from `run.json`, or `stop` and `BAD_HANDOFF`, or `stop` and `MODEL_FAILED` when `run.json` is missing. A `code` that is not in `STOPS` becomes `MODEL_FAILED`. When the handoff is refused or `run.json` is missing, it writes `stop.json` with the code only, so the artifact upload has a file.
 
 **Test** (real `git` in temp folders)
 
@@ -270,9 +270,9 @@ export async function issueUnchanged({ raw, brief })
 4. Expected branch state. `expected` is `previousHead` in a later round, `brief.prior.head_sha` in a continuation's round 0, or none. `GET /git/ref/heads/<branch>`: with `expected`, its sha must equal it; with none, it must be 404. Otherwise `BRANCH_MOVED`.
 5. For each added or modified raw entry: read the blob with `gitPlain(repoDir, ['cat-file', 'blob', sha], { buffer: true })`, `POST /git/blobs` as base64, and compare the returned sha. Four at a time at most.
 6. `POST /git/trees` with `base_tree` (the tree of `base_sha`) and entries `{ path, mode, type: 'blob', sha }`, `sha: null` for a delete. The returned sha must equal the local `tree`, else `TREE_MISMATCH`.
-7. `POST /git/commits`. Parents: `[base_sha]` for a new branch; `[previousHead]` for a later round; `[prior.head_sha, base_sha]` for a continuation's round 0. Message: the result's `title` cut to 72 characters with control characters removed, a blank line, `Issue: #<n>`, `Factory-Run: <run id>`. No author or committer field, so GitHub signs it as the App.
+7. `POST /git/commits`. Parents: `[base_sha]` for a new branch; `[previousHead]` for a later round; `[prior.head_sha, base_sha]` for a continuation's round 0. Message: the result's `title` with control characters removed, through `safeText` from `status.mjs`, cut to 72 characters, a blank line, `Issue: #<n>`, `Factory-Run: <run id>`. No author or committer field, so GitHub signs it as the App.
 8. `POST /git/refs`, or `PATCH` with `force: false`. A 422 is `BRANCH_MOVED`.
-9. `pushed` is the contract's object. `main` writes `pushed.json` and sets `state`, `code`, `head_sha`. On a stop, it writes `detail` to `stop.json` for the note.
+9. `pushed` is the contract's object. `main` writes `pushed.json` and sets `state`, `code`, `head_sha`. On a stop, `state` is `stop` and it writes `{ code, detail }` to `stop.json` for the note; `check` does the same for `ISSUE_CHANGED`. A refused lane writes no file. In a later round `main` reads `previousHead` from `push-r<k-1>/pushed.json`.
 
 **Test:** a stub GitHub that computes real blob and tree ids by running `git` in a second temp repo.
 

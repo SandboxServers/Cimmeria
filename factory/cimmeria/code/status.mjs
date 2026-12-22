@@ -32,6 +32,15 @@ export function cleanText(text, max) {
     .replace(CLOSING, '$1$2\u200B');
 }
 
+// cleanText matches only a bare keyword before a plain reference. These catch a keyword followed by markup, the GH-n form and entities.
+const LOOSE_CLOSING = /((?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)(?:[\s:*_~`[\]()<>\\]|<\/?[a-z][^<>]*>|&(?:nbsp|ensp|emsp|thinsp|Tab|NewLine);)*)(?=#[0-9]|GH-[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
+const ENTITY = /&(?=#[0-9]|#x[0-9a-f]|commat;|num;)/gi;
+
+/** cleanText, then the forms it lets through. */
+export function safeText(text, max) {
+  return cleanText(text, max).replace(ENTITY, '&amp;').replace(LOOSE_CLOSING, '$1\u200B');
+}
+
 /**
  * Builds the marker line. Throws when a field is not a non-negative integer or the state is unknown.
  * @param {{ issue: number, gen: number, run: number, state: string, round: number, pr: number }} fields
