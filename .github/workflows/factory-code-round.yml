@@ -2,7 +2,8 @@ name: factory code round
 
 # One round of the code lane, called by the factory's round driver (`workflow_call` only). The code job runs the coder
 # with the factory-inference Environment and holds the model token and no App token. The push job holds the push App
-# token and runs no model, no cargo and no downloaded program. Every other job holds one App token or none.
+# token and runs no model, no cargo and no downloaded program. The review job is in factory-code-review.yml and holds
+# the model token alone. Every other job holds one App token or none.
 #
 # Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. Every program step gets the four
 # factory switches from vars, so the pause is read again in each job. A job that dies leaves the status comment on
@@ -465,110 +466,15 @@ jobs:
 
   review:
     needs: [pr, push]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    environment: factory-inference
     permissions:
       contents: read
-    env:
-      ROUND: ${{ inputs.round }}
-      BASE_SHA: ${{ inputs.base_sha }}
-      DATABASE_URL: postgres://factory:factory@localhost:5432/sgw
-      WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor --exclude cimmeria-client-telemetry --exclude cimmeria-client-patches --exclude cimmeria-lab
-      CARGO_INCREMENTAL: '0'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_TEST_DEBUG: '0'
-    outputs:
-      state: ${{ steps.export.outputs.state }}
-      code: ${{ steps.export.outputs.code }}
-    services:
-      postgres:
-        image: postgres:17.9
-        env:
-          POSTGRES_USER: factory
-          POSTGRES_PASSWORD: factory
-          POSTGRES_DB: sgw
-        ports:
-          - 5432:5432
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.base_sha }}
-          persist-credentials: false
-
-      - name: set the job's folders
-        run: printf 'ART=%s\nPREP=%s\nOUT=%s\nCONTROL=%s\n' "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/prep" "$RUNNER_TEMP/out" "$RUNNER_TEMP/control" >> "$GITHUB_ENV"
-
-      - name: download the brief
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: code-brief
-          path: ${{ runner.temp }}/artifacts/code-brief
-
-      - name: download the round's code artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: code-r${{ inputs.round }}
-          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
-
-      - uses: ./.github/actions/factory-code-setup
-        with:
-          recast-version: '1.6.0'
-          database-url: postgres://factory:factory@localhost:5432/sgw
-
-      - name: prepare the workspace with the round's own patch
-        env:
-          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
-          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
-        run: |
-          mkdir -p "$PREP"
-          cd "$CONTROL/factory/cimmeria/code"
-          node workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP" --patch "$ART/code-r$ROUND/changes.patch"
-
-      - name: give the reviewer a copy of the checkout
-        run: |
-          cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/work"
-          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
-
-      - name: lock the reviewer user down
-        run: |
-          mkdir -p "$OUT"
-          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$WORK" "$CONTROL" "$OUT"
-
-      - name: run the reviewer
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
-          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
-        run: |
-          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
-            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/code-run.mjs" --role reviewer --brief "$ART/code-brief/brief.json" --workspace "$WORK" --out "$OUT" --patch "$ART/code-r$ROUND/changes.patch" --result "$ART/code-r$ROUND/result.json"
-
-      - name: stop the reviewer's processes
-        run: sudo pkill -KILL -u coder || true
-
-      - id: export
-        name: export the review
-        env:
-          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
-          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
-        run: |
-          cd "$CONTROL/factory/cimmeria/code"
-          node workspace.mjs export --from "$OUT" --role reviewer --to "$ART/review-r$ROUND"
-
-      - name: upload the round's review artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: review-r${{ inputs.round }}
-          path: ${{ runner.temp }}/artifacts/review-r${{ inputs.round }}
-          retention-days: 7
-          if-no-files-found: error
+    uses: ./.github/workflows/factory-code-review.yml
+    with:
+      round: ${{ inputs.round }}
+      previous_round: ${{ inputs.previous_round }}
+      base_sha: ${{ inputs.base_sha }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
   ci_wait:
     needs: [pr, push]

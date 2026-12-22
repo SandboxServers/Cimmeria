@@ -167,6 +167,25 @@ test('R4-09 a reviewer run writes review.json', () => {
   });
 });
 
+test('R4-32 a reviewer run with feedback sends the last round\'s finding; without it the prompt has no last-round text', () => {
+  const feedback = {
+    review: { summary_markdown: 'Needs work.', comments: [{ path: 'a.rs', line: 3, severity: 'blocking', body: 'Wrong order.' }] },
+    ci: { failed_jobs: [], log: '' },
+    criteria: [],
+  };
+  const run = (fb) => withScratch(({ workspace, out }) => {
+    const fake = stubRun({ status: 0, stdout: envelope(REVIEW), stderr: '' });
+    withExecutor(fake.exec, () => runModel({
+      role: 'reviewer', brief: BRIEF, patch: 'diff --git a/x b/x\n', coderResult: RESULT, feedback: fb, workspace, out, env: ENV, lane: LANE_ON,
+    }));
+    return fake.calls[0].opts.input;
+  });
+  const with_ = run(feedback);
+  assert.match(with_, /last-round-findings/);
+  assert.match(with_, /Wrong order\./);
+  assert.doesNotMatch(run(null), /last-round/);
+});
+
 test('R4-09 a denial is kept in run.json as a shape, never as its text', () => {
   withScratch(({ workspace, out }) => {
     const denial = { tool_name: 'Bash', tool_input: { command: 'grep -rn secret-token-text | head' } };
