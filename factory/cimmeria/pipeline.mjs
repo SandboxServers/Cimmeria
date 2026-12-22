@@ -11,6 +11,7 @@ import { ownershipVerdict } from './ownership.mjs';
 import { claimsIn, now, ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
 import { holdLabels } from './label-hold.mjs';
+import { leaveStopNote } from './stop-note.mjs';
 
 export { pauseVerdict };
 const HALTED_LABEL = 'factory:halted';
@@ -92,6 +93,8 @@ export function liveCheck(gh, subject, policy) {
     const read = approval();
     return read ? ((await read).state?.issue ?? null) : null;
   };
+  // The next check reads the approval again (D-FW68).
+  check.refresh = () => { pending = null; };
   return check;
 }
 
@@ -183,6 +186,11 @@ async function sendCompleting(gh, conv, { subject, policy, own }, exec) {
   }
 }
 
+/** noteStop: the stop note for a failed publication (D-FW68), with the approval read again before its PATCH. */
+export const noteStop = (gh, e, { subject, policy, agent }) => leaveStopNote(gh, e, {
+  subject, policy, agent, refresh: () => operationCheck(gh, gh, subject, policy).refresh(),
+});
+
 /**
  * publishEffects: gate the plan, converge the kept effects against the live issue (C13), then send what is
  * still missing through exec (the guard's `live` hook runs before each write). A live rejection throws a
@@ -191,7 +199,16 @@ async function sendCompleting(gh, conv, { subject, policy, own }, exec) {
  * `onReject` is called once per effect the gate refuses (the CLI logs them; trace keeps the no-op default).
  * `agent` names the agent whose plan this is; it goes into the effect key. `kind` is the triage result's kind.
  */
-export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null, kind = null, claim = true }, exec = execute) {
+export async function publishEffects(gh, effects, options, exec = execute) {
+  try {
+    return await publishPlan(gh, effects, options, exec);
+  } catch (e) {
+    await noteStop(gh, e, { ...options, agent: options.agent ?? null });
+    throw e;
+  }
+}
+
+async function publishPlan(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null, kind = null, claim = true }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts, kind }, policy);
   // C25 (FR-47): before any write, a triage publication for an issue must still be its own live claim. One comments read serves
   // the verdict and converge. A refusal writes nothing, not even the withheld PATCH below.

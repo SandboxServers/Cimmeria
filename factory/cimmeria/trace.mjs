@@ -129,7 +129,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   // Plan, gate and publish the result. The guard is the second choke point: it classifies each write
   // the donor execute() makes. A replay repeats this and records a `replay` step instead.
   const publish = async (replay) => {
-    const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject });
+    const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject, mode: policy.mode });
     const existingTexts = (state.issues?.[subject.number]?.comments ?? []).map((c) => c.body);
     const gate = gateEffects(effects, { subject, existingTexts, kind: triageKind(wake.agent, result) }, policy);
     const gateStep = {

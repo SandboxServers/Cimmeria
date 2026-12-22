@@ -3,6 +3,7 @@
 // test sees the same CI-like settings: a fixed bot login, no tokens, no factory
 // mode, and no network. A test that needs fetch stubs it itself.
 import { setModelExecutor } from '../cimmeria/executor.mjs';
+import { setWaiter } from '../cimmeria/outage.mjs';
 
 process.env.FACTORY_BOT_LOGIN = 'cimmeria-factory[bot]';
 delete process.env.GH_TOKEN;
@@ -16,6 +17,8 @@ process.env.CI = '1';
 // FR-67 (C39): the in-process suite spawns the model exactly as before. Child processes do not load this file, so they run the real executor.
 process.env.FACTORY_TEST_EXECUTOR = '1';
 setModelExecutor((key, args, opts, launch) => launch(args, opts));
+// GitHub read retries (outage.mjs) must not really sleep in the in-process suite.
+setWaiter(async () => {});
 
 globalThis.fetch = async (url) => {
   throw new Error(`network disabled in factory tests: ${url}`);
