@@ -1,0 +1,64 @@
+name: Factory code setup
+description: >-
+  Prepares a runner for the factory's coder: the toolchain, nextest, Recast, the
+  schema load and the pinned Claude CLI, as build-and-test in test.yml has them, then
+  a root-owned copy of the factory control folder. The calling job holds the Postgres
+  service (a composite action cannot), checks out the repo, and runs lockdown.sh
+  after prepare and before the model.
+inputs:
+  recast-version:
+    description: Recast Navigation release to hydrate into external/recast
+    required: true
+  database-url:
+    description: DATABASE_URL for the live schema load (the calling job's Postgres)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: install clang + mold + postgresql-client + bubblewrap
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang mold postgresql-client bubblewrap
+    - uses: ./.github/actions/rust-toolchain
+    - name: install nextest
+      uses: taiki-e/install-action@v2
+      with:
+        tool: nextest
+    - name: hydrate external/recast
+      shell: bash
+      env:
+        RECAST_VERSION: ${{ inputs.recast-version }}
+      run: |
+        mkdir -p external
+        curl -sL --retry 3 \
+          -o /tmp/recast.zip \
+          "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
+        unzip -q /tmp/recast.zip -d /tmp/recast_extract
+        mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
+        test -f external/recast/Detour/Source/DetourAssert.cpp
+    # No cache is saved here: this job runs the model's code, so it writes nothing
+    # that a later job could restore.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: build
+        save-if: false
+    - name: start schema + seeds load (background)
+      shell: bash
+      env:
+        DATABASE_URL: ${{ inputs.database-url }}
+      run: |
+        bash tools/live-db-schema-load.sh start
+        bash tools/live-db-schema-load.sh wait 300
+    - name: install the pinned Claude CLI
+      shell: bash
+      run: npm install -g @anthropic-ai/claude-code@2.1.353
+    - name: copy the control folder (root-owned, not writable by others)
+      shell: bash
+      run: |
+        control="$RUNNER_TEMP/control"
+        rm -rf "$control"
+        mkdir -p "$control"
+        cp -r factory plugins package.json "$control/"
+        sudo chown -R root:root "$control"
+        sudo chmod -R o-w "$control"
