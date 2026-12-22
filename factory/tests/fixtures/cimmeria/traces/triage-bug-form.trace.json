@@ -1,0 +1,169 @@
+{
+  "donorSha": "7979a4e",
+  "fixture": "triage-bug-form",
+  "mode": "triage",
+  "steps": [
+    {
+      "ok": true,
+      "step": "admit",
+      "subject": {
+        "approval": {
+          "inputHash": "826141c339183fe7",
+          "policyVersion": "294322d579c7b964",
+          "scope": {
+            "addable": [
+              "kind:bug",
+              "kind:systems",
+              "kind:chore",
+              "needs-spec",
+              "needs-info",
+              "needs-lab-slot"
+            ],
+            "agent": "triage",
+            "ops": [
+              "comment",
+              "addLabels",
+              "removeLabel"
+            ],
+            "owned": [
+              "kind:bug",
+              "kind:systems",
+              "kind:chore",
+              "kind:content",
+              "kind:story",
+              "needs-spec"
+            ],
+            "paths": []
+          }
+        },
+        "form": {
+          "form": "bug",
+          "gaps": [
+            {
+              "key": "repro",
+              "why": "absent"
+            },
+            {
+              "key": "behaviour",
+              "why": "absent"
+            },
+            {
+              "key": "evidence",
+              "why": "absent"
+            },
+            {
+              "key": "client",
+              "why": "absent"
+            },
+            {
+              "key": "acceptance",
+              "why": "absent"
+            }
+          ],
+          "host": null,
+          "kind": "bug",
+          "lab": "none",
+          "mode": "soft",
+          "partOf": null,
+          "systems": []
+        },
+        "generation": {
+          "actor": "fixture-maintainer",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": 1
+        },
+        "number": 12,
+        "type": "issue"
+      }
+    },
+    {
+      "claim": {
+        "id": 1000,
+        "writes": [
+          {
+            "method": "POST",
+            "op": "comment",
+            "path": "/repos/{repo}/issues/12/comments",
+            "sent": true
+          }
+        ]
+      },
+      "ignore": null,
+      "rejected": [],
+      "step": "route",
+      "wake": [
+        {
+          "agent": "triage"
+        }
+      ]
+    },
+    {
+      "agent": "triage",
+      "ok": true,
+      "rejection": null,
+      "step": "result"
+    },
+    {
+      "effects": [
+        {
+          "op": "comment"
+        },
+        {
+          "op": "removeLabel"
+        },
+        {
+          "op": "removeLabel"
+        },
+        {
+          "op": "removeLabel"
+        },
+        {
+          "op": "removeLabel"
+        },
+        {
+          "op": "addLabels"
+        }
+      ],
+      "step": "plan"
+    },
+    {
+      "kept": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "rejected": [],
+      "step": "gate"
+    },
+    {
+      "step": "apply",
+      "writes": [
+        {
+          "method": "POST",
+          "op": "addLabels",
+          "path": "/repos/{repo}/issues/12/labels",
+          "sent": true
+        },
+        {
+          "method": "PATCH",
+          "op": "updateComment",
+          "path": "/repos/{repo}/issues/comments/1000",
+          "sent": true
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "attempted": 3,
+    "effective": 3,
+    "effects": 6,
+    "forwarded": 3,
+    "reads": 15,
+    "rejections": 0,
+    "wakes": 1,
+    "writes": 2
+  }
+}

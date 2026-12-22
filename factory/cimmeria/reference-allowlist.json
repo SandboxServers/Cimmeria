@@ -96,6 +96,12 @@
     "why": "the notice CLI's env-token client, outside the guarded client, as command-client.mjs does"
   },
   {
+    "path": "factory/cimmeria/rollup-run.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "the rollup CLI's env-token client, outside the guarded client, as notice-run.mjs does; its routes are the allowlist in runRollup's gh wrapper"
+  },
+  {
     "path": "factory/cimmeria/code/client.mjs",
     "pattern": "client(",
     "count": 1,

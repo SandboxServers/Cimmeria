@@ -2,7 +2,7 @@
 // Builds on the section parser (sections.mjs, C1) and the map (issue-forms.json, C2). The only I/O is the map read in
 // loadMap and the one GET in checkDecision, made through the caller's `gh`. Nothing calls this module before wave 2.
 import { readFileSync } from 'node:fs';
-import { isEmpty, normHeading, parseChecks, parseRefs, parseSections, sectionValue } from './sections.mjs';
+import { isEmpty, normHeading, parseChecks, parseRefs, parseSections, sectionValue, singleRef } from './sections.mjs';
 
 /** The refusal code of each strict form (D-IT5). `INCOMPLETE_PACKET` is not reused. */
 export const FORM_REFUSALS = Object.freeze({
@@ -16,6 +16,10 @@ export const HUMAN_REFUSAL = 'UNSUPPORTED_KIND';
 
 const DESCRIPTION_MIN = 20;
 const NEEDS_DECISION = normHeading('Needs a client patch');
+/** The advisor added to the form facts when a selected system has `authority`. */
+const AUTHORITY_ADVISOR = 'server-authority-enforcer';
+/** A one-line value that cannot open markup, a fence or a container, so it cannot hide the lines after it. */
+const PLAIN_VALUE = /^[\w#][\w#,.:/ -]*$/;
 
 let cachedMap = null;
 
@@ -120,8 +124,52 @@ export async function formGate({ issue, gh, repo = gh?.repo, map = loadMap() }) 
       missing: result.missing,
     };
   }
-  const kind = formId === 'packet' ? (result.fields['work-kind'] ?? null) : form.kind;
-  return { ok: true, form: { form: formId, mode: result.mode, kind, fields: result.fields, gaps: result.gaps } };
+  return { ok: true, form: { form: formId, mode: result.mode, kind: formKind(form, result, issue?.body), fields: result.fields, gaps: result.gaps } };
+}
+
+/**
+ * The one-line form facts for the triage prompt, or null for a freeform or human form. Built from map options only, so
+ * no body text reaches it. Strict forms print `gaps=none`, since admission already refused any gap.
+ */
+export function formFacts(context, map = loadMap(), opts = {}) {
+  const parsed = parseSections(context?.body);
+  const { form: formId } = identifyForm(parsed, {}, map);
+  if (formId === 'freeform' || map.forms[formId].mode === 'human') return null;
+  const form = map.forms[formId];
+  const result = validateForm(formId, parsed, map, opts);
+  const picked = result.fields.systems ?? [];
+  const kind = formKind(form, result, context?.body) ?? '-';
+  const advisors = [];
+  for (const [name, system] of Object.entries(map.systems)) {
+    if (picked.includes(name) && system.advisor && !advisors.includes(system.advisor)) advisors.push(system.advisor);
+  }
+  if (picked.some((name) => map.systems[name]?.authority === true) && !advisors.includes(AUTHORITY_ADVISOR)) {
+    advisors.push(AUTHORITY_ADVISOR);
+  }
+  const gaps = result.mode === 'strict'
+    ? 'none'
+    : result.gaps.map((gap) => `${gap.key}:${gap.why}`).join(', ') || 'none';
+  return `Form facts (deterministic): form=${formId}; kind=${kind}; systems=${picked.join(', ') || '-'}; `
+    + `advisors=${advisors.join(', ') || '-'}; lab=${result.fields.lab ?? 'none'}; host=${result.fields.host ?? '-'}; `
+    + `gaps=${gaps}`;
+}
+
+/**
+ * True when the body starts with the form's own fields, in form order and with plain one-line values, down to the
+ * heading that decides the kind: `kindFrom` (packet), else the first field. Nothing stands before that heading that
+ * could hide it, so GitHub shows it to the approver whatever follows. Blank lines are skipped.
+ */
+export function headShowsKind(body, form) {
+  const rows = String(body ?? '').replace(/^\uFEFF/, '').split(/\r\n?|\n/).filter((line) => /[^ \t]/.test(line));
+  const last = form.kindFrom ? form.fields.findIndex((field) => field.key === form.kindFrom) : 0;
+  return form.fields.slice(0, last + 1).every((field, i) => rows[2 * i] === `### ${field.label}`
+    && (i === last || PLAIN_VALUE.test(rows[2 * i + 1] ?? '')));
+}
+
+/** The form's kind, or null when it has none or when a strict form does not show it (headShowsKind, D-IT17). */
+function formKind(form, result, body) {
+  if (form.mode === 'strict' && !headShowsKind(body, form)) return null;
+  return result.fields['work-kind'] ?? form.kind ?? null;
 }
 
 function valueOf(parsed, form, key) {
@@ -134,11 +182,6 @@ function needsDecision(form, parsed) {
   if (normHeading(client) === NEEDS_DECISION) return true;
   const escalation = valueOf(parsed, form, 'escalation');
   return parseChecks(escalation ?? '').some((item) => item.checked);
-}
-
-function singleRef(value, repo) {
-  const { refs, invalid } = parseRefs(value ?? '', repo);
-  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
 }
 
 const pass = (value) => ({ item: null, value });
