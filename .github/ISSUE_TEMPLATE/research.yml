@@ -103,7 +103,7 @@ body:
       label: "Lab usage"
       description: "Whether the lab checks the answer."
       options:
-        - "none"
+        - "No lab"
         - "lab-verify"
         - "lab-UAT"
       default: 0

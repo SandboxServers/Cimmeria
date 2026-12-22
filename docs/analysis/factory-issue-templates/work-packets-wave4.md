@@ -570,8 +570,13 @@ A failed read stops the run before it writes anything.
      - `IT-U1`: file a packet with an empty required field and have an approver add `factory:opt-in`. Expect one needs-info comment that names the field. Edit the issue so one gap remains, re-apply the label, and expect the same comment edited, not a second one. `NOT RUN`.
      - `IT-U2`: run `factory rollup` by `workflow_dispatch` on a test wave with `FACTORY_ROLLUP` unset. Expect a dry run that lists the wave's children and writes nothing. `NOT RUN`.
 
+     - `IT-U4`: with `FACTORY_ROLLUP` unset, `FACTORY_MODE=triage` and `FACTORY_PAUSED=0`, add a test issue that has no `Part of` section to a test wave as a sub-issue, then close it. Expect a `factory rollup` run whose log names the wave with the child as `done` and only `dry run:` writes. `#<child> has no parent` means the native parent route does not work. `NOT RUN`.
+     - `IT-U5`: BLOCKED on D-IT21. With `FACTORY_ROLLUP=1`, on a test wave with one sub-issue, close the child as completed and post `wave-review: ship` as an approver. Expect one progress comment, a ticked box and the wave closed. Reopen the child and expect the wave reopened. `NOT RUN`.
+     - `IT-U6`: opt in a bug report that fills only `What happened`, with `FACTORY_TRIAGE_LABELS=1`. Expect `needs-spec` among the labels triage adds. `NOT RUN`.
+     - `IT-U7`: open New issue in the browser. Expect all eight forms; file one Bug and one Packet and expect the issue types `Bug` and `Packet`. `NOT RUN`.
+
      If the ledger README says one has been run by then, write its result instead of `NOT RUN`. Do not add U3: the lab gate is not built.
-  2. Ledger README: IT-18a to IT-20 and IT-24 to Done, IT-21 to Done, IT-14a and IT-14b still BlockedDependency. Name what is left open: IT-14a, IT-14b, D-IT21, FU-1, U1 and U2.
+  2. Ledger README: IT-18a to IT-20 and IT-24 to Done, IT-21 to Done, IT-14a and IT-14b still BlockedDependency. Name what is left open: IT-14a, IT-14b, D-IT21, FU-1, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6 and IT-U7.
   3. `RESUME.md`: closed, with the follow-ups and their triggers, at most 40 lines.
   4. **Not in this packet:** `docs/project-status.md` line 172 and the opening text of § Event factory still say the factory has never run live. Both are factory-wiring facts, and design § 8 leaves `project-status.md` to the owner. The close-out PR body names them.
 - **Then, through `ops`:** retire the packet worktrees with `rm-worktree.ps1 --merged-into <wave-4 PR> fit-24 fit-18a fit-18b fit-19a fit-19b fit-20`, then `fit-wave4`, `factory-issue-templates-review` and `fit-21` as their PRs merge; post a board handoff. The orchestrator empties `.claude/state/active-campaign` if it names this campaign.

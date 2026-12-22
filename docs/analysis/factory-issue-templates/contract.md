@@ -63,7 +63,7 @@ Top level: `{ "version": 1, "emptyWords": [...], "systems": {...}, "options": {.
   |---|---|
   | `client` | `Free (server-side only)`, `Needs a client patch`, `Not sure` |
   | `escalation` | `New opcode or wire message`, `Wire crypto change`, `Client UI or client patch`, `Database migration under db/scripts`, `Touches a path the maintainer protects (list not final)` |
-  | `lab` | `none`, `lab-verify`, `lab-UAT` |
+  | `lab` | `No lab` (stored as `none`), `lab-verify`, `lab-UAT` |
   | `exit` | `A guard test fails when the fix is reverted`, `The doc-update-map rows touched are listed in the PR`, `An independent review returned ship`, `CI is green and the PR merged through the merge queue` |
 
 **Form object:**

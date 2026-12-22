@@ -98,7 +98,7 @@ body:
       label: "Lab usage"
       description: "Whether the lab checks the change."
       options:
-        - "none"
+        - "No lab"
         - "lab-verify"
         - "lab-UAT"
       default: 0
