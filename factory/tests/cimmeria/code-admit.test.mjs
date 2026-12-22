@@ -2,7 +2,7 @@
 // here reaches the network, a real token, the gh CLI or the model. Logins and ids are invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { admitCode } from '../../cimmeria/code/admit.mjs';
+import { admitCode, startOutputs } from '../../cimmeria/code/admit.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LANE, STOPS, stopText } from '../../cimmeria/code/lane.mjs';
 import { checkBrief } from '../../cimmeria/code/brief.mjs';
@@ -396,4 +396,15 @@ test('a second and a third label are refused with ALREADY_RUNNING, by a status o
     assert.equal(writes.length, 1);
     assert.equal(parseStatus(writes[0].body.body), null);
   }
+});
+
+test('startOutputs carries the prior head and pull request, or empty text', () => {
+  const brief = (prior) => ({ status_id: 1, branch: 'factory/5-11', issue: 5, base_sha: BASE, prior });
+  const got = startOutputs(brief({ pr: 17, head_sha: OTHER, comments: [] }));
+  assert.equal(got.prior_head, OTHER);
+  assert.equal(got.pr, 17);
+  assert.equal(startOutputs(brief({ pr: null, head_sha: OTHER, comments: [] })).pr, '');
+  const none = startOutputs(brief(null));
+  assert.equal(none.prior_head, '');
+  assert.equal(none.pr, '');
 });

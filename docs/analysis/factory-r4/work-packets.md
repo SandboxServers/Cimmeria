@@ -29,7 +29,7 @@ Everything below lives in `factory/cimmeria/code/` unless a path says otherwise.
 | `lane.mjs` | `LANE`, `STOPS`, `laneRefusal(env, lane?)`, `stopText(code)` |
 | `client.mjs` | `rawClient()`, `codeClient(raw, job, bind)` |
 | `protected.json`, `change-gate.mjs` | `PROTECTED` (`owner`, `extra`, `sensitive`), `parseRaw(text)`, `parseNumstat(text)`, `gateChange(input, opts)` |
-| `status.mjs` | `cleanText(text, max)`, `formatStatus(f)`, `parseStatus(body)`, `latestStatus(comments, botLogin)`, `renderStatus(f, view)` |
+| `status.mjs` | `cleanText(text, max)`, `safeText(text, max)`, `formatStatus(f)`, `parseStatus(body)`, `latestStatus(comments, botLogin)`, `renderStatus(f, view)` |
 | `model-env.mjs` | `codeEnv(env, agent)` |
 | `tree.mjs` | `buildTree({ repoDir, baseSha, patchFile })`, `gitPlain(repoDir, args, opts?)` |
 | `brief.mjs` | `makeBrief(input)`, `checkBrief(brief)`, `branchFor(issue, generation)` |
@@ -59,12 +59,12 @@ Everything below lives in `factory/cimmeria/code/` unless a path says otherwise.
 | Artifact | File | Shape |
 |---|---|---|
 | `code-brief` | `brief.json` | `{ version: 1, issue, generation, title, body, input_hash, form, kind, base_sha, branch, run_id, status_id, prior }`; `prior` is `null` or `{ pr, head_sha, comments: [{ author, created_at, body }] }` (`pr` is `null` when only the branch exists) |
-| `code-r<k>` | `changes.patch`, `result.json`, `run.json` | the cumulative patch against `base_sha`; the coder's result; `{ role, model, effort, duration_ms, turns, usage, denials }` |
-| `push-r<k>` | `pushed.json` | `{ head_sha, tree_sha, files, lines, sensitive: [path] }` |
+| `code-r<k>` | `changes.patch`, `result.json`, `run.json`; `stop.json` when the handoff is refused or `run.json` is missing | the cumulative patch against `base_sha`; the coder's result; `{ role, model, effort, duration_ms, turns, usage, denials }`; `stop.json` is `{ code }` |
+| `push-r<k>` | `pushed.json`, or `stop.json` on a stop | `{ head_sha, tree_sha, files, lines, sensitive: [path] }`; `{ code, detail }` |
 | `pr-r<k>` | `pr.json` | `{ pr }` |
-| `review-r<k>` | `review.json`, `run.json` | the review result; as above |
+| `review-r<k>` | `review.json`, `run.json`; `stop.json` as above | the review result; as above |
 | `ci-r<k>` | `ci.json`, `ci-log.txt` | `{ state: 'green'\|'red'\|'timeout'\|'not_full', runs: [{ path, id, conclusion }], failed: [run id] }`; the last 60,000 characters of the failed jobs' logs |
-| `feedback-r<k>` | `feedback.json` | `{ round, review, ci: { state, failed_jobs, log } }`, input to round k+1 |
+| `feedback-r<k>` | `feedback.json` | `{ round, review, ci: { state, failed_jobs, log } }`, input to round k+1; a `failed_jobs` entry is `<workflow path> (run <id>)` |
 
 `<k>` is 0, 1 or 2. Commit, tree and blob ids are 40 lower-case hex characters everywhere, and every reader checks that.
 
@@ -92,7 +92,7 @@ One comment by the factory App per admitted `factory:build` generation, edited i
 
 - A `main` block runs only when the file is the entry point: `if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)`.
 - Outputs go through `setOutput(name, value)` from `factory/commands/shared.mjs`.
-- An expected stop exits 0 and sets the outputs `state` and `code`. Exit 1 is only for a broken environment or a bug.
+- An expected stop exits 0 and sets the outputs `state` and `code`; `state` is then `stop`. `stopped` is only a round outcome and a status comment state. Exit 1 is only for a broken environment or a bug.
 - Every program calls `laneRefusal(process.env)` first and stops on a refusal.
 - Text from issues, comments, logs or a model never goes to a shell, a file name, a branch name or a workflow output.
 

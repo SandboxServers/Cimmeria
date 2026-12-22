@@ -221,6 +221,12 @@ function parseRun(body) {
   return parsed !== null && typeof parsed === 'object' ? parsed : {};
 }
 
+/** writeStop: to/stop.json holding only the code, so the artifact upload always has a file. */
+function writeStop(to, code) {
+  mkdirSync(to, { recursive: true });
+  writeFileSync(join(to, 'stop.json'), `${JSON.stringify({ code })}\n`, { flag: 'wx' });
+}
+
 /** stopFor: the stop outcome of a refused handoff. The detail goes to the log: it names a file and never its text. */
 function stopFor(refusal) {
   console.error(refusal.detail);
@@ -240,14 +246,14 @@ export function exportStep({ from, to, role = 'implementer' }) {
   if (folders !== null) return stopFor(folders);
   const maxBytes = LANE.caps.patchBytes;
   const runFile = stageHandoff({ from, names: ['run.json'], optional: ['run.json'], maxBytes });
-  if (!runFile.ok) return stopFor(runFile);
+  if (!runFile.ok) { writeStop(to, runFile.code); return stopFor(runFile); }
   const run = runFile.staged.length === 0 ? null : parseRun(runFile.staged[0].body);
   const done = run !== null && run.state === 'done';
   const results = ROLE_RESULTS[role];
   const resultFiles = stageHandoff({ from, names: results, optional: done ? [] : results, maxBytes });
-  if (!resultFiles.ok) return stopFor(resultFiles);
+  if (!resultFiles.ok) { writeStop(to, resultFiles.code); return stopFor(resultFiles); }
   copyStaged(to, [...runFile.staged, ...resultFiles.staged]);
-  if (run === null) return { state: 'stop', code: 'MODEL_FAILED' };
+  if (run === null) { writeStop(to, 'MODEL_FAILED'); return { state: 'stop', code: 'MODEL_FAILED' }; }
   if (typeof run.code === 'string' && run.code !== '') {
     return { state: 'stop', code: Object.hasOwn(STOPS, run.code) ? run.code : 'MODEL_FAILED' };
   }

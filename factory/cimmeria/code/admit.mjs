@@ -2,7 +2,8 @@
 // the form, the edits, the runs and the prior work, in the order of the contract, and returns either the
 // brief a run starts from or the stop code. A stop that is not silent is one plain comment with no status
 // marker, so a refusal never hides a live build's status comment.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { approvalState } from '../lifecycle.mjs';
 import { approverOk, loadPolicy } from '../policy.mjs';
@@ -235,6 +236,14 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   return { state: 'start', brief };
 }
 
+/** startOutputs: the job outputs of an admitted build. prior_head and pr are empty when there is no prior work. */
+export function startOutputs(brief) {
+  return {
+    state: 'start', code: '', status_id: brief.status_id, branch: brief.branch, issue: brief.issue,
+    base_sha: brief.base_sha, prior_head: brief.prior?.head_sha ?? '', pr: brief.prior?.pr ?? '',
+  };
+}
+
 /** The value after a `--flag`, or undefined. */
 function argValue(flag) {
   const at = process.argv.indexOf(flag);
@@ -249,6 +258,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     const out = argValue('--out');
     if (!out) throw new Error('--out is required');
+    mkdirSync(dirname(out), { recursive: true });
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const issue = Number(event.issue?.number);
     const raw = rawClient();
@@ -259,12 +269,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
     if (result.state === 'start') {
       writeFileSync(out, `${JSON.stringify(result.brief, null, 2)}\n`);
-      setOutput('state', 'start');
-      setOutput('code', '');
-      setOutput('status_id', result.brief.status_id);
-      setOutput('branch', result.brief.branch);
-      setOutput('issue', result.brief.issue);
-      setOutput('base_sha', result.brief.base_sha);
+      for (const [name, value] of Object.entries(startOutputs(result.brief))) setOutput(name, value);
     } else {
       setOutput('state', 'stop');
       setOutput('code', result.code);

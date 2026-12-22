@@ -2,8 +2,12 @@
 // The client is the real code client over a fake raw client, so a write outside the job's rows would throw.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { codeClient } from '../../cimmeria/code/client.mjs';
-import { prBody, upsertPr } from '../../cimmeria/code/pr.mjs';
+import { LANE } from '../../cimmeria/code/lane.mjs';
+import { main, prBody, upsertPr } from '../../cimmeria/code/pr.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const BRANCH = 'factory/2404-900';
@@ -193,4 +197,29 @@ test('a reopen that fails once is tried again; one that always fails throws', as
   const always = fakeRaw({ reopenFails: 99 });
   await assert.rejects(upsertPr({ gh: prGh(always), ...input() }), /reopen failed/);
   assert.equal(writes(always).filter((c) => c.body?.state === 'open').length, 3);
+});
+
+test('main reads the artifact folders, writes pr.json and stops when the lane is paused', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'r4-12-main-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const files = { 'code-brief/brief.json': BRIEF, 'code-r0/result.json': RESULT, 'code-r0/run.json': RUN, 'push-r0/pushed.json': PUSHED };
+  for (const [name, value] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), JSON.stringify(value));
+  }
+  const env = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1' };
+  const run = async (over) => {
+    const raw = fakeRaw();
+    const outputs = {};
+    await main({ raw, env: { ...env, ...over }, dir, round: 0, lane: { ...LANE, enabled: true }, emit: (k, v) => { outputs[k] = v; } });
+    return { raw, outputs };
+  };
+
+  const done = await run({});
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'pr-r0', 'pr.json'), 'utf8')), { pr: 17 });
+  assert.deepEqual(done.outputs, { state: 'done', pr: 17 });
+
+  const paused = await run({ FACTORY_PAUSED_SNAPSHOT: '1' });
+  assert.deepEqual(paused.outputs, { state: 'stop', code: 'PAUSED' });
+  assert.equal(writes(paused.raw).length, 0);
 });

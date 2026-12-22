@@ -28,6 +28,8 @@ These come from tests in `factory/tests/cimmeria/` that scan every workflow.
 
 **Contract:** one stub GitHub keeps issues, labels, events, comments, pull requests, refs, blobs, trees, commits and workflow runs in memory, and answers `raw.req` and `raw.paged`. Git objects come from a real temp repo. The model is `setModelExecutor`: it edits the workspace and returns a result. Lane: `{ ...LANE, enabled: true }`. The programs run in job order, through files, as the workflow will run them.
 
+The lane is off in `lane.json`, so the test calls the exported functions, not the command lines, and passes the enabled lane to those that take one: `admitCode`, `prepare`, `runModel`, `collect`, `exportStep`, `runStep` (`check`, then `push`), `main` of `pr.mjs`, `waitForCi`, `finishRound`, `stopNote`. Write the files under one root with the artifact names as folders (`code-brief/brief.json`, `code-r<k>/`, `push-r<k>/`, `pr-r<k>/`, `review-r<k>/`, `ci-r<k>/`, `feedback-r<k>/`), as in the R4-17 commands. Give `runModel` the array inside `conflicts.json`, not the file's object.
+
 **Test**
 
 1. **Happy path:** label, admit, prepare, code, collect, export, push, pull request, review `pass`, CI green, `ready`. One status comment, one pull request, one commit, `main` untouched.
@@ -105,6 +107,13 @@ sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,F
 ```
 
 The token goes through `--preserve-env`, never as an argument, because arguments are visible in `/proc`. After the model: `sudo pkill -KILL -u coder || true`, then `collect` as `coder`, then the same kill, then `export` as the runner's user.
+
+`collect` checks the lane too, so it needs the switches, and it never gets the model token. Without them it writes no patch, and `export` then reports `BAD_HANDOFF`:
+
+```bash
+sudo -u coder --preserve-env=FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,GITHUB_RUN_ATTEMPT \
+  env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/workspace.mjs" collect ...
+```
 
 **Test** (static; `node:test`)
 
@@ -197,19 +206,38 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-16b-factory.log"; npm run test:fac
 - **Worktree, branch, base:** `r4-17`, `factory-r4/r4-17-round`, from `origin/main`; once R4-16b is in `factory-r4/w3`, `ops` merges that branch in before the coder starts
 - **Files:** new `.github/workflows/factory-code-round.yml`, `factory/tests/cimmeria/wiring-code-round.test.mjs`; edit `token-permissions.test.mjs`, `wiring-dispatcher.test.mjs`, `wiring-scripts.test.mjs`.
 
-**Contract:** `workflow_call` only. Inputs, all strings: `round`, `issue`, `branch`, `base_sha`, `prior_head`, `previous_head`, `status_id`, `pr`. Secrets by name: `CLAUDE_CODE_OAUTH_TOKEN`, `FACTORY_APP_PRIVATE_KEY`, `FACTORY_PUSH_APP_PRIVATE_KEY`. Outputs: `outcome`, `head_sha`, `pr`.
+**Contract:** `workflow_call` only. Inputs, all strings: `round`, `previous_round`, `issue`, `branch`, `base_sha`, `prior_head`, `status_id`, `pr`. `previous_round` is `''` in round 0, then `'0'` or `'1'`: an Actions expression cannot subtract. Secrets by name: `CLAUDE_CODE_OAUTH_TOKEN`, `FACTORY_APP_PRIVATE_KEY`, `FACTORY_PUSH_APP_PRIVATE_KEY`. Outputs: `outcome` (the `state` of `outcome.mjs finish`) and `pr`.
 
 | Job | Needs, condition | Environment, limit | Token permissions | Steps |
 |---|---|---|---|---|
 | `code` | none | `factory-inference`, 120 min | `contents: read` | Checkout `base_sha` (full history only when `prior_head` is set); the Postgres service; setup action; download `code-brief`, and from round 1 `feedback-r<k-1>` and `code-r<k-1>`; `prepare`; lockdown; model; `collect`; `export`; upload `code-r<k>` |
-| `note_code` | `code`, `state == 'stop'` | `factory-app`, 5 min | App: issues write | `outcome.mjs stop` |
-| `push` | `code`, `state == 'done'` | `factory-push`, 15 min | `contents: read`, `issues: read`; App: contents write | Checkout `base_sha`; download brief and `code-r<k>`; `push.mjs check` with the workflow token; then, only when it says `done`, the App token and `push.mjs`; upload `push-r<k>`. The job outputs come from whichever of the two ran last |
-| `note_push` | `push`, `state == 'stop'` | `factory-app`, 5 min | App: issues write | `outcome.mjs stop` |
-| `pr` | `push`, `state == 'done'` | `factory-app`, 10 min | App: issues write, pull requests write | `pr.mjs`; upload `pr-r<k>` |
-| `review` | `pr`, `push` | `factory-inference`, 60 min | `contents: read` | As `code`, with the round's own patch applied, `--role reviewer`, and no `collect`; upload `review-r<k>` |
-| `ci_wait` | `pr`, `push` | none, 75 min | `actions: read`, `contents: read` | `ci-wait.mjs` with the workflow token; `gh run view <id> --log-failed` for each failed id, joined and cut to its last 60,000 characters; upload `ci-r<k>` |
-| `outcome` | `review`, `ci_wait`, `pr` | `factory-app`, 10 min | App: issues write | Download the round's artifacts with `pattern:` (a missing one is not an error); `outcome.mjs`; upload `feedback-r<k>` |
+| `note_code` | `code`, `state == 'stop'` | `factory-app`, 5 min | App: issues write | Download brief and `code-r<k>`; `outcome.mjs stop` |
+| `push` | `code`, `state == 'done'` | `factory-push`, 15 min | `contents: read`, `issues: read`; App: contents write | Checkout `base_sha`; download brief, `code-r<k>` and, from round 1, `push-r<k-1>`; `push.mjs check` with the workflow token; then, only when it says `done`, the App token and `push.mjs`; upload `push-r<k>`. The job outputs come from whichever of the two ran last |
+| `note_push` | `push`, `state == 'stop'` | `factory-app`, 5 min | App: issues write | Download brief and `push-r<k>`; `outcome.mjs stop` |
+| `pr` | `push`, `state == 'done'` | `factory-app`, 10 min | App: issues write, pull requests write | Download brief, `code-r<k>` and `push-r<k>`; `pr.mjs`; upload `pr-r<k>` |
+| `review` | `pr`, `push` | `factory-inference`, 60 min | `contents: read` | As `code`, but download only brief and `code-r<k>`, apply the round's own patch, use `--role reviewer` for the model **and** for `export`, and run no `collect`; upload `review-r<k>` |
+| `ci_wait` | `pr`, `push` | none, 75 min | `actions: read`, `contents: read`, `pull-requests: read` | `ci-wait.mjs` with the workflow token; `gh run view <id> --log-failed` for each failed id, joined and cut to its last 60,000 characters; upload `ci-r<k>` |
+| `outcome` | `review`, `ci_wait`, `pr` | `factory-app`, 10 min | App: issues write | Download `code-brief` by name and the round's artifacts with `pattern: '*-r<k>'` (a missing one is not an error); `outcome.mjs finish`; upload `feedback-r<k>` |
 
+**Folders.** `ART` is `$RUNNER_TEMP/artifacts` (`${{ runner.temp }}/artifacts` in a `with:`). Every artifact is downloaded by its exact `name:` to `$ART/<artifact name>`, and uploaded from the same folder. With `pattern:` the `path` is `$ART` itself, and the action makes one folder for each artifact. `PREP` is `$RUNNER_TEMP/prep` and `OUT` is `$RUNNER_TEMP/out`; make `OUT` before the lockdown. None of them is inside the checkout, because `prepare` refuses a work tree that is not clean. Steps for an earlier round have `if: inputs.previous_round != ''`.
+
+**Commands.** `<k>` is the round and `<p>` is `previous_round`, both from `env:`. Every job checks out `base_sha` to have the programs. `code` and `review` run them from `$CONTROL/factory/cimmeria/code/`, the other jobs from the checkout. Leave out an option that has no value: an empty `--patch` or `--prior` is an error.
+
+| Step | Command |
+|---|---|
+| `prepare` | `workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP"`. Round 0 adds `--prior "$PRIOR_HEAD"` when it is not empty. A later round adds `--patch "$ART/code-r<p>/changes.patch"`. `review` adds `--patch "$ART/code-r<k>/changes.patch"` |
+| model, `code` | `code-run.mjs --role implementer --brief "$ART/code-brief/brief.json" --workspace "$GITHUB_WORKSPACE" --out "$OUT" --conflicts "$PREP/conflicts.json"`. A later round adds `--feedback "$ART/feedback-r<p>/feedback.json"` |
+| model, `review` | `code-run.mjs --role reviewer`, the same brief, workspace and out, `--patch "$ART/code-r<k>/changes.patch" --result "$ART/code-r<k>/result.json"` |
+| `collect` | `workspace.mjs collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"`, in the shape of R4-16 |
+| `export` | `workspace.mjs export --from "$OUT" --to "$ART/code-r<k>"`; in `review`, `--role reviewer --to "$ART/review-r<k>"`. The `--to` folder must not exist yet. It sets the job's `state` and `code` |
+| push | `push.mjs check`, then `push.mjs push`, both with `FACTORY_ROUND`, `FACTORY_ARTIFACTS` = `$ART`, and the checkout as `GITHUB_WORKSPACE` (the default). A job output is `steps.push.outputs.<x> \|\| steps.check.outputs.<x>`; `head_sha` comes from `steps.push` |
+| `pr` | `pr.mjs "$ART" <k>`; sets `pr` |
+| `ci_wait` | `ci-wait.mjs` with `HEAD_SHA` (from `push`), `PR_NUMBER` (from `pr`) and `OUT_DIR` = `$ART/ci-r<k>`; sets `failed`, the ids separated by spaces. The log step always writes `ci-log.txt` in the same folder, empty when nothing failed |
+| `outcome` | `outcome.mjs finish --brief <brief> --round <k> --pr "$PR" --review "$ART/review-r<k>/review.json" --ci "$ART/ci-r<k>/ci.json" --log "$ART/ci-r<k>/ci-log.txt" --out "$ART/feedback-r<k>"` |
+| `note_code` | `outcome.mjs stop --brief <brief> --round <k> --pr "$PR" --code "$CODE" --result "$ART/code-r<k>/result.json"`. `PR` is the input `pr`, and may be empty |
+| `note_push` | The same with `--detail "$ART/push-r<k>/stop.json"` in place of `--result` |
+
+- A program that stops sets `state` to `stop`. It has then written its artifact folder (`stop.json` at least), so the upload works and the note job runs. The one exception is a lane switched off or paused during the run: no file is written, the upload fails and the job is red. That is accepted: the note job would be refused as well, and the sweep closes the status comment.
 - Every step that runs a factory program sets `FACTORY_MODE`, `FACTORY_CODE`, `FACTORY_PAUSED_SNAPSHOT` (from `vars`) and `FACTORY_BOT_LOGIN`. The pause is therefore read again in each job.
 - The push App's id is `vars.FACTORY_PUSH_APP_ID`, an Environment variable. The token step asks for `permission-contents: write` and nothing else.
 - `ci_wait` checks each failed id against `^[0-9]+$` before it uses it.
@@ -224,6 +252,9 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-16b-factory.log"; npm run test:fac
 3. The `push` job runs no model, no cargo, no setup action, and nothing from a downloaded folder.
 4. The model steps match the shape in R4-16; the token is not in an argument.
 5. The order in `code`: `prepare`, lockdown, model, kill, `collect`, kill, `export`, upload.
+6. `push` downloads `push-r` of `previous_round` under `if: inputs.previous_round != ''`, and `code` does the same for the feedback and the patch.
+7. In `review`, both the model step and the `export` step have `--role reviewer`. The `collect` step preserves the four switches and does not name `CLAUDE_CODE_OAUTH_TOKEN`.
+8. Every `--option` that the workflow gives `workspace.mjs` or `code-run.mjs` is in the `options:` object of that program's source text (the test reads the file; nothing is exported for it).
 
 **Fails on revert:** add `permission-pull-requests: write` to the push token and tests fail in two files.
 
@@ -261,9 +292,10 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-17-factory.log"; npm run test:fact
 
 - `on: issues: types: [labeled]`. `run-name: "factory build #${{ github.event.issue.number }}"`.
 - `concurrency` on the `admit` **job only**: group `factory-code-admit-${{ github.event.issue.number }}`, `cancel-in-progress: false`. It makes two admissions of one issue take turns, so the second sees the first one's status comment. Do not put it on the workflow: a second label would then wait for the whole build and start another one, instead of being refused with `ALREADY_RUNNING`.
-- `admit`: `if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'`; Environment `factory-app`, 10 minutes; checkout of `main`; App token with issues write, pull requests read, actions read, contents read; `admit.mjs`; upload `code-brief`.
-- `round0`: `needs: admit`, `if: needs.admit.outputs.state == 'start'`, uses the round workflow with `round: '0'`.
-- `round1`: `needs: [admit, round0]`, `if: needs.round0.outputs.outcome == 'changes'`. `round2` the same after `round1`. Each passes the last round's `head_sha` and `pr`.
+- `admit`: `if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'`; Environment `factory-app`, 10 minutes; checkout of `main`; App token with issues write, pull requests read, actions read, contents read; `admit.mjs --out "$RUNNER_TEMP/artifacts/code-brief/brief.json" --base-sha "$(git rev-parse HEAD)"`; upload `code-brief`. The upload has `if: steps.<id>.outputs.state == 'start'`: a refusal writes no brief, and an upload without a file fails the job. Outputs: `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`, `prior_head`, `pr` (the last two are empty when there is no prior work).
+- `round0`: `needs: admit`, `if: needs.admit.outputs.state == 'start'`, uses the round workflow with `round: '0'`, `previous_round: ''`, and `prior_head` and `pr` from `admit`.
+- `round1`: `needs: [admit, round0]`, `if: needs.round0.outputs.outcome == 'changes'`. `round2` the same after `round1` (`needs: [admit, round1]`). Each passes `previous_round` (`'0'`, `'1'`), an empty `prior_head`, and the last round's `pr`. No head commit is passed: `push.mjs` reads it from `push-r<k-1>/pushed.json`, and refuses with `BRANCH_MOVED` when GitHub's branch differs.
+- `round0`, `round1` and `round2` each declare `permissions:` `contents: read`, `issues: read`, `actions: read` and `pull-requests: read`. The top level is `{}`, and a called workflow gets no more than the job that calls it.
 - Secrets are passed by name.
 
 **Contract: `factory-code-sweep.yml`**: `schedule: '17,47 * * * *'` and `workflow_dispatch`; one job, `if: vars.FACTORY_CODE == 'on'`, Environment `factory-app`, 10 minutes, App token with issues write and actions read, `sweep.mjs`. When the lane is off, the sweep does not run; the rollback steps cover that.
@@ -277,6 +309,7 @@ In `token-permissions.test.mjs`, allow the read permissions above for these two 
 3. The concurrency group is on `admit`, with `cancel-in-progress: false`, and the workflow itself has none.
 4. The label in the YAML equals `LANE.label`.
 5. The sweep writes no label and calls no model.
+6. Each round job grants every permission that a job of `factory-code-round.yml` declares, and none of them is a write. The `code-brief` upload runs only on `state == 'start'`.
 
 **Fails on revert:** remove the variable from the condition and test 1 fails.
 

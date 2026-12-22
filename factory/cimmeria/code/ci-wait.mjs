@@ -1,7 +1,7 @@
 // The CI wait for one pull request (R4-13). The job polls the workflow runs of the
 // head commit until they settle, then returns the ci.json object: green, red,
 // not_full or timeout. It reads GitHub with the workflow token and writes nothing there.
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { laneRefusal, LANE } from './lane.mjs';
@@ -112,19 +112,21 @@ export async function waitForCi({
 async function main() {
   const refusal = laneRefusal(process.env);
   if (refusal) {
-    setOutput('state', 'stopped');
+    setOutput('state', 'stop');
     setOutput('code', refusal.code);
     return;
   }
   const headSha = process.env.HEAD_SHA ?? '';
   const pr = process.env.PR_NUMBER ?? '';
   if (!/^\d+$/.test(pr)) throw new Error('PR_NUMBER is not a number');
+  const outDir = process.env.OUT_DIR ?? '.';
+  mkdirSync(outDir, { recursive: true });
   const gh = rawClient();
   const changedPaths = changedPathsOf(await gh.paged(`/repos/{repo}/pulls/${pr}/files`));
   const ci = await waitForCi({
     gh, headSha, changedPaths, minutes: LANE.ciWaitMinutes, log: (m) => console.error(m),
   });
-  writeFileSync(join(process.env.OUT_DIR ?? '.', 'ci.json'), `${JSON.stringify(ci, null, 2)}\n`);
+  writeFileSync(join(outDir, 'ci.json'), `${JSON.stringify(ci, null, 2)}\n`);
   setOutput('state', ci.state);
   setOutput('failed', ci.failed.join(' '));
 }

@@ -138,13 +138,15 @@ const HANDOFF = Object.freeze({ brief: 'brief', feedback: 'feedback', patch: 'pa
  * readHandoff: the input files the CLI names, as runModel keys. A file that cannot be read or parsed gives back only its
  * option name as `handoffError`: the parser's text quotes the input, so it is never used.
  */
-function readHandoff(v) {
+export function readHandoff(v) {
   const handoff = {};
   for (const [option, key] of Object.entries(HANDOFF)) {
     if (v[option] === undefined) continue;
     try {
       const text = readFileSync(v[option], 'utf8');
-      handoff[key] = option === 'patch' ? text : JSON.parse(text);
+      const value = option === 'patch' ? text : JSON.parse(text);
+      if (option === 'conflicts' && !Array.isArray(value?.conflicts)) throw new TypeError('no conflicts list');
+      handoff[key] = option === 'conflicts' ? value.conflicts : value;
     } catch {
       return { handoffError: `could not read --${option}` };
     }

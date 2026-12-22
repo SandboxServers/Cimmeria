@@ -416,7 +416,8 @@ test('runStep check stops with ISSUE_CHANGED when the issue text has changed', a
   const root = artifacts(f, { b: brief(f.base, { input_hash: inputHash(body, 'Add a file') }) });
   const edited = { state: 'open', body: 'Edited.\n', title: 'Add a file' };
   const out = await runStep({ mode: 'check', raw: issueReader(edited), env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
-  assert.deepEqual(out, { state: 'stopped', code: 'ISSUE_CHANGED' });
+  assert.deepEqual(out, { state: 'stop', code: 'ISSUE_CHANGED' });
+  assert.equal(existsSync(join(root, 'push-r0', 'stop.json')), true);
 });
 
 test('runStep push writes pushed.json for round 0, and round 1 moves the branch from that head', async (t) => {
@@ -449,7 +450,7 @@ test('runStep push writes stop.json and no pushed.json for a protected patch', a
   const stub = makeStub(f.stubDir);
   const root = artifacts(f, { patch });
   const out = await runStep({ mode: 'push', raw: stub, env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
-  assert.deepEqual(out, { state: 'stopped', code: 'PROTECTED_PATH' });
+  assert.deepEqual(out, { state: 'stop', code: 'PROTECTED_PATH' });
   assert.equal(existsSync(join(root, 'push-r0', 'stop.json')), true);
   assert.equal(existsSync(join(root, 'push-r0', 'pushed.json')), false);
   assert.equal(stub.writes.length, 0);
@@ -461,5 +462,10 @@ test('runStep returns PAUSED before any artifact is read', async (t) => {
   mkdirSync(root);
   const env = { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' };
   const out = await runStep({ mode: 'push', raw: makeStub(f.stubDir), env, root, round: 0, repoDir: f.dir, lane: LANE_ON });
-  assert.deepEqual(out, { state: 'stopped', code: 'PAUSED' });
+  assert.deepEqual(out, { state: 'stop', code: 'PAUSED' });
+});
+
+test('commitMessage breaks a closing keyword before the GH-n form', () => {
+  const message = commitMessage({ title: 'fix GH-12', issue: 7, runId: 9 });
+  assert.equal(message.split('\n')[0].includes('fix GH-12'), false);
 });

@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cleanText } from './status.mjs';
-import { laneRefusal } from './lane.mjs';
+import { safeText } from './status.mjs';
+import { LANE, laneRefusal } from './lane.mjs';
 import { rawClient, codeClient } from './client.mjs';
 import { factoryBotLogin } from '../../lib/config.mjs';
 import { setOutput } from '../../commands/shared.mjs';
@@ -16,15 +16,6 @@ const ITEM_LIMIT = 2000;
 const REOPEN_TRIES = 3;
 const CUT_NOTE = '\n\n_The coder\'s text was cut here to fit the 60,000 character limit._';
 const NOTICE = 'The factory wrote this pull request from a model run. A person must review it before it merges.';
-
-// cleanText matches only a bare keyword before a plain reference. These catch a keyword followed by markup, the GH-n form and entities.
-const LOOSE_CLOSING = /((?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)(?:[\s:*_~`[\]()<>\\]|<\/?[a-z][^<>]*>|&(?:nbsp|ensp|emsp|thinsp|Tab|NewLine);)*)(?=#[0-9]|GH-[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
-const ENTITY = /&(?=#[0-9]|#x[0-9a-f]|commat;|num;)/gi;
-
-/** cleanText, then the forms it lets through. */
-function safeText(text, max) {
-  return cleanText(text, max).replace(ENTITY, '&amp;').replace(LOOSE_CLOSING, '$1\u200B');
-}
 
 const HIDING_TAG = /<(?=\/?(?:a|code|details|div|plaintext|pre|script|style|summary|table|template|textarea|title|xmp)\b|!|\?)/gi;
 
@@ -205,19 +196,19 @@ function runUrlOf(env) {
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
 /**
- * main: the job step. `dir` holds brief.json, code-r<k>/ (result.json, run.json) and push-r<k>/pushed.json.
+ * main: the job step. `dir` holds code-brief/brief.json, code-r<k>/ (result.json, run.json) and push-r<k>/pushed.json.
  * Writes pr-r<k>/pr.json and sets `pr`. An expected stop sets `state` and `code` and writes nothing.
- * @param {{ raw: object, env?: object, dir: string, round: number, emit?: Function }} options
+ * @param {{ raw: object, env?: object, dir: string, round: number, emit?: Function, lane?: object }} options
  */
-export async function main({ raw, env = process.env, dir, round, emit = setOutput }) {
-  const refusal = laneRefusal(env);
+export async function main({ raw, env = process.env, dir, round, emit = setOutput, lane = LANE }) {
+  const refusal = laneRefusal(env, lane);
   if (refusal) {
-    emit('state', 'stopped');
+    emit('state', 'stop');
     emit('code', refusal.code);
     return;
   }
   if (!Number.isInteger(round) || round < 0 || round > 2) throw new Error(`bad round: ${round}`);
-  const brief = readJson(join(dir, 'brief.json'));
+  const brief = readJson(join(dir, 'code-brief', 'brief.json'));
   const gh = codeClient(raw, 'pr', { issue: brief.issue, branch: brief.branch });
   const pr = await upsertPr({
     gh,

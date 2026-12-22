@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { modelKey, setModelExecutor, spawnModel } from '../../cimmeria/executor.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
-import { runModel } from '../../cimmeria/code/code-run.mjs';
+import { readHandoff, runModel } from '../../cimmeria/code/code-run.mjs';
 import { makeBrief } from '../../cimmeria/code/brief.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -223,4 +223,14 @@ test('R4-09 a model run needs its grant: a spawn with no grant is refused', () =
   } finally {
     setModelExecutor(prev);
   }
+});
+
+test('R4-09 readHandoff unwraps the conflicts file and refuses a bare list', () => {
+  withScratch(({ workspace }) => {
+    const file = join(workspace, 'conflicts.json');
+    writeFileSync(file, '{"conflicts":["a.rs"]}');
+    assert.deepEqual(readHandoff({ conflicts: file }), { conflicts: ['a.rs'] });
+    writeFileSync(file, '["a.rs"]');
+    assert.deepEqual(readHandoff({ conflicts: file }), { handoffError: 'could not read --conflicts' });
+  });
 });

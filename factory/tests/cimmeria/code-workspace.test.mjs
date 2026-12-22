@@ -292,3 +292,16 @@ test('exportStep requires the implementer patch when the run is done, and the re
   assert.deepEqual(exportStep({ from, to: join(root, 'b') }), { state: 'stop', code: 'BAD_HANDOFF' });
   assert.throws(() => exportStep({ from, to: join(root, 'c'), role: 'planner' }), /unknown role/);
 });
+
+test('a refused handoff and a missing run.json each leave stop.json for the upload', (t) => {
+  const root = newRoot(t);
+  const stopOf = (name, files) => {
+    const from = join(root, name);
+    mkdirSync(from);
+    for (const [file, body] of Object.entries(files)) writeFileSync(join(from, file), body);
+    exportStep({ from, to: join(root, `${name}-to`) });
+    return JSON.parse(readFileSync(join(root, `${name}-to`, 'stop.json'), 'utf8'));
+  };
+  assert.deepEqual(stopOf('refused', { 'run.json': '{"state":"done"}' }), { code: 'BAD_HANDOFF' });
+  assert.deepEqual(stopOf('empty', {}), { code: 'MODEL_FAILED' });
+});

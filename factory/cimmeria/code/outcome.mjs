@@ -42,6 +42,11 @@ export function decide({ review, ci, round, fixRounds }) {
 export function makeFeedback({ round, review, ci, log }) {
   const text = String(log ?? '');
   const tail = text.length > LOG_LIMIT ? text.slice(-LOG_LIMIT).replace(/^[\uDC00-\uDFFF]/, '') : text;
+  const runs = Array.isArray(ci?.runs) ? ci.runs : [];
+  const name = (id) => {
+    const run = runs.find((r) => r?.id === id);
+    return run?.path ? `${run.path} (run ${id})` : String(id);
+  };
   return {
     round,
     review: review
@@ -51,7 +56,7 @@ export function makeFeedback({ round, review, ci, log }) {
         comments: (Array.isArray(review.comments) ? review.comments : []).filter((c) => c?.severity === 'blocking'),
       }
       : null,
-    ci: { state: ci?.state ?? null, failed_jobs: Array.isArray(ci?.failed) ? ci.failed.map(String) : [], log: tail },
+    ci: { state: ci?.state ?? null, failed_jobs: Array.isArray(ci?.failed) ? ci.failed.map(name) : [], log: tail },
   };
 }
 
@@ -155,7 +160,7 @@ async function main(argv) {
   const a = args(argv);
   const refusal = laneRefusal(process.env);
   if (refusal) {
-    setOutput('state', 'stopped');
+    setOutput('state', 'stop');
     setOutput('code', refusal.code);
     return;
   }

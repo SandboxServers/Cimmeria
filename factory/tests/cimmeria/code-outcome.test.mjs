@@ -199,3 +199,8 @@ test('model text is cleaned before it is posted', async () => {
     assert.doesNotMatch(body, /Fixes #1/);
   }
 });
+
+test('the feedback names the failed workflow', () => {
+  const ci = { state: 'red', failed: [7], runs: [{ id: 7, path: '.github/workflows/test.yml' }] };
+  assert.deepEqual(makeFeedback({ round: 0, ci }).ci.failed_jobs, ['.github/workflows/test.yml (run 7)']);
+});

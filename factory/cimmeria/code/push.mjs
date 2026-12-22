@@ -10,7 +10,7 @@ import { setOutput } from '../../commands/shared.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { gateChange, parseNumstat, parseRaw } from './change-gate.mjs';
 import { LANE, laneRefusal } from './lane.mjs';
-import { cleanText } from './status.mjs';
+import { safeText } from './status.mjs';
 import { buildTree, gitPlain } from './tree.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -18,7 +18,7 @@ const CONCURRENCY = 4;
 const MAX_STOPS = 20;
 const TITLE_MAX = 72;
 // Control, format and line or paragraph separator characters: none may reach a commit subject. Format characters
-// include U+202E and the like. cleanText runs after this removal, because its U+200B breakers are format characters too.
+// include U+202E and the like. safeText runs after this removal, because its U+200B breakers are format characters too.
 const CONTROL = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 const ROUNDS = [0, 1, 2];
 
@@ -43,12 +43,12 @@ async function eachLimited(items, limit, fn) {
 
 /**
  * commitMessage: the subject is the result's title with control and format characters removed, its mentions and closing
- * keywords broken (cleanText), its square brackets turned into round ones (so no CI skip marker survives), and cut to 72
+ * keywords broken (safeText), its square brackets turned into round ones (so no CI skip marker survives), and cut to 72
  * characters. Then a blank line and the two trailers. A title cannot start a new trailer, because no line break survives.
  */
 export function commitMessage({ title, issue, runId }) {
   const text = typeof title === 'string' ? title : '';
-  const safe = cleanText(text.replace(CONTROL, ''), 500).replace(/\[/g, '(').replace(/\]/g, ')').trim();
+  const safe = safeText(text.replace(CONTROL, ''), 500).replace(/\[/g, '(').replace(/\]/g, ')').trim();
   const subject = Array.from(safe).slice(0, TITLE_MAX).join('').trim();
   return `${subject || `Factory change for issue #${issue}`}\n\nIssue: #${issue}\nFactory-Run: ${runId}\n`;
 }
@@ -166,12 +166,14 @@ function writeJson(file, value) {
  */
 export async function runStep({ mode, raw, env, root, round, repoDir, lane = LANE }) {
   const refused = laneRefusal(env, lane);
-  if (refused) return { state: 'stopped', code: refused.code };
+  if (refused) return { state: 'stop', code: refused.code };
   const brief = readJson(join(root, 'code-brief', 'brief.json'));
 
   if (mode === 'check') {
     const unchanged = await issueUnchanged({ raw, brief });
-    return unchanged ? { state: 'done', code: '' } : { state: 'stopped', code: 'ISSUE_CHANGED' };
+    if (unchanged) return { state: 'done', code: '' };
+    writeJson(join(root, `push-r${round}`, 'stop.json'), { code: 'ISSUE_CHANGED', detail: '' });
+    return { state: 'stop', code: 'ISSUE_CHANGED' };
   }
 
   const outDir = join(root, `push-r${round}`);
@@ -184,7 +186,7 @@ export async function runStep({ mode, raw, env, root, round, repoDir, lane = LAN
   });
   if (!outcome.ok) {
     writeJson(join(outDir, 'stop.json'), { code: outcome.code, detail: outcome.detail });
-    return { state: 'stopped', code: outcome.code };
+    return { state: 'stop', code: outcome.code };
   }
   writeJson(join(outDir, 'pushed.json'), outcome.pushed);
   return { state: 'done', code: '', head_sha: outcome.pushed.head_sha };
