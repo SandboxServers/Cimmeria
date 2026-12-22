@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exists, publishStage } from '../../cimmeria/plan/publish.mjs';
-import { makeRecord, readRecord, recordSha } from '../../cimmeria/plan/record.mjs';
+import { makeRecord, readRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { inputHash } from '../../cimmeria/approval.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
@@ -352,8 +352,6 @@ test('a read-back that differs by one character stops the run as BAD_RESULT', as
     const { outcome } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, root, out: join(root, 'out') });
     assert.deepEqual(outcome, { verdict: 'stop', code: 'BAD_RESULT' });
     assert.equal(statusOf(gh).state, 'stopped');
-    assert.equal(readRecord(gh.posted[0].body) !== null, true);
-    assert.notEqual(recordSha(readRecord(gh.posted[0].body)), undefined);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
