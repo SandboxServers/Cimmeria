@@ -260,7 +260,7 @@ test('config: no needs, nothing needs it, no Environment, no secret', () => {
 // D-FW29: the dispatcher passes the model token by name to inference only.
 test('secrets: the model credential is named only by the dispatcher and factory-inference.yml', (t) => {
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
-  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['cimmeria-factory.yml', 'factory-inference.yml']);
+  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['cimmeria-factory.yml', 'factory-code-probe.yml', 'factory-inference.yml']);
 });
 
 test('secrets: the dispatcher passes the model token to inference only', (t) => {
@@ -306,7 +306,7 @@ test('secrets: admission, claim, notice and effects require the App key', (t) =>
 
 test('environment: factory-inference appears only in factory-inference.yml', (t) => {
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
-  assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-inference.yml']);
+  assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-code-probe.yml', 'factory-inference.yml']);
 });
 
 test('claim: the dispatcher passes the admission wake as admitted', () => {

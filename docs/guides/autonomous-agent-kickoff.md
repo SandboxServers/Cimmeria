@@ -304,7 +304,8 @@ Agent: <AGENT_ID>
 - **Advisor disagreement on approach** (how to fix, not whether the premise holds): follow the
   issue and record the disagreement in the PR body. The reviewer settles it.
 - **Drive-by findings:** never fix them in this PR. File a new issue with `gh issue create`,
-  label `needs-triage`, one paragraph, with the file pointer.
+  label `needs-triage`, one paragraph, with the file pointer. Use the matching form's headings when
+  you can: `node factory/cimmeria/form-skeleton.mjs <form>` prints them (`bug` for a defect, `docs` or `chore` otherwise).
 
 ## Reporting
 
