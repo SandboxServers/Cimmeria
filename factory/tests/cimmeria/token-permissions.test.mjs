@@ -57,7 +57,7 @@ function permissionProblems(file, text) {
     allowed.add('permission-contents: write');
     allowed.add('permission-pull-requests: write');
   }
-  if (basename(file) === 'factory-code.yml' || basename(file) === 'factory-code-sweep.yml') {
+  if (['factory-code.yml', 'factory-code-sweep.yml', 'factory-plan.yml'].includes(basename(file))) {
     for (const perm of ['permission-actions: read', 'permission-contents: read', 'permission-pull-requests: read']) allowed.add(perm);
   }
   const problems = [];
