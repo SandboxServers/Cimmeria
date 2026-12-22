@@ -209,6 +209,9 @@ cimmeria-content-editor.exe
 pak/*
 config/BaseService.config
 .claude/settings.local.json
+# Per-machine instructions, including the dedicated-lab-runner declaration
+# (docs/guides/lab-contributor-setup.md). Never tracked.
+CLAUDE.local.md
 Cimmeria.code-workspace
 
 game/sgw/*

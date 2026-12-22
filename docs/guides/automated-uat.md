@@ -626,7 +626,7 @@ The ability lab capabilities are the AB-L2 dot commands, typed into chat at tier
 
 ## Calibrate a row
 
-A pose written by hand, or one a map change broke, is found again by `lab calibrate`: it sweeps stand-offs and camera angles around the target on the live client, scores each by hover, and writes the best one as a diff against the spec for you to review. It never clicks, so the mission state is the same after every candidate, and it never writes or commits the spec. It is lab use like any other: ask the user first and wait until the lab is free. Calibration may run on the colo for the lab account, one pose at a time, and on any local server (D-SV7).
+A pose written by hand, or one a map change broke, is found again by `lab calibrate`: it sweeps stand-offs and camera angles around the target on the live client, scores each by hover, and writes the best one as a diff against the spec for you to review. It never clicks, so the mission state is the same after every candidate, and it never writes or commits the spec. It is lab use like any other: ask the user first ([except on a dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners)) and wait until the lab is free. Calibration may run on the colo for the lab account, one pose at a time, and on any local server (D-SV7).
 
 ```powershell
 lab calibrate first-session FS-P3 --pose frost --prepare FS-01,FS-02,FS-P1,FS-P2
@@ -669,7 +669,7 @@ The tool behind it is `lab_uat_calibrate` ([live research lab](live-research-lab
 
 Writing a row by hand means measuring a pose, finding which `sgw_mission` and `sgw_player` columns move, and guessing a timeout. `lab record` gets all three from a person playing: it watches one lab instance while you play a stretch of a section by hand, then writes a draft spec with one row per thing you did. The design and its decisions are in the [lab-record ledger](../analysis/lab-record/README.md) (D-LR1 to D-LR17); the command's options and exit codes are in the operating guide ([`lab record`](live-research-lab.md#commands)), the tools behind it in its [tool table](live-research-lab.md#tools-at-a-glance).
 
-It is lab use like any other: ask the user first and wait until the lab is free. And while a person records, no agent drives that lab: the recorder holds the instance's lease for the whole recording, so an agent's call is refused, and a forced takeover ends the recording.
+It is lab use like any other: ask the user first ([except on a dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners)) and wait until the lab is free. And while a person records, no agent drives that lab: the recorder holds the instance's lease for the whole recording, so an agent's call is refused, and a forced takeover ends the recording.
 
 **Record, or write by hand?**
 

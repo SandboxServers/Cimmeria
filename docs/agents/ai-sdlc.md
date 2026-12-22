@@ -143,7 +143,7 @@ For a campaign packet, its review loop is the adversarial review every PR needs;
 
 ## Lab and UAT
 
-The lab is a real machine running the real game client, which agents can drive through MCP tools. One agent drives at a time (it takes a lease). Because it is one shared machine, a run can hang the client, and a live run costs real time, every lab use waits for the owner's yes.
+The lab is a real machine running the real game client, which agents can drive through MCP tools. One agent drives at a time (it takes a lease). Because it is one shared machine, a run can hang the client, and a live run costs real time, lab use waits for the owner's yes, except on a machine the owner has declared a dedicated lab runner ([lab-uat § 0](../../.claude/skills/lab-uat/SKILL.md)).
 
 The `lab-driver` agent (Haiku) drives the client from an exact step list and reports raw results. It does no diagnosis: driving is long and mechanical, so the cheapest model does it, and a stronger model checks its claims against the server's logs and telemetry ([lab-uat skill](../../.claude/skills/lab-uat/SKILL.md)). The steps the owner still has to run by hand are collected in [unified-uat.md](../guides/unified-uat.md). Every meaningful frontend change also needs a REPL-style logic test on top of its unit tests ([AGENTS.md](../../AGENTS.md)).
 

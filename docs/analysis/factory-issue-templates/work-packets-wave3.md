@@ -4,6 +4,8 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
 
 ## Wave 3: routing, lab gate and rollup
 
+> **IT-14a and IT-14b are dropped and never merged (D-IT24, 2026-12-22).** Do not dispatch them. The paragraph and the two sections below are kept for the record. Ledger: [README.md](README.md).
+
 IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main` (checked at ff6518800). Wave 3 may ship without them. If it does, they ship later as their own integration PR, both cut from `origin/main` once wave 3 and W5-04 have merged, whatever base their sections name.
 
 ### IT-13a: form facts in the triage prompt
@@ -73,6 +75,8 @@ IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is
 
 ### IT-14a: the lab gate module
 
+**Dropped (D-IT24). Do not dispatch.**
+
 - **Host:** windows. **Agent:** packet-coder. **Size:** about 35k tokens.
 - **Worktree:** `fit-14a`, branch `factory-issue-templates/it-14a-lab-gate`, from `origin/main` after the wave-2 PR merges.
 - **Depends:** wave 2, W5-04 (`admin.mjs`).
@@ -111,6 +115,8 @@ IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is
   10. If `factory/cimmeria/admin.mjs` is not on your base, return `blocked` (W5-04 has not merged).
 
 ### IT-14b: lab state at admission and the needs-lab-slot label
+
+**Dropped (D-IT24). Do not dispatch.**
 
 - **Host:** windows. **Agent:** packet-coder. **Size:** about 35k tokens.
 - **Worktree:** `fit-14b`, branch `factory-issue-templates/it-14b-lab-wiring`, from the wave-3 tip once IT-14a and IT-13b are merged.

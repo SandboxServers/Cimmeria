@@ -133,6 +133,10 @@ Read these before you start. None of them needs a new report.
 
 ## Common setup
 
+### Asking before lab use
+
+Wherever this guide says to ask the owner before a lab row, or to run it with the owner's OK, that applies to any machine except a [dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners). On a dedicated runner an agent goes ahead. It still takes the lab lease, waits until the lab is free and follows the other conditions of the row (an idle machine, a deploy, a second account).
+
 ### The colo and your account
 
 - You test on the colo server, which rebuilds its database from the repository seed on every deploy (K4). New characters wake up in the **stasis room** of `Castle_CellBlock` (world 12).

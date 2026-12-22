@@ -84,7 +84,7 @@ Repo skills live in [`.claude/skills/`](../../.claude/skills/), one directory ea
 |---|---|
 | `ship-pr` | Worktree to merged PR: pre-PR checks, `ship.py pr`/`merge`, waiting on CI without polling loops, the adversarial review, same-day retirement |
 | `lane-build` | Every compiling `cargo` call, live-DB tests, reading lane failures, disk-guard exits |
-| `lab-uat` | Driving the live client through the lab MCPs: asking first, the lease, briefing a lab-driver, checking claims against server evidence, attesting rows |
+| `lab-uat` | Driving the live client through the lab MCPs: when to ask first, the lease, briefing a lab-driver, checking claims against server evidence, attesting rows |
 | `telemetry-triage` | SigNoz and ClickHouse queries for server, client and network logs, and profiling Claude Code usage from the `claude-code` service |
 | `re-lookup` | Reverse-engineering questions in order: docs and dispatch tables, RE findings, Ghidra MCP, headless Ghidra, x64dbg; includes the re-verify parity loop |
 | `seed-change` | Changing game data in `db/resources/`, reloading the worktree database, live-DB guards, seeing it on a running server |

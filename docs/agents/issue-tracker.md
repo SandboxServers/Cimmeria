@@ -51,7 +51,7 @@ Fill these sections, where the form has them, with what this repo's reviewers wi
 | `Acceptance criteria` | Observable outcomes: a byte string, a DB row, a log field, a client-visible behavior. Name the test type from [TESTING.md](../../TESTING.md) and the bug shape the guard must reproduce. Name the [doc-update map](doc-update-map.md) rows the change touches, unless the form has its own section for them |
 | `Client impact` | Free (server-authoritative, reuses messages the client already speaks), or needs a client patch (new opcode, wire-crypto change, UI the client lacks) |
 | `Escalation triggers`, `Approving decision` | Tick what applies. A ticked trigger or a client patch needs a Decision issue closed as completed |
-| `Lab usage` | Whether the check needs the lab. It is a note for people: nothing gates on it, and lab use still needs a person's word |
+| `Lab usage` | Whether the check needs the lab. It is a note for people: nothing gates on it. When to ask before lab use is the [`lab-uat` skill](../../.claude/skills/lab-uat/SKILL.md) § 0 |
 
 A ticket with no evidence for its premise is `needs-triage`, not `ready-for-agent`. See [`triage-labels.md`](triage-labels.md).
 

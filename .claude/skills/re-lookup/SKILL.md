@@ -75,8 +75,8 @@ taken):
   off** (with it on, the log never fires). Encode the values you want in the
   log text, since you can't read registers at the hit.
 - For Lua, UI state or memory reads on a running client, the Live Research
-  Lab is usually easier (see the `lab-uat` skill; ask the user before using
-  the lab).
+  Lab is usually easier (see the `lab-uat` skill; its § 0 says when to ask the
+  user before using the lab).
 
 ## 5. Verify a reconstruction
 
