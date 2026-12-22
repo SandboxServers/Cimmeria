@@ -44,7 +44,7 @@ This is a design. Nothing here has been tested live. The last column of the tabl
 | T14 | Two runs overwrite each other | One live run per issue, checked with GitHub. The push refuses if the branch moved, and never forces | None known | UAT B3 |
 | T15 | A person pushes to the factory's branch during a run | The same check: the run stops and the person's commit stays | The person must add the label again | UAT B6 |
 | T16 | The factory weakens a test to get green | The reviewer is told to look for it, and CI files are protected | A clever weakening. The person's review is the last check | UAT A4 |
-| T17 | A runaway run uses up the subscription | One run at a time, 120 turns, two fix rounds, time limits, no reruns | Everyone who shares the account waits when the limit is hit | UAT, what to record |
+| T17 | A runaway run uses up the subscription | One run at a time (admissions take turns, and each looks for a live run), 120 turns, two fix rounds, time limits, no reruns | Everyone who shares the account waits when the limit is hit. A live build whose issue is closed, or whose `factory:build` label is removed, is not counted, so another issue can start beside it | UAT, what to record |
 | T18 | Model text in a pull request pings people, closes issues or fakes a status | One cleaning function for all model text; status comments count only from the bot | None known | R4-03 tests |
 
 ## Accepted risk: any branch can use the factory Environments
