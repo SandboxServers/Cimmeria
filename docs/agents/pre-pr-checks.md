@@ -34,7 +34,7 @@ The Windows lab clippy and nextest jobs hydrate `external/recast` before buildin
 Lab tests that depend on the Rust minigame crate compile Detour through
 `cimmeria-entity`; a checkout without that source fails before Rust tests run.
 
-The `factory` job's suite also reads one doc: a test fails when a factory code-lane stop code has no matching row in [factory-code-lane.md](../architecture/factory-code-lane.md#stop-codes). A change to that page alone is Markdown only, so the job does not run for it; run `npm run test:factory` yourself after editing the table.
+The `factory` job's suite also reads two docs: a test fails when a factory code-lane stop code has no matching row in [factory-code-lane.md](../architecture/factory-code-lane.md#stop-codes), and another when the rejection-code table in [factory.md](../architecture/factory.md#rejection-codes) differs from the code. A change to those pages alone is Markdown only, so the job does not run for it; run `npm run test:factory` yourself after editing either table.
 
 ## Merge queue
 

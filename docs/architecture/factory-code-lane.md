@@ -16,11 +16,11 @@ One thing to fix before any probe or enable: `factory-code-probe.yml` still lock
 1. **Write the issue with a work form.** Use the **Packet** or **Bug report** form and fill in every required section. The issue text is the specification.
 2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
 3. **Start a build.** An approver adds `factory:build`. Don't edit the title or body after that, or the run stops.
-4. **Watch the status comment.** Each label gets one comment, edited in place, with a link to the run log. It says one of three things:
+4. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
    - "writing the change (round N of 3)"
    - "the pull request is ready for a person to review"
    - "stopped", with one of the reasons below
-5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The body lists what changed, the checks the coder ran, what is not done, decisions needed and sensitive files. It says "Refs" instead of "Closes" when criteria remain. A person queues it.
+5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, the checks the coder ran, what is not done, decisions needed and sensitive files, and says "Refs" instead of "Closes" when criteria remain. The round comment gives the review verdict, the findings and the CI result. A person queues the pull request.
 
 **To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request, brings in the current `main`, and reads approvers' comments since the last build (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
 
@@ -57,7 +57,7 @@ Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/wo
 Details worth knowing:
 
 - **Admission is one shared queue** (`factory-code-admit`, nothing cancelled), so two labels can't both pass the "is anything else running?" check. One gap remains: a live build whose issue was closed, or lost its label, is not counted.
-- **The model never works in the runner's checkout.** `code` and `review` copy it to a work folder, lock the unprivileged user into that copy, and collect the change as that user. This has not been tried on a hosted runner, including whether the disk holds the copy.
+- **The model never works in the runner's checkout.** `code` and `review` copy it to a work folder and lock the unprivileged user into that copy; `code` then collects the change as that user. This has not been tried on a hosted runner, including whether the disk holds the copy.
 - **The push job rebuilds the change** from the patch, gates it, and creates it through the GitHub API. It never forces and never targets `main`.
 - **CI is the proof.** The `pr` job adds `full-ci`, then closes and reopens the pull request once so CI sees the label. A change under `crates/` or `db/`, or to the root Cargo files, is green only if the full build job passed.
 - **A dead run** can't clean up after itself. [factory-code-sweep.yml](../../.github/workflows/factory-code-sweep.yml) marks its status comment as stopped, every 30 minutes, only while `FACTORY_CODE` is `on` and only on open issues that still have the label.
@@ -69,11 +69,11 @@ The push job refuses a change that touches a protected path, before it writes an
 
 `protected.json` also names "sensitive" paths. Those are allowed, and the pull request body lists them so you read them closely.
 
-The gate also refuses symlinks, submodules, executable files, mode changes, binary files and disallowed path names. Note what this means for docs: `docs/agents/` and `TESTING.md` are protected, so a change that must update them needs a person.
+The gate also refuses symlinks, submodules, new executable files, mode changes, binary files and disallowed path names. Note what this means for docs: `docs/agents/` and `TESTING.md` are protected, so a change that must update them needs a person.
 
 ## Stop codes
 
-When a build stops, the status comment shows the sentence below. Five codes are silent, so they appear only in the run log: `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All of them live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses one or words it differently.
+Each stop code has one sentence, below. A build refused before it starts gets a new plain comment with that sentence. A build that stops after it started changes its status comment to "stopped" with the sentence; a stop in the `code` or `push` job also posts a second comment with the code and details, and a stop decided at the end of a round is also in that round's comment on the pull request. Five codes are silent: nothing is posted on the issue, and the job log may not name the code. They are `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All codes live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses a code that is not silent, or words it differently.
 
 | Code | What the issue says |
 |---|---|
