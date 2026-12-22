@@ -40,8 +40,11 @@ export function createCodeChainGitHub({ repoDir }) {
   const id = () => (db.nextId += 1);
 
   const refObject = (name) => ({ ref: `refs/${name}`, object: { sha: db.refs.get(name), type: 'commit' } });
-  // A pull request's head sha is read from its branch when asked, so a later push shows on the pull request.
-  const livePull = (pr) => ({ ...pr, head: { ref: pr.head.ref, sha: db.refs.get(`heads/${pr.head.ref}`) } });
+  // A pull request's head sha is read from its branch when asked, so a later push shows on the pull request. Its head
+  // carries the repository, as GitHub gives it, since admission keeps only pulls whose head is in this repository.
+  const livePull = (pr) => ({
+    ...pr, head: { ref: pr.head.ref, sha: db.refs.get(`heads/${pr.head.ref}`), repo: { full_name: 'fixture/cimmeria' } },
+  });
 
   /** gitTree: a git tree id for base_tree plus the entries, built in a private index so the repo index is not touched. */
   const gitTree = (baseTree, entries) => {
@@ -166,6 +169,12 @@ export function createCodeChainGitHub({ repoDir }) {
       if (!db.refs.has(name)) throw notFound(path);
       // The factory never force-pushes: a forced update is refused here, so a force would fail the case.
       if (body.force) throw Object.assign(new Error('stub: force update refused'), { status: 422 });
+      // GitHub refuses a non-fast-forward update the same way, so the push must be a descendant of the ref it moves.
+      try {
+        git(repoDir, ['merge-base', '--is-ancestor', db.refs.get(name), body.sha]);
+      } catch {
+        throw Object.assign(new Error('stub: not a fast forward'), { status: 422 });
+      }
       db.refs.set(name, body.sha);
       return refObject(name);
     }

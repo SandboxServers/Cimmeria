@@ -104,12 +104,18 @@ function world() {
     return checkEnvelope({ status: 0, stdout: envelope(reply.result), stderr: '' }, { allowDenials: opts.allowDenials });
   };
   const root = mkdtempSync(join(tmpdir(), 'cim-chain-root-'));
+  const roots = [root];
   return {
     dir, base, gh, replies, root, exec,
+    // A new run gets a new root, as a new workflow run does, so its exports do not meet the earlier run's folders.
+    newRun() {
+      this.root = mkdtempSync(join(tmpdir(), 'cim-chain-root-'));
+      roots.push(this.root);
+    },
     close: () => {
       gh.close();
       rmSync(dir, { recursive: true, force: true });
-      rmSync(root, { recursive: true, force: true });
+      for (const each of roots) rmSync(each, { recursive: true, force: true });
     },
   };
 }
@@ -162,13 +168,15 @@ async function admit(w, { event, env = {} } = {}) {
 /** One coder round: prepare, the model, collect, export. Returns the export outcome. */
 async function codeRound(w, round, brief, { patchFile = null, feedback = null } = {}) {
   const work = join(w.root, `work-r${round}`);
-  const { conflicts } = prepare({ repoDir: w.dir, baseSha: w.base, patchFile, out: work });
+  prepare({ repoDir: w.dir, baseSha: w.base, patchFile, priorHead: round === 0 ? (brief.prior?.head_sha ?? null) : null, out: work });
+  const { conflicts } = JSON.parse(readFileSync(join(work, 'conflicts.json'), 'utf8'));
   const done = await withModel(w.exec, () => runModel({
     role: 'implementer', brief, feedback, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, conflicts,
   }));
   collect({ repoDir: w.dir, baseSha: w.base, out: work });
   resetTree(w.dir);
   const exported = exportStep({ from: work, to: join(w.root, `code-r${round}`), role: 'implementer' });
+  assert.deepEqual(exported, { state: 'done', code: '' });
   return { done, exported };
 }
 
@@ -400,15 +408,19 @@ test('R4-15 case 5: after a stop, main moves and the label is added again: the s
     w.base = newMain;
     w.gh.db.events.get(5).push({ id: 13, event: 'labeled', label: { name: 'factory:build' }, created_at: '2026-12-03T10:00:00Z', actor: { login: 'ann' } });
 
+    w.newRun();
     const again = await admit(w);
     assert.equal(again.state, 'start', JSON.stringify(again));
     const brief2 = again.brief;
-    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'Continued.\n' }, result: RESULT });
+    assert.deepEqual([brief2.prior?.pr, brief2.prior?.head_sha], [prNumber, priorHead]);
+    w.replies.push({ edits: { 'fixture/cimmeria/more.md': 'Continued.\n' }, result: RESULT });
     await codeRound(w, 0, brief2);
     const pushed = await push(w, 0, brief2);
     assert.equal(pushed.state, 'done', JSON.stringify(pushed));
     const parents = git(w.dir, ['rev-list', '--parents', '-n', '1', pushed.head_sha]).split(' ').slice(1).sort();
     assert.deepEqual(parents, [newMain, priorHead].sort(), 'the commit has the branch head and the new main as parents');
+    assert.equal(git(w.dir, ['show', `${pushed.head_sha}:fixture/cimmeria/notes.md`]), 'The note.\nline\nline\nline');
+    assert.equal(git(w.dir, ['show', `${pushed.head_sha}:fixture/cimmeria/more.md`]), 'Continued.');
     await pullRequest(w, 0);
     assert.equal(w.gh.db.pulls.length, 1, 'still one pull request');
     assert.equal(w.gh.db.pulls[0].number, prNumber, 'the same pull request');
@@ -458,14 +470,18 @@ test('R4-15 case 7: a lost push, with no pull request step, is picked up by a ne
     assert.equal(w.gh.db.pulls.length, 0, 'no pull request yet: the step was lost');
 
     w.gh.db.events.get(5).push({ id: 13, event: 'labeled', label: { name: 'factory:build' }, created_at: '2026-12-03T10:00:00Z', actor: { login: 'ann' } });
+    w.newRun();
     const again = await admit(w);
     assert.equal(again.state, 'start', JSON.stringify(again));
     const brief2 = again.brief;
-    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\nAgain.\n' }, result: RESULT });
+    assert.deepEqual([brief2.prior?.pr, brief2.prior?.head_sha], [null, pushed.head_sha]);
+    w.replies.push({ edits: { 'fixture/cimmeria/more.md': 'Again.\n' }, result: RESULT });
     await codeRound(w, 0, brief2);
     const second = await push(w, 0, brief2);
     assert.equal(second.state, 'done', JSON.stringify(second));
     assert.equal(git(w.dir, ['merge-base', pushed.head_sha, second.head_sha]), pushed.head_sha, 'the lost commit is kept');
+    assert.equal(git(w.dir, ['show', `${second.head_sha}:fixture/cimmeria/notes.md`]), 'The note.');
+    assert.equal(git(w.dir, ['show', `${second.head_sha}:fixture/cimmeria/more.md`]), 'Again.');
     await pullRequest(w, 0);
     assert.equal(w.gh.db.pulls.length, 1, 'one pull request is opened');
     assert.equal(w.gh.db.pulls[0].head.ref, brief2.branch);
