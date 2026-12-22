@@ -104,7 +104,7 @@ impl CraftingState {
     /// when it transitions from unknown to known. (Phase 2 work — Phase 1
     /// only exposes the primitive.)
     pub fn set_expertise(&mut self, discipline_id: i32, value: i32) {
-        let clamped = value.clamp(0, 100);
+        let clamped = crate::inventory_kernel::clamp_expertise(value);
         self.expertise.insert(discipline_id, clamped);
     }
 

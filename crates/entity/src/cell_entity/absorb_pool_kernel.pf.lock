@@ -1,0 +1,122 @@
+{
+  "enums": {},
+  "functions": {
+    "absorb_pool_room": {
+      "ensures": [
+        "result >= 0",
+        "amount <= 0 ==> result == 0",
+        "amount > 0 ==> result <= amount"
+      ],
+      "hash": "a41f2cef03f116598dcf603c4130902f7ace286d25c333c62d6c9b6e212a0d1a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "amount",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "stat_cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "stat_max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "freed",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "clamp_release_amount": {
+      "ensures": [
+        "result >= 0",
+        "remaining <= 0 || stat_cur <= 0 ==> result == 0",
+        "remaining > 0 ==> result <= remaining",
+        "stat_cur > 0 ==> result <= stat_cur"
+      ],
+      "hash": "9f312d008fdd3cbcb09af10a79352e39d117958175134cb668f808b3c747264b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "remaining",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "stat_cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "compute_spent": {
+      "ensures": [
+        "result >= 0",
+        "cur >= owned ==> result == 0"
+      ],
+      "hash": "37b058b0b323fb97d0bcecb8a9eded565f6ab6c2214a4e0d67b8132b68ea0969",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "owned",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "settle_pool_step": {
+      "ensures": [
+        "result.0 >= 0 && result.1 >= 0 && result.2 >= 0",
+        "spent <= 0 || pool_remaining <= 0 ==> result.2 == 0",
+        "spent > 0 ==> result.0 + result.2 == spent",
+        "pool_remaining > 0 ==> result.1 + result.2 == pool_remaining"
+      ],
+      "hash": "059491255f9d8eebdcfe1b41827318a171ea47ed1d25deeb19b5abdc06c1d57b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "spent",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "pool_remaining",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32, i32)"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -68,12 +68,14 @@ mod ability_state;
 #[cfg(test)]
 mod ability_state_tests;
 mod absorb_pool;
+mod absorb_pool_kernel;
 #[cfg(test)]
 mod absorb_pool_tests;
 mod aggression;
 mod ai_state;
 mod appearance;
 mod bandolier;
+mod bandolier_kernel;
 mod construction;
 mod crafting_stations;
 mod entity_struct;
@@ -88,6 +90,7 @@ mod phase;
 mod rooted_body;
 mod stat_buff;
 mod stat_buff_flags;
+mod stat_buff_kernel;
 #[cfg(test)]
 mod stat_buff_tests;
 mod state_flags;

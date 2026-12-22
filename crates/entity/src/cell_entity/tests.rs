@@ -237,6 +237,86 @@ fn set_slot_ammo_unequipped_returns_none() {
     assert!(entity.bandolier_ammo_dirty.is_empty());
 }
 
+fn ammo_stats(entity: &CellEntity) -> [(i32, i32, i32); 5] {
+    std::array::from_fn(|slot| {
+        let stat_id = crate::stats::AMMO_SLOT_1 + slot as i32;
+        let stat = entity.stats.get(stat_id).expect("ammo stat exists");
+        (stat.min, stat.cur, stat.max)
+    })
+}
+
+/// Equipped slots read their item's ammo and clip; a slot whose weapon left
+/// the bandolier is cleared instead of keeping the old bar.
+#[test]
+fn reseed_ammo_stats_loads_equipped_slots_and_clears_empty_ones() {
+    let mut entity = make_entity();
+    for slot_id in 0..5 {
+        seed_ammo_stat(&mut entity, slot_id, 99);
+    }
+    entity
+        .bandolier_items
+        .insert(0, make_bandolier_item(100, 30));
+    let mut partial = make_bandolier_item(200, 12);
+    partial.current_ammo = 8;
+    entity.bandolier_items.insert(3, partial);
+
+    entity.reseed_ammo_stats();
+
+    assert_eq!(
+        ammo_stats(&entity),
+        [(0, 30, 30), (0, 0, 0), (0, 0, 0), (0, 8, 12), (0, 0, 0)]
+    );
+    assert!(entity.stats.get(crate::stats::AMMO_SLOT_1).unwrap().dirty);
+}
+
+/// Persisted ammo that does not fit the weapon's clip must not put
+/// `cur` outside `[min, max]` on the wire.
+#[test]
+fn reseed_ammo_stats_clamps_ammo_into_the_clip() {
+    let mut entity = make_entity();
+    for (slot_id, current_ammo, clip_size) in [
+        (0, 45, 30),
+        (1, -3, 30),
+        (2, 7, -1),
+        (3, i32::MAX, i32::MAX),
+        (4, i32::MIN, i32::MIN),
+    ] {
+        let mut item = make_bandolier_item(100 + slot_id, clip_size);
+        item.current_ammo = current_ammo;
+        entity.bandolier_items.insert(slot_id, item);
+    }
+
+    entity.reseed_ammo_stats();
+
+    assert_eq!(
+        ammo_stats(&entity),
+        [
+            (0, 30, 30),
+            (0, 0, 30),
+            (0, 0, 0),
+            (0, i32::MAX, i32::MAX),
+            (0, 0, 0)
+        ]
+    );
+    assert_eq!(entity.bandolier_items[&0].current_ammo, 45);
+}
+
+/// A slot id outside the five ammo stats has no bar to write.
+#[test]
+fn reseed_ammo_stats_ignores_slots_without_a_stat() {
+    let mut entity = make_entity();
+    entity
+        .bandolier_items
+        .insert(-1, make_bandolier_item(100, 30));
+    entity
+        .bandolier_items
+        .insert(5, make_bandolier_item(101, 30));
+
+    entity.reseed_ammo_stats();
+
+    assert_eq!(ammo_stats(&entity), [(0, 0, 0); 5]);
+}
+
 #[test]
 fn refill_active_slot_fills_to_clip_size() {
     let mut entity = make_entity();
