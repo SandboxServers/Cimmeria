@@ -366,7 +366,8 @@ test('plan to build, case 4: a plan comment edited before the build is refused P
     await planRun(w1);
     const planRecord = [...w1.gh.db.comments.get(5)].find((c) => c.body === renderRecord(JSON.parse(readFileSync(join(w1.root, 'plan-posted-plan', 'plan.json'), 'utf8'))));
     assert.ok(planRecord, 'the plan comment is found');
-    planRecord.body = `${planRecord.body}\nEdited by a person.\n`;
+    // Trailing whitespace only: the record still reads back, so the edited flag (updated_at) is the one guard that refuses it.
+    planRecord.body = `${planRecord.body}\n\n`;
     planRecord.updated_at = '2026-12-04T09:00:00Z';
     const refused = await build(w1);
     assert.notEqual(refused.state, 'start', 'the edited plan comment is refused');
