@@ -38,6 +38,7 @@ const ADMIT_WRITES = [
 const ALLOWED = {
   admit: ADMIT_WRITES,
   sweep: ADMIT_WRITES,
+  plan: ADMIT_WRITES,
   outcome: [...ADMIT_WRITES, ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
   push: [
     ['POST', '/repos/{repo}/git/blobs', { content: 'x' }],
@@ -90,6 +91,16 @@ test('a write outside the job row set, or with the wrong values, never reaches t
     ['admit', 'PATCH', '/repos/{repo}/issues/comments/901', { body: 'x' }],
     ['admit', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
     ['sweep', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
+    // The planning role: a comment on the bound issue and its status comment, nothing else.
+    ['plan', 'POST', '/repos/{repo}/issues/5/labels', { labels: ['factory:build'] }],
+    ['plan', 'POST', '/repos/{repo}/issues/5/labels', { labels: ['full-ci'] }],
+    ['plan', 'POST', '/repos/{repo}/pulls', { head: 'factory/12-1', base: 'main' }],
+    ['plan', 'PATCH', '/repos/{repo}/pulls/7', { title: 't' }],
+    ['plan', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
+    ['plan', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/factory/12-1', sha: SHA }],
+    ['plan', 'PATCH', '/repos/{repo}/git/refs/heads/factory/12-1', { sha: SHA, force: false }],
+    ['plan', 'PATCH', '/repos/{repo}/issues/comments/901', { body: 'x' }],
+    ['plan', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
     ['admit', 'POST', '/repos/other-owner/other-repo/issues/5/comments', { body: 'x' }],
     ['admit', 'POST', '/issues/5/comments', { body: 'x' }],
     ['admit', 'POST', 'https://api.github.com/repos/{repo}/issues/5/comments', { body: 'x' }],
