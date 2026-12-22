@@ -8,7 +8,7 @@
 **Next, in order:**
 
 1. R3 follow-ups ([packets](packets-r3-followups.md)), none built: R3F-01, 02, 03, 05 one at a time on `factory-wiring/r3-followups`, wave review, one PR. Then R3F-04 alone, once IT-13b is on `main`. Until R3F-03 merges, an issue left silent by a GitHub 5xx is recovered by removing and re-adding `factory:opt-in`.
-2. W5-04 (admin-only resume, D-FW61) is not built ([packet](../factory-issue-templates/work-packets.md)).
+2. W5-04 (admin-only resume, D-FW61) is built ([packet](../factory-issue-templates/work-packets.md)).
 3. Other follow-ups ([list](worknotes/r3-results.md#open-follow-ups)): D-FW58 items; the denial probe on CLI pin changes.
 4. R4: not designed or built; the go or no-go is open. D-FW21 is decided.
 

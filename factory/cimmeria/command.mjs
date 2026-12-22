@@ -12,7 +12,7 @@ export function parseCommand(body) {
 export function noticeBody(verb, by) {
   const who = `\`${safeLogin(by)}\``;
   return verb === 'pause'
-    ? `The factory is paused by ${who}. No new factory run starts until an approver comments \`/factory resume\`.\n${MARK('notice paused')}`
+    ? `The factory is paused by ${who}. No new factory run starts until a repository admin comments \`/factory resume\`.\n${MARK('notice paused')}`
     : `The factory is resumed by ${who}. New factory runs can start again.\n${MARK('notice resumed')}`;
 }
 
@@ -21,6 +21,7 @@ export function replyBody(kind, d = {}) {
     done: `Done: FACTORY_PAUSED is now ${d.value}. Posted ${d.notices ?? 0} notice(s) on open opt-in issues.`,
     already: `FACTORY_PAUSED is already ${d.value}; nothing changed.`,
     refused: 'Refused: only an approver can run factory commands.',
+    'resume-refused': 'Only a repository admin can resume the factory. FACTORY_PAUSED is unchanged.',
     unknown: 'Unknown factory command. The commands are `/factory pause` and `/factory resume`.',
     manual: `This run cannot change FACTORY_PAUSED (the variables token is missing or was refused). An owner sets FACTORY_PAUSED=${d.value} by hand under Settings, Secrets and variables, Actions.`,
   }[kind];

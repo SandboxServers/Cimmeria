@@ -18,9 +18,11 @@ function fakeToken(repo, reply = () => ({})) {
   };
 }
 
-// The issues token knows two approvers (maintain, read) and one open list; the variables token holds FACTORY_PAUSED.
+// The issues token knows an admin (chief), two approvers (boss maintain, read guest) and one open list; the variables
+// token holds FACTORY_PAUSED.
 function fakes(current = '0') {
   const raw = fakeToken('o/r', (m, p) => {
+    if (m === 'GET' && p === '/repos/{repo}/collaborators/chief/permission') return { role_name: 'admin' };
     if (m === 'GET' && p === '/repos/{repo}/collaborators/boss/permission') return { role_name: 'maintain' };
     if (m === 'GET' && p === '/repos/{repo}/collaborators/guest/permission') return { role_name: 'read' };
     if (m === 'GET' && p.startsWith('/repos/{repo}/issues?')) {
@@ -39,6 +41,7 @@ const env = (over = {}) => ({
   ISSUE_NUMBER: '12',
   COMMENT_AUTHOR: 'boss',
   COMMENT_BODY: '/factory pause',
+  GITHUB_RUN_ATTEMPT: '1',
   ...over,
 });
 
@@ -75,11 +78,60 @@ test('triage pause: sets FACTORY_PAUSED, posts a notice on each open opt-in issu
 
 test('triage resume with FACTORY_PAUSED already 0: no PATCH, one reply saying already 0', async () => {
   const { raw, vars } = fakes('0');
-  const { result } = await run(env({ COMMENT_BODY: '/factory resume' }), { raw, vars });
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume' }), { raw, vars });
   assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
   assert.equal(postsOf(raw).length, 1);
   assert.ok(postsOf(raw)[0][2].body.includes('already 0'));
   assert.equal(result.action, 'already');
+});
+
+test('triage resume by an approver who is not admin: no PATCH, one reply saying Only a repository admin', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_BODY: '/factory resume' }), { raw, vars });
+  assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
+  assert.equal(postsOf(raw).length, 1);
+  assert.ok(postsOf(raw)[0][2].body.includes('Only a repository admin'));
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
+});
+
+test('triage resume by an admin re-run (attempt 2) of the old comment: refused-resume, no PATCH', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume', GITHUB_RUN_ATTEMPT: '2' }), { raw, vars });
+  assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
+});
+
+test('triage resume by an admin with no run attempt set: refused-resume, no PATCH', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume', GITHUB_RUN_ATTEMPT: undefined }), { raw, vars });
+  assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
+});
+
+test('triage resume by an admin: the PATCH sets FACTORY_PAUSED to 0', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume' }), { raw, vars });
+  assert.deepEqual(vars.calls.filter(([m]) => m === 'PATCH'), [
+    ['PATCH', '/repos/{repo}/actions/variables/FACTORY_PAUSED', { name: 'FACTORY_PAUSED', value: '0' }],
+  ]);
+  assert.equal(result.action, 'resume');
+});
+
+test('triage pause by an approver who is not admin: the PATCH sets FACTORY_PAUSED to 1', async () => {
+  const { raw, vars } = fakes('0');
+  const { result } = await run(env(), { raw, vars });
+  assert.deepEqual(vars.calls.filter(([m]) => m === 'PATCH'), [
+    ['PATCH', '/repos/{repo}/actions/variables/FACTORY_PAUSED', { name: 'FACTORY_PAUSED', value: '1' }],
+  ]);
+  assert.equal(result.action, 'pause');
+});
+
+test('shadow resume by an approver who is not admin: refused-resume and nothing written', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ FACTORY_MODE: 'shadow', COMMENT_BODY: '/factory resume' }), { raw, vars });
+  assert.ok(raw.calls.every(([m]) => m === 'GET'));
+  assert.ok(vars.calls.every(([m]) => m === 'GET'));
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
 });
 
 test('triage by a read-only collaborator: no PATCH, one refusal reply', async () => {
