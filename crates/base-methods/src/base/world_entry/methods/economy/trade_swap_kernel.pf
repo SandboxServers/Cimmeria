@@ -1,0 +1,135 @@
+// Verified rules kernel for the atomic player-to-player trade: the cash
+// settlement between the two wallets and the parking slot each outgoing item
+// takes in phase 1 of the two-phase item swap.
+// Wallets and offers are `i32` (the `sgw_player.naquadah` column). Each side's
+// debit and credit are the shared wallet rules in `economy_types.pf`.
+use economy_types::{credit_naquadah, debit_naquadah};
+
+/// A settled cash exchange: what each wallet changes by and what it ends at.
+/// Neither wallet can end negative, and the two changes cancel exactly.
+pub struct CashSettlement {
+    p1_delta: i32,
+    p2_delta: i32,
+    p1_final: i32,
+    p2_final: i32,
+} invariant p1_final >= 0 && p2_final >= 0 && p1_delta + p2_delta == 0
+
+/// Why a cash exchange is refused.
+pub enum CashSwapRejection {
+    NegativeOfferP1,
+    NegativeOfferP2,
+    InsufficientCashP1,
+    InsufficientCashP2,
+    BalanceOverflowP1,
+    BalanceOverflowP2,
+}
+
+/// The exchange itself, for offers both sides can pay and both wallets can hold.
+/// No naquadah is created or destroyed: the two wallets end with the same total.
+pub pure fn settle_cash_exact(
+    p1_balance: i32,
+    p2_balance: i32,
+    p1_offer: i32,
+    p2_offer: i32,
+) -> CashSettlement
+    requires p1_offer >= 0 && p2_offer >= 0
+    requires p1_balance >= p1_offer && p2_balance >= p2_offer
+    requires p1_balance - p1_offer + p2_offer <= 2147483647
+    requires p2_balance - p2_offer + p1_offer <= 2147483647
+    ensures result.p1_final + result.p2_final == (p1_balance + p2_balance)
+    ensures result.p1_delta + result.p2_delta == 0
+    ensures result.p1_delta == (p2_offer - p1_offer)
+    ensures result.p2_delta == (p1_offer - p2_offer)
+    ensures result.p1_final == (p1_balance + result.p1_delta)
+    ensures result.p2_final == (p2_balance + result.p2_delta)
+    ensures result.p1_final >= 0 && result.p2_final >= 0
+{
+    let p1_remaining: i32 = p1_balance - p1_offer;
+    let p2_remaining: i32 = p2_balance - p2_offer;
+    CashSettlement { p1_delta: p2_offer - p1_offer, p2_delta: p1_offer - p2_offer, p1_final: p1_remaining + p2_offer, p2_final: p2_remaining + p1_offer }
+}
+
+/// Settles both cash offers, or says why not. Refusals are checked in order:
+/// negative offer (p1, p2), short wallet (p1, p2), then a wallet that would
+/// pass the largest `i32` (p1, p2).
+pub pure fn settle_trade_cash(
+    p1_balance: i32,
+    p2_balance: i32,
+    p1_offer: i32,
+    p2_offer: i32,
+) -> Result<CashSettlement, CashSwapRejection>
+    ensures p1_offer < 0 ==> result matches Err(NegativeOfferP1)
+    ensures p1_offer >= 0 && p2_offer < 0 ==> result matches Err(NegativeOfferP2)
+    ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance < p1_offer ==> result matches Err(InsufficientCashP1)
+    ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance < p2_offer ==> result matches Err(InsufficientCashP2)
+    ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer > 2147483647 ==> result matches Err(BalanceOverflowP1)
+    ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer > 2147483647 ==> result matches Err(BalanceOverflowP2)
+    ensures p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647 ==> result matches Ok(_)
+    ensures result matches Ok(_) ==> p1_offer >= 0 && p2_offer >= 0
+    ensures result matches Ok(_) ==> p1_balance >= p1_offer && p2_balance >= p2_offer
+    ensures result matches Ok(_) ==> p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647
+{
+    if p1_offer < 0 {
+        return Err(NegativeOfferP1);
+    }
+    if p2_offer < 0 {
+        return Err(NegativeOfferP2);
+    }
+    let p1_remaining: i32 = match debit_naquadah(p1_balance, p1_offer) {
+        Ok(p1_left) => p1_left,
+        Err(_) => {
+            return Err(InsufficientCashP1);
+        },
+    };
+    let p2_remaining: i32 = match debit_naquadah(p2_balance, p2_offer) {
+        Ok(p2_left) => p2_left,
+        Err(_) => {
+            return Err(InsufficientCashP2);
+        },
+    };
+    match credit_naquadah(p1_remaining, p2_offer) {
+        Some(_) => {},
+        None => {
+            return Err(BalanceOverflowP1);
+        },
+    }
+    match credit_naquadah(p2_remaining, p1_offer) {
+        Some(_) => {},
+        None => {
+            return Err(BalanceOverflowP2);
+        },
+    }
+    // The contract does not bind the value inside `Ok`, so conservation of the
+    // returned settlement is proven here, at the only place one is returned.
+    let settlement: CashSettlement = settle_cash_exact(p1_balance, p2_balance, p1_offer, p2_offer);
+    assert settlement.p1_final + settlement.p2_final == (p1_balance + p2_balance);
+    assert settlement.p1_delta + settlement.p2_delta == 0;
+    assert settlement.p1_final == (p1_balance + settlement.p1_delta);
+    assert settlement.p2_final == (p2_balance + settlement.p2_delta);
+    assert settlement.p1_final >= 0 && settlement.p2_final >= 0;
+    Ok(settlement)
+}
+
+/// The INV_MAIN slot an outgoing item is parked in during phase 1, counting
+/// down from -1. Always negative, so it never meets a real slot. A negative
+/// index (never produced by the swap) takes the smallest `i32`.
+pub pure fn compute_park_sentinel(parked_index: i32) -> i32
+    ensures result < 0
+    ensures parked_index >= 0 ==> result == (0 - (parked_index + 1))
+    ensures parked_index < 0 ==> result == -2147483648
+{
+    if parked_index < 0 {
+        -2147483648
+    } else {
+        -1 - parked_index
+    }
+}
+
+/// Proof that two different parked items never share a slot: a later index
+/// always parks strictly below an earlier one.
+pure fn park_sentinels_are_distinct(earlier: i32, later: i32) -> bool
+    requires earlier >= 0 && later > earlier
+    ensures result
+{
+    compute_park_sentinel(later) < compute_park_sentinel(earlier)
+}

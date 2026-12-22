@@ -73,5 +73,6 @@ tools/build-lane/fixtures/*.tsv text eol=lf
 # the sibling .pf file). LF everywhere, so hashes and drift checks agree across OSes.
 *.pf text eol=lf
 *_kernel.rs linguist-generated=true text eol=lf
+economy_types.rs linguist-generated=true text eol=lf
 proofc_prelude.rs linguist-generated=true text eol=lf
 *.pf.lock linguist-generated=true text eol=lf

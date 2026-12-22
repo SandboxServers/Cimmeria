@@ -1,0 +1,462 @@
+{
+  "enums": {
+    "AuctionTier": {
+      "hash": "b0f98856daf83a734b7452a7615c254d29cad2037ad59dce3b6b83b2259b0ab1",
+      "variants": [
+        {
+          "name": "VeryShort",
+          "payload": []
+        },
+        {
+          "name": "Short",
+          "payload": []
+        },
+        {
+          "name": "Medium",
+          "payload": []
+        },
+        {
+          "name": "Long",
+          "payload": []
+        },
+        {
+          "name": "VeryLong",
+          "payload": []
+        }
+      ]
+    },
+    "BidRejection": {
+      "hash": "f8321f3a972b856f563d3cbd64260d0145ee08a9e63d220a5fd751480d3055a6",
+      "variants": [
+        {
+          "name": "AuctionGone",
+          "payload": []
+        },
+        {
+          "name": "IsSeller",
+          "payload": []
+        },
+        {
+          "name": "BidTooLow",
+          "payload": []
+        },
+        {
+          "name": "NotEnoughFunds",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "auction_length_seconds": {
+      "ensures": [
+        "result >= 43200 && result <= 345600",
+        "tier matches AuctionTier::VeryShort ==> result == 43200",
+        "tier matches AuctionTier::Short ==> result == 86400",
+        "tier matches AuctionTier::Medium ==> result == 172800",
+        "tier matches AuctionTier::Long ==> result == 259200",
+        "tier matches AuctionTier::VeryLong ==> result == 345600"
+      ],
+      "hash": "2010c5c33466c244ffb2026e9a36ce14ffeb905ecd74461890cf1fda7e2a23a9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "tier",
+            "type": "AuctionTier"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "bid_charge": {
+      "ensures": [
+        "buyout_price > 0 && bid_amount >= buyout_price ==> result == buyout_price",
+        "!(buyout_price > 0 && bid_amount >= buyout_price) ==> result == bid_amount",
+        "result <= bid_amount"
+      ],
+      "hash": "86d8e790d04fea0667d4fc0ff116490622dae14ac87716879e95aabccf02831e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buyout_price",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "bid_amount",
+            "type": "i64"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "bid_escrow_plan": {
+      "ensures": [
+        "result.0 > 0 && result.0 <= bid_amount",
+        "buyout_price > 0 && bid_amount >= buyout_price ==> result.0 == buyout_price",
+        "!(buyout_price > 0 && bid_amount >= buyout_price) ==> result.0 == bid_amount",
+        "is_self_raise ==> result.1 == standing_bid - result.0 && result.2 == 0",
+        "!is_self_raise ==> result.1 == 0 - result.0 && result.2 == standing_bid",
+        "result.0 + result.1 + result.2 == standing_bid"
+      ],
+      "hash": "feccf56a3dbecab4b01e8ff3a4b506dae3463d94ebae889d646d3114145787ac",
+      "requires": [
+        "bid_amount > 0 && standing_bid >= 0"
+      ],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buyout_price",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "bid_amount",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "is_self_raise",
+            "type": "bool"
+          }
+        ],
+        "returns": "(i64, i64, i64)"
+      }
+    },
+    "clamp_auction_length": {
+      "ensures": [
+        "raw >= 1 && raw <= 5 ==> !result.1",
+        "raw == 0 ==> result.0 matches AuctionTier::VeryShort && result.1",
+        "raw > 5 ==> result.0 matches AuctionTier::VeryLong && result.1",
+        "raw == 1 ==> result.0 matches AuctionTier::VeryShort",
+        "raw == 2 ==> result.0 matches AuctionTier::Short",
+        "raw == 3 ==> result.0 matches AuctionTier::Medium",
+        "raw == 4 ==> result.0 matches AuctionTier::Long",
+        "raw == 5 ==> result.0 matches AuctionTier::VeryLong"
+      ],
+      "hash": "a913ad123a44bb2922eca7f19f18335dacc9c77551a049f51d8d5ef0b9f5d8c2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "raw",
+            "type": "u8"
+          }
+        ],
+        "returns": "(AuctionTier, bool)"
+      }
+    },
+    "effective_bidder_balance": {
+      "ensures": [
+        "result >= 0",
+        "!is_self_raise && wallet_balance >= 0 ==> result == wallet_balance",
+        "!is_self_raise && wallet_balance < 0 ==> result == 0",
+        "is_self_raise && wallet_balance + standing_bid < 0 ==> result == 0",
+        "is_self_raise && wallet_balance + standing_bid > 9223372036854775807 ==> result == 9223372036854775807",
+        "is_self_raise && wallet_balance + standing_bid >= 0 && wallet_balance + standing_bid <= 9223372036854775807 ==> result == wallet_balance + standing_bid"
+      ],
+      "hash": "e6fd21451718b008274606a80083fbd9e2dcfc7823829ea331516f206a2117dc",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "wallet_balance",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "is_self_raise",
+            "type": "bool"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "is_buyout_bid": {
+      "ensures": [
+        "result == (buyout_price > 0 && bid_amount >= buyout_price)"
+      ],
+      "hash": "12c534781f3a09851adadc5006b47900930be6a2efe9037ee636936b372e4ebf",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "buyout_price",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "bid_amount",
+            "type": "i64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "next_min_bid": {
+      "ensures": [
+        "current >= 0 ==> result >= current",
+        "current >= 0 && current < 9223372036854775807 ==> result > current",
+        "current == 9223372036854775807 ==> result == current",
+        "current < 40 ==> result == current + 1",
+        "current >= 20 && current + current / 20 <= 9223372036854775807 ==> result == current + current / 20",
+        "current >= 20 && current + current / 20 > 9223372036854775807 ==> result == 9223372036854775807"
+      ],
+      "hash": "bde1d8ef5c5ca16f928034f00f06c2b6b4b0317b348a604da27107ed9fe74b35",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i64"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "required_min_bid": {
+      "ensures": [
+        "result >= 1",
+        "has_bidder && current_bid > 0 && current_bid < 9223372036854775807 ==> result > current_bid",
+        "has_bidder && current_bid > 0 && current_bid < 40 ==> result == current_bid + 1",
+        "has_bidder && current_bid >= 20 && current_bid + current_bid / 20 <= 9223372036854775807 ==> result == current_bid + current_bid / 20",
+        "!(has_bidder && current_bid > 0) && starting_price >= 1 ==> result == starting_price",
+        "!(has_bidder && current_bid > 0) && starting_price < 1 ==> result == 1"
+      ],
+      "hash": "fd39cf291b458e5fae76cc67b0036ea3d929422bf86bf1879f5790a0d60fc94d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_bidder",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "current_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "starting_price",
+            "type": "i64"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "settlement_payout": {
+      "ensures": [
+        "result.0 == (has_bidder && standing_bid > 0)",
+        "result.0 && !is_seed ==> result.1 == standing_bid",
+        "!result.0 || is_seed ==> result.1 == 0",
+        "result.1 >= 0"
+      ],
+      "hash": "b2463dbc40984154a7ec54dcb9f076f3fca48759b91f14bf6016e27173151507",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_bidder",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "is_seed",
+            "type": "bool"
+          }
+        ],
+        "returns": "(bool, i64)"
+      }
+    },
+    "tier_hours": {
+      "ensures": [
+        "result >= 12 && result <= 96",
+        "tier matches AuctionTier::VeryShort ==> result == 12",
+        "tier matches AuctionTier::Short ==> result == 24",
+        "tier matches AuctionTier::Medium ==> result == 48",
+        "tier matches AuctionTier::Long ==> result == 72",
+        "tier matches AuctionTier::VeryLong ==> result == 96"
+      ],
+      "hash": "9c6284dfb5f86a8023d41272011f24b8ac75d63813bbcf73faaa184229e0974a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "tier",
+            "type": "AuctionTier"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "time_left_bucket": {
+      "ensures": [
+        "expires_at - now <= 43200 ==> result matches AuctionTier::VeryShort",
+        "expires_at - now > 43200 && expires_at - now <= 86400 ==> result matches AuctionTier::Short",
+        "expires_at - now > 86400 && expires_at - now <= 172800 ==> result matches AuctionTier::Medium",
+        "expires_at - now > 172800 && expires_at - now <= 259200 ==> result matches AuctionTier::Long",
+        "expires_at - now > 259200 ==> result matches AuctionTier::VeryLong"
+      ],
+      "hash": "2d7c743f1f192009eb692f78d3be12fb9eea81fdece5dbb195c79bca916a2079",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "now",
+            "type": "i64"
+          }
+        ],
+        "returns": "AuctionTier"
+      }
+    },
+    "validate_bid_decision": {
+      "ensures": [
+        "!is_open ==> result matches Err(BidRejection::AuctionGone)",
+        "is_open && is_seller ==> result matches Err(BidRejection::IsSeller)",
+        "is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount < min_bid ==> result matches Err(BidRejection::BidTooLow)",
+        "is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance < buyout_price ==> result matches Err(BidRejection::NotEnoughFunds)",
+        "is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance < bid_amount ==> result matches Err(BidRejection::NotEnoughFunds)",
+        "is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance >= buyout_price ==> result matches Ok(_)",
+        "is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance >= bid_amount ==> result matches Ok(_)",
+        "result matches Ok(_) ==> is_open && !is_seller",
+        "result matches Ok(_) && (buyout_price > 0 && bid_amount >= buyout_price) ==> buyout_price <= effective_balance",
+        "result matches Ok(_) && !(buyout_price > 0 && bid_amount >= buyout_price) ==> bid_amount >= min_bid && bid_amount <= effective_balance"
+      ],
+      "hash": "22c96634ebeedd518d720d5892af3da1947aa2c2321cd033644bc25f4179047c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_open",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_seller",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "buyout_price",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "min_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "bid_amount",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "effective_balance",
+            "type": "i64"
+          }
+        ],
+        "returns": "Result<i64, BidRejection>"
+      }
+    },
+    "validate_listing_cap": {
+      "ensures": [
+        "result == (active_listings < max_listings)"
+      ],
+      "hash": "48397f0b35409b2e9ab54bfb0c06f2034ffdc1cb8ce1758ac8d5b799111ed9f3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "active_listings",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "max_listings",
+            "type": "i64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "validate_prices": {
+      "ensures": [
+        "result == (starting_price >= 1 && (buyout_price == 0 || buyout_price >= starting_price))"
+      ],
+      "hash": "8530bb6d69cd871a9781fc0f25d07512a7c76fc6c75c46b52424e7615d19a603",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "starting_price",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "buyout_price",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

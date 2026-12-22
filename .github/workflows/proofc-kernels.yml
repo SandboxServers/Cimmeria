@@ -14,6 +14,8 @@ on:
       - "crates/**/*.pf"
       - "crates/**/*.pf.lock"
       - "crates/**/*_kernel.rs"
+      # The shared module the economy kernels import.
+      - "crates/**/economy_types.rs"
       - "crates/**/proofc_prelude.rs"
       - "tools/verify-kernels.py"
       # rustfmt formats the generated Rust, so a toolchain bump can move it.

@@ -16,6 +16,7 @@ use super::purchase_helpers::{
 };
 use super::store::handle_open_vendor_store;
 use super::telemetry::{VendorItem, VendorLog};
+use super::{cash_refusal_reason, economy_types, vendor_kernel};
 use crate::base::outbox::{self, CellOutboxPayload};
 use crate::cell::messages::BaseToCellMsg;
 
@@ -99,19 +100,12 @@ pub async fn handle_purchase_vendor_items(
         return;
     }
 
-    let total_cash_cost = match lines
-        .iter()
-        .try_fold(0i32, |total, line| total.checked_add(line.cash_cost))
-    {
-        Some(total) if total >= 0 => total,
-        Some(total) => {
-            tel.refused("negative_price", only.price(total)).await;
-            return;
-        }
-        None => {
-            tel.refused("price_overflow", only).await;
-            return;
-        }
+    // No line is negative here, so only an overflow can stop the sum.
+    let Some(total_cash_cost) = lines.iter().try_fold(0i32, |total, line| {
+        vendor_kernel::accumulate_nonneg_cost(total, line.cash_cost)
+    }) else {
+        tel.refused("price_overflow", only).await;
+        return;
     };
     let only = only.price(total_cash_cost);
 
@@ -195,11 +189,15 @@ pub async fn handle_purchase_vendor_items(
         return;
     };
 
-    if balance < total_cash_cost {
-        let _ = tx.rollback().await;
-        tel.refused("insufficient_cash", only.cash(balance)).await;
-        return;
-    }
+    let debited_balance = match economy_types::debit_naquadah(balance, total_cash_cost) {
+        Ok(new_balance) => new_balance,
+        Err(refusal) => {
+            let _ = tx.rollback().await;
+            tel.refused(cash_refusal_reason(refusal), only.cash(balance))
+                .await;
+            return;
+        }
+    };
 
     let new_cash_total = if total_cash_cost > 0 {
         match sqlx::query_scalar::<_, i32>(
@@ -223,7 +221,7 @@ pub async fn handle_purchase_vendor_items(
             }
         }
     } else {
-        balance
+        debited_balance
     };
 
     let design_ids: Vec<i32> = lines.iter().map(|line| line.design_id).collect();

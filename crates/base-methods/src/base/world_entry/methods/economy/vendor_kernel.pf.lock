@@ -1,0 +1,145 @@
+{
+  "enums": {},
+  "functions": {
+    "accumulate_nonneg_cost": {
+      "ensures": [
+        "(result matches Some(_)) == (running_total >= 0 && item_cost >= 0 && running_total + item_cost <= 2147483647)",
+        "result matches Some(total) ==> total == running_total + item_cost"
+      ],
+      "hash": "a2631cf00de131856aec980515bd5822c169386d6707ec822a8d7b7a22eeb9f8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "running_total",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "item_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "compute_line_cash_cost": {
+      "ensures": [
+        "(result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)"
+      ],
+      "hash": "3820f5af6042dd6b4ff19ab8c4c7464764128fc102b3a87a76a2bebda237914c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "unit_price",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "compute_positive_line_qty": {
+      "ensures": [
+        "(result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)"
+      ],
+      "hash": "0654e0bd8a77c94dfd5dd8943e8bcfc885e49c4bdfee7d2439d9e4a552f5d2c3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "unit_qty",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "validate_purchase_qty": {
+      "ensures": [
+        "result == (requested > 0 && requested <= max_qty)",
+        "result ==> requested > 0 && requested <= max_qty"
+      ],
+      "hash": "4c63b1cb396d6b0a81978f9f74daa2dec629f0372ec7e2f089e7ce20e2b8fb72",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max_qty",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "imports": {
+    "economy_types": {
+      "enums": {},
+      "functions": {
+        "credit_naquadah": {
+          "ensures": [
+            "(result matches Some(_)) == (amount >= 0 && balance + amount <= 2147483647)",
+            "result matches Some(total) ==> total == balance + amount"
+          ],
+          "hash": "a9f83bf90ba125faa571c5d256f7b3fe27ca969d58d95702ef69910c6f8e0a3b",
+          "requires": [],
+          "signature": {
+            "flavor": "pure",
+            "params": [
+              {
+                "mode": "value",
+                "name": "balance",
+                "type": "i32"
+              },
+              {
+                "mode": "value",
+                "name": "amount",
+                "type": "i32"
+              }
+            ],
+            "returns": "Option<i32>"
+          },
+          "writes": {}
+        }
+      },
+      "hash": "e5ed5055a5dab1a0f93f32ebdb50299e0642fedea719e366a8eda273c7f14a16",
+      "interface_hash": "25d67d1ad28cfb028c8e304032d32017a4a4fd0df00a73919ac55ef8c822526a",
+      "items": [
+        "credit_naquadah"
+      ],
+      "refinements": {},
+      "structs": {},
+      "type_aliases": {}
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}
