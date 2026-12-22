@@ -118,11 +118,29 @@ test('the model steps take the brief, the workspace and the out folder, and neve
   const codeRun = lines.filter((l) => l.includes('code-run.mjs'));
   assert.equal(codeRun.length, 2, 'one implementer and one reviewer line');
   for (const l of codeRun) {
-    assert.match(l, /--brief "\$ART\/code-brief\/brief\.json" --workspace "\$GITHUB_WORKSPACE" --out "\$OUT"/);
+    assert.match(l, /--brief "\$ART\/code-brief\/brief\.json" --workspace "\$WORK" --out "\$OUT"/);
     assert.doesNotMatch(l, /CLAUDE_CODE_OAUTH_TOKEN|secrets\./);
   }
   assert.match(jobBlock('code'), /code-run\.mjs" --role implementer /);
   assert.match(jobBlock('review'), /code-run\.mjs" --role reviewer /);
+});
+
+test('both coder jobs copy the checkout after prepare, and lockdown, the model and collect name only the copy', () => {
+  for (const job of ['code', 'review']) {
+    const block = jobBlock(job);
+    const prepare = block.indexOf('- name: prepare the workspace');
+    const copy = block.search(/- name: give the (coder|reviewer) a copy of the checkout\n/);
+    const lock = block.search(/- name: lock the (coder|reviewer) user down\n/);
+    assert.ok(prepare > -1 && prepare < copy && copy < lock, `${job}: the copy sits between prepare and lockdown`);
+    assert.match(block.slice(copy, lock), /cp -a "\$GITHUB_WORKSPACE" "\$RUNNER_TEMP\/work"\n\s+echo "WORK=\$RUNNER_TEMP\/work" >> "\$GITHUB_ENV"/);
+    assert.match(block.slice(prepare, copy), /workspace\.mjs prepare --repo "\$GITHUB_WORKSPACE" /);
+    const used = block.split('\n').filter((l) => /lockdown\.sh|code-run\.mjs|workspace\.mjs" collect /.test(l));
+    assert.ok(used.length >= 2, `${job}: lockdown and the model are named`);
+    for (const l of used) {
+      assert.doesNotMatch(l, /\$GITHUB_WORKSPACE/, `${job}: ${l.trim()}`);
+      assert.match(l, /"\$WORK"/, `${job}: ${l.trim()}`);
+    }
+  }
 });
 
 test('the code job runs prepare, lockdown, the model, the kill, collect, the kill, export and upload in that order', () => {
