@@ -277,9 +277,9 @@ test('secrets: inference requires the model token', (t) => {
 
 // D-FW28: the dispatcher names the App key only in the admission and effects
 // caller jobs, and the called workflows declare it required.
-test('secrets: the App key is named only by the dispatcher, admission, claim, notice and effects', (t) => {
+test('secrets: the App key is named only by the dispatcher, admission, claim, notice, effects and rollup', (t) => {
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
-  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml', 'factory-notice.yml']);
+  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml', 'factory-notice.yml', 'factory-rollup.yml']);
 });
 
 test('secrets: the dispatcher passes the App key to admission, claim, notice and effects only', (t) => {

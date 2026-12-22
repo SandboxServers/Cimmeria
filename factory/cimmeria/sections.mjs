@@ -3,7 +3,6 @@
 /** Field values that count as no answer unless the field accepts "none" (contract C1). */
 export const DEFAULT_EMPTY_WORDS = ['none', 'n/a', 'na', '-', 'tbd'];
 
-const HEADING = /^###[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
 const CHECK = /^\s*[-*] \[( |x|X)\] (.+)$/;
 const SHORT_REF = /^#(\d+)$/;
 const QUALIFIED_REF = /^([\w.-]+\/[\w.-]+)#(\d+)$/;
@@ -12,6 +11,24 @@ const URL_REF = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)\/?$/;
 /** Trim, collapse runs of whitespace to one space and lower-case a heading. */
 export function normHeading(text) {
   return String(text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The text of a `### ` heading line without its closing hashes, or null. Linear on any input. */
+export function headingText(line) {
+  if (!/^###[ \t]/.test(line) || /[\n\r\u2028\u2029]/.test(line)) return null;
+  const blank = (index) => line[index] === ' ' || line[index] === '\t';
+  let start = 4;
+  while (blank(start)) start += 1;
+  if (start === line.length) return line.length > 4 ? '' : null;
+  let end = line.length;
+  while (blank(end - 1)) end -= 1;
+  let bare = end;
+  while (line[bare - 1] === '#') bare -= 1;
+  if (bare < end && bare > start && blank(bare - 1)) {
+    end = bare;
+    while (blank(end - 1)) end -= 1;
+  }
+  return line.slice(start, end);
 }
 
 /**
@@ -36,9 +53,9 @@ export function parseSections(body) {
       current.lines.push(line);
       continue;
     }
-    const match = HEADING.exec(line);
-    if (match) {
-      current = { heading: match[1], lines: [] };
+    const heading = headingText(line);
+    if (heading !== null) {
+      current = { heading, lines: [] };
       blocks.push(current);
       continue;
     }
@@ -101,6 +118,12 @@ export function parseRefs(text, repo) {
     else refs.push(number);
   }
   return { refs, invalid };
+}
+
+/** The number when `value` holds exactly one reference to `repo` and nothing else, else null. */
+export function singleRef(value, repo) {
+  const { refs, invalid } = parseRefs(value ?? '', repo);
+  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
 }
 
 function refNumber(token, repoLower) {
