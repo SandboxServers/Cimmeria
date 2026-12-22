@@ -22,6 +22,7 @@ import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
 import { createCodeChainGitHub } from './code-chain-github.mjs';
+import { approvedComments } from './plan-fixture.mjs';
 
 const ENV = {
   FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1',
@@ -95,6 +96,8 @@ function world() {
     { id: 11, event: 'labeled', label: { name: 'factory:opt-in' }, created_at: '2026-12-01T10:00:00Z', actor: { login: 'ann' } },
     { id: 12, event: 'labeled', label: { name: 'factory:build' }, created_at: '2026-12-02T10:00:00Z', actor: { login: 'ann' } },
   ]);
+  const criteria = [{ id: 'AC1', text: 'Tests pass.', origin: 'author', check: 'Run the tests' }];
+  gh.db.comments.set(5, approvedComments({ issue: 5, title: 'Write the note', body: bodyOf(PACKET), botLogin: 'factory-bot', criteria }));
   const replies = [];
   const exec = (key, args, opts) => {
     const reply = replies.shift() ?? { edits: {}, result: RESULT };
@@ -160,7 +163,7 @@ async function admit(w, { event, env = {} } = {}) {
   const out = await inJob(w, 'admit', () => admitCode({
     gh: codeClient(raw, 'admit', { issue: 5 }), raw,
     event: event ?? { action: 'labeled', label: { name: 'factory:build' }, sender: { login: 'ann', type: 'User' }, issue: { number: 5 } },
-    env: { ...ENV, ...env }, policy, lane: LANE_ON, baseSha: w.base,
+    env: { ...ENV, ...env }, policy, lane: LANE_ON, baseSha: w.base, nowMs: Date.parse('2026-12-05T10:00:00Z'),
   }));
   if (out.state === 'start') writeJson(join(w.root, 'code-brief', 'brief.json'), out.brief);
   return out;

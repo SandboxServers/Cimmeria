@@ -7,6 +7,7 @@ import { LANE } from './lane.mjs';
 import { authorCriteria } from './criteria.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
+const HASH = /^[0-9a-f]{64}$/;
 const BRANCH = /^factory\/([0-9]+)-[0-9]+$/;
 const KIND = /^[a-z][a-z-]{0,31}$/;
 const KEYS = [
@@ -14,6 +15,9 @@ const KEYS = [
   'base_sha', 'branch', 'run_id', 'status_id', 'prior', 'criteria', 'comments', 'systems', 'advisors', 'research', 'plan',
 ];
 const PRIOR_KEYS = ['pr', 'head_sha'];
+const RESEARCH_KEYS = ['sha', 'data'];
+const PLAN_KEYS = ['sha', 'data', 'base_sha', 'comment_id', 'checks'];
+const CHECK_KEYS = ['id', 'check'];
 const ORIGINS = ['author', 'added'];
 
 const isPositive = (value) => Number.isSafeInteger(value) && value > 0;
@@ -66,6 +70,32 @@ function checkComments(comments) {
   }
 }
 
+/** True when `value` has exactly the keys in `keys`, no more and no fewer. */
+const hasExactKeys = (value, keys) => Object.keys(value).length === keys.length && keys.every((key) => key in value);
+
+/** The research of an approved plan, or null for a probe: { sha, data }. */
+function checkResearch(research) {
+  if (research === null) return;
+  if (!isPlainObject(research)) fail('research', 'must be null or an object');
+  if (!hasExactKeys(research, RESEARCH_KEYS)) fail('research', 'must hold exactly sha and data');
+  if (typeof research.sha !== 'string' || !HASH.test(research.sha)) fail('research.sha', 'must be 64 lower-case hex characters');
+  if (!isPlainObject(research.data)) fail('research.data', 'must be an object');
+}
+
+/** The approved plan, or null for a probe: { sha, data, base_sha, comment_id, checks }, checks being { id, check }. */
+function checkPlan(plan) {
+  if (plan === null) return;
+  if (!isPlainObject(plan)) fail('plan', 'must be null or an object');
+  if (!hasExactKeys(plan, PLAN_KEYS)) fail('plan', 'must hold exactly sha, data, base_sha, comment_id and checks');
+  if (typeof plan.sha !== 'string' || !HASH.test(plan.sha)) fail('plan.sha', 'must be 64 lower-case hex characters');
+  if (!isPlainObject(plan.data)) fail('plan.data', 'must be an object');
+  if (typeof plan.base_sha !== 'string' || !SHA.test(plan.base_sha)) fail('plan.base_sha', 'must be 40 lower-case hex characters');
+  if (!isPositive(plan.comment_id)) fail('plan.comment_id', 'must be a positive integer');
+  const checkOk = (check) => isPlainObject(check) && hasExactKeys(check, CHECK_KEYS)
+    && typeof check.id === 'string' && typeof check.check === 'string';
+  if (!Array.isArray(plan.checks) || !plan.checks.every(checkOk)) fail('plan.checks', 'must hold { id, check } strings');
+}
+
 function checkStrings(field, list) {
   if (!Array.isArray(list) || list.some((item) => typeof item !== 'string')) fail(field, 'must be an array of strings');
 }
@@ -102,8 +132,8 @@ export function checkBrief(brief) {
   checkComments(brief.comments);
   checkStrings('systems', brief.systems);
   checkStrings('advisors', brief.advisors);
-  if (brief.research !== null && !isPlainObject(brief.research)) fail('research', 'must be null or an object');
-  if (brief.plan !== null && !isPlainObject(brief.plan)) fail('plan', 'must be null or an object');
+  checkResearch(brief.research);
+  checkPlan(brief.plan);
   return brief;
 }
 

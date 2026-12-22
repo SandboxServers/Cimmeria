@@ -13,6 +13,7 @@ import { codeClient, rawClient } from './client.mjs';
 import { branchFor, makeBrief } from './brief.mjs';
 import { cleanText, latestStatus, renderStatus } from './status.mjs';
 import { approverComments, labelGate, readRun, runLive } from './label-gate.mjs';
+import { approvedPlan } from '../plan/approved.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const TEXT_LIMIT = 4000;
@@ -48,9 +49,10 @@ function topBranch(refs, issue) {
 
 /**
  * admitCode: decide one factory:build event. `event` is the issue webhook payload (its name comes from
- * GITHUB_EVENT_NAME). Returns { state: 'start', brief } or { state: 'stop', code, silent }.
+ * GITHUB_EVENT_NAME). `nowMs` is the clock the plan's age is read against. Returns { state: 'start', brief } or
+ * { state: 'stop', code, silent }.
  */
-export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) {
+export async function admitCode({ gh, raw, event, env, policy, lane, baseSha, nowMs = Date.now() }) {
   const issue = Number(event.issue?.number);
   const refusal = laneRefusal(env, lane);
   if (refusal) return refuse(gh, issue, refusal.code);
@@ -107,11 +109,27 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   }
   const approved = await approverComments({ gh, raw, pr: prior?.pr ?? null, policy, comments });
 
+  // 10 b. The approved plan, read back from the bot's comments and checked against the label and the issue. A
+  // refusal posts its own comment, before any status comment exists. A first build is held to the plan's age.
+  const read = approvedPlan({
+    comments, botLogin: policy.botLogin, issue, title: live.title, body: live.body ?? '', labelMs: gate.labelMs,
+    nowMs, maxAgeDays: lane.plan.maxAgeDays, continuing: Boolean(prior),
+  });
+  if (!read.ok) return refuse(gh, issue, read.code, read.details);
+  const planLink = `https://github.com/${gh.repo}/issues/${issue}#issuecomment-${read.plan_comment.id}`;
+  const startText = `Building plan ${read.hashes.plan.slice(0, 12)}. Plan: ${planLink}`;
+  const plan = {
+    sha: read.hashes.plan, data: read.plan, base_sha: read.plan_comment.base_sha, comment_id: read.plan_comment.id,
+    checks: read.criteria.criteria.map(({ id, check }) => ({ id, check })),
+  };
+
   // 11 and 12. The brief waits for the status id, so the status comment is posted first. A brief that cannot be
   // made stops before that post, so no status comment is left with no build behind it.
   const input = {
     issue, generation: generation.id, title: live.title, body: live.body ?? '', form: work.form,
-    kind: work.kind, criteria: work.criteria, systems: work.systems, advisors: work.advisors,
+    kind: work.kind, advisors: work.advisors, systems: work.systems,
+    criteria: read.criteria.criteria.map(({ id, text, origin }) => ({ id, text, origin })),
+    research: { sha: read.hashes.research, data: read.research }, plan,
     base_sha: baseSha, branch: branch ?? branchFor(issue, generation.id),
     run_id: Number(env.GITHUB_RUN_ID), prior, comments: approved,
   };
@@ -119,7 +137,7 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   const posted = await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, {
     body: renderStatus({
       issue, gen: generation.id, run: Number(env.GITHUB_RUN_ID), state: 'running', round: 0, pr: prior?.pr ?? 0,
-    }),
+    }, { text: startText }),
   });
   if (!Number.isSafeInteger(posted?.id) || posted.id <= 0) throw new Error('status comment has no id');
   const brief = makeBrief({ ...input, status_id: posted.id });

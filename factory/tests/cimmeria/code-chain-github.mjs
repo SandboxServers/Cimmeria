@@ -34,7 +34,7 @@ export function createCodeChainGitHub({ repoDir }) {
     writes: [], // { method, path } for every write, in order
     roles: new Map(), // login -> repository role (admin, write or read)
     edited: null, // the issue's lastEditedAt for the GraphQL answer
-    nextId: 1000,
+    nextId: 5000, // above the ids plan-fixture.mjs gives its approved comments, so a new comment never shares one
   };
   const tempDir = mkdtempSync(join(tmpdir(), 'cim-chain-index-'));
   const id = () => (db.nextId += 1);
