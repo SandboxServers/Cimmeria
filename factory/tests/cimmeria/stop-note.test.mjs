@@ -224,7 +224,22 @@ test('after the note, the same claim still completes on the next run: the note d
   await withWaits(async () => {
     await assert.rejects(runApply({ recorder, fake, result: f.result, claim }));
   });
+  assert.match(await bodyOf(fake, claim.id), /Factory run stopped/);
   fake.state.failWrites = [];
   await runApply({ recorder, fake, result: f.result, claim });
   assert.equal(parseClaim(await bodyOf(fake, claim.id)).state, 'completed');
+});
+
+test('a policy refusal gets no note over a live claim, and a plain error is worded as unexpected', async () => {
+  const { fake, recorder, writes } = recorderOver();
+  const policy = loadPolicy(TRIAGE_ENV);
+  const st = await approvalState(fake, 12, policy);
+  const claim = await seedClaim(fake, st.generation, approvalRecord(st.issue, 'triage', policy));
+  const subject = { type: 'issue', number: 12, generation: { id: st.generation.id }, claim };
+  const options = { subject, policy, agent: 'triage' };
+  const refusal = Object.assign(new Error('refused'), { rejection: { code: 'DUPLICATE_EVENT', reason: 'execution claim expired before completion' } });
+  assert.equal(await leaveStopNote(recorder, refusal, options), false);
+  assert.equal(writes.length, 0);
+  assert.equal(await leaveStopNote(recorder, new Error('boom'), options), true);
+  assert.match(writes[0][2].body, /because of an unexpected error/);
 });
