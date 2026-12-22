@@ -108,3 +108,12 @@ test('code client: a pause, a lane turned off, or an unreadable switch during th
     assert.equal(raw.sent.length, 1, name);
   }
 });
+
+test('guard: a rate-limited body rewrite of a pull request or an issue is sent once (D-R4-37)', async () => {
+  for (const [path, op] of [['/repos/{repo}/pulls/12', 'editPr'], ['/repos/{repo}/issues/12', 'editIssue']]) {
+    const raw = rawOver(limit(() => {}));
+    const gh = guard(raw, { mode: 'pilot', paused: false, pilot: { ops: [op] } }, { subject: { number: 12 }, live: async () => null });
+    await assert.rejects(gh.req('PATCH', path, { body: 'x' }), /rate limit/);
+    assert.equal(raw.sent.length, 1, op);
+  }
+});

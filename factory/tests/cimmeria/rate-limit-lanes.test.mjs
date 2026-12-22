@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runCommand } from '../../cimmeria/command-run.mjs';
-import { setWaiter } from '../../cimmeria/outage.mjs';
+import { reserve, setWaiter } from '../../cimmeria/outage.mjs';
 import { runNotice } from '../../cimmeria/notice-run.mjs';
 import { setRandom } from '../../cimmeria/rate-limit.mjs';
 import { runRollup } from '../../cimmeria/rollup-run.mjs';
@@ -93,6 +93,24 @@ test('rollup: a body edited while the tick waits is not overwritten', async () =
   const event = { name: 'issues', payload: { issue: { number: 12 } } };
   await assert.rejects(runRollup({ env: ROLLUP_ENV, event, gh, say: silent }), /changed while the write waited/);
   assert.deepEqual(gh.sent.map(([method]) => method), ['PATCH']);
+});
+
+test('rollup: a write that the second run of the check refuses is not recorded', async () => {
+  const { gh, go } = await rollup();
+  const inner = gh.req;
+  let reads = 0;
+  gh.req = async (method, path, body) => {
+    if (path.endsWith('/variables/FACTORY_PAUSED')) {
+      reads += 1;
+      if (reads === 1) reserve(1);
+      else gh.vars.FACTORY_PAUSED = '1';
+    }
+    return inner(method, path, body);
+  };
+  const result = await go();
+  assert.equal(result.action, 'off');
+  assert.deepEqual(result.writes, []);
+  assert.equal(gh.sent.length, 0);
 });
 
 // ---------- /factory command ----------

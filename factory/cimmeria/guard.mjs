@@ -131,7 +131,9 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
       logged = true;
       return call();
     };
-    return sendWrite({ check, send: transmit, resend: op !== 'graphqlMutation' });
+    // A body rewrite was built from an earlier read: sent again after a wait, it could drop an edit made meanwhile (D-R4-37).
+    const rewrite = (op === 'editPr' || op === 'editIssue') && body?.body !== undefined;
+    return sendWrite({ check, send: transmit, resend: op !== 'graphqlMutation' && !rewrite });
   }
 
   async function req(method, path, body) {
