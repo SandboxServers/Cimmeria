@@ -189,7 +189,7 @@ jobs:
       - id: token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ vars.FACTORY_APP_ID }}
+          app-id: ${{ vars.FACTORY_PUSH_APP_ID }}
           private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
           permission-contents: write
       - name: point the probe at the output directory
