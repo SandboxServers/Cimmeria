@@ -5,7 +5,7 @@
 
 Wave 8 adds the planning workflow and makes a build start only from a plan a person approved. The integration branch is `factory-r4/w8`. Both switches stay off: the live wave (wave 9) flips them.
 
-**Order:** R4-42, 43 and 46 in parallel. Then R4-44 (needs 43), then R4-45 (needs 44, 46). Then R4-47 (needs 42, 45), R4-48 (needs 42) and R4-49 (needs 45). Merge order: 42, 43, 44, 46, 45, 47, 48, 49.
+**Order:** R4-42, 43 and 46 in parallel. Then R4-44 (needs 43), then R4-45 (needs 44, 46). Then R4-47 (needs 42, 45), R4-48 (needs 42) and R4-49 (needs 45). Merge order: 42, 43, 46, 44, 45, 47, 48, 49. R4-46 goes in before R4-44 starts, because both edit `code-chain.test.mjs`.
 
 ---
 
@@ -92,21 +92,22 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-42-factory.log"; npm run test:fact
 `{ ok: true, research, criteria, plan, hashes: { research, refine, plan }, plan_comment }` with each stage's `data` (plus the plan's `base_sha`), or `{ ok: false, code, details }`. First match wins:
 
 1. `PLAN_MISSING`, from `stageComments`: any of the three is absent; `record` is `null`; `edited`; `issue` is not this one; the three differ in `gen`, `run`, `base_sha` or `issue_hash`; the `from` hashes of `refine` and `plan` do not equal the hashes of the posted research and criteria; the `intake` hashes in the three differ. Details say which stage and why.
-2. `PLAN_MISSING`: a `verdict` is `stop`, or the newest planning status comment (`latestPlanStatus`) is not `done` or belongs to another run. So a planning run that started later and is unfinished, or stopped, blocks the older plan.
-3. `PLAN_TOO_BIG`: `plan.too_big`.
-4. `PLAN_CHANGED`: the plan comment's `created_at` is not before `labelMs` (GitHub times have whole seconds: the same second is refused), or `inputHash(body, title)` differs from `issue_hash`.
-5. `PLAN_OLD`: the plan comment is older than `maxAgeDays`. Skipped when `continuing` is true: a build that already has a pull request goes on with its plan.
+2. `PLAN_MISSING`: the newest planning status comment (`latestPlanStatus`) is absent, or its `issue`, `gen` or `run` is not the plan's. So a planning run that started later blocks the older plan, whatever its state.
+3. `PLAN_TOO_BIG`: `plan.too_big`, whatever the verdict and the status say. This comes before rule 4 because the publisher posts a too-big plan with `verdict` `stop` and the status `stopped`.
+4. `PLAN_MISSING`: a `verdict` is `stop`, or that status is not `done`.
+5. `PLAN_CHANGED`: the plan comment's `created_at` is not before `labelMs` (GitHub times have whole seconds: the same second is refused), or `inputHash(body, title)` differs from `issue_hash`.
+6. `PLAN_OLD`: the plan comment is older than `maxAgeDays`. Skipped when `continuing` is true: a build that already has a pull request goes on with its plan.
 
 A time that does not parse, or an unreadable `labelMs`, is refused (`PLAN_MISSING`), never passed.
 
-Helper `plan-fixture.mjs`: `approvedComments({ issue, title, body, criteria, files, gen, run, createdAt, botLogin, change })` returns the four bot comments (planning status, three records) as GitHub gives them, made with the real `makeRecord` and `renderRecord`. `change(stage, record)` lets a test alter one before it is rendered.
+Helper `plan-fixture.mjs`: `approvedComments({ issue, title, body, criteria, files, gen, run, createdAt, botLogin, state, change })` returns the four bot comments (three records, then the planning status) as GitHub gives them, made with the real `makeRecord` and `renderRecord`. `change(stage, record)` lets a test alter one before it is rendered; `state` is the status comment's state (default `done`). The default records must pass `planData`, and their criteria must pass `makeBrief`: ids `AC1`, `AC2` and `WP1`, every criterion in a part, no protected file.
 
 **Test**
 
 1. The helper's comments pass, and the result has the criteria, the plan and the three hashes.
 2. One case for each reason in rule 1. A changed character in each of the three comments. A forged comment by a person, newer than the bot's, changes nothing.
 3. A newer planning run that is `running` or `stopped` blocks the old plan.
-4. `too_big`; a label in the same second as the plan; a label before it; an edited issue title; 15 days old, and the same with `continuing`.
+4. `too_big` as the publisher posts it (`verdict` `stop`, status `stopped`); a label in the same second as the plan; a label before it; an edited issue title; 15 days old, and the same with `continuing`.
 5. A broken newest plan does not fall back to an older good one.
 
 **Fails on revert:** skip the `labelMs` check and case 4 fails.
@@ -159,7 +160,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-43-factory.log"; npm run test:fact
 **Test**
 
 1. Give the good-issue helper of `code-admit.test.mjs` and the chain's stub issue the comments from `approvedComments`. Then every existing case must pass with its assertion unchanged.
-2. No plan, an edited plan comment, an issue edited after the plan, and a label before the plan are each refused with one comment, no status comment and no brief.
+2. No plan, an edited plan comment, an issue edited after the plan, a label before the plan, and a too-big plan as the publisher posts it (`approvedComments` with `state: 'stopped'` and a `change` that sets the plan's `verdict` to `stop` and `data.too_big` to `true`) are each refused with one comment, no status comment and no brief. The too-big comment is the `PLAN_TOO_BIG` text, not the `PLAN_MISSING` one.
 3. The brief holds the added criterion AC3, the plan, the research and both hashes. With an author criterion that has `actions/checkout@v4`, `<!-- x -->` and `fixes #12`, the author's rows in `brief.criteria` deep-equal `authorCriteria(body)`.
 4. A continuation with a 20-day-old plan starts; a first build with it does not.
 5. An approver's comment written after the plan is in `brief.comments`.
@@ -243,23 +244,23 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-45-factory.log"; npm run test:fact
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S · **Security review:** yes
 - **Worktree, branch, base:** `r4-46`, `factory-r4/r4-46-run-hashes`, from `origin/main`
-- **Files:** `factory/cimmeria/code/code-run.mjs`, `outcome.mjs` in the same folder, `.github/workflows/factory-code-round.yml` (the `outcome` job only, if it does not yet download the files), `factory/tests/cimmeria/code-run.test.mjs`, `code-outcome.test.mjs`, `wiring-code-round.test.mjs`
+- **Files:** `factory/cimmeria/code/code-run.mjs`, `outcome.mjs` in the same folder, `.github/workflows/factory-code-round.yml` (the `outcome` job only, if it does not yet download the files), `factory/tests/cimmeria/code-run.test.mjs`, `code-outcome.test.mjs`, `wiring-code-round.test.mjs`, `code-chain.test.mjs` (only the `inputs` and `files` its helpers pass)
 - **Read:** the two programs, the `outcome` job
 
 **Why:** the review must be about the change that was pushed. Today that rests on artifact names only.
 
 **Contract**
 
-- `run.json` of both roles gets `inputs`: `{ brief, patch, result, feedback }`, each the SHA-256 (64 hex) of the file's bytes as read, or `null` when the role had none. The implementer's `run.json` also gets `outputs: { patch, result }`, hashed after they are written.
-- `finishRound` reads both `run.json` files. When there is a review, the reviewer's `inputs.patch` must equal the hash of the round's `changes.patch`, and its `inputs.brief` the hash of `brief.json`, both computed here from the files. A difference, or a missing hash, stops with `BAD_HANDOFF` and never gives `ready`.
-- The round comment ends with one line: `Built from plan <12>, patch <12>, reviewed patch <12>.` Leave out the plan when `brief.plan` is `null` or absent.
+- `run.json` of both roles gets `inputs`: `{ brief, patch, result, feedback }`, each the SHA-256 (64 hex) of the file's bytes as read, or `null` when the role had none. The implementer's `run.json` also gets `outputs: { result }`, hashed after it is written. It names no patch: `workspace.mjs collect` makes `changes.patch` after this run has ended, so the only patch hash of the round is the one `finishRound` computes from the `code-r<k>` artifact, which is also the one `push` applies.
+- `finishRound` reads both `run.json` files. When there is a review, the reviewer's `inputs.patch` must equal the hash of the round's `changes.patch`, and the `inputs.brief` of both runs the hash of `brief.json`, all computed here from the files. A difference, or a missing hash or `run.json`, stops with `BAD_HANDOFF` and never gives `ready`; `CI_TIMEOUT` and `CI_NOT_FULL` still come first. One log line says which check failed, with no hash and no file text.
+- The round comment ends with one line: `Built from plan <12>, patch <12>, reviewed patch <12>.` The plan's part is the start of `brief.plan.sha`, the hash that the build status comment (R4-44) and the pull request (R4-45) show; never a hash of the `brief.plan` object. Leave out the plan when `brief.plan` is `null` or absent, and the reviewed patch when there is no review. A value that is not 64 hex shows as `none`.
 - The `outcome` job may download more artifacts of the same run. Its token and Environment do not change. Workflow rules: no `${{ }}` in `run:`, no `always()`, pinned actions copied from the file.
 
 **Test**
 
 1. Each role writes the right hashes for files with known bytes; an absent file is `null`.
-2. A review with a different patch hash, a different brief hash or no hash is `BAD_HANDOFF`, also with verdict `pass` and green CI.
-3. The comment has the hashes of the good case.
+2. A review with a different patch hash, a different brief hash or no hash is `BAD_HANDOFF`, also with verdict `pass` and green CI. So is a coder run with another brief hash or no `run.json`. Each logs its own reason.
+3. The comment has the hashes of the good case, and the first 12 characters of `brief.plan.sha` when there is a plan.
 4. The wiring test sees the downloads the program needs.
 
 **Fails on revert:** drop the comparison and case 2 fails.
@@ -269,7 +270,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-45-factory.log"; npm run test:fact
 **Commands**
 
 ```powershell
-Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-run.test.mjs factory/tests/cimmeria/code-outcome.test.mjs factory/tests/cimmeria/wiring-code-round.test.mjs
+Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-run.test.mjs factory/tests/cimmeria/code-outcome.test.mjs factory/tests/cimmeria/wiring-code-round.test.mjs factory/tests/cimmeria/code-chain.test.mjs
 Set-Location <worktree>; $log = "$env:TEMP\r4-46-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 

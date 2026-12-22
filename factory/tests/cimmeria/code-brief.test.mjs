@@ -45,3 +45,17 @@ test('prior.comments is refused as an unknown field', () => {
     /prior\.comments is not a prior field/,
   );
 });
+
+test('a research or a plan that is set has exactly its keys and 64-hex hashes', () => {
+  const brief = makeBrief(INPUT);
+  const research = { sha: 'a'.repeat(64), data: {} };
+  const plan = { sha: 'b'.repeat(64), data: {}, base_sha: SHA, comment_id: 1, checks: [{ id: 'AC1', check: 'Run it' }] };
+  assert.doesNotThrow(() => checkBrief({ ...brief, research, plan }));
+  assert.throws(() => checkBrief({ ...brief, research: { ...research, extra: 1 } }), /research must hold exactly/);
+  assert.throws(() => checkBrief({ ...brief, research: { ...research, sha: 'a'.repeat(63) } }), /research\.sha/);
+  assert.throws(() => checkBrief({ ...brief, plan: { ...plan, extra: 1 } }), /plan must hold exactly/);
+  assert.throws(() => checkBrief({ ...brief, plan: { ...plan, sha: 'B'.repeat(64) } }), /plan\.sha/);
+  assert.throws(() => checkBrief({ ...brief, plan: { ...plan, base_sha: 'abc' } }), /plan\.base_sha/);
+  assert.throws(() => checkBrief({ ...brief, plan: { ...plan, comment_id: 0 } }), /plan\.comment_id/);
+  assert.throws(() => checkBrief({ ...brief, plan: { ...plan, checks: [{ id: 'AC1' }] } }), /plan\.checks/);
+});

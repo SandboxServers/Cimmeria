@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -72,6 +73,8 @@ function withScratch(body) {
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const argAfter = (args, flag) => args[args.indexOf(flag) + 1];
+const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const NO_HASHES = { brief: null, patch: null, result: null, feedback: null };
 
 test('R4-09 a good implementer run writes result.json, runs in the workspace and keeps credentials out', () => {
   withScratch(({ workspace, out }) => {
@@ -249,8 +252,49 @@ test('R4-09 readHandoff unwraps the conflicts file and refuses a bare list', () 
   withScratch(({ workspace }) => {
     const file = join(workspace, 'conflicts.json');
     writeFileSync(file, '{"conflicts":["a.rs"]}');
-    assert.deepEqual(readHandoff({ conflicts: file }), { conflicts: ['a.rs'] });
+    assert.deepEqual(readHandoff({ conflicts: file }), { conflicts: ['a.rs'], inputs: NO_HASHES });
     writeFileSync(file, '["a.rs"]');
-    assert.deepEqual(readHandoff({ conflicts: file }), { handoffError: 'could not read --conflicts' });
+    assert.deepEqual(readHandoff({ conflicts: file }), { handoffError: 'could not read --conflicts', inputs: NO_HASHES });
+  });
+});
+
+test('R4-46 the reviewer\'s run.json records the SHA-256 of each input file it read', () => {
+  withScratch(({ workspace, out }) => {
+    const brief = join(workspace, 'brief.json');
+    const patch = join(workspace, 'changes.patch');
+    const result = join(workspace, 'result.json');
+    writeFileSync(brief, JSON.stringify(BRIEF));
+    writeFileSync(patch, 'diff --git a/x b/x\n');
+    writeFileSync(result, JSON.stringify(RESULT));
+    const handoff = readHandoff({ brief, patch, result });
+    const fake = stubRun({ status: 0, stdout: envelope(REVIEW), stderr: '' });
+    const got = withExecutor(fake.exec, () => runModel({ role: 'reviewer', ...handoff, workspace, out, env: ENV, lane: LANE_ON }));
+    assert.equal(got.state, 'done');
+    const run = readJson(join(out, 'run.json'));
+    assert.deepEqual(run.inputs, {
+      brief: sha(readFileSync(brief)), patch: sha(readFileSync(patch)), result: sha(readFileSync(result)), feedback: null,
+    });
+    assert.equal(run.outputs, undefined);
+  });
+});
+
+test('R4-46 the implementer\'s run.json hashes its brief and its result, and names no patch', () => {
+  withScratch(({ workspace, out }) => {
+    const brief = join(workspace, 'brief.json');
+    writeFileSync(brief, JSON.stringify(BRIEF));
+    const fake = stubRun({ status: 0, stdout: envelope(RESULT), stderr: '' });
+    const got = withExecutor(fake.exec, () => runModel({ role: 'implementer', ...readHandoff({ brief }), workspace, out, env: ENV, lane: LANE_ON }));
+    assert.deepEqual(got, { state: 'done', result: RESULT });
+    const run = readJson(join(out, 'run.json'));
+    assert.deepEqual(run.inputs, { ...NO_HASHES, brief: sha(readFileSync(brief)) });
+    assert.deepEqual(run.outputs, { result: sha(readFileSync(join(out, 'result.json'))) });
+  });
+});
+
+test('R4-46 an implementer run with no brief file records no input hash', () => {
+  withScratch(({ workspace, out }) => {
+    const fake = stubRun({ status: 0, stdout: envelope(RESULT), stderr: '' });
+    withExecutor(fake.exec, () => runModel({ role: 'implementer', brief: BRIEF, workspace, out, env: ENV, lane: LANE_ON }));
+    assert.deepEqual(readJson(join(out, 'run.json')).inputs, NO_HASHES);
   });
 });

@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 7 are built and switched off; wave 8 is not started. Wave 9 is the live wave. The number 4 is not used.
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. The number 4 is not used.
 
 ## Purpose
 
@@ -356,14 +356,14 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-39](work-packets-w7.md#r4-39-run-one-planning-model) | 7 | Planning runner | packet-coder, security | Done | R4-37 |
 | [R4-40](work-packets-w7.md#r4-40-post-a-stages-result) | 7 | Post a stage's result | packet-coder, security | Done | R4-36, R4-38, R4-39 |
 | [R4-41](work-packets-w7.md#r4-41-correct-a-dead-planning-run) | 7 | Planning sweep | packet-coder, security | Done | R4-38 |
-| [R4-42](work-packets-w8.md#r4-42-the-planning-workflow) | 8 | Planning workflow | packet-coder, security | BlockedDependency | wave 7 |
-| [R4-43](work-packets-w8.md#r4-43-is-there-an-approved-plan) | 8 | Read back the approved plan | packet-coder, security | BlockedDependency | wave 7 |
-| [R4-44](work-packets-w8.md#r4-44-no-build-without-it) | 8 | No build without a plan | packet-coder, security | BlockedDependency | R4-43 |
-| [R4-45](work-packets-w8.md#r4-45-the-plan-reaches-the-coder-the-reviewer-and-the-pull-request) | 8 | Plan in prompts and pull request | packet-coder, security | BlockedDependency | R4-44, R4-46 |
-| [R4-46](work-packets-w8.md#r4-46-record-what-each-run-read) | 8 | Hashes of what each run read | packet-coder, security | BlockedDependency | wave 7 |
-| [R4-47](work-packets-w8.md#r4-47-the-whole-chain-offline) | 8 | Plan to build, offline test | packet-coder | BlockedDependency | R4-42, R4-45 |
-| [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | BlockedDependency | R4-42 |
-| [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | BlockedDependency | R4-45 |
+| [R4-42](work-packets-w8.md#r4-42-the-planning-workflow) | 8 | Planning workflow | packet-coder, security | Done | wave 7 |
+| [R4-43](work-packets-w8.md#r4-43-is-there-an-approved-plan) | 8 | Read back the approved plan | packet-coder, security | Done | wave 7 |
+| [R4-44](work-packets-w8.md#r4-44-no-build-without-it) | 8 | No build without a plan | packet-coder, security | Done | R4-43 |
+| [R4-45](work-packets-w8.md#r4-45-the-plan-reaches-the-coder-the-reviewer-and-the-pull-request) | 8 | Plan in prompts and pull request | packet-coder, security | Done | R4-44, R4-46 |
+| [R4-46](work-packets-w8.md#r4-46-record-what-each-run-read) | 8 | Hashes of what each run read | packet-coder, security | Done | wave 7 |
+| [R4-47](work-packets-w8.md#r4-47-the-whole-chain-offline) | 8 | Plan to build, offline test | packet-coder | Done | R4-42, R4-45 |
+| [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | Done | R4-42 |
+| [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
 | [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 | orchestrator, ops, owner | BlockedDependency | wave 8 on `main`, owner steps 1 to 4 |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |

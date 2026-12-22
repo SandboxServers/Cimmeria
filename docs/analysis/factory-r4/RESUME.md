@@ -2,9 +2,9 @@
 
 > **Updated:** 2026-12-21 · **Companions:** [ledger](README.md), [wave 5 and dispatch rules](work-packets-w5.md), [stage contract](work-packets-w6.md#stage-contract), [owner steps](worknotes/owner-steps.md)
 
-**State:** waves 1 to 3 (R4-01 to R4-19) are on `main` (#2421), switched off. Nothing has run on GitHub. On 2026-12-21 the owner approved turn-on, "stages first": numbered criteria, research, criteria and plan posted on the issue, and a person who approves the plan. Waves 5 to 8 (R4-24 to R4-49) are designed. Waves 5 (#2424) and 6 (#2425) are on `main`; wave 7 (R4-36 to R4-41) is built (on `main` once its pull request merges); wave 8 is not started.
+**State:** waves 1 to 3 (R4-01 to R4-19) are on `main` (#2421), switched off. Nothing has run on GitHub. On 2026-12-21 the owner approved turn-on, "stages first": numbered criteria, research, criteria and plan posted on the issue, and a person who approves the plan. Waves 5 to 8 (R4-24 to R4-49) are designed. Waves 5 (#2424) and 6 (#2425) are on `main`; wave 7 (#2426) is on `main`; wave 8 (R4-42 to R4-49) is built (on `main` once its pull request merges).
 
-**Next action:** ship wave 7 (`factory-r4/wave7`), then start wave 8 in the order at the top of [wave 8](work-packets-w8.md). One wave at a time, one pull request each. Then the live wave (wave 9): probes R4-20, turn-on R4-21, pilot R4-22, close-out R4-23.
+**Next action:** ship wave 8 (`factory-r4/wave8`), then the live wave (wave 9): probes R4-20, turn-on R4-21, pilot R4-22, close-out R4-23. Check the [owner steps](worknotes/owner-steps.md) before R4-20.
 
 **In flight:** nothing.
 

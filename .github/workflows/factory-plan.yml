@@ -1,0 +1,564 @@
+name: factory plan
+
+# The planning lane's entry point. A `factory:plan` label on an issue starts one planning run: `admit` decides, then the
+# three stages run in turn (research, refine, plan). Each stage is a model job followed by a posting job. A model job
+# holds the model token and no App key; a posting job holds the App key and no model token. A model job runs only when
+# the job before it said to go on, and a posting job runs when its model job ended normally, a stop included.
+# It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; `admit`'s condition reads both, and each program
+# reads them again.
+
+run-name: "factory plan #${{ github.event.issue.number }}"
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  admit:
+    # Admissions take turns, as the build's do, so each one sees the status comment of the one before. `queue: max`
+    # keeps every waiting admission.
+    concurrency:
+      group: factory-plan-admit
+      cancel-in-progress: false
+      queue: max
+    if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:plan'
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      admitted: ${{ steps.admit.outputs.admitted }}
+      issue: ${{ steps.admit.outputs.issue }}
+      gen: ${{ steps.admit.outputs.gen }}
+      status_id: ${{ steps.admit.outputs.status_id }}
+      base_sha: ${{ steps.admit.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the default branch as it is now
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: target
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: read
+          permission-actions: read
+          permission-contents: read
+
+      - id: admit
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/plan/plan-admit.mjs --base-sha "$(git -C target rev-parse HEAD)"
+
+      - name: upload the intake
+        if: steps.admit.outputs.admitted == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/intake.json
+          if-no-files-found: error
+          retention-days: 7
+
+  research:
+    needs: admit
+    if: needs.admit.outputs.admitted == 'true'
+    runs-on: ubuntu-latest
+    environment: factory-inference
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.export.outputs.state }}
+      code: ${{ steps.export.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nOUT=%s\nEXPORT=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/out" "$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: install the pinned Claude CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.353
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: run the research stage
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$TARGET"
+          node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" run research --records "$RECORDS" --out "$OUT"
+
+      - id: export
+        name: export the research
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export research --from "$OUT" --to "$EXPORT"
+
+      - name: upload the research model output
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-research-model
+          path: ${{ runner.temp }}/export
+          if-no-files-found: error
+          retention-days: 7
+
+  post_research:
+    needs: [admit, research]
+    if: needs.research.result == 'success'
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.publish.outputs.verdict }}
+      code: ${{ steps.publish.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nMODEL=%s\nPOSTED=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/model" "$RUNNER_TEMP/posted" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: download the research model output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-research-model
+          path: ${{ runner.temp }}/model
+
+      - id: publish
+        name: post the research
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" research --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
+
+      - name: upload the research record
+        if: steps.publish.outputs.verdict == 'go'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-research
+          path: ${{ runner.temp }}/posted
+          if-no-files-found: error
+          retention-days: 7
+
+  refine:
+    needs: [admit, post_research]
+    if: needs.post_research.outputs.verdict == 'go'
+    runs-on: ubuntu-latest
+    environment: factory-inference
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.export.outputs.state }}
+      code: ${{ steps.export.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nOUT=%s\nEXPORT=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/out" "$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: install the pinned Claude CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.353
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: download the research record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-research
+          path: ${{ runner.temp }}/records
+
+      - name: run the refine stage
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$TARGET"
+          node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" run refine --records "$RECORDS" --out "$OUT"
+
+      - id: export
+        name: export the refine
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export refine --from "$OUT" --to "$EXPORT"
+
+      - name: upload the refine model output
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-refine-model
+          path: ${{ runner.temp }}/export
+          if-no-files-found: error
+          retention-days: 7
+
+  post_refine:
+    needs: [admit, refine]
+    if: needs.refine.result == 'success'
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.publish.outputs.verdict }}
+      code: ${{ steps.publish.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nMODEL=%s\nPOSTED=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/model" "$RUNNER_TEMP/posted" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: download the research record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-research
+          path: ${{ runner.temp }}/records
+
+      - name: download the refine model output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-refine-model
+          path: ${{ runner.temp }}/model
+
+      - id: publish
+        name: post the refine
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" refine --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
+
+      - name: upload the refine record
+        if: steps.publish.outputs.verdict == 'go'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-refine
+          path: ${{ runner.temp }}/posted
+          if-no-files-found: error
+          retention-days: 7
+
+  plan:
+    needs: [admit, post_refine]
+    if: needs.post_refine.outputs.verdict == 'go'
+    runs-on: ubuntu-latest
+    environment: factory-inference
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.export.outputs.state }}
+      code: ${{ steps.export.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nOUT=%s\nEXPORT=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/out" "$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: install the pinned Claude CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.353
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: download the research record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-research
+          path: ${{ runner.temp }}/records
+
+      - name: download the refine record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-refine
+          path: ${{ runner.temp }}/records
+
+      - name: run the plan stage
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$TARGET"
+          node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" run plan --records "$RECORDS" --out "$OUT"
+
+      - id: export
+        name: export the plan
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export plan --from "$OUT" --to "$EXPORT"
+
+      - name: upload the plan model output
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-plan-model
+          path: ${{ runner.temp }}/export
+          if-no-files-found: error
+          retention-days: 7
+
+  post_plan:
+    needs: [admit, plan]
+    if: needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.publish.outputs.verdict }}
+      code: ${{ steps.publish.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: check out the base tree
+        if: needs.admit.outputs.base_sha != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.admit.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+
+      - name: set the job's folders
+        env:
+          BASE_SHA: ${{ needs.admit.outputs.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then TARGET="$GITHUB_WORKSPACE"; else TARGET="$GITHUB_WORKSPACE/target"; fi
+          printf 'TARGET=%s\nRECORDS=%s\nMODEL=%s\nPOSTED=%s\n' "$TARGET" "$RUNNER_TEMP/records" "$RUNNER_TEMP/model" "$RUNNER_TEMP/posted" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the intake
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-intake
+          path: ${{ runner.temp }}/records
+
+      - name: download the research record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-research
+          path: ${{ runner.temp }}/records
+
+      - name: download the refine record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-refine
+          path: ${{ runner.temp }}/records
+
+      - name: download the plan model output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plan-plan-model
+          path: ${{ runner.temp }}/model
+
+      - id: publish
+        name: post the plan
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/publish.mjs" plan --records "$RECORDS" --model "$MODEL" --out "$POSTED" --workspace "$TARGET"
+
+      - name: upload the plan record
+        if: steps.publish.outputs.verdict == 'go'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plan-plan
+          path: ${{ runner.temp }}/posted
+          if-no-files-found: error
+          retention-days: 7
