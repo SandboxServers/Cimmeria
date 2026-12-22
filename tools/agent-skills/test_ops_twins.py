@@ -69,12 +69,14 @@ class OpsChoresTest(unittest.TestCase):
         "gh pr comment": (
             "--body-file", ".claude/reports/", "never `-`", "first non-space character is `/`",
             "/release-launcher", "slash command body", "`-R`/`--repo`", "--edit-last",
+            "starts with `lab-approval:` or `approved-sha256:`", "`owner-typed approval`", "even when the brief asks",
         ),
         "gh issue create --title": (
             "--body-file <path>", ".claude/reports/", "never `-`", "slash command body",
             "`gh issue edit <n>`", "`--add-label <label>`", "`--remove-label <label>`",
             "`gh label create` is not allowed", "`--title` on an edit", "`--assignee`",
             "`-R`/`--repo`", "never `gh issue close`", "`reopen`", "`delete`",
+            "`owner-typed approval` refusal",
         ),
         "pg_ctl.exe": (
             '-o "-p 5433"', "exit 2 (no response)", "starts nothing", "still not accepting",
