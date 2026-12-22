@@ -41,6 +41,9 @@ const rowsOf = (kept) => kept.map((r) => ({ path: r.path, id: r.id, conclusion: 
 const needsBuildJob = (paths) => paths.some((p) => p.startsWith('crates/') || p.startsWith('db/')
   || p === 'Cargo.toml' || p === 'Cargo.lock');
 
+/** The paths a pull request's file list touches; a rename counts under both names. */
+export const changedPathsOf = (files) => files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+
 /**
  * judgeRuns: the verdict for the runs of one head commit, or null while still waiting.
  * `jobs` are the jobs of the test.yml run; they are read only when `needsBuildJob` says so.
@@ -117,7 +120,7 @@ async function main() {
   const pr = process.env.PR_NUMBER ?? '';
   if (!/^\d+$/.test(pr)) throw new Error('PR_NUMBER is not a number');
   const gh = rawClient();
-  const changedPaths = (await gh.paged(`/repos/{repo}/pulls/${pr}/files`)).map((f) => f.filename);
+  const changedPaths = changedPathsOf(await gh.paged(`/repos/{repo}/pulls/${pr}/files`));
   const ci = await waitForCi({
     gh, headSha, changedPaths, minutes: LANE.ciWaitMinutes, log: (m) => console.error(m),
   });

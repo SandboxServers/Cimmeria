@@ -2,7 +2,7 @@
 // client answers from the fake time; nothing reaches the network or the gh CLI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { judgeRuns, waitForCi } from '../../cimmeria/code/ci-wait.mjs';
+import { changedPathsOf, judgeRuns, waitForCi } from '../../cimmeria/code/ci-wait.mjs';
 
 const SHA = 'a'.repeat(40);
 const MIN = 60_000;
@@ -54,12 +54,16 @@ test('judgeRuns: all green, one red, a red replaced by a newer green, a cancelle
   // The same run number: the higher attempt is the newer run.
   const attempts = [run(8, TEST, 'success'), run(9, LINT, 'failure'), run(10, LINT, 'success', { run_number: 9, run_attempt: 2 })];
   assert.equal(judgeRuns(attempts, [], docs).state, 'green');
+  // The API lists the newest run first, so the newest run must win whatever the order.
+  assert.equal(judgeRuns([run(5, LINT, 'failure'), run(4, LINT, 'success'), run(1, TEST, 'success')], [], docs).state, 'red');
+  assert.equal(judgeRuns([run(10, LINT, 'success', { run_number: 9, run_attempt: 2 }), run(9, LINT, 'failure'), run(8, TEST, 'success')], [], docs).state, 'green');
 });
 
 test('judgeRuns: waits while a kept run is pending or test.yml has no run', () => {
   const docs = { changedPaths: ['docs/a.md'] };
   assert.equal(judgeRuns([run(1, TEST, 'success', { status: 'in_progress', conclusion: null })], [], docs), null);
   assert.equal(judgeRuns([run(2, LINT, 'success')], [], docs), null);
+  assert.equal(judgeRuns([run(1, TEST, 'success'), run(3, LINT, null, { status: 'queued' })], [], docs), null);
 });
 
 test('judgeRuns: test.yml must be success, so a skipped test.yml is red', () => {
@@ -155,4 +159,19 @@ test('waitForCi: a head sha that is not 40 hex characters is refused before any 
   const gh = stubGh(c, {});
   await assert.rejects(waitForCi({ gh, headSha: 'main', minutes: 1, now: c.now, sleep: c.sleep }), /bad head sha/);
   assert.equal(gh.calls.length, 0);
+});
+
+test('changedPathsOf: a renamed file counts under its old and its new name', () => {
+  assert.deepEqual(
+    changedPathsOf([{ filename: 'tools/a.sql', previous_filename: 'db/a.sql' }, { filename: 'docs/a.md' }]),
+    ['tools/a.sql', 'db/a.sql', 'docs/a.md'],
+  );
+});
+
+test('waitForCi: a good poll resets the failed-poll count', async () => {
+  const c = clock();
+  const runsAt = (t) => [run(30, TEST, 'success', t < 10 * MIN ? { status: 'in_progress', conclusion: null } : {})];
+  const gh = stubGh(c, { runsAt, failCall: (n) => n <= 4 || (n >= 6 && n <= 9) });
+  const ci = await waitForCi({ gh, headSha: SHA, changedPaths: ['docs/a.md'], minutes: 60, now: c.now, sleep: c.sleep });
+  assert.equal(ci.state, 'green');
 });
