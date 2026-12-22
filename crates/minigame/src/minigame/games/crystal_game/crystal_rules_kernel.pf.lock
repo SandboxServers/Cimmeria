@@ -1,0 +1,242 @@
+{
+  "enums": {
+    "ClickVerdict": {
+      "hash": "3036ea21d3376c3082e292eab04025156bc770159581e20a6a2a68e77613be71",
+      "variants": [
+        {
+          "name": "GameOver",
+          "payload": []
+        },
+        {
+          "name": "BadCoordinates",
+          "payload": []
+        },
+        {
+          "name": "FirstClick",
+          "payload": []
+        },
+        {
+          "name": "Played",
+          "payload": []
+        }
+      ]
+    },
+    "DeadlineVerdict": {
+      "hash": "1e3221ea6b845ed4a9b2ba509eb51c0b5304c865688944a8c9dfa090a8db7e67",
+      "variants": [
+        {
+          "name": "GoesOn",
+          "payload": []
+        },
+        {
+          "name": "Timeout",
+          "payload": []
+        },
+        {
+          "name": "NoFirstClick",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "click_wins": {
+      "ensures": [
+        "result == (played && !ended && columns_solved == 14)"
+      ],
+      "hash": "c5deee562fa3f2e8dff7a622fb084f262af9829c775c3929892fe9b47dc278b4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "played",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "ended",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "columns_solved",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "column_is_solved": {
+      "ensures": [
+        "result == (column.len() == 13 && (forall k in 0..13 => k < column.len() ==> column[k] == 3))"
+      ],
+      "hash": "976fe0f47d98151fd2572802c711416b305482b0a7bf5e3b63ab8c59819de6ed",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "column",
+            "type": "&[u8]"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "judge_click": {
+      "ensures": [
+        "(result matches ClickVerdict::GameOver) == ended",
+        "(result matches ClickVerdict::BadCoordinates) == (!ended && !on_board)",
+        "(result matches ClickVerdict::FirstClick) == (!ended && on_board && !clock_running)",
+        "(result matches ClickVerdict::Played) == (!ended && on_board && clock_running)"
+      ],
+      "hash": "4995d9136361186815aa1e5514867709a236ee6d20122468a86cc71f907e8e83",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ended",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "on_board",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clock_running",
+            "type": "bool"
+          }
+        ],
+        "returns": "ClickVerdict"
+      }
+    },
+    "judge_deadlines": {
+      "ensures": [
+        "(result matches DeadlineVerdict::Timeout) == (!ended && clock_running && clock_due)",
+        "(result matches DeadlineVerdict::NoFirstClick) == (!ended && !clock_running && wait_due)",
+        "(result matches DeadlineVerdict::GoesOn) == (ended || clock_running && !clock_due || !clock_running && !wait_due)"
+      ],
+      "hash": "ccf4c243084b9a69913b2ca4294f1207ac50c546d1ebc8a05bdc591fba33bc06",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ended",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clock_running",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clock_due",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "wait_due",
+            "type": "bool"
+          }
+        ],
+        "returns": "DeadlineVerdict"
+      }
+    },
+    "pressed_cell": {
+      "ensures": [
+        "x >= 14 || y >= 13 || step >= 5 ==> result matches None",
+        "x < 14 && y < 13 && step == 0 ==> result matches Some(c) && (c.x == x && c.y == y)",
+        "x < 14 && y < 13 && step == 1 && x > 0 ==> result matches Some(c) && (c.x == x - 1 && c.y == y)",
+        "x < 14 && y < 13 && step == 1 && x == 0 ==> result matches None",
+        "x < 14 && y < 13 && step == 2 && y > 0 ==> result matches Some(c) && (c.x == x && c.y == y - 1)",
+        "x < 14 && y < 13 && step == 2 && y == 0 ==> result matches None",
+        "x < 14 && y < 13 && step == 3 && x < 13 ==> result matches Some(c) && (c.x == x + 1 && c.y == y)",
+        "x < 14 && y < 13 && step == 3 && x == 13 ==> result matches None",
+        "x < 14 && y < 13 && step == 4 && y < 12 ==> result matches Some(c) && (c.x == x && c.y == y + 1)",
+        "x < 14 && y < 13 && step == 4 && y == 12 ==> result matches None"
+      ],
+      "hash": "ff673eed3f82ee049ffee1827b175db1ad1ac3fda29d566d9fe7ce94af222f71",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "x",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "y",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "step",
+            "type": "u8"
+          }
+        ],
+        "returns": "Option<BoardCell>"
+      }
+    },
+    "pressed_colour": {
+      "ensures": [
+        "step == 0 ==> result == (colour + 2) % 6",
+        "step != 0 ==> result == (colour + 1) % 6"
+      ],
+      "hash": "2955992e8262a8b8fbd6b1824fa9bd98a40dfbfea46c8fd13a505be8e08e7d66",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "colour",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "step",
+            "type": "u8"
+          }
+        ],
+        "returns": "u8"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "BoardCell": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "u8"
+        },
+        {
+          "name": "y",
+          "type": "u8"
+        },
+        {
+          "name": "index",
+          "type": "usize"
+        }
+      ],
+      "hash": "8ee1eedf2767d905bce032cd677149d9e5eeee1ef34fd96c53644445d7a7b560",
+      "invariant": "x < 14 && y < 13 && index == x * 13 + y"
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

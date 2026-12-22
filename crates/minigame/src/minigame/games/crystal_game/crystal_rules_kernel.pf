@@ -1,0 +1,152 @@
+// Verified rules of CrystalGame, a 14 x 13 lights-out board. A cell holds a
+// colour from 0 to 5, and 3 is solved. The board is one array, column by
+// column. These functions say which cells a click changes, what colour each
+// gets, and how the game ends.
+
+/// A cell on the board, and its place in the array.
+pub struct BoardCell {
+    x: u8,
+    y: u8,
+    index: usize,
+} invariant x < 14 && y < 13 && index == x * 13 + y
+
+/// The cell that step `step` of a click at `(x, y)` changes. The steps are the
+/// clicked cell, then the ones left, up, right and down of it. `None` for a
+/// neighbour past the edge, a click off the board, or a step after the fifth.
+pub pure fn pressed_cell(x: u8, y: u8, step: u8) -> Option<BoardCell>
+    ensures x >= 14 || y >= 13 || step >= 5 ==> result matches None
+    ensures x < 14 && y < 13 && step == 0 ==> result matches Some(c) && c.x == x && c.y == y
+    ensures x < 14 && y < 13 && step == 1 && x > 0 ==> result matches Some(c) && c.x == x - 1 && c.y == y
+    ensures x < 14 && y < 13 && step == 1 && x == 0 ==> result matches None
+    ensures x < 14 && y < 13 && step == 2 && y > 0 ==> result matches Some(c) && c.x == x && c.y == y - 1
+    ensures x < 14 && y < 13 && step == 2 && y == 0 ==> result matches None
+    ensures x < 14 && y < 13 && step == 3 && x < 13 ==> result matches Some(c) && c.x == x + 1 && c.y == y
+    ensures x < 14 && y < 13 && step == 3 && x == 13 ==> result matches None
+    ensures x < 14 && y < 13 && step == 4 && y < 12 ==> result matches Some(c) && c.x == x && c.y == y + 1
+    ensures x < 14 && y < 13 && step == 4 && y == 12 ==> result matches None
+{
+    if x >= 14 || y >= 13 {
+        return None;
+    }
+    let mut cx: u8 = x;
+    let mut cy: u8 = y;
+    if step == 1 {
+        if x == 0 {
+            return None;
+        }
+        cx = x - 1;
+    } else if step == 2 {
+        if y == 0 {
+            return None;
+        }
+        cy = y - 1;
+    } else if step == 3 {
+        if x == 13 {
+            return None;
+        }
+        cx = x + 1;
+    } else if step == 4 {
+        if y == 12 {
+            return None;
+        }
+        cy = y + 1;
+    } else if step != 0 {
+        return None;
+    }
+    Some(BoardCell { x: cx, y: cy, index: usize_from(cx) * 13 + usize_from(cy) })
+}
+
+/// The colour a cell gets from step `step`: two up for the clicked cell, one
+/// up for a neighbour, starting again at 0 after 5.
+pub pure fn pressed_colour(colour: u8, step: u8) -> u8
+    ensures step == 0 ==> result == (colour + 2) % 6
+    ensures step != 0 ==> result == (colour + 1) % 6
+{
+    let old_colour: u8 = colour % 6;
+    if step == 0 {
+        (old_colour + 2) % 6
+    } else {
+        (old_colour + 1) % 6
+    }
+}
+
+/// Whether a column is whole and every cell in it is solved.
+pub pure fn column_is_solved(column: &[u8]) -> bool
+    ensures result == (column.len() == 13 && (forall k in 0..13 => k < column.len() ==> column[k] == 3))
+{
+    if column.len() != 13 {
+        return false;
+    }
+    for i in 0..13
+        invariant column.len() == 13
+        invariant forall k in 0..i => column[k] == 3
+    {
+        if column[i] != 3 {
+            return false;
+        }
+    }
+    true
+}
+
+/// What a click does.
+pub enum ClickVerdict {
+    // Refused: the game has ended.
+    GameOver,
+    // Refused: the cell is not on the board.
+    BadCoordinates,
+    // Played, and it starts the clock.
+    FirstClick,
+    Played,
+}
+
+/// Judges a click. `on_board` is whether both coordinates were whole numbers
+/// on the board. Only the first click played starts the clock.
+pub pure fn judge_click(ended: bool, on_board: bool, clock_running: bool) -> ClickVerdict
+    ensures (result matches GameOver) == ended
+    ensures (result matches BadCoordinates) == (!ended && !on_board)
+    ensures (result matches FirstClick) == (!ended && on_board && !clock_running)
+    ensures (result matches Played) == (!ended && on_board && clock_running)
+{
+    if ended {
+        return GameOver;
+    }
+    if !on_board {
+        return BadCoordinates;
+    }
+    if clock_running { Played } else { FirstClick }
+}
+
+/// Whether a click wins: it was played, the game has not ended, and every one
+/// of the 14 columns is solved.
+pub pure fn click_wins(played: bool, ended: bool, columns_solved: usize) -> bool
+    ensures result == (played && !ended && columns_solved == 14)
+{
+    played && !ended && columns_solved == 14
+}
+
+/// How a deadline ends the game, if it does.
+pub enum DeadlineVerdict {
+    GoesOn,
+    // The clock ran out.
+    Timeout,
+    // No click came in time to start the clock.
+    NoFirstClick,
+}
+
+/// Checks both deadlines. Only the one that applies counts: the clock's once
+/// it runs, and the wait for a first click before that. An ended game never
+/// ends again.
+pub pure fn judge_deadlines(ended: bool, clock_running: bool, clock_due: bool, wait_due: bool) -> DeadlineVerdict
+    ensures (result matches Timeout) == (!ended && clock_running && clock_due)
+    ensures (result matches NoFirstClick) == (!ended && !clock_running && wait_due)
+    ensures (result matches GoesOn) == (ended || (clock_running && !clock_due) || (!clock_running && !wait_due))
+{
+    if ended {
+        return GoesOn;
+    }
+    if clock_running {
+        if clock_due { Timeout } else { GoesOn }
+    } else {
+        if wait_due { NoFirstClick } else { GoesOn }
+    }
+}
