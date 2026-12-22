@@ -116,6 +116,9 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   const sender = event.sender?.login ?? '';
   const refusal = laneRefusal(env, lane);
   if (refusal) return refuse(gh, issue, refusal.code);
+  // Without the bot login no status comment is ever read as ours, so the lane could not see a live run. Stop
+  // the run as a broken environment, with no write.
+  if (!policy.botLogin) throw new Error('FACTORY_BOT_LOGIN is not set');
 
   // 2. The label itself: an approver's labeled event on a plain issue, from a person.
   const bot = event.sender?.type === 'Bot' || sender.toLowerCase().endsWith('[bot]');
@@ -152,6 +155,7 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   // 7. Edits after the build label: the issue's last edit and its renames. An unreadable answer stops too.
   const labelMs = millis(generation.createdAt);
   let events;
+  let late = true;
   try {
     const [owner, name] = gh.repo.split('/');
     const answer = await gh.gql(EDIT_QUERY, { owner, name, number: issue });
@@ -159,11 +163,11 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
     if (edited !== null && typeof edited !== 'string') throw new Error('no lastEditedAt');
     events = await gh.paged(`/repos/{repo}/issues/${issue}/events`);
     const renamed = events.filter((e) => e.event === 'renamed').map((e) => e.created_at);
-    const times = [edited, ...renamed].filter((t) => t !== null && t !== undefined);
-    if (times.some((t) => millis(t) > labelMs)) return refuse(gh, issue, 'EDITED_AFTER_LABEL');
+    late = [edited, ...renamed].filter((t) => t !== null).some((t) => millis(t) > labelMs);
   } catch {
-    return refuse(gh, issue, 'EDITED_AFTER_LABEL');
+    // An unreadable answer counts as an edit, so the lane stays closed.
   }
+  if (late) return refuse(gh, issue, 'EDITED_AFTER_LABEL');
 
   // 8. The latest status comment of this bot: a live run blocks a new one, whatever the generation.
   const comments = await gh.paged(`/repos/{repo}/issues/${issue}/comments`);
@@ -213,18 +217,21 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
     });
   }
 
-  // 11 and 12. The brief waits for the status id, so the status comment is posted first.
+  // 11 and 12. The brief waits for the status id, so the status comment is posted first. A brief that cannot be
+  // made stops before that post, so no status comment is left with no build behind it.
   const input = {
     issue, generation: generation.id, title: live.title, body: live.body ?? '', form: gate.form.form,
-    kind: gate.form.kind, base_sha: baseSha, branch, run_id: Number(env.GITHUB_RUN_ID), prior,
+    kind: gate.form.kind, base_sha: baseSha, branch: branch ?? branchFor(issue, generation.id),
+    run_id: Number(env.GITHUB_RUN_ID), prior,
   };
+  makeBrief({ ...input, status_id: 1 });
   const posted = await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, {
     body: renderStatus({
       issue, gen: generation.id, run: Number(env.GITHUB_RUN_ID), state: 'running', round: 0, pr: prior?.pr ?? 0,
     }),
   });
   if (!Number.isSafeInteger(posted?.id) || posted.id <= 0) throw new Error('status comment has no id');
-  const brief = makeBrief({ ...input, branch: branch ?? branchFor(issue, generation.id), status_id: posted.id });
+  const brief = makeBrief({ ...input, status_id: posted.id });
   return { state: 'start', brief };
 }
 
