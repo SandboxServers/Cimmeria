@@ -88,6 +88,8 @@ test('a write outside the job row set, or with the wrong values, never reaches t
     ['pr', 'POST', '/repos/{repo}/dispatches', { ref: 'main' }],
     ['admit', 'POST', '/repos/{repo}/issues/6/comments', { body: 'x' }],
     ['admit', 'PATCH', '/repos/{repo}/issues/comments/901', { body: 'x' }],
+    ['admit', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
+    ['sweep', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
     ['admit', 'POST', '/repos/other-owner/other-repo/issues/5/comments', { body: 'x' }],
     ['admit', 'POST', '/issues/5/comments', { body: 'x' }],
     ['admit', 'POST', 'https://api.github.com/repos/{repo}/issues/5/comments', { body: 'x' }],
