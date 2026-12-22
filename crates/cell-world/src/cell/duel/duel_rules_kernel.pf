@@ -1,0 +1,178 @@
+// Verified rules of a duel: who may challenge whom, when a timer has run out,
+// which changes a duel's phase allows and who may harm whom. The registry keeps
+// the maps and the clock; these functions decide. Time left and time passed are
+// whole nanoseconds, so a comparison matches the one on the full `Instant`.
+
+/// The phase of an accepted duel.
+pub enum DuelPhase {
+    Countdown,
+    Engaged,
+}
+
+/// Whether a challenge may open, or the first reason it may not.
+pub enum ChallengeVerdict {
+    Open,
+    SelfChallenge,
+    ChallengerBusy,
+    TargetBusy,
+    PairCooldown,
+}
+
+/// A player is busy with a challenge to answer, a challenge out or a duel.
+pub pure fn player_busy(has_incoming: bool, has_outgoing: bool, in_duel: bool) -> bool
+    ensures result == (has_incoming || has_outgoing || in_duel)
+{
+    has_incoming || has_outgoing || in_duel
+}
+
+/// Whether a timer with `nanos_left` to run has run out.
+pub pure fn deadline_reached(nanos_left: u64) -> bool
+    ensures result == (nanos_left == 0)
+{
+    nanos_left == 0
+}
+
+/// The challenge gauntlet. Refusals are checked in the order the variants of
+/// `ChallengeVerdict` are declared. `cooldown_nanos_left` is 0 when the pair
+/// has no cooldown running.
+pub pure fn challenge_admission(
+    challenger: i32,
+    target: i32,
+    challenger_busy: bool,
+    target_busy: bool,
+    cooldown_nanos_left: u64,
+) -> ChallengeVerdict
+    ensures challenger == target ==> result matches SelfChallenge
+    ensures challenger != target && challenger_busy ==> result matches ChallengerBusy
+    ensures challenger != target && !challenger_busy && target_busy ==> result matches TargetBusy
+    ensures challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left > 0 ==> result matches PairCooldown
+    ensures challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left == 0 ==> result matches Open
+    ensures result matches Open ==> challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left == 0
+{
+    if challenger == target {
+        return SelfChallenge;
+    }
+    if challenger_busy {
+        return ChallengerBusy;
+    }
+    if target_busy {
+        return TargetBusy;
+    }
+    if !deadline_reached(cooldown_nanos_left) {
+        return PairCooldown;
+    }
+    Open
+}
+
+/// The other duelist, if `player` is one of the two.
+pub pure fn opponent(challenger: i32, target: i32, player: i32) -> Option<i32>
+    ensures (result matches None) == (player != challenger && player != target)
+    ensures player == challenger ==> result matches Some(other) && other == target
+    ensures player != challenger && player == target ==> result matches Some(other) && other == challenger
+{
+    if player == challenger {
+        Some(target)
+    } else if player == target {
+        Some(challenger)
+    } else {
+        None
+    }
+}
+
+/// Proof that each duelist's opponent is the other one.
+pub pure fn opponent_lookup_is_symmetric(a: i32, b: i32) -> bool
+    ensures result
+{
+    let of_a: Option<i32> = opponent(a, b, a);
+    let of_b: Option<i32> = opponent(a, b, b);
+    let a_faces_b: bool = match of_a {
+        Some(first) => first == b,
+        None => false,
+    };
+    let b_faces_a: bool = match of_b {
+        Some(second) => second == a,
+        None => false,
+    };
+    a_faces_b && b_faces_a
+}
+
+/// The other duelist once the fight is on. Nobody has one in the countdown.
+pub pure fn engaged_opponent(phase: DuelPhase, challenger: i32, target: i32, player: i32) -> Option<i32>
+    ensures phase matches Countdown ==> result matches None
+    ensures (result matches Some(_)) == ((phase matches Engaged) && (player == challenger || player == target))
+    ensures (phase matches Engaged) && player == challenger ==> result matches Some(other) && other == target
+    ensures (phase matches Engaged) && player != challenger && player == target ==> result matches Some(other) && other == challenger
+{
+    match phase {
+        Countdown => None,
+        Engaged => opponent(challenger, target, player),
+    }
+}
+
+/// Harm is allowed exactly between the two players of an engaged duel, in
+/// either direction.
+pub pure fn can_harm(phase: DuelPhase, challenger: i32, target: i32, attacker: i32, victim: i32) -> bool
+    ensures result == ((phase matches Engaged) && ((attacker == challenger && victim == target) || (attacker == target && victim == challenger)))
+{
+    let other: Option<i32> = engaged_opponent(phase, challenger, target, attacker);
+    match other {
+        Some(id) => id == victim,
+        None => false,
+    }
+}
+
+/// Proof that whoever may be harmed may harm back.
+pub pure fn harm_is_symmetric(phase: DuelPhase, challenger: i32, target: i32, a: i32, b: i32) -> bool
+    ensures result
+{
+    let forward: bool = can_harm(phase, challenger, target, a, b);
+    let back: bool = can_harm(phase, challenger, target, b, a);
+    forward == back
+}
+
+/// The entity half of the harm gate: the attacking and attacked entities are
+/// the ones recorded at the engage, each on its own player's side.
+pub pure fn engaged_entities_match(
+    attacker_is_challenger: bool,
+    challenger_entity: u32,
+    target_entity: u32,
+    attacker_entity: u32,
+    victim_entity: u32,
+) -> bool
+    ensures attacker_is_challenger ==> result == (attacker_entity == challenger_entity && victim_entity == target_entity)
+    ensures !attacker_is_challenger ==> result == (attacker_entity == target_entity && victim_entity == challenger_entity)
+{
+    if attacker_is_challenger {
+        attacker_entity == challenger_entity && victim_entity == target_entity
+    } else {
+        attacker_entity == target_entity && victim_entity == challenger_entity
+    }
+}
+
+/// Only a duel still in its countdown can engage.
+pub pure fn may_engage(phase: DuelPhase) -> bool
+    ensures result == (phase matches Countdown)
+{
+    match phase {
+        Countdown => true,
+        Engaged => false,
+    }
+}
+
+/// A disconnect, travel or death withdraws a duel only before the fight. An
+/// engaged duel has to go through an end path.
+pub pure fn may_withdraw(phase: DuelPhase) -> bool
+    ensures result == (phase matches Countdown)
+{
+    match phase {
+        Countdown => true,
+        Engaged => false,
+    }
+}
+
+/// Whether a duelist has been outside the arena for the whole grace.
+pub pure fn range_grace_expired(outside_nanos: u64, grace_nanos: u64) -> bool
+    ensures result == (outside_nanos >= grace_nanos)
+{
+    outside_nanos >= grace_nanos
+}

@@ -1,0 +1,402 @@
+{
+  "enums": {
+    "ChallengeVerdict": {
+      "hash": "c80f9af3bd116e2d1a2c6c748f348c223d40edf197baf44df04e7beadfac5f9e",
+      "variants": [
+        {
+          "name": "Open",
+          "payload": []
+        },
+        {
+          "name": "SelfChallenge",
+          "payload": []
+        },
+        {
+          "name": "ChallengerBusy",
+          "payload": []
+        },
+        {
+          "name": "TargetBusy",
+          "payload": []
+        },
+        {
+          "name": "PairCooldown",
+          "payload": []
+        }
+      ]
+    },
+    "DuelPhase": {
+      "hash": "c1b9ce80bec1b8510d6b4ee9093453ce44393a7203fe03d59aba8289401435aa",
+      "variants": [
+        {
+          "name": "Countdown",
+          "payload": []
+        },
+        {
+          "name": "Engaged",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "can_harm": {
+      "ensures": [
+        "result == (phase matches DuelPhase::Engaged && (attacker == challenger && victim == target || attacker == target && victim == challenger))"
+      ],
+      "hash": "df6686d8607cf7b420069512ea284cc6563b30f663a9de879b4a44a298c493a9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "DuelPhase"
+          },
+          {
+            "mode": "value",
+            "name": "challenger",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "attacker",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "victim",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "challenge_admission": {
+      "ensures": [
+        "challenger == target ==> result matches ChallengeVerdict::SelfChallenge",
+        "challenger != target && challenger_busy ==> result matches ChallengeVerdict::ChallengerBusy",
+        "challenger != target && !challenger_busy && target_busy ==> result matches ChallengeVerdict::TargetBusy",
+        "challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left > 0 ==> result matches ChallengeVerdict::PairCooldown",
+        "challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left == 0 ==> result matches ChallengeVerdict::Open",
+        "result matches ChallengeVerdict::Open ==> challenger != target && !challenger_busy && !target_busy && cooldown_nanos_left == 0"
+      ],
+      "hash": "22c8145de0b2e35f3cc6f9cac102d3fedeb46f00d30f1a6ee225da15a4899c46",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "challenger",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "challenger_busy",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "target_busy",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cooldown_nanos_left",
+            "type": "u64"
+          }
+        ],
+        "returns": "ChallengeVerdict"
+      }
+    },
+    "deadline_reached": {
+      "ensures": [
+        "result == (nanos_left == 0)"
+      ],
+      "hash": "f71815be0fd660b7884d18c504a294dbc9cd8b16f628cf6ed27356baab29b1be",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "nanos_left",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "engaged_entities_match": {
+      "ensures": [
+        "attacker_is_challenger ==> result == (attacker_entity == challenger_entity && victim_entity == target_entity)",
+        "!attacker_is_challenger ==> result == (attacker_entity == target_entity && victim_entity == challenger_entity)"
+      ],
+      "hash": "8064f5925946281f2aebb72c46ac26f0e8b4b344c5a8e5bba11be40405f991d5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "attacker_is_challenger",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "challenger_entity",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "target_entity",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "attacker_entity",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "victim_entity",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "engaged_opponent": {
+      "ensures": [
+        "phase matches DuelPhase::Countdown ==> result matches None",
+        "(result matches Some(_)) == (phase matches DuelPhase::Engaged && (player == challenger || player == target))",
+        "phase matches DuelPhase::Engaged && player == challenger ==> result matches Some(other) && other == target",
+        "phase matches DuelPhase::Engaged && player != challenger && player == target ==> result matches Some(other) && other == challenger"
+      ],
+      "hash": "60809bad28fb73df42330153a662830eae5f2fca4a75e1a61353874a12590869",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "DuelPhase"
+          },
+          {
+            "mode": "value",
+            "name": "challenger",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "harm_is_symmetric": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "c0630770aeafff67dd9989f3f952ac801eb236a7b0cc8c881212a02a5aa3838d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "DuelPhase"
+          },
+          {
+            "mode": "value",
+            "name": "challenger",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "may_engage": {
+      "ensures": [
+        "result == (phase matches DuelPhase::Countdown)"
+      ],
+      "hash": "4f32bd27a33009bc2f4e58d8117f29d7b66265827d5a6449c0564a101c43b55f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "DuelPhase"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "may_withdraw": {
+      "ensures": [
+        "result == (phase matches DuelPhase::Countdown)"
+      ],
+      "hash": "4f32bd27a33009bc2f4e58d8117f29d7b66265827d5a6449c0564a101c43b55f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "DuelPhase"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "opponent": {
+      "ensures": [
+        "(result matches None) == (player != challenger && player != target)",
+        "player == challenger ==> result matches Some(other) && other == target",
+        "player != challenger && player == target ==> result matches Some(other) && other == challenger"
+      ],
+      "hash": "8b0bfd99cc32e1f91e9bb5e31ab808ebeadbd4f3f71410ade74b42d6a2fc944c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "challenger",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "opponent_lookup_is_symmetric": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "3cf72dccb39b911c8510fedd962b631dba25f32d5e13794a66d5aba9eaff48be",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "player_busy": {
+      "ensures": [
+        "result == (has_incoming || has_outgoing || in_duel)"
+      ],
+      "hash": "f112516647daaa08c6b3467ee9c19e6b8dc0b3e280406df7d2e2ae5d34b540a1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_incoming",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_outgoing",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_duel",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "range_grace_expired": {
+      "ensures": [
+        "result == (outside_nanos >= grace_nanos)"
+      ],
+      "hash": "6ea5a4595d2018895c4145737055593e208e217bb9be3bef0685d9ef3aab3650",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "outside_nanos",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "grace_nanos",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

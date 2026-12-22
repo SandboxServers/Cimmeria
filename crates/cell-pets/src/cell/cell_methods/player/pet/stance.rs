@@ -25,6 +25,7 @@
 use cimmeria_entity::cell_entity::{PetStance, PetState};
 use tokio::sync::mpsc;
 
+use super::pet_stance_kernel as rules;
 use super::{owned_pet_or_refuse, pet_template_id, send_to_owner, Caller};
 use crate::cell::client_methods::pet::{build_pet_stance_update, ON_PET_STANCE_UPDATE};
 use crate::cell::messages::CellToBaseMsg;
@@ -68,15 +69,20 @@ impl StanceSource {
 /// The stance `raw` asks for on `pet`, or `None` when it names none of the
 /// pet's listed stances. See the module doc for the order.
 pub fn resolve_requested_stance(pet: &PetState, raw: i8) -> Option<(PetStance, StanceSource)> {
-    if let Ok(stance) = PetStance::try_from(raw) {
-        if pet.allows(stance) {
-            return Some((stance, StanceSource::StanceId));
-        }
+    let listed = pet.allowed_stances();
+    let mut allowed = [0i8; 5];
+    for (place, stance) in allowed.iter_mut().zip(&listed) {
+        *place = stance.wire();
     }
-    let slot = usize::try_from(raw).ok()?.checked_sub(1)?;
-    pet.allowed_stances()
-        .get(slot)
-        .map(|&stance| (stance, StanceSource::SlotIndex))
+    let choice = rules::resolve_stance(&allowed, listed.len(), raw)?;
+    let source = if choice.by_slot {
+        StanceSource::SlotIndex
+    } else {
+        StanceSource::StanceId
+    };
+    PetStance::try_from(choice.stance)
+        .ok()
+        .map(|stance| (stance, source))
 }
 
 #[tracing::instrument(
@@ -151,7 +157,9 @@ pub(super) async fn handle(
     // Passive means the pet picks no fight. An order still warming up
     // would engage its target when the cast fires, so it is dropped: the
     // cast lands, the pet does not stay on the target.
-    let order_dropped = resolved == PetStance::Passive && state.deferred_order.take().is_some();
+    let had_order = state.deferred_order.is_some();
+    state.deferred_order = rules::order_after_stance_change(resolved.wire(), state.deferred_order);
+    let order_dropped = had_order && state.deferred_order.is_none();
     send_to_owner(
         caller,
         pet,

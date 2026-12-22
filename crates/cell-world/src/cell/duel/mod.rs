@@ -69,9 +69,11 @@
 
 pub mod challenge;
 pub mod combat;
+mod duel_rules_kernel;
 mod effects;
 pub mod end;
 pub mod gm;
+mod kernel_time;
 pub mod limits;
 pub mod outbound;
 pub mod paths;

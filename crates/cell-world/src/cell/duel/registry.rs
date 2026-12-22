@@ -12,6 +12,8 @@ use std::time::Instant;
 
 use cimmeria_common::Vector3;
 
+use super::duel_rules_kernel::{self as rules, ChallengeVerdict, DuelPhase};
+use super::kernel_time::nanos_left;
 use super::limits::{CHALLENGE_TIMEOUT, COUNTDOWN, ENGAGED_LIMIT, PAIR_COOLDOWN};
 
 /// Correlates every log row of one challenge and the duel it becomes.
@@ -47,6 +49,14 @@ impl DuelState {
             DuelState::Engaged { .. } => "engaged",
         }
     }
+
+    /// The phase the duel rules are written over.
+    fn phase(self) -> DuelPhase {
+        match self {
+            DuelState::StartPending { .. } => DuelPhase::Countdown,
+            DuelState::Engaged { .. } => DuelPhase::Engaged,
+        }
+    }
 }
 
 /// One accepted duel.
@@ -74,13 +84,7 @@ pub struct Duel {
 impl Duel {
     /// The other duelist, if `player_id` is one of the two.
     pub fn opponent_of(&self, player_id: i32) -> Option<i32> {
-        if player_id == self.challenger {
-            Some(self.target)
-        } else if player_id == self.target {
-            Some(self.challenger)
-        } else {
-            None
-        }
+        rules::opponent(self.challenger, self.target, player_id)
     }
 }
 
@@ -195,9 +199,11 @@ impl DuelRegistry {
 
     /// `player_id` has a challenge out, one to answer, or a duel.
     pub fn is_busy(&self, player_id: i32) -> bool {
-        self.pending.contains_key(&player_id)
-            || self.pending_from.contains_key(&player_id)
-            || self.in_duel.contains_key(&player_id)
+        rules::player_busy(
+            self.pending.contains_key(&player_id),
+            self.pending_from.contains_key(&player_id),
+            self.in_duel.contains_key(&player_id),
+        )
     }
 
     /// The challenge addressed to `target`, if any.
@@ -215,7 +221,9 @@ impl DuelRegistry {
     /// True only for the two players of one engaged duel, in either order.
     /// The contract predicate SS-D2's harm gate calls.
     pub fn can_harm(&self, attacker: i32, target: i32) -> bool {
-        self.engaged_opponent(attacker) == Some(target)
+        self.duel_of(attacker).is_some_and(|d| {
+            rules::can_harm(d.state.phase(), d.challenger, d.target, attacker, target)
+        })
     }
 
     /// [`Self::can_harm`], and the two entities are exactly the ones the
@@ -239,27 +247,28 @@ impl DuelRegistry {
         let Some([challenger_eid, target_side_eid]) = d.engaged_entities else {
             return false;
         };
-        let expect = if d.challenger == attacker {
-            [challenger_eid, target_side_eid]
-        } else {
-            [target_side_eid, challenger_eid]
-        };
-        expect == [attacker_eid, target_eid]
+        rules::engaged_entities_match(
+            d.challenger == attacker,
+            challenger_eid,
+            target_side_eid,
+            attacker_eid,
+            target_eid,
+        )
     }
 
     /// The other duelist, when `player_id` is in an engaged duel. What the
     /// PvP-flag replay and the AoE/cone candidate scan ask.
     pub fn engaged_opponent(&self, player_id: i32) -> Option<i32> {
-        self.duel_of(player_id)
-            .filter(|d| matches!(d.state, DuelState::Engaged { .. }))
-            .and_then(|d| d.opponent_of(player_id))
+        self.duel_of(player_id).and_then(|d| {
+            rules::engaged_opponent(d.state.phase(), d.challenger, d.target, player_id)
+        })
     }
 
     /// Move a duel whose countdown ran out to `Engaged`. `None` when the
     /// duel is gone or not in its countdown.
     pub fn engage(&mut self, duel_id: DuelId, entities: [u32; 2], now: Instant) -> Option<Duel> {
         let duel = self.duels.get_mut(&duel_id)?;
-        if !matches!(duel.state, DuelState::StartPending { .. }) {
+        if !rules::may_engage(duel.state.phase()) {
             return None;
         }
         duel.state = DuelState::Engaged {
@@ -294,21 +303,22 @@ impl DuelRegistry {
         target: i32,
         now: Instant,
     ) -> Result<PendingChallenge, ChallengeRefusal> {
-        if challenger == target {
-            return Err(ChallengeRefusal::SelfChallenge);
-        }
-        if self.is_busy(challenger) {
-            return Err(ChallengeRefusal::ChallengerBusy);
-        }
-        if self.is_busy(target) {
-            return Err(ChallengeRefusal::TargetBusy);
-        }
-        if self
+        let cooldown_left = self
             .cooldowns
             .get(&(challenger, target))
-            .is_some_and(|&until| now < until)
-        {
-            return Err(ChallengeRefusal::PairCooldown);
+            .map_or(0, |&until| nanos_left(until, now));
+        match rules::challenge_admission(
+            challenger,
+            target,
+            self.is_busy(challenger),
+            self.is_busy(target),
+            cooldown_left,
+        ) {
+            ChallengeVerdict::Open => {}
+            ChallengeVerdict::SelfChallenge => return Err(ChallengeRefusal::SelfChallenge),
+            ChallengeVerdict::ChallengerBusy => return Err(ChallengeRefusal::ChallengerBusy),
+            ChallengeVerdict::TargetBusy => return Err(ChallengeRefusal::TargetBusy),
+            ChallengeVerdict::PairCooldown => return Err(ChallengeRefusal::PairCooldown),
         }
         self.next_id += 1;
         let pending = PendingChallenge {
@@ -332,7 +342,7 @@ impl DuelRegistry {
         let pending = self
             .remove_pending(responder)
             .ok_or(ResponseRefusal::NoPending)?;
-        if now >= pending.expires_at {
+        if rules::deadline_reached(nanos_left(pending.expires_at, now)) {
             self.start_cooldown(&pending, now);
             return Err(ResponseRefusal::Expired(pending));
         }
@@ -406,11 +416,12 @@ impl DuelRegistry {
     /// cooldown, and drop cooldowns that have run out (so the map stays
     /// bounded by recent activity).
     pub fn expire_pending(&mut self, now: Instant) -> Vec<PendingChallenge> {
-        self.cooldowns.retain(|_, &mut until| now < until);
+        self.cooldowns
+            .retain(|_, &mut until| !rules::deadline_reached(nanos_left(until, now)));
         let expired: Vec<i32> = self
             .pending
             .values()
-            .filter(|p| now >= p.expires_at)
+            .filter(|p| rules::deadline_reached(nanos_left(p.expires_at, now)))
             .map(|p| p.target)
             .collect();
         let mut out = Vec::with_capacity(expired.len());
@@ -429,9 +440,10 @@ impl DuelRegistry {
         let mut due: Vec<DuelId> = self
             .duels
             .values()
-            .filter(
-                |d| matches!(d.state, DuelState::StartPending { engage_at } if now >= engage_at),
-            )
+            .filter(|d| {
+                matches!(d.state, DuelState::StartPending { engage_at }
+                    if rules::deadline_reached(nanos_left(engage_at, now)))
+            })
             .map(|d| d.duel_id)
             .collect();
         due.sort_unstable();
@@ -468,7 +480,7 @@ impl DuelRegistry {
         }
         let countdown = self
             .duel_of(player_id)
-            .filter(|d| matches!(d.state, DuelState::StartPending { .. }))
+            .filter(|d| rules::may_withdraw(d.state.phase()))
             .map(|d| d.duel_id)
             .and_then(|id| self.end_duel(id));
         Withdrawn {

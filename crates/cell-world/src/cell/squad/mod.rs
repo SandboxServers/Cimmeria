@@ -32,6 +32,7 @@ use super::space_manager::SpaceResources;
 mod invites;
 mod ping;
 mod registry;
+mod squad_rules_kernel;
 
 pub use invites::{
     ExpiredInvite, InviteReject, IssuedInvite, PendingInvite, ResponseReject, TakeMiss,

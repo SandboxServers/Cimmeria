@@ -46,6 +46,8 @@ use cimmeria_wire::state_field::BSF_DEAD;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+use super::duel_rules_kernel as rules;
+use super::kernel_time::{nanos, nanos_left};
 use super::limits::{ARENA_RADIUS, RANGE_GRACE};
 use super::outbound::{
     send_duel_entities_clear, send_line, send_pvp_flag, send_state_field, Recipient,
@@ -318,7 +320,7 @@ pub async fn sweep(tx: &mpsc::Sender<CellToBaseMsg>, mgr: &mut SpaceManager, now
         let at = [0, 1].map(|i| {
             connected_player(mgr, entities[i], pids[i]).filter(|p| p.space_id == duel.space_id)
         });
-        let reason = if now >= until {
+        let reason = if rules::deadline_reached(nanos_left(until, now)) {
             EndReason::EngagedLimit
         } else if let Some(reason) = gone_reason(mgr, &pids, &at) {
             reason
@@ -406,7 +408,12 @@ async fn range_loser(
                 );
                 send_line(tx, to, TEXT_DUEL_OUT_OF_RANGE, Some(duel.duel_id)).await;
             }
-            (true, Some(since)) if now.duration_since(since) >= RANGE_GRACE => {
+            (true, Some(since))
+                if rules::range_grace_expired(
+                    nanos(now.duration_since(since)),
+                    nanos(RANGE_GRACE),
+                ) =>
+            {
                 loser = loser.or(Some(pids[side]));
             }
             (false, Some(since)) => {
