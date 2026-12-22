@@ -436,11 +436,11 @@ State read on 2026-12-21. `origin/main` is `5a9053dd0`; that campaign's wave 3 i
 
 | Their packet | State | Shared file | Ours | What to do |
 |---|---|---|---|---|
-| IT-13b | Committed on its branch (`b8acfb773`) | `factory/commands/apply.mjs`, `batches/FR-15.json` | R3F-04 | R3F-04 waits until it is on `main` |
-| IT-13b | same | `factory/upstream/manifest.json` (adds `L16` at the end) | R3F-01, 02, 04 | Different lines, by the insert positions above. Ids `L17` to `L19` are ours |
-| IT-13b | same | `factory/cimmeria/trace.mjs` (the `acceptResult` call) | R3F-01 (the `planEffects` call, about 10 lines lower) | Keep both edits |
-| IT-14b | Not started | `factory/cimmeria/pipeline.mjs` (first line of `publishEffects`), `trace.mjs` | R3F-03 | After ours lands, their line goes into `publishPlan`, not the wrapper. **Tell that session** |
-| IT-13a, IT-14a, IT-15, IT-16, IT-17, IT-23 | Mixed | none | - | None |
+| Theirs: IT-13b | Committed on its branch (`b8acfb773`) | `factory/commands/apply.mjs`, `batches/FR-15.json` | R3F-04 | R3F-04 waits until it is on `main` |
+| Theirs: IT-13b | same | `factory/upstream/manifest.json` (adds `L16` at the end) | R3F-01, 02, 04 | Different lines, by the insert positions above. Ids `L17` to `L19` are ours |
+| Theirs: IT-13b | same | `factory/cimmeria/trace.mjs` (the `acceptResult` call) | R3F-01 (the `planEffects` call, about 10 lines lower) | Keep both edits |
+| Theirs: IT-14b | Not started | `factory/cimmeria/pipeline.mjs` (first line of `publishEffects`), `trace.mjs` | R3F-03 | After ours lands, their line goes into `publishPlan`, not the wrapper. **Tell that session** |
+| Theirs: IT-13a, IT-14a, IT-15, IT-16, IT-17, IT-23 | Mixed | none | - | None |
 | PR #2412 (merged) | On `main` | none of our edits | - | None |
 
 - IT-13b sets `needs_spec` whenever a form has gaps, so the false spec-writer promise would show more often. R3F-01 should reach `main` before it, or soon after.
