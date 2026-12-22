@@ -180,14 +180,19 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   return { done, exported };
 }
 
-/** The reviewer's run over the round's patch. Returns the review object the model gave, or the run's stop. */
+/** The reviewer's run over the round's patch, through its files: prepare, the model, export. Returns the run's state and the review. */
 async function reviewRound(w, round, brief) {
   const patch = readFileSync(join(w.root, `code-r${round}`, 'changes.patch'), 'utf8');
   const coderResult = JSON.parse(readFileSync(join(w.root, `code-r${round}`, 'result.json'), 'utf8'));
-  const out = join(w.root, `review-r${round}`);
-  return withModel(w.exec, () => runModel({
-    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out, env: ENV, lane: LANE_ON,
+  const work = join(w.root, `work-review-r${round}`);
+  prepare({ repoDir: w.dir, baseSha: w.base, patchFile: join(w.root, `code-r${round}`, 'changes.patch'), out: work });
+  const done = await withModel(w.exec, () => runModel({
+    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out: work, env: ENV, lane: LANE_ON,
   }));
+  resetTree(w.dir);
+  const to = join(w.root, `review-r${round}`);
+  assert.deepEqual(exportStep({ from: work, to, role: 'reviewer' }), { state: 'done', code: '' });
+  return { state: done.state, result: JSON.parse(readFileSync(join(to, 'review.json'), 'utf8')) };
 }
 
 /** The push: check the issue, then push the round's patch. */
@@ -211,12 +216,15 @@ function greenCi(w, sha, id = 777) {
   w.gh.db.runs.set(id, { id, path: CI_WORKFLOW, head_sha: sha, status: 'completed', conclusion: 'success', run_number: id, run_attempt: 1 });
 }
 
-/** The CI wait with a fake clock, so the poll loop runs without real time. */
-async function ciWait(w, headSha) {
+/** The CI wait with a fake clock, so the poll loop runs without real time. The result goes through its file, as the workflow writes it. */
+async function ciWait(w, round, headSha) {
   let clock = 0;
-  return waitForCi({
+  const ci = await waitForCi({
     gh: w.gh.raw, headSha, changedPaths: [], minutes: 30, now: () => clock, sleep: async (ms) => { clock += ms; },
   });
+  const file = join(w.root, `ci-r${round}`, 'ci.json');
+  writeJson(file, ci);
+  return JSON.parse(readFileSync(file, 'utf8'));
 }
 
 /** The round's outcome: the pull request comment, the status edit and feedback. */
@@ -263,10 +271,10 @@ test('R4-15 case 1: the happy path ends ready, with one status comment, one pull
     const pushed = await push(w, 0, brief);
     assert.equal(pushed.state, 'done', JSON.stringify(pushed));
     const pr = await pullRequest(w, 0);
-    assert.ok(Number(pr.pr ?? 0) > 0 || w.gh.db.pulls.length === 1, 'one pull request is open');
+    assert.equal(Number(pr.pr), w.gh.db.pulls[0]?.number, 'the step reports the pull request');
     assert.equal(w.gh.db.pulls.length, 1);
     greenCi(w, pushed.head_sha);
-    const ci = await ciWait(w, pushed.head_sha);
+    const ci = await ciWait(w, 0, pushed.head_sha);
     assert.equal(ci.state, 'green');
     const review = await reviewRound(w, 0, brief);
     assert.equal(review.state, 'done');
@@ -296,7 +304,7 @@ test('R4-15 case 2: one fix round, the second commit has the first as parent and
     assert.equal(first.state, 'done', JSON.stringify(first));
     await pullRequest(w, 0);
     greenCi(w, first.head_sha);
-    const ci0 = await ciWait(w, first.head_sha);
+    const ci0 = await ciWait(w, 0, first.head_sha);
     const review0 = await reviewRound(w, 0, brief);
     const decision0 = await outcome(w, 0, brief, w.gh.db.pulls[0].number, review0.result, ci0);
     assert.equal(decision0.outcome, 'changes');
@@ -305,11 +313,11 @@ test('R4-15 case 2: one fix round, the second commit has the first as parent and
     await codeRound(w, 1, brief, { patchFile: join(w.root, 'code-r0', 'changes.patch'), feedback });
     const second = await push(w, 1, brief);
     assert.equal(second.state, 'done', JSON.stringify(second));
-    assert.equal(git(w.dir, ['rev-parse', `${second.head_sha}^`]), first.head_sha, 'the second commit is on the first');
+    assert.equal(git(w.dir, ['rev-list', '--parents', '-n', '1', second.head_sha]), `${second.head_sha} ${first.head_sha}`, 'the second commit is on the first');
     await pullRequest(w, 1);
     assert.equal(w.gh.db.pulls.length, 1, 'the same pull request');
     greenCi(w, second.head_sha, 778);
-    const ci1 = await ciWait(w, second.head_sha);
+    const ci1 = await ciWait(w, 1, second.head_sha);
     const review1 = await reviewRound(w, 1, brief);
     const decision1 = await outcome(w, 1, brief, w.gh.db.pulls[0].number, review1.result, ci1);
     assert.equal(decision1.outcome, 'ready');
@@ -334,7 +342,7 @@ async function fullRound(w, brief, round) {
   if (pushed.state !== 'done') return { pushed, decision: null };
   await pullRequest(w, round);
   greenCi(w, pushed.head_sha, 700 + round);
-  const ci = await ciWait(w, pushed.head_sha);
+  const ci = await ciWait(w, round, pushed.head_sha);
   const review = await reviewRound(w, round, brief);
   const decision = await outcome(w, round, brief, w.gh.db.pulls[0].number, review.result, ci);
   return { pushed, decision };
@@ -377,7 +385,7 @@ test('R4-15 case 4: a protected path stops the push, with no ref and no pull req
     assert.equal(w.gh.db.pulls.length, 0, 'no pull request');
     const stop = JSON.parse(readFileSync(join(w.root, 'push-r0', 'stop.json'), 'utf8'));
     await inJob(w, 'outcome', () => stopNote({
-      gh: codeClient(w.gh.raw, 'outcome', { issue: 5, statusId: brief.status_id }), brief, round: 0, pr: null, code: stop.code, detail: stop.detail,
+      gh: codeClient(w.gh.raw, 'outcome', { issue: 5, statusId: brief.status_id }), brief, round: 0, pr: null, code: stop.code, detail: stop,
     }));
     const notes = w.gh.db.comments.get(5).map((c) => c.body);
     assert.ok(notes.some((body) => body.includes('factory/x.mjs')), 'the stop note names the path');
@@ -448,7 +456,7 @@ test('R4-15 case 6: a second and third label while the run is live give ALREADY_
     assert.equal(pushed.state, 'done', JSON.stringify(pushed));
     await pullRequest(w, 0);
     greenCi(w, pushed.head_sha);
-    const ci = await ciWait(w, pushed.head_sha);
+    const ci = await ciWait(w, 0, pushed.head_sha);
     const review = await reviewRound(w, 0, brief);
     const decision = await outcome(w, 0, brief, w.gh.db.pulls[0].number, review.result, ci);
     assert.equal(decision.outcome, 'ready');
@@ -470,8 +478,10 @@ test('R4-15 case 7: a lost push, with no pull request step, is picked up by a ne
     assert.equal(w.gh.db.pulls.length, 0, 'no pull request yet: the step was lost');
 
     w.gh.db.events.get(5).push({ id: 13, event: 'labeled', label: { name: 'factory:build' }, created_at: '2026-12-03T10:00:00Z', actor: { login: 'ann' } });
+    // The lost run (456) is over: a new label is a new run (457), which must read the old one and find it finished.
+    w.gh.db.runs.set(456, { id: 456, path: CI_WORKFLOW, head_sha: w.base, status: 'completed', conclusion: 'failure', run_number: 456, run_attempt: 1 });
     w.newRun();
-    const again = await admit(w);
+    const again = await admit(w, { env: { GITHUB_RUN_ID: '457' } });
     assert.equal(again.state, 'start', JSON.stringify(again));
     const brief2 = again.brief;
     assert.deepEqual([brief2.prior?.pr, brief2.prior?.head_sha], [null, pushed.head_sha]);
@@ -496,6 +506,7 @@ test('R4-15 case 8: with FACTORY_CODE unset no write follows, and with the pause
   try {
     const off = await admit(w, { env: { FACTORY_CODE: undefined } });
     assert.equal(off.state, 'stop');
+    assert.equal(off.code, 'LANE_OFF');
     assert.equal(w.gh.db.writes.length, 0, 'no write with the switch off');
 
     const brief = (await admit(w)).brief;
