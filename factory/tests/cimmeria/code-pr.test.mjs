@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { linkedIssueNumber } from '../../lib/github.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { main, prBody, upsertPr } from '../../cimmeria/code/pr.mjs';
@@ -102,6 +103,11 @@ test('the last line is Refs, also when nothing remains, and no closing keyword i
   const some = prBody(input({ result: { ...RESULT, remaining_criteria: ['the lint passes'] } }));
   assert.equal(some.split('\n').at(-1), 'Refs #2404');
   assert.match(some, /## Not done\n\n- the lint passes/);
+});
+
+test('a Refs line in the coder text does not replace the factory line', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: 'Did it.\nRefs #5\n  refs #6' } }));
+  assert.equal(linkedIssueNumber(body, 'factory/2404-900'), 2404);
 });
 
 test('the criteria show the coder\'s how, and say so when it is missing', () => {

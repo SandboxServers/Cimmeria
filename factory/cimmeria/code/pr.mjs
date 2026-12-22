@@ -135,7 +135,8 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
  * @returns {string}
  */
 export function prBody(input) {
-  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT).trim();
+  // A "Refs #n" line in the coder's text would be read as the linked issue before the factory's own last line.
+  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT).trim().replace(/^([ \t]*Refs )#/gim, '$1#\u200B');
   let body = render(input, closeFences(markdown));
   let kept = markdown;
   while (body.length > BODY_LIMIT && kept.length > 0) {
