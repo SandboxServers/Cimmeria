@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { exists, publishStage, recordsForPublish } from '../../cimmeria/plan/publish.mjs';
+import { exists, modelRun, publishStage, recordsForPublish } from '../../cimmeria/plan/publish.mjs';
 import { makeRecord, readRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { inputHash } from '../../cimmeria/approval.mjs';
@@ -226,6 +226,26 @@ test('a model stop, a missing output and a broken schema each change the status 
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  }
+});
+
+test('a refused export gives its stop code, and run.json wins when it is there', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'r4-40-run-'));
+  const { gh } = stubGh();
+  const root = workspace();
+  try {
+    assert.equal(modelRun(folder), null);
+    writeFileSync(join(folder, 'stop.json'), `${JSON.stringify({ code: 'BAD_HANDOFF' })}\n`);
+    assert.deepEqual(modelRun(folder), { state: 'stop', code: 'BAD_HANDOFF' });
+    const { outcome } = await publish(gh, 'research', {
+      recs: { intake: intakeRecord() }, output: null, run: modelRun(folder), root, out: join(root, 'out'),
+    });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'BAD_HANDOFF' });
+    writeFileSync(join(folder, 'run.json'), '{"state":"done"}\n');
+    assert.deepEqual(modelRun(folder), { state: 'done' });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

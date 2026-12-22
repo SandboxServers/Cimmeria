@@ -22,7 +22,7 @@ import { stagePrompt } from './stage-prompt.mjs';
 import { PLAN_STOPS, planRefusal } from './stops.mjs';
 
 /** The records each planning stage reads, as the stage contract gives them. Intake is read by every stage. */
-const READS = Object.freeze({
+export const READS = Object.freeze({
   research: ['intake'],
   refine: ['intake', 'research'],
   plan: ['intake', 'research', 'refine'],
@@ -34,7 +34,7 @@ const DETAIL_MAX = 300;
 const firstLine = (text) => String(text ?? '').split('\n')[0].slice(0, DETAIL_MAX);
 
 /** The detail of a BAD_RESULT. A schema's extra-field error quotes the model's own key, so that case gets a fixed text. */
-const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result has a field the schema does not allow' : error);
+export const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result has a field the schema does not allow' : error);
 
 /** Removes the files a run writes, so a file the model planted (or a link at its name) is never read or kept. */
 const clearOutputs = (stage, out) => {

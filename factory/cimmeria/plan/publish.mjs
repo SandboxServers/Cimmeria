@@ -12,23 +12,14 @@ import { LANE } from '../code/lane.mjs';
 import { inputHash } from '../approval.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { makeRecord, readRecord, recordSha, renderRecord } from './record.mjs';
-import { handoffDetail, readRecords } from './stage-run.mjs';
+import { handoffDetail, readRecords, READS, schemaDetail } from './stage-run.mjs';
 import { criteriaData, planData, researchData } from './stages.mjs';
 import { latestPlanStatus, parsePlanStatus, renderPlanStatus } from './status.mjs';
 import { PLAN_STOPS, planRefusal, planStopText } from './stops.mjs';
 
-/** The earlier records each stage names in its `from` chain, in stage order. */
-const FROM = Object.freeze({
-  research: ['intake'],
-  refine: ['intake', 'research'],
-  plan: ['intake', 'research', 'refine'],
-});
 const NEXT = Object.freeze({ research: 'refine', refine: 'plan' });
 const TOO_BIG = 'The plan is bigger than one build may be. Split the issue into smaller ones, using the parts above.';
 const DETAIL_MAX = 1000;
-
-/** A schema's extra-field error quotes the model's own key, so that case gets a fixed text. */
-const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result has a field the schema does not allow' : error);
 
 /**
  * exists: true when `path` is a normal file or folder under `workspace`, with no symbolic link on the way and never
@@ -83,7 +74,7 @@ async function ownStatus(gh, statusId, intake, runNo, botLogin) {
  * @returns {Promise<{ verdict: 'go' | 'stop', code: string | null }>}
  */
 export async function publishStage({ gh, stage, records, output, run, statusId, workspace, outDir, lane = LANE, env = process.env, botLogin, runUrl }) {
-  if (!Object.hasOwn(FROM, stage)) throw new TypeError(`unknown planning stage: ${String(stage)}`);
+  if (!Object.hasOwn(READS, stage)) throw new TypeError(`unknown planning stage: ${String(stage)}`);
   const runNo = Number(env.GITHUB_RUN_ID);
   const intake = records?.intake;
   await ownStatus(gh, statusId, intake, runNo, botLogin);
@@ -126,7 +117,7 @@ export async function publishStage({ gh, stage, records, output, run, statusId, 
   const verdict = tooBig ? 'stop' : checked.verdict;
 
   // 5. Build the record, post it, and read the comment back: it must be the same record.
-  const from = FROM[stage].map((name) => ({ stage: name, sha: recordSha(records[name]) }));
+  const from = READS[stage].map((name) => ({ stage: name, sha: recordSha(records[name]) }));
   let record;
   let body;
   try {
@@ -179,6 +170,17 @@ const optionalJson = (path) => {
   }
 };
 
+/**
+ * The run in the model folder: run.json, else the export's stop.json code as a stopped run, else null.
+ * A refused export leaves only stop.json, so the issue gets the reason and not MODEL_FAILED.
+ */
+export function modelRun(folder) {
+  const run = optionalJson(join(folder, 'run.json'));
+  if (run !== null) return run;
+  const code = optionalJson(join(folder, 'stop.json'))?.code;
+  return typeof code === 'string' ? { state: 'stop', code } : null;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   (async () => {
     const a = args(process.argv.slice(2));
@@ -195,7 +197,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!status) throw new TypeError('no planning status comment is on the issue');
     const bound = gh.bind({ statusId: status.id });
     const outcome = await publishStage({
-      gh: bound, stage, records, output: optionalJson(join(a.model, `${stage}.model.json`)), run: optionalJson(join(a.model, 'run.json')),
+      gh: bound, stage, records, output: optionalJson(join(a.model, `${stage}.model.json`)), run: modelRun(a.model),
       statusId: status.id, workspace: a.workspace, outDir: a.out, lane: LANE, env, botLogin: policy.botLogin, runUrl: runUrlOf(),
     });
     setOutput('verdict', outcome.verdict);

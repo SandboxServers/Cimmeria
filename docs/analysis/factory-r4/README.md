@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 and 6 are built; waves 7 and 8 are not started. Wave 9 is the live wave. The number 4 is not used.
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 7 are built; wave 8 is not started. Wave 9 is the live wave. The number 4 is not used.
 
 ## Purpose
 
@@ -350,12 +350,12 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-33](work-packets-w6.md#r4-33-the-stage-record) | 6 | Stage record and hash | packet-coder, security | Done | wave 5 |
 | [R4-34](work-packets-w6.md#r4-34-the-planning-switch-and-its-status-comment) | 6 | Planning switch, stops, status | packet-coder | Done | wave 5 |
 | [R4-35](work-packets-w6.md#r4-35-the-three-stage-agents) | 6 | Three read-only agents, schemas | packet-coder, security | Done | wave 5 |
-| [R4-36](work-packets-w7.md#r4-36-check-what-each-model-stage-says) | 7 | Check each stage's output | packet-coder | BlockedDependency | wave 6 |
-| [R4-37](work-packets-w7.md#r4-37-the-stage-prompts) | 7 | Stage prompts | packet-coder, security | BlockedDependency | wave 6 |
-| [R4-38](work-packets-w7.md#r4-38-start-a-planning-run) | 7 | Planning admission | packet-coder, security | BlockedDependency | wave 6 |
-| [R4-39](work-packets-w7.md#r4-39-run-one-planning-model) | 7 | Planning runner | packet-coder, security | BlockedDependency | R4-37 |
-| [R4-40](work-packets-w7.md#r4-40-post-a-stages-result) | 7 | Post a stage's result | packet-coder, security | BlockedDependency | R4-36, R4-38, R4-39 |
-| [R4-41](work-packets-w7.md#r4-41-correct-a-dead-planning-run) | 7 | Planning sweep | packet-coder, security | BlockedDependency | R4-38 |
+| [R4-36](work-packets-w7.md#r4-36-check-what-each-model-stage-says) | 7 | Check each stage's output | packet-coder | Done | wave 6 |
+| [R4-37](work-packets-w7.md#r4-37-the-stage-prompts) | 7 | Stage prompts | packet-coder, security | Done | wave 6 |
+| [R4-38](work-packets-w7.md#r4-38-start-a-planning-run) | 7 | Planning admission | packet-coder, security | Done | wave 6 |
+| [R4-39](work-packets-w7.md#r4-39-run-one-planning-model) | 7 | Planning runner | packet-coder, security | Done | R4-37 |
+| [R4-40](work-packets-w7.md#r4-40-post-a-stages-result) | 7 | Post a stage's result | packet-coder, security | Done | R4-36, R4-38, R4-39 |
+| [R4-41](work-packets-w7.md#r4-41-correct-a-dead-planning-run) | 7 | Planning sweep | packet-coder, security | Done | R4-38 |
 | [R4-42](work-packets-w8.md#r4-42-the-planning-workflow) | 8 | Planning workflow | packet-coder, security | BlockedDependency | wave 7 |
 | [R4-43](work-packets-w8.md#r4-43-is-there-an-approved-plan) | 8 | Read back the approved plan | packet-coder, security | BlockedDependency | wave 7 |
 | [R4-44](work-packets-w8.md#r4-44-no-build-without-it) | 8 | No build without a plan | packet-coder, security | BlockedDependency | R4-43 |
