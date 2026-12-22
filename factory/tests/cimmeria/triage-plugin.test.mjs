@@ -68,7 +68,10 @@ test('the plugin folder holds exactly the manifest and the agent file', () => {
   const files = entries.map((d) => relative(pluginDir, join(d.parentPath, d.name)).replace(/\\/g, '/')).sort();
   assert.deepEqual(files, [
     '.claude-plugin/plugin.json',
+    'agents/change-planner.md',
     'agents/change-reviewer.md',
+    'agents/criteria-refiner.md',
+    'agents/issue-researcher.md',
     'agents/rust-implementer.md',
     'agents/triage.md',
     'rules/coding.md',
