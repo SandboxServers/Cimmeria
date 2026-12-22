@@ -219,16 +219,16 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-16b-factory.log"; npm run test:fac
 | `ci_wait` | `pr`, `push` | none, 75 min | `actions: read`, `contents: read`, `pull-requests: read` | `ci-wait.mjs` with the workflow token; `gh run view <id> --log-failed` for each failed id, joined and cut to its last 60,000 characters; upload `ci-r<k>` |
 | `outcome` | `review`, `ci_wait`, `pr` | `factory-app`, 10 min | App: issues write | Download `code-brief` by name and the round's artifacts with `pattern: '*-r<k>'` (a missing one is not an error); `outcome.mjs finish`; upload `feedback-r<k>` |
 
-**Folders.** `ART` is `$RUNNER_TEMP/artifacts` (`${{ runner.temp }}/artifacts` in a `with:`). Every artifact is downloaded by its exact `name:` to `$ART/<artifact name>`, and uploaded from the same folder. With `pattern:` the `path` is `$ART` itself, and the action makes one folder for each artifact. `PREP` is `$RUNNER_TEMP/prep` and `OUT` is `$RUNNER_TEMP/out`; make `OUT` before the lockdown. None of them is inside the checkout, because `prepare` refuses a work tree that is not clean. Steps for an earlier round have `if: inputs.previous_round != ''`.
+**Folders.** `ART` is `$RUNNER_TEMP/artifacts` (`${{ runner.temp }}/artifacts` in a `with:`). Every artifact is downloaded by its exact `name:` to `$ART/<artifact name>`, and uploaded from the same folder. With `pattern:` the `path` is `$ART` itself, and the action makes one folder for each artifact. `PREP` is `$RUNNER_TEMP/prep` and `OUT` is `$RUNNER_TEMP/out`; make `OUT` before the lockdown. None of them is inside the checkout, because `prepare` refuses a work tree that is not clean. Steps for an earlier round have `if: inputs.previous_round != ''`. After `prepare`, `code` and `review` copy the checkout to `$RUNNER_TEMP/work` (`WORK`); the lockdown, the model and `collect` use the copy, so the runner's checkout stays the runner's.
 
 **Commands.** `<k>` is the round and `<p>` is `previous_round`, both from `env:`. Every job checks out `base_sha` to have the programs. `code` and `review` run them from `$CONTROL/factory/cimmeria/code/`, the other jobs from the checkout. Leave out an option that has no value: an empty `--patch` or `--prior` is an error.
 
 | Step | Command |
 |---|---|
 | `prepare` | `workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP"`. Round 0 adds `--prior "$PRIOR_HEAD"` when it is not empty. A later round adds `--patch "$ART/code-r<p>/changes.patch"`. `review` adds `--patch "$ART/code-r<k>/changes.patch"` |
-| model, `code` | `code-run.mjs --role implementer --brief "$ART/code-brief/brief.json" --workspace "$GITHUB_WORKSPACE" --out "$OUT" --conflicts "$PREP/conflicts.json"`. A later round adds `--feedback "$ART/feedback-r<p>/feedback.json"` |
+| model, `code` | `code-run.mjs --role implementer --brief "$ART/code-brief/brief.json" --workspace "$WORK" --out "$OUT" --conflicts "$PREP/conflicts.json"`. A later round adds `--feedback "$ART/feedback-r<p>/feedback.json"` |
 | model, `review` | `code-run.mjs --role reviewer`, the same brief, workspace and out, `--patch "$ART/code-r<k>/changes.patch" --result "$ART/code-r<k>/result.json"` |
-| `collect` | `workspace.mjs collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"`, in the shape of R4-16 |
+| `collect` | `workspace.mjs collect --repo "$WORK" --base "$BASE_SHA" --out "$OUT"`, in the shape of R4-16 |
 | `export` | `workspace.mjs export --from "$OUT" --to "$ART/code-r<k>"`; in `review`, `--role reviewer --to "$ART/review-r<k>"`. The `--to` folder must not exist yet. It sets the job's `state` and `code` |
 | push | `push.mjs check`, then `push.mjs push`, both with `FACTORY_ROUND`, `FACTORY_ARTIFACTS` = `$ART`, and the checkout as `GITHUB_WORKSPACE` (the default). A job output is `steps.push.outputs.<x> \|\| steps.check.outputs.<x>`; `head_sha` comes from `steps.push` |
 | `pr` | `pr.mjs "$ART" <k>`; sets `pr` |
