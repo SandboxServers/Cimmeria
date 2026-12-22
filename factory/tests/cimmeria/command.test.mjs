@@ -35,6 +35,13 @@ test('noticeBody pause caps the login at 60 characters', () => {
   assert.ok(body.includes('`' + 'a'.repeat(60) + '`'));
 });
 
+test('replyBody resume-refused says only a repository admin can resume and keeps the marker', () => {
+  const body = replyBody('resume-refused');
+  assert.ok(body.includes('Only a repository admin can resume the factory. FACTORY_PAUSED is unchanged.'));
+  assert.ok(body.endsWith('<!-- cimmeria-factory:command-reply -->'));
+  assert.ok(noticeBody('pause', 'x').includes('repository admin'));
+});
+
 test('noticeBody resume ends with the resumed marker', () => {
   assert.ok(noticeBody('resume', 'x').endsWith('notice resumed -->'));
 });

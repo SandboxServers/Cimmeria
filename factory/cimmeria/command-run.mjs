@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { loadPolicy, approverOk } from './policy.mjs';
 import { parseCommand, noticeBody, replyBody } from './command.mjs';
 import { commandClient, openCommandClients, PAUSED_PATH } from './command-client.mjs';
+import { adminOk } from './admin.mjs';
 
 // Runs the command. `clients` defaults to the two real tokens; `log` receives every summary line.
 export async function runCommand(env = process.env, { clients, log = console.log } = {}) {
@@ -47,6 +48,11 @@ export async function runCommand(env = process.env, { clients, log = console.log
     say('factory command: unknown command');
     await reply('unknown');
     return { action: 'unknown', exit: 0 };
+  }
+  if (cmd.verb === 'resume' && !(await adminOk(by, gh))) {
+    say(`factory command: ${by} may pause but not resume`);
+    await reply('resume-refused');
+    return { action: 'refused-resume', exit: 0 };
   }
   const value = cmd.verb === 'pause' ? '1' : '0';
   // A refused or missing variable write still gets a visible reply, so the commenter is not left in silence.

@@ -19,7 +19,7 @@ R3 is the first stage that writes to GitHub issues. Wave 4 ships it dark: after 
 |---|---|---|---|
 | `FACTORY_MODE` | `shadow` | `triage`: the claim, effects and command writes turn on | the owner |
 | `FACTORY_MODEL` | `claude` | `claude` (unchanged) | the owner |
-| `FACTORY_PAUSED` | `0` | `1` while flipping, then `0` | the owner, or an approver's `/factory pause` and `/factory resume` |
+| `FACTORY_PAUSED` | `0` | `1` while flipping, then `0` | the owner, or an approver's `/factory pause`, or an admin's `/factory resume` |
 | `FACTORY_TRIAGE_LABELS` | unset | unset until the canary passes; then `1` | the owner |
 
 In `triage` the dispatcher runs `admission` (no claim), then `claim` (posts the claim with an issues-write token), then `inference-triage` (the paid Haiku run on the claimed wake), then `effects` (the triage comment, and the claim marked complete). `inference` and `record`, the shadow pair, skip. Labels stay held until `FACTORY_TRIAGE_LABELS=1` (D-FW49).
@@ -84,7 +84,7 @@ Not run live, covered offline only:
 
 ## 5. Stop conditions and rollback
 
-**Stop conditions.** On any of these, the owner sets `FACTORY_MODE=shadow`, or `FACTORY_MODE=off` if a run must not start at all, and a reviewer reports. `FACTORY_PAUSED=1` is not an owner hold: any approver can undo it with `/factory resume` (D-FW61 is open).
+**Stop conditions.** On any of these, the owner sets `FACTORY_MODE=shadow`, or `FACTORY_MODE=off` if a run must not start at all, and a reviewer reports. `FACTORY_PAUSED=1` is not an owner hold: only a repository admin can undo it with `/factory resume` (D-FW61).
 
 - a write in shadow, or a write on an issue that is not an opted-in R3 test issue
 - two claims or two triage comments for one issue generation
@@ -99,7 +99,7 @@ Not run live, covered offline only:
 **Rollback.**
 
 - `FACTORY_MODE=shadow` stops every write from the next job on. The shadow pair (`inference`, `record`) comes back only while `FACTORY_PAUSED=0`; with `FACTORY_PAUSED=1` only admission runs. In `shadow`, `/factory resume` is a dry run, so the owner sets `FACTORY_PAUSED=0` by hand.
-- `FACTORY_PAUSED=1` stops new claims and model runs; admission records `PAUSED`. Any approver can set it back with `/factory resume`, so it is a quick stop, not a hold.
+- `FACTORY_PAUSED=1` stops new claims and model runs; admission records `PAUSED`. Only a repository admin can set it back with `/factory resume`, so it is a quick stop, not a hold.
 - `FACTORY_MODE=off` skips everything, the command workflow included. No command can change `FACTORY_MODE`, so `shadow` and `off` are the owner's holds.
 
 A job that is already running keeps its job-start values: cancel it in the Actions tab. A comment already posted stays until the owner deletes or hides it.
