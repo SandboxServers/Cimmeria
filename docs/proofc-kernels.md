@@ -174,7 +174,7 @@ It also fails if generated Rust or a `.pf.lock` has lost its `.pf` source.
 
 The gate proves the kernels. `cargo test` checks the Rust around them. Four things can make a run misleading:
 
-- **Database tests pass without a database.** The `live_db_*` tests report `ok` when `DATABASE_URL` isn't set. To test the SQL, load `db/database.sql` into a throwaway PostgreSQL and set the variable.
+- **Database tests pass without a database.** The `live_db_*` tests report `ok` when `DATABASE_URL` isn't set. To test the SQL, load `db/database.sql` into a throwaway PostgreSQL, set the variable and run `tools/test-live-db.sh` (needs `cargo-nextest`).
 - **One target directory per checkout.** Two worktrees that share a `CARGO_TARGET_DIR` overwrite each other's test programs, so a pass can belong to the other branch.
 - **Log-capture tests are flaky in parallel.** Run `cimmeria-mercury`, `cimmeria-cell-combat` and `cimmeria-cell-world` with `-- --test-threads=1`.
 - **`proofc fmt` moves `//` comments off enum variants.** Read the diff after you run it.
