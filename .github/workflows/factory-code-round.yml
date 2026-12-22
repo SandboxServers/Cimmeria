@@ -5,9 +5,9 @@ name: factory code round
 # token and runs no model, no cargo and no downloaded program. The review job is in factory-code-review.yml and holds
 # the model token alone. Every other job holds one App token or none.
 #
-# Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. Every program step gets the four
-# factory switches from vars are the values from the start of the run, so they do not follow a pause. Each write asks
-# GitHub for them again first (live.mjs). A job that dies leaves the status comment on running; the sweep corrects it.
+# Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. The factory switches from vars are the
+# values from the start of the run, so they do not follow a pause. Each write asks GitHub for them again first
+# (live.mjs). A job that dies leaves the status comment on running; the sweep corrects it.
 
 on:
   workflow_call:

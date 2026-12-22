@@ -61,11 +61,11 @@ flowchart LR
 | `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents) | no |
 | `code` | `factory-inference` | model token | **yes**, as an unprivileged user |
 | `push` | `factory-push` | workflow token read only, then the second App: contents write; Variables: Read-only | no |
-| `pr` | `factory-app` | first App: issues write, pull requests write | no |
+| `pr` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |
 | `review` | `factory-inference` | model token | it can, as an unprivileged user |
 | `ci-wait` | none | the workflow token, read only | no |
-| `outcome` | `factory-app` | first App: issues write, pull requests write | no |
-| the two stop notes | `factory-app` | first App: issues write | no |
+| `outcome` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |
+| the two stop notes | `factory-app` | first App: issues write; Variables: Read-only | no |
 
 Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`. The round's `review` job is in its own file, [factory-code-review.yml](../../.github/workflows/factory-code-review.yml).
 
