@@ -82,7 +82,7 @@ Details worth knowing:
 
 ## Protected paths
 
-The push job refuses a change that touches a protected path, before it writes anything. Both the owner's list and the five extra groups (other agent setups, written agent rules, tools CI runs with a secret, files that decide what CI checks, and paths existing repo rules keep out) are refused. The patterns live in [protected.json](../../factory/cimmeria/code/protected.json); that file is the list. The ledger explains [why each group is there](../analysis/factory-r4/README.md#protected-paths).
+The push job refuses a change that touches a protected path, before it writes anything. Both the owner's list and the six extra groups (other agent setups, written agent rules, tools CI runs with a secret, files that decide what CI checks, paths existing repo rules keep out, and the release and image-scan files) are refused. The patterns live in [protected.json](../../factory/cimmeria/code/protected.json); that file is the list. The ledger explains [why each group is there](../analysis/factory-r4/README.md#protected-paths).
 
 `protected.json` also names "sensitive" paths. Those are allowed, and the pull request body lists them so you read them closely.
 

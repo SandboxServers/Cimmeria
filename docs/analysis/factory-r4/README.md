@@ -11,7 +11,7 @@ An approver puts `factory:plan` on an issue that already carries `factory:opt-in
 The owner's decisions of 2026-12-21 are the fixed points:
 
 - R3 is closed.
-- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21), and the five extra groups under [Protected paths](#protected-paths) (R4-C2).
+- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21), and the six extra groups under [Protected paths](#protected-paths) (R4-C2, R4-C12).
 - A second GitHub App, used only by the push job.
 - R4 runs on GitHub Actions. The colo controller stays post-v1.
 - "We will be using this for all future Cimmeria development", so the design covers Rust, tests, seeds and live-DB work.
@@ -156,7 +156,7 @@ The gate refuses both lists below.
 (^|/)AGENTS(\.override)?\.md$
 ```
 
-**Five extra groups.** The owner added all of them on 2026-12-21 (R4-C2). A person can still change these files.
+**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files.
 
 | Group | Pattern | Why it matters |
 |---|---|---|
@@ -165,12 +165,13 @@ The gate refuses both lists below.
 | Tools that CI runs with a secret | `^tools/(ci-runners\|docs-gen)/` | `ci-runners` runs beside a runner token; `docs-gen` runs with a deploy key that can write to `main` |
 | Files that decide what CI checks | `^tools/(build-lane\|agent-skills\|main-red)/`, `^tools/(test-live-db\|live-db-schema-load)\.sh$`, `^package(-lock)?\.json$`, `^\.nvmrc$`, `^\.config/`, `(^\|/)\.cargo/`, `(^\|/)rust-toolchain(\.toml)?$`, `(^\|/)\.gitattributes$`, `^\.gitmodules$`, `(^\|/)\.?codecov\.ya?ml$`, `(^\|/)\.?clippy\.toml$` | A change here can make a red check green, or run at build time |
 | Kept out by existing repo rules | `^db/scripts/`, `^external/`, `^game/`, `^releases?/` | No migrations; `external/` and `game/` are not in Git |
+| Release and image-scan files | `^tools/launcher-release/`, `^docker/`, `^tools/container-smoke\.sh$`, `^\.trivyignore$`, `^crates/launcher[^/]*/desktop/tools/stage-helper\.py$`, `^crates/launcher[^/]*/(.+/)?examples/release_feed\.rs$` | They run in jobs that hold the launcher signing key or can publish, or they hide scan findings |
 
 Four patterns also cover the other names and places from which the same tool reads the same file (`rust-toolchain`, `.clippy.toml`, `.codecov.yml`, a nested `.cargo/`). That is the architect's reading of the group, like the nested forms above (R4-02 ruling, 2026-12-21).
 
 The list is in three places: here, in `protected.json` ([R4-02](work-packets.md#r4-02-the-path-and-size-gate)) and in the coder's rules ([R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas)). A test in R4-07 compares the last two.
 
-Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). So do the rest of `tools/`, `docker/`, and the Trivy and markdownlint settings, until the owner answers R4-C12. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
+Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates, apart from the two launcher files in the sixth group. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). So do the rest of `tools/`, a Trivy configuration file and the markdownlint settings (R4-C12). Launcher source, its Cargo manifests and its build scripts still run in the release build, and the launcher engine is linked into the tool that receives the update signing key, so a merged launcher change can still affect a release. The review of the pull request is the control there. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
 
 The gate also refuses: a binary file, a symlink, a submodule, a mode change, a new executable, an empty change, a change over the size cap, and a path that is not plain ASCII or that Windows would read as another name.
 
@@ -300,7 +301,7 @@ The owner answered these on 2026-12-21:
 | R4-C4 | Full CI on every factory pull request? | **Yes** |
 | R4-C5 | Keep a coding run that had a permission denial? | **Yes, and report it** |
 
-The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts. R4-C12 is best answered before the lane is turned on.
+The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -309,7 +310,7 @@ The rest are open. None of them blocks waves 5 to 8: everything merges switched 
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
 | R4-C10 | Triage time limit: 45 minutes in the workflow, 120 in the docs | (a) Correct the docs to 45. (b) Raise the workflow | **(a)**. The longest triage run read took 4.7 minutes |
 | R4-C11 | Lab and client work for the factory (R4-6, R4-7) | (a) A later campaign. (b) Add it here | **(a)** |
-| R4-C12 | May the factory change the release and image-scan files? Release jobs that hold the launcher signing key or can publish run `tools/launcher-release/`, `docker/` and `tools/container-smoke.sh` after a merge, and `.trivyignore` hides scan findings | (a) Refuse those four. (b) Refuse all of `tools/` and `docker/`, and the scan and lint settings. (c) Allow them and list them in the pull request, as built now | **(a)**. A person can still change them. It needs a small packet: `protected.json` and `coding.md` change together |
+| R4-C12 | May the factory change the release and image-scan files? Release jobs that hold the launcher signing key or can publish run `tools/launcher-release/`, `docker/` and `tools/container-smoke.sh` after a merge, and `.trivyignore` hides scan findings | (a) Refuse those four. (b) Refuse all of `tools/` and `docker/`, and the scan and lint settings. (c) Allow them and list them in the pull request, as built now | **(a), widened on 2026-12-22** (R4-58). The factory may not edit `tools/launcher-release/`, `docker/`, `tools/container-smoke.sh`, `.trivyignore`, `crates/launcher/desktop/tools/stage-helper.py` or `crates/launcher/desktop/engine/examples/release_feed.rs`. A person can still change them |
 | R4-C13 | What starts planning? | (a) An approver adds `factory:plan`. (b) It starts by itself after triage, for every opted-in issue with a good form | **(a)** for now. Every run is a choice while the figures are unknown. (b) is a small change later |
 | R4-C14 | How does a person approve a plan? | (a) By adding `factory:build` after the plan is posted. (b) By a comment such as `/factory approve`, and then the label | **(a)**. One action, tied to the plan's hash |
 | R4-C15 | What happens when a plan is bigger than one pull request may be? | (a) It stops, and a person splits the issue with the plan's parts as a guide. (b) The factory files one child issue for each part | **(a)** for the pilot. (b) is the next step once the plans prove good |
@@ -370,6 +371,7 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
 | [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Done (#2428) | wave 8 on `main` |
 | [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Ready | R4-50 on `main` (done) |
+| R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done | none |
 | [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed twice on 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-52 on `main`; the `build` probe also needs R4-51 |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |

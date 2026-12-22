@@ -87,7 +87,7 @@ sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 has_text() {
   [ -n "$2" ] || die "has_text: empty search text for $1"
   local rc=0
-  python3 -c '
+  python3 -I -c '
 import sys
 try:
     data = open(sys.argv[1], "rb").read()
@@ -121,7 +121,7 @@ stage_pieces() {
     [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || die "$manifest has no single digest for $name"
     # stage-helper.py refuses a file whose digest is not this one, a wrong
     # architecture or role, and a lab-bridge telemetry DLL.
-    python3 "$DESKTOP/tools/stage-helper.py" "$dir/$name" \
+    python3 -I "$DESKTOP/tools/stage-helper.py" "$dir/$name" \
       --kind "$kind" --sha256 "$digest" --revision "$revision"
   done
 }

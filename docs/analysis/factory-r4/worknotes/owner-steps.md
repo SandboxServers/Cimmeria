@@ -69,4 +69,4 @@ To turn it off again: [UAT § Rollback](uat.md#rollback).
 
 ## Decisions to give first
 
-Steps 1 to 4 need no more decisions, and neither does step 5: turn-on, R4-C4 and R4-C5 are decided. Four calls about planning (R4-C13 to R4-C16) are built to the recommendation; say so before wave 7 starts if you want something else. R4-C12, which files the factory may not touch in the release tools, is best answered before step 5. R4-C7 can wait until the third pilot merge, and R4-C8 to R4-C11 until the pilot. They are in the [ledger](../README.md#owner-calls).
+Steps 1 to 4 need no more decisions, and neither does step 5: turn-on, R4-C4 and R4-C5 are decided. Four calls about planning (R4-C13 to R4-C16) are built to the recommendation; say so before wave 7 starts if you want something else. R4-C12, which files the factory may not touch in the release tools, was answered on 2026-12-22 (R4-58). R4-C7 can wait until the third pilot merge, and R4-C8 to R4-C11 until the pilot. They are in the [ledger](../README.md#owner-calls).

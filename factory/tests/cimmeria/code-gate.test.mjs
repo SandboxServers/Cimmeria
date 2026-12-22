@@ -51,6 +51,12 @@ const EXTRA_SAMPLES = {
   '^external/': 'external/lib/a.c',
   '^game/': 'game/a.txt',
   '^releases?/': 'release/notes.md',
+  '^tools/launcher-release/': 'tools/launcher-release/publish.sh',
+  '^docker/': 'docker/Dockerfile',
+  '^tools/container-smoke\\.sh$': 'tools/container-smoke.sh',
+  '^\\.trivyignore$': '.trivyignore',
+  '^crates/launcher[^/]*/desktop/tools/stage-helper\\.py$': 'crates/launcher/desktop/tools/stage-helper.py',
+  '^crates/launcher[^/]*/(.+/)?examples/release_feed\\.rs$': 'crates/launcher/desktop/engine/examples/release_feed.rs',
 };
 
 test('the owner list and the extra list are the decided lists', () => {
@@ -99,6 +105,18 @@ test('the six roots of the owner decision and one path from each extra group are
   const roots = ['factory/a.mjs', 'plugins/a.md', '.github/a.yml', '.claude/a.json', 'CLAUDE.md', 'AGENTS.md'];
   const groups = ['.agents/skills/a.md', 'docs/agents/domain.md', 'tools/docs-gen/regen.py', 'tools/build-lane/lane.ps1', 'db/scripts/x.sql'];
   for (const p of [...roots, ...groups]) assert.deepEqual(codes(run([rawRec(p)])), ['PROTECTED_PATH'], p);
+});
+
+test('the release and image-scan files are refused: each folder, a new file inside it, a rename out or in, and the neighbours pass', () => {
+  const blocked = ['tools/launcher-release/new.sh', 'docker/new/x.txt', 'tools/container-smoke.sh', '.trivyignore', 'crates/launcher/desktop/tools/stage-helper.py', 'crates/launcher/desktop/engine/examples/release_feed.rs'];
+  for (const p of blocked) assert.deepEqual(codes(run([rawRec(p, { status: 'A', oldMode: '000000' })])), ['PROTECTED_PATH'], p);
+  const outOf = [rawRec('tools/launcher-release/publish.sh', { status: 'D', newMode: '000000', sha: ZERO }), rawRec('tools/publish.sh', { status: 'A', oldMode: '000000' })];
+  assert.ok(codes(run(outOf)).includes('PROTECTED_PATH'));
+  const into = [rawRec('tools/x.sh', { status: 'D', newMode: '000000', sha: ZERO }), rawRec('docker/x.sh', { status: 'A', oldMode: '000000' })];
+  assert.ok(codes(run(into)).includes('PROTECTED_PATH'));
+  const near = ['tools/other.sh', 'tools/container-smoke-old.sh', 'docker-notes.md', 'crates/launcher/desktop/engine/examples/other.rs', 'crates/launcher/desktop/tools/stage-helper-old.py', 'crates/launcher/desktop/engine/src/release_feed.rs'];
+  const res = run(near.map((p) => rawRec(p)));
+  assert.equal(res.ok, true, JSON.stringify(res.stops));
 });
 
 test('a protected file moved to a safe path is refused as raw D and A records, and the reverse', () => {
@@ -197,10 +215,10 @@ test('sensitive paths are allowed and listed, sorted', () => {
   const res = run([rawRec('db/resources/x.sql'), rawRec('crates/auth/src/lib.rs'), rawRec('Cargo.lock')]);
   assert.equal(res.ok, true, JSON.stringify(res.stops));
   assert.deepEqual(res.sensitive, ['Cargo.lock', 'crates/auth/src/lib.rs', 'db/resources/x.sql']);
-  const release = ['.markdownlint-cli2.yaml', '.trivyignore', 'docker/Dockerfile', 'tools/launcher-release/publish.sh'];
-  const listed = run(release.map((p) => rawRec(p)));
+  const allowed = ['.markdownlint-cli2.yaml', 'crates/launcher/desktop/engine/src/lib.rs', 'tools/other.sh'];
+  const listed = run(allowed.map((p) => rawRec(p)));
   assert.equal(listed.ok, true, JSON.stringify(listed.stops));
-  assert.deepEqual(listed.sensitive, release);
+  assert.deepEqual(listed.sensitive, allowed);
 });
 
 test('parseRaw refuses an unreadable record, another status and a short sha', () => {

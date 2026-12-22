@@ -170,7 +170,7 @@ current() {
   if gh release view "$CURRENT" >/dev/null 2>&1; then
     mkdir -p artifacts/previous-feed
     gh release download "$CURRENT" --pattern latest.json --dir artifacts/previous-feed --clobber
-    python "$(dirname "$0")/release_identity.py" current artifacts/latest.json artifacts/previous-feed/latest.json
+    python -I "$(dirname "$0")/release_identity.py" current artifacts/latest.json artifacts/previous-feed/latest.json
   fi
   if ! gh release view "$CURRENT" >/dev/null 2>&1; then
     gh release create "$CURRENT" --latest=false --target "$GITHUB_SHA" \
@@ -195,7 +195,7 @@ platform_current() {
   local label="$1" artifact="$2" file status
   mkdir -p artifacts/previous-feed
   gh release download "$CURRENT" --pattern latest.json --dir artifacts/previous-feed --clobber
-  status="$(python "$(dirname "$0")/release_identity.py" macos-current "${VERSION:?$label-current needs VERSION}" artifacts/previous-feed/latest.json)"
+  status="$(python -I "$(dirname "$0")/release_identity.py" macos-current "${VERSION:?$label-current needs VERSION}" artifacts/previous-feed/latest.json)"
   if [ "$status" = skipped_older ]; then
     echo "launcher-current is newer than $VERSION; keeping its $label assets and notes"
     if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "status=$status" >> "$GITHUB_OUTPUT"; fi
