@@ -146,6 +146,7 @@ test('a pause or a switched-off code lane ends the sweep at the first write, wit
     const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: LIVE });
     assert.deepEqual(changed, [], name);
     assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0, name);
+    assert.equal(calls.some((c) => c.path === '/repos/{repo}/issues/21/comments'), false, name);
   }
 });
 

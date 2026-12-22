@@ -146,7 +146,10 @@ async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Da
 }
 
 /** admitRun, where a pause or a lane switched off during admission ends it with no further write. */
-export const admitCode = (input) => orStop(() => admitRun(input), (stop) => ({ state: 'stop', code: stop.code, silent: true }));
+export const admitCode = (input) => orStop(() => admitRun(input), (stop) => {
+  console.error(`admit: ${stop.message}`);
+  return { state: 'stop', code: stop.code, silent: true };
+});
 
 /** startOutputs: the job outputs of an admitted build. prior_head and pr are empty when there is no prior work. */
 export function startOutputs(brief) {

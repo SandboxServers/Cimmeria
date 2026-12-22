@@ -92,7 +92,10 @@ async function publishRun({ gh, stage, records, output, run, statusId, workspace
   // 1. The planning switch, then the run's own state and its output.
   const refused = planRefusal(env, lane);
   // A paused or switched-off factory writes nothing, not even the reason. The sweep corrects the status later.
-  if (refused) return { verdict: 'stop', code: refused.code };
+  if (refused) {
+    console.error(`publish: ${refused.code} (${refused.reason})`);
+    return { verdict: 'stop', code: refused.code };
+  }
   if (run?.state === 'stop') {
     return stop(typeof run.code === 'string' && Object.hasOwn(PLAN_STOPS, run.code) ? run.code : 'MODEL_FAILED', run.detail);
   }
@@ -153,7 +156,10 @@ async function publishRun({ gh, stage, records, output, run, statusId, workspace
 }
 
 /** publishRun, where a pause or a lane switched off during the write ends it with no further write. */
-export const publishStage = (input) => orStop(() => publishRun(input), (stop) => ({ verdict: 'stop', code: stop.code }));
+export const publishStage = (input) => orStop(() => publishRun(input), (stop) => {
+  console.error(`publish: ${stop.message}`);
+  return { verdict: 'stop', code: stop.code };
+});
 
 /**
  * recordsForPublish: the records the CLI publishes with. When a later record cannot be read, only the intake comes back,

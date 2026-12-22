@@ -114,7 +114,10 @@ async function planAdmitRun({ gh, raw, event, env, policy, lane = LANE, baseSha 
 }
 
 /** planAdmitRun, where a pause or a lane switched off during admission ends it with no further write. */
-export const planAdmit = (input) => orStop(() => planAdmitRun(input), (stop) => ({ ok: false, code: stop.code, silent: true }));
+export const planAdmit = (input) => orStop(() => planAdmitRun(input), (stop) => {
+  console.error(`plan admit: ${stop.message}`);
+  return { ok: false, code: stop.code, silent: true };
+});
 
 /** The value after a `--flag`, or undefined. */
 function argValue(flag) {

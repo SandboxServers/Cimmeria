@@ -225,10 +225,13 @@ test('a thin bug, needs-info, a label by a non-approver and an edit after the la
   assert.ok(thinOnly.writes[0].body.body.includes('Too thin to build: repro.'));
 });
 
-test('a pause set during planning admission ends a start with no write and no reason', async () => {
+test('a pause set during planning admission ends a start and a refusal with no write and no reason', async () => {
   const { result, writes } = await plan({ live: { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' } });
   assert.deepEqual(result, { ok: false, code: 'PAUSED', silent: true });
   assert.equal(writes.length, 0);
+  const refusal = await plan({ live: { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' }, gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } } });
+  assert.deepEqual(refusal.result, { ok: false, code: 'PAUSED', silent: true });
+  assert.equal(refusal.writes.length, 0);
 });
 
 test('with FACTORY_BOT_LOGIN unset the run stops as a broken environment, with no write', async () => {

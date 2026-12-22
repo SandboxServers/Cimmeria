@@ -157,6 +157,23 @@ test('a pause during the write ends the stage with PAUSED, and nothing is posted
   }
 });
 
+test('a paused env snapshot ends the stage with PAUSED and writes nothing, not even the status', async () => {
+  const { gh } = stubGh();
+  const root = workspace();
+  try {
+    const outcome = await publishStage({
+      gh, stage: 'research', records: { intake: intakeRecord() }, output: OUTPUTS.research, run: DONE, statusId: STATUS_ID,
+      workspace: root, outDir: join(root, 'out'), lane: LIVE, env: { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, botLogin: BOT,
+      runUrl: 'run-link',
+    });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'PAUSED' });
+    assert.equal(gh.patches.length, 0);
+    assert.equal(gh.posted.length, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('an issue edited since the intake posts nothing and stops as ISSUE_CHANGED', async () => {
   const { gh } = stubGh({ body: `${BODY} Edited.` });
   const root = workspace();
