@@ -61,7 +61,7 @@ jobs:
       - name: install proofc
         env:
           PROOFC_REPO_URL: ${{ vars.PROOFC_REPO_URL }}
-          PROOFC_REF: 317a456eab4a6b02abe89f50a3fa5be532757e0a # v0.15.0
+          PROOFC_REF: 97c9b65fdc101fb24db24af04ac892199daaa457 # v0.16.0
           PROOFC_REPO_TOKEN: ${{ secrets.PROOFC_REPO_TOKEN }}
           PROOFC_SRC_DIR: ${{ vars.PROOFC_SRC_DIR }}
         run: |

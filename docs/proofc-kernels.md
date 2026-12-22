@@ -92,7 +92,7 @@ A crate has one prelude, shared by all its kernels. Pass `--prelude-rng always` 
 
 ## Run the gate
 
-The gate needs Python 3.11+, a `proofc` binary (0.15.0, the version pinned in the workflow) and `rustfmt`. It does not need Cargo.
+The gate needs Python 3.11+, a `proofc` binary (0.16.0, the version pinned in the workflow) and `rustfmt`. It does not need Cargo.
 
 ```bash
 python tools/verify-kernels.py               # prove every kernel and check for drift
