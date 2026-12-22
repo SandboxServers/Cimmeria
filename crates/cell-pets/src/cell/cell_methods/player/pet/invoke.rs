@@ -273,8 +273,13 @@ fn check_target(
         // fight tick checks sight before it attacks), and this order does not
         // come from the fight tick. Without it the owner could have the pet
         // hit through walls. Same test the fight tick uses, mobile shooter.
-        // Traced only when the target is near enough for it to matter.
-        same_space && reachable && space_mgr.attack_line_of_sight(pet, target_u, false),
+        // Traced only when nothing before it refuses the order: a trace costs
+        // time and can report a blocked shot.
+        same_space
+            && fight.is_none()
+            && state.is_none()
+            && reachable
+            && space_mgr.attack_line_of_sight(pet, target_u, false),
     );
     let (reason, code) = match check {
         OrderTarget::MayHit => return Ok(()),
