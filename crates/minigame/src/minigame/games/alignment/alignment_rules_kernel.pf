@@ -1,0 +1,209 @@
+// Verified rules of an Alignment game: which command each phase takes, what a
+// cascade scores, when every goal is met, and how a countdown or a pause ends.
+
+/// Where the game is between the client's commands.
+pub enum Phase {
+    // The board is still, and takes a swap, a hint, an ability or a victory.
+    Ready,
+    AwaitCascade,
+    AwaitCheck,
+    AwaitScore,
+    Ended,
+}
+
+/// A client command that depends on the phase.
+pub enum Command {
+    Swap,
+    Cascade,
+    CheckForCascade,
+    Score,
+    Hint,
+    Ability,
+}
+
+/// Whether a command is taken in this phase. The three steps of a cascade each
+/// have their own phase, so none can be skipped or sent twice.
+pub pure fn takes(phase: Phase, command: Command) -> bool
+    ensures command matches Cascade ==> result == (phase matches AwaitCascade)
+    ensures command matches CheckForCascade ==> result == (phase matches AwaitCheck)
+    ensures command matches Score ==> result == (phase matches AwaitScore)
+    ensures (command matches Swap || command matches Hint || command matches Ability) ==> result == (phase matches Ready)
+{
+    match phase {
+        Ready => match command {
+            Swap => true,
+            Hint => true,
+            Ability => true,
+            _ => false,
+        },
+        AwaitCascade => match command {
+            Cascade => true,
+            _ => false,
+        },
+        AwaitCheck => match command {
+            CheckForCascade => true,
+            _ => false,
+        },
+        AwaitScore => match command {
+            Score => true,
+            _ => false,
+        },
+        Ended => false,
+    }
+}
+
+/// What a client's claim of victory gets.
+pub enum VictoryVerdict {
+    NotEarned,
+    NotReady,
+    Won,
+}
+
+/// A victory counts only once the server has seen every goal met, and then
+/// only on a still board.
+pub pure fn judge_victory(goals_were_met: bool, phase: Phase) -> VictoryVerdict
+    ensures (result matches NotEarned) == !goals_were_met
+    ensures (result matches Won) == (goals_were_met && (phase matches Ready))
+    ensures (result matches NotReady) == (goals_were_met && !(phase matches Ready))
+{
+    if !goals_were_met {
+        return NotEarned;
+    }
+    match phase {
+        Ready => Won,
+        _ => NotReady,
+    }
+}
+
+/// Points for `count` pieces of one type after `cascades` cascades: times 1,
+/// 1.5, 3, 5, and 10 from the fourth on, rounded down. It stops at the largest
+/// `u32`.
+pub pure fn piece_points(count: u32, cascades: u32) -> u32
+    ensures cascades == 0 ==> result == count
+    ensures cascades == 1 && count <= 2863311530 ==> result == count * 3 / 2
+    ensures cascades == 1 && count > 2863311530 ==> result == 4294967295
+    ensures cascades == 2 && count <= 1431655765 ==> result == count * 3
+    ensures cascades == 2 && count > 1431655765 ==> result == 4294967295
+    ensures cascades == 3 && count <= 858993459 ==> result == count * 5
+    ensures cascades == 3 && count > 858993459 ==> result == 4294967295
+    ensures cascades >= 4 && count <= 429496729 ==> result == count * 10
+    ensures cascades >= 4 && count > 429496729 ==> result == 4294967295
+{
+    if cascades == 0 {
+        return count;
+    }
+    if cascades == 1 {
+        return count.saturating_add(count / 2);
+    }
+    if cascades == 2 {
+        return count.saturating_mul(3);
+    }
+    if cascades == 3 {
+        return count.saturating_mul(5);
+    }
+    count.saturating_mul(10)
+}
+
+/// A goal's score with `points` added. It stops at the largest `u32`.
+pub pure fn add_points(score: u32, points: u32) -> u32
+    ensures score + points <= 4294967295 ==> result == score + points
+    ensures score + points > 4294967295 ==> result == 4294967295
+{
+    score.saturating_add(points)
+}
+
+/// The whole seconds a score adds to the clock after `cascades` cascades.
+pub pure fn bonus_seconds(cascades: u32) -> u32
+    ensures cascades == 0 ==> result == 0
+    ensures cascades == 1 ==> result == 2
+    ensures cascades == 2 ==> result == 5
+    ensures cascades == 3 ==> result == 8
+    ensures cascades >= 4 ==> result == 12
+{
+    match cascades {
+        0 => 0,
+        1 => 2,
+        2 => 5,
+        3 => 8,
+        _ => 12,
+    }
+}
+
+/// Whether every goal is met. A game has at most four, each with a total.
+pub pure fn goals_met(scores: &[u32], totals: &[u32]) -> bool
+    ensures result == (scores.len() == totals.len() && scores.len() <= 4
+        && (forall k in 0..4 => k < scores.len() && k < totals.len() ==> scores[k] >= totals[k]))
+{
+    if scores.len() != totals.len() || scores.len() > 4 {
+        return false;
+    }
+    for i in 0..scores.len()
+        invariant scores.len() == totals.len() && scores.len() <= 4
+        invariant forall k in 0..4 => k < i ==> scores[k] >= totals[k]
+    {
+        if scores[i] < totals[i] {
+            return false;
+        }
+    }
+    true
+}
+
+/// What one tick does.
+pub enum TickVerdict {
+    // The game is lost on time.
+    TimeUp,
+    CountsDown,
+    // The clock is paused, for this many ticks so far.
+    Paused(u32),
+}
+
+/// One tick. The wall clock is checked first. A pause may last 239 ticks: the
+/// 240th loses the game, so a client that never answers can't hold it open.
+pub pure fn judge_tick(wall_clock_over: bool, running: bool, paused_ticks: u32) -> TickVerdict
+    ensures (result matches TimeUp) == (wall_clock_over || !running && paused_ticks >= 239)
+    ensures (result matches CountsDown) == (!wall_clock_over && running)
+    ensures !wall_clock_over && !running && paused_ticks < 239 ==> result matches Paused(n) && n == paused_ticks + 1
+{
+    if wall_clock_over {
+        return TimeUp;
+    }
+    if running {
+        return CountsDown;
+    }
+    if paused_ticks >= 239 { TimeUp } else { Paused(paused_ticks + 1) }
+}
+
+/// The drop direction after a board settles, 0 to 5. It moves on only when the
+/// turn scored something, except that 5 always goes back to 0.
+pub pure fn next_drop(drop: u8, scored: bool) -> u8
+    ensures drop >= 5 ==> result == 0
+    ensures drop < 5 && scored ==> result == drop + 1
+    ensures drop < 5 && !scored ==> result == drop
+{
+    if drop >= 5 {
+        return 0;
+    }
+    if scored { drop + 1 } else { drop }
+}
+
+/// The rarest piece type on the board, of the types 1 to 8 that are on it. The
+/// lowest type wins a tie. `counts[k]` is how many cells hold type `k`.
+pub pure fn rarest_type(counts: [u32; 10]) -> Option<usize>
+    ensures (result matches None) == (forall k in 1..9 => counts[k] == 0)
+    ensures result matches Some(t) ==> 1 <= t && t <= 8
+    ensures result matches Some(t) && 1 <= t && t <= 8 ==> counts[t] > 0
+        && (forall k in 1..9 => counts[k] > 0 ==> counts[t] < counts[k] || counts[t] == counts[k] && t <= k)
+{
+    let mut best: usize = 0;
+    for i in 1..9
+        invariant best <= 8 && best < i
+        invariant best == 0 ==> (forall k in 1..9 => k < i ==> counts[k] == 0)
+        invariant best > 0 ==> counts[best] > 0
+        invariant best > 0 ==> (forall k in 1..9 => k < i && counts[k] > 0 ==> counts[best] < counts[k] || counts[best] == counts[k] && best <= k)
+    {
+        if counts[i] > 0 && (best == 0 || counts[i] < counts[best]) {
+            best = i;
+        }
+    }
+    if best == 0 { None } else { Some(best) }
+}

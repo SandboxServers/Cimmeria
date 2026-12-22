@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use super::hex_board_kernel::{are_touching, judge_swap, turned, HexCell, SwapVerdict};
 use super::piece::Piece;
 use super::setup::{check_for_matches, check_neighbor_matches, neighbour, number, number_list};
 use crate::minigame::protocol::SfsValue;
@@ -88,55 +89,33 @@ pub(super) fn check_swap(
     cells: [Cell; 3],
     params: &HashMap<String, SfsValue>,
 ) -> Result<(), SwapReject> {
-    let on_board = cells
-        .iter()
-        .all(|&(x, y)| board.get(x).and_then(|column| column.get(y)).is_some());
-    if !on_board {
+    let piece_at = |(x, y): Cell| board.get(x).and_then(|column| column.get(y)).copied();
+    let [Some(first), Some(second), Some(third)] = cells.map(piece_at) else {
         return Err(SwapReject::OutOfBounds);
-    }
-    let [first, second, third] = cells;
-    let triangle = first != second
-        && first != third
-        && second != third
-        && are_neighbours(board, first, second)
-        && are_neighbours(board, first, third)
-        && are_neighbours(board, second, third);
-    if !triangle {
-        return Err(SwapReject::NotTriangle);
-    }
-    if cells.iter().any(|&(x, y)| board[x][y].kind == 9) {
-        return Err(SwapReject::Blocker);
-    }
-    if cells.iter().any(|&(x, y)| board[x][y].kind == 0) {
-        return Err(SwapReject::Empty);
-    }
-    for (n, &(x, y)) in cells.iter().enumerate() {
-        let client = params
+    };
+    let pieces = [first, second, third];
+    let [a, b, c] = cells.map(|(x, y)| HexCell { x, y });
+    let triangle = are_touching(a, b) && are_touching(a, c) && are_touching(b, c);
+    let types_match = pieces.iter().enumerate().all(|(n, piece)| {
+        params
             .get(&format!("type{}", n + 1))
-            .and_then(SfsValue::as_f64);
-        match client {
-            Some(value) if (value - board[x][y].wire()).abs() < 1e-6 => {}
-            _ => return Err(SwapReject::TypeMismatch),
-        }
+            .and_then(SfsValue::as_f64)
+            .is_some_and(|value| (value - piece.wire()).abs() < 1e-6)
+    });
+    match judge_swap(triangle, pieces.map(|piece| piece.kind), types_match) {
+        SwapVerdict::Allowed => Ok(()),
+        SwapVerdict::NotTriangle => Err(SwapReject::NotTriangle),
+        SwapVerdict::Blocker => Err(SwapReject::Blocker),
+        SwapVerdict::Empty => Err(SwapReject::Empty),
+        SwapVerdict::TypeMismatch => Err(SwapReject::TypeMismatch),
     }
-    Ok(())
-}
-
-/// Whether `b` is one of the six neighbours of `a`.
-fn are_neighbours(board: &[Vec<Piece>], a: Cell, b: Cell) -> bool {
-    (0..6).any(|n| neighbour(board, a.0, a.1, n) == Some(b))
 }
 
 /// The rotation `spin` (1 or 2) of the triangle's pieces (spec section 5,
 /// `swapPieces`): rotation 1 puts type3 on the first cell, type1 on the second
 /// and type2 on the third; rotation 2 puts type2, type3, type1.
 fn rotated(pieces: [Piece; 3], spin: u8) -> [Piece; 3] {
-    let [p1, p2, p3] = pieces;
-    if spin == 1 {
-        [p3, p1, p2]
-    } else {
-        [p2, p3, p1]
-    }
+    turned(spin).map(|from| pieces[from])
 }
 
 /// Writes rotation `spin` of the triangle into `board`.

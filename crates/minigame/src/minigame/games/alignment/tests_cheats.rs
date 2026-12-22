@@ -7,6 +7,9 @@ use std::time::Duration;
 use super::tests_moves::transcript_a_params;
 use super::*;
 
+/// The ticks a pause may last, 60 s: the last one loses the game.
+const PAUSE_CAP_TICKS: u32 = 240;
+
 fn make_session(mask: u32) -> MinigameSession {
     MinigameSession {
         entity_id: 1,
@@ -372,7 +375,7 @@ fn a_pause_ends_as_a_loss_after_the_paused_tick_cap() {
     let mut game = game(1 << 2, transcript_a_board());
     game.message("activateabilitycheat", &cheat(2.0));
     game.message("swappieces", &transcript_a_params());
-    for _ in 1..rules::PAUSE_CAP_TICKS {
+    for _ in 1..PAUSE_CAP_TICKS {
         game.run_tick();
     }
     assert_ne!(game.phase, Phase::Ended, "the cap is not reached yet");
