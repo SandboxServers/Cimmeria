@@ -75,10 +75,6 @@ jobs:
       PREVIOUS_ROUND: ${{ inputs.previous_round }}
       BASE_SHA: ${{ inputs.base_sha }}
       PRIOR_HEAD: ${{ inputs.prior_head }}
-      ART: ${{ runner.temp }}/artifacts
-      PREP: ${{ runner.temp }}/prep
-      OUT: ${{ runner.temp }}/out
-      CONTROL: ${{ runner.temp }}/control
     outputs:
       state: ${{ steps.export.outputs.state }}
       code: ${{ steps.export.outputs.code }}
@@ -97,6 +93,9 @@ jobs:
           ref: ${{ inputs.base_sha }}
           fetch-depth: ${{ inputs.prior_head == '' && 1 || 0 }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\nPREP=%s\nOUT=%s\nCONTROL=%s\n' "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/prep" "$RUNNER_TEMP/out" "$RUNNER_TEMP/control" >> "$GITHUB_ENV"
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -200,13 +199,15 @@ jobs:
     env:
       ROUND: ${{ inputs.round }}
       PR: ${{ inputs.pr }}
-      ART: ${{ runner.temp }}/artifacts
       CODE: ${{ needs.code.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\n' "$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -256,7 +257,6 @@ jobs:
       ROUND: ${{ inputs.round }}
       PREVIOUS_ROUND: ${{ inputs.previous_round }}
       BASE_SHA: ${{ inputs.base_sha }}
-      ART: ${{ runner.temp }}/artifacts
     outputs:
       state: ${{ steps.push.outputs.state || steps.check.outputs.state }}
       head_sha: ${{ steps.push.outputs.head_sha }}
@@ -266,6 +266,9 @@ jobs:
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\n' "$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -342,13 +345,15 @@ jobs:
     env:
       ROUND: ${{ inputs.round }}
       PR: ${{ inputs.pr }}
-      ART: ${{ runner.temp }}/artifacts
       CODE: ${{ needs.push.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\n' "$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -394,7 +399,6 @@ jobs:
     permissions: {}
     env:
       ROUND: ${{ inputs.round }}
-      ART: ${{ runner.temp }}/artifacts
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
     steps:
@@ -402,6 +406,9 @@ jobs:
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\n' "$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -456,10 +463,6 @@ jobs:
     env:
       ROUND: ${{ inputs.round }}
       BASE_SHA: ${{ inputs.base_sha }}
-      ART: ${{ runner.temp }}/artifacts
-      PREP: ${{ runner.temp }}/prep
-      OUT: ${{ runner.temp }}/out
-      CONTROL: ${{ runner.temp }}/control
     outputs:
       state: ${{ steps.export.outputs.state }}
       code: ${{ steps.export.outputs.code }}
@@ -477,6 +480,9 @@ jobs:
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\nPREP=%s\nOUT=%s\nCONTROL=%s\n' "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/prep" "$RUNNER_TEMP/out" "$RUNNER_TEMP/control" >> "$GITHUB_ENV"
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -554,8 +560,6 @@ jobs:
       pull-requests: read
     env:
       ROUND: ${{ inputs.round }}
-      ART: ${{ runner.temp }}/artifacts
-      OUT_DIR: ${{ runner.temp }}/artifacts/ci-r${{ inputs.round }}
       HEAD_SHA: ${{ needs.push.outputs.head_sha }}
       PR_NUMBER: ${{ needs.pr.outputs.pr }}
     outputs:
@@ -565,6 +569,9 @@ jobs:
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\nOUT_DIR=%s\n' "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/artifacts/ci-r$ROUND" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -616,7 +623,6 @@ jobs:
     env:
       ROUND: ${{ inputs.round }}
       PR: ${{ needs.pr.outputs.pr }}
-      ART: ${{ runner.temp }}/artifacts
     outputs:
       state: ${{ steps.finish.outputs.state }}
     steps:
@@ -624,6 +630,9 @@ jobs:
         with:
           ref: ${{ inputs.base_sha }}
           persist-credentials: false
+
+      - name: set the job's folders
+        run: printf 'ART=%s\n' "$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
