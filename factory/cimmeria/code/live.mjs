@@ -7,7 +7,9 @@ async function readVariable(raw, name) {
   try {
     const answer = await raw.req('GET', `/repos/{repo}/actions/variables/${name}`);
     return typeof answer?.value === 'string' ? answer.value : null;
-  } catch {
+  } catch (err) {
+    const status = Number.isInteger(err?.status) ? err.status : 'none';
+    console.error(`factory: live read of ${name} failed (status ${status})`);
     return null;
   }
 }
