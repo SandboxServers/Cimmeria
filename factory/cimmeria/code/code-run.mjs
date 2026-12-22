@@ -2,7 +2,7 @@
 // control copy's rules, runs the agent through the executor boundary and writes what it got. It writes no GitHub output;
 // a later step reads run.json. The prompt and the transcript never reach a file or the log, nor does a denial's text.
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -26,17 +26,27 @@ const DETAIL_MAX = 300;
 /** The first line of a text, cut to 300 characters: the only part of an error that reaches run.json. */
 const firstLine = (text) => String(text ?? '').split('\n')[0].slice(0, DETAIL_MAX);
 
+/** Removes the files a run writes, so a file the model planted (or a link at its name) is never read or kept. */
+const clearOutputs = (role, out) => {
+  for (const name of [OUTPUT[role], 'run.json']) rmSync(join(out, name), { force: true, recursive: true });
+};
+
+/** The detail of a BAD_RESULT. A schema's extra-field error quotes the model's own key, so that case gets a fixed text. */
+const schemaDetail = (error) => (error.endsWith(': not allowed') ? 'the result has a field the schema does not allow' : error);
+
 /**
  * runModel: one coder or reviewer run. Returns { state: 'done', result } or { state: 'stop', code, detail }. Writes run.json
  * into `out` on every outcome, and the result file (result.json or review.json) when the model produced a result.
+ * `handoffError` is set by the CLI when an input file could not be read; the run then stops as BAD_HANDOFF.
  * `control` (the control copy's root) is not read here: the rules and schemas come from this file's own location.
  * @param {{ role: 'implementer'|'reviewer', brief: object, feedback?: object|null, patch?: string, coderResult?: object|null,
- *   conflicts?: string[], workspace: string, out: string, env?: object, lane?: object }} input
+ *   conflicts?: string[], workspace: string, out: string, env?: object, lane?: object, handoffError?: string|null }} input
  */
-export function runModel({ role, brief, feedback = null, patch = '', coderResult = null, conflicts = [], workspace, out, env = process.env, lane = LANE }) {
+export function runModel({ role, brief, feedback = null, patch = '', coderResult = null, conflicts = [], workspace, out, env = process.env, lane = LANE, handoffError = null }) {
   if (!Object.hasOwn(OUTPUT, role)) throw new TypeError(`unknown role: ${role}`);
   const stage = lane.stages[role];
   mkdirSync(out, { recursive: true });
+  clearOutputs(role, out);
   const run = {
     role, model: stage.model, effort: stage.effort, duration_ms: null, turns: null, usage: null,
     denials: { count: 0, shapes: [] }, state: 'stop', code: null, detail: null,
@@ -47,6 +57,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     return state === 'done' ? { state, result } : { state, code, detail: run.detail };
   };
 
+  if (handoffError) return finish('stop', 'BAD_HANDOFF', handoffError);
   const startup = startupRefusal('run', env);
   if (startup) return finish('stop', 'MODEL_FAILED', startup);
   const refused = laneRefusal(env, lane);
@@ -72,10 +83,11 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     cwd: workspace, env: codeEnv(env, stage.agent), input: prompt, encoding: 'utf8', maxBuffer: MAX_BUFFER,
     shell: false, allowDenials: true,
   }, loadPolicy(env));
-  if (r.refused || r.error) return finish('stop', 'MODEL_FAILED', r.refused?.reason ?? 'the model did not start');
-  if (r.status !== 0) return finish('stop', 'MODEL_FAILED', `the model run exited with status ${r.status}`);
+  // The model runs as this user and may have written here; nothing it left is read or kept after this point.
+  clearOutputs(role, out);
 
-  // The envelope's counts and timings only; the transcript and the denials' text stay out of every file.
+  // The envelope's counts and timings only; the transcript and the denials' text stay out of every file. Kept before the
+  // status checks, so a failed run with a denial or a turn limit still records its counts.
   let output;
   try { output = JSON.parse(String(r.stdout ?? '')); } catch { output = undefined; }
   const final = (Array.isArray(output) ? output.findLast((e) => e?.type === 'result') : output) ?? {};
@@ -87,6 +99,9 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     denials: { count: denials.length, shapes: denials.slice(0, 5).map(denialShape) },
   });
 
+  if (r.refused || r.error) return finish('stop', 'MODEL_FAILED', r.refused?.reason ?? 'the model did not start');
+  if (r.status !== 0) return finish('stop', 'MODEL_FAILED', `the model run exited with status ${r.status}`);
+
   let result;
   try {
     result = extractStructured(output);
@@ -94,7 +109,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     return finish('stop', 'MODEL_FAILED', e.message);
   }
   const errors = validate(JSON.parse(schemaText), result);
-  if (errors.length) return finish('stop', 'BAD_RESULT', errors[0]);
+  if (errors.length) return finish('stop', 'BAD_RESULT', schemaDetail(errors[0]));
   writeFileSync(join(out, OUTPUT[role]), JSON.stringify(result, null, 2));
   if (result.status === 'blocked') return finish('stop', 'MODEL_BLOCKED', 'the model reported status blocked');
   return finish('done', null, null, result);
@@ -116,20 +131,31 @@ function parseCli(argv) {
   return values;
 }
 
+/** The handoff option names and the runModel keys they fill. */
+const HANDOFF = Object.freeze({ brief: 'brief', feedback: 'feedback', patch: 'patch', result: 'coderResult', conflicts: 'conflicts' });
+
+/**
+ * readHandoff: the input files the CLI names, as runModel keys. A file that cannot be read or parsed gives back only its
+ * option name as `handoffError`: the parser's text quotes the input, so it is never used.
+ */
+function readHandoff(v) {
+  const handoff = {};
+  for (const [option, key] of Object.entries(HANDOFF)) {
+    if (v[option] === undefined) continue;
+    try {
+      const text = readFileSync(v[option], 'utf8');
+      handoff[key] = option === 'patch' ? text : JSON.parse(text);
+    } catch {
+      return { handoffError: `could not read --${option}` };
+    }
+  }
+  return handoff;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const v = parseCli(process.argv.slice(2));
-    const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
-    const outcome = runModel({
-      role: v.role,
-      brief: readJson(v.brief),
-      feedback: v.feedback ? readJson(v.feedback) : null,
-      patch: v.patch ? readFileSync(v.patch, 'utf8') : '',
-      coderResult: v.result ? readJson(v.result) : null,
-      conflicts: v.conflicts ? readJson(v.conflicts) : [],
-      workspace: v.workspace,
-      out: v.out,
-    });
+    const outcome = runModel({ role: v.role, workspace: v.workspace, out: v.out, ...readHandoff(v) });
     console.log(`code-run ${outcome.state}${outcome.code ? ` ${outcome.code}` : ''}`);
   } catch (e) {
     console.error(`factory: code-run: ${firstLine(e.message)}`);

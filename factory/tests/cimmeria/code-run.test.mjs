@@ -2,9 +2,10 @@
 // is replaced by a stub that returns a fixed envelope, the workspace is a temp folder, and the logins and numbers are invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { modelKey, setModelExecutor, spawnModel } from '../../cimmeria/executor.mjs';
@@ -85,7 +86,11 @@ test('R4-09 a good implementer run writes result.json, runs in the workspace and
     assert.equal(fake.calls.length, 1);
     const { args, opts } = fake.calls[0];
     assert.equal(opts.cwd, workspace);
+    assert.equal(opts.shell, false);
+    assert.equal(opts.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB, '1', 'the model environment is the scrubbed codeEnv');
     assert.equal(Object.hasOwn(opts.env, 'GH_TOKEN'), false, 'the model environment has no GH_TOKEN');
+    const written = readFileSync(join(out, 'run.json'), 'utf8') + readFileSync(join(out, 'result.json'), 'utf8');
+    assert.equal(written.includes(RULES.trim()), false, 'the rules and the prompt are not written');
     for (const flag of ['--plugin-dir', '--dangerously-skip-permissions', '--strict-mcp-config']) assert.ok(args.includes(flag), flag);
     assert.equal(argAfter(args, '--setting-sources'), 'user');
     assert.equal(argAfter(args, '--agent'), 'cimmeria-factory:rust-implementer');
@@ -93,6 +98,57 @@ test('R4-09 a good implementer run writes result.json, runs in the workspace and
     assert.equal(argAfter(args, '--effort'), LANE.stages.implementer.effort);
     assert.equal(opts.input.startsWith(RULES), true, 'the prompt starts with the control copy rules');
     assert.equal(opts.input.includes('PLANTED RULES'), false, 'a rules file planted in the workspace is not used');
+  });
+});
+
+test('R4-09 a failed run still records its denial count', () => {
+  withScratch(({ workspace, out }) => {
+    const denial = { tool_name: 'Bash', tool_input: { command: 'cat secret-token-text' } };
+    const fake = stubRun({ status: 1, stdout: envelope(RESULT, { permission_denials: [denial] }), stderr: '' });
+    const got = withExecutor(fake.exec, () => runModel({ role: 'implementer', brief: BRIEF, workspace, out, env: ENV, lane: LANE_ON }));
+    assert.equal(got.code, 'MODEL_FAILED');
+    const run = readJson(join(out, 'run.json'));
+    assert.equal(run.denials.count, 1);
+    assert.equal(readFileSync(join(out, 'run.json'), 'utf8').includes('secret-token-text'), false);
+  });
+});
+
+test('R4-09 files the model planted in out are removed, so a failed run reads none of them', () => {
+  withScratch(({ workspace, out }) => {
+    const exec = () => {
+      writeFileSync(join(out, 'result.json'), JSON.stringify(RESULT));
+      return { status: 1, stdout: '', stderr: 'boom' };
+    };
+    const got = withExecutor(exec, () => runModel({ role: 'implementer', brief: BRIEF, workspace, out, env: ENV, lane: LANE_ON }));
+    assert.equal(got.code, 'MODEL_FAILED');
+    assert.equal(existsSync(join(out, 'result.json')), false);
+    assert.equal(readJson(join(out, 'run.json')).state, 'stop');
+  });
+});
+
+test('R4-09 a schema error names no model key in run.json', () => {
+  withScratch(({ workspace, out }) => {
+    const fake = stubRun({ status: 0, stdout: envelope({ ...RESULT, 'secret-token-text': 'x' }), stderr: '' });
+    const got = withExecutor(fake.exec, () => runModel({ role: 'implementer', brief: BRIEF, workspace, out, env: ENV, lane: LANE_ON }));
+    assert.equal(got.code, 'BAD_RESULT');
+    assert.equal(readFileSync(join(out, 'run.json'), 'utf8').includes('secret-token-text'), false);
+  });
+});
+
+test('R4-09 an unreadable handoff file stops as BAD_HANDOFF and its text reaches no output', () => {
+  withScratch(({ workspace, out }) => {
+    const brief = join(dirname(out), 'brief.json');
+    writeFileSync(brief, '{"issue": secret-token-text}');
+    const cli = fileURLToPath(new URL('../../cimmeria/code/code-run.mjs', import.meta.url));
+    const r = spawnSync(process.execPath, [cli, '--role', 'implementer', '--brief', brief, '--workspace', workspace, '--out', out], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout.trim(), 'code-run stop BAD_HANDOFF');
+    assert.equal(r.stderr.includes('secret-token-text'), false);
+    assert.equal(r.stdout.includes('secret-token-text'), false);
+    const run = readJson(join(out, 'run.json'));
+    assert.equal(run.code, 'BAD_HANDOFF');
+    assert.equal(run.detail, 'could not read --brief');
+    assert.equal(readFileSync(join(out, 'run.json'), 'utf8').includes('secret-token-text'), false);
   });
 });
 
