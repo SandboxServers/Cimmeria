@@ -7,6 +7,10 @@ Discovers every ``*.pf`` file under ``crates/``, checks that the sibling
 ``--check-only``) rebuilds generated Rust into a temp file to catch drift
 against the checked-in ``.rs`` and ``proofc_prelude.rs``. No Cargo compile is required.
 
+A crate has one ``proofc_prelude.rs``, so every kernel in it must be built with
+the same ``--prelude-rng`` mode: ``always`` if any of the crate's kernels uses
+``Rng<T>``, else ``auto``, which leaves the random-number support out.
+
 Usage
 -----
     python tools/verify-kernels.py
@@ -25,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -126,6 +131,16 @@ def rs_path_for(kernel: Path) -> Path:
 def prelude_path_for(kernel: Path) -> Path:
     crate = kernel.relative_to(CRATES_DIR).parts[0]
     return CRATES_DIR / crate / "src" / "proofc_prelude.rs"
+
+
+def prelude_rng_for(kernel: Path) -> str:
+    """The ``--prelude-rng`` mode for the prelude of ``kernel``'s crate."""
+    crate = kernel.relative_to(CRATES_DIR).parts[0]
+    for source in (CRATES_DIR / crate).rglob("*.pf"):
+        code = re.sub(r"//.*", "", source.read_text(encoding="utf-8"))
+        if re.search(r"\bRng<", code):
+            return "always"
+    return "auto"
 
 
 def find_orphans() -> list[Path]:
@@ -244,6 +259,8 @@ def drift_kernel(proofc: Path, kernel: Path, rs: Path, result: KernelResult) -> 
                 PRELUDE,
                 "--prelude-out",
                 str(prelude_out),
+                "--prelude-rng",
+                prelude_rng_for(kernel),
                 "-o",
                 str(out),
             ],

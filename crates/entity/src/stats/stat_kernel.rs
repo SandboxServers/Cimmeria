@@ -57,13 +57,13 @@ impl StatBounds {
     ///
     /// Returns [`ContractError::InvariantViolation`] unless `min <= cur && cur <= max` holds.
     pub fn try_new(min: i32, cur: i32, max: i32) -> core::result::Result<Self, ContractError> {
-        let __ht_holds: bool = (|| -> core::option::Option<bool> {
+        let __pf_holds: bool = (|| -> core::option::Option<bool> {
             core::option::Option::Some(
                 (min as i128) <= (cur as i128) && (cur as i128) <= (max as i128),
             )
         })()
         .unwrap_or(false);
-        if __ht_holds {
+        if __pf_holds {
             core::result::Result::Ok(Self { min, cur, max })
         } else {
             core::result::Result::Err(ContractError::InvariantViolation {
@@ -122,10 +122,10 @@ pub fn normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> StatBounds 
 /// - `value > s.max ==> s.cur == s.max`
 /// - `value >= s.min && value <= s.max ==> s.cur == value`
 pub fn set_current(s: &mut StatBounds, value: i32) -> i32 {
-    let __ht_orig_s: &mut StatBounds = s;
-    let mut s: StatBounds = *__ht_orig_s;
+    let __pf_orig_s: &mut StatBounds = s;
+    let mut s: StatBounds = *__pf_orig_s;
     s.cur = value.clamp(s.min, s.max);
-    *__ht_orig_s = s;
+    *__pf_orig_s = s;
     s.cur
 }
 
@@ -141,13 +141,13 @@ pub fn set_current(s: &mut StatBounds, value: i32) -> i32 {
 /// - `delta <= 0 ==> s.cur <= old(s.cur)`
 /// - `s.cur == old(s.cur) ==> result == 0`
 pub fn change_stat(s: &mut StatBounds, delta: i32) -> i32 {
-    let __ht_orig_s: &mut StatBounds = s;
-    let mut s: StatBounds = *__ht_orig_s;
+    let __pf_orig_s: &mut StatBounds = s;
+    let mut s: StatBounds = *__pf_orig_s;
     let prev: i32 = s.cur;
     s.cur = s.cur.saturating_add(delta).clamp(s.min, s.max);
-    let __ht_result: i32 = s.cur.saturating_sub(prev);
-    *__ht_orig_s = s;
-    __ht_result
+    let __pf_result: i32 = s.cur.saturating_sub(prev);
+    *__pf_orig_s = s;
+    __pf_result
 }
 
 /// Sets dynamic maximum, pulling min down if needed and clamping cur into [min, max].
@@ -161,14 +161,14 @@ pub fn change_stat(s: &mut StatBounds, delta: i32) -> i32 {
 /// - `old(s.min) <= new_max ==> s.min == old(s.min)`
 /// - `s.min <= s.cur && s.cur <= s.max`
 pub fn set_max(s: &mut StatBounds, new_max: i32) {
-    let __ht_orig_s: &mut StatBounds = s;
-    let mut s: StatBounds = *__ht_orig_s;
+    let __pf_orig_s: &mut StatBounds = s;
+    let mut s: StatBounds = *__pf_orig_s;
     s.max = new_max;
     if s.min > s.max {
         s.min = s.max;
     }
     s.cur = s.cur.clamp(s.min, s.max);
-    *__ht_orig_s = s;
+    *__pf_orig_s = s;
 }
 
 /// Sets dynamic minimum, pushing max up if needed and clamping cur into [min, max].
@@ -182,14 +182,14 @@ pub fn set_max(s: &mut StatBounds, new_max: i32) {
 /// - `old(s.max) >= new_min ==> s.max == old(s.max)`
 /// - `s.min <= s.cur && s.cur <= s.max`
 pub fn set_min(s: &mut StatBounds, new_min: i32) {
-    let __ht_orig_s: &mut StatBounds = s;
-    let mut s: StatBounds = *__ht_orig_s;
+    let __pf_orig_s: &mut StatBounds = s;
+    let mut s: StatBounds = *__pf_orig_s;
     s.min = new_min;
     if s.max < s.min {
         s.max = s.min;
     }
     s.cur = s.cur.clamp(s.min, s.max);
-    *__ht_orig_s = s;
+    *__pf_orig_s = s;
 }
 
 /// Computes non-negative level-scaled max stat: max(0, base + per_level * (max(level, 1) - 1)).
@@ -296,13 +296,13 @@ mod tests {
 
     #[test]
     fn function_normalize_bounds_accepts_valid_inputs() {
-        fn __ht_case(raw_min: i32, raw_cur: i32, raw_max: i32) {
-            let __ht_result: StatBounds = super::normalize_bounds(raw_min, raw_cur, raw_max);
+        fn __pf_case(raw_min: i32, raw_cur: i32, raw_max: i32) {
+            let __pf_result: StatBounds = super::normalize_bounds(raw_min, raw_cur, raw_max);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (__ht_result.min as i128) <= (__ht_result.cur as i128)
-                            && (__ht_result.cur as i128) <= (__ht_result.max as i128),
+                        (__pf_result.min as i128) <= (__pf_result.cur as i128)
+                            && (__pf_result.cur as i128) <= (__pf_result.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -311,7 +311,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw_min as i128) <= (raw_max as i128)) || (__ht_result.min as i128) == (raw_min as i128) && (__ht_result.max as i128) == (raw_max as i128))
+                    core::option::Option::Some(!((raw_min as i128) <= (raw_max as i128)) || (__pf_result.min as i128) == (raw_min as i128) && (__pf_result.max as i128) == (raw_max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -319,7 +319,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw_min as i128) > (raw_max as i128)) || (__ht_result.min as i128) == (raw_max as i128) && (__ht_result.cur as i128) == (raw_max as i128) && (__ht_result.max as i128) == (raw_max as i128))
+                    core::option::Option::Some(!((raw_min as i128) > (raw_max as i128)) || (__pf_result.min as i128) == (raw_max as i128) && (__pf_result.cur as i128) == (raw_max as i128) && (__pf_result.max as i128) == (raw_max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -327,31 +327,31 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw_min as i128) <= (raw_cur as i128) && (raw_cur as i128) <= (raw_max as i128)) || (__ht_result.cur as i128) == (raw_cur as i128))
+                    core::option::Option::Some(!((raw_min as i128) <= (raw_cur as i128) && (raw_cur as i128) <= (raw_max as i128)) || (__pf_result.cur as i128) == (raw_cur as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
                 "postcondition must hold: raw_min <= raw_cur && raw_cur <= raw_max ==> result.cur == raw_cur"
             );
         }
-        __ht_case(0i32, 0i32, 0i32);
-        __ht_case(1i32, -2147483648i32, -1i32);
-        __ht_case(2i32, 2i32, 1i32);
-        __ht_case(-1i32, 0i32, 2147483647i32);
-        __ht_case(-2147483648i32, -2147483648i32, 2i32);
-        __ht_case(2147483647i32, 2i32, 0i32);
+        __pf_case(0i32, 0i32, 0i32);
+        __pf_case(1i32, -2147483648i32, -1i32);
+        __pf_case(2i32, 2i32, 1i32);
+        __pf_case(-1i32, 0i32, 2147483647i32);
+        __pf_case(-2147483648i32, -2147483648i32, 2i32);
+        __pf_case(2147483647i32, 2i32, 0i32);
     }
 
     #[test]
     fn function_set_current_accepts_valid_inputs() {
-        fn __ht_case(mut s: StatBounds, value: i32) {
-            let __ht_old_s: StatBounds = s;
-            let __ht_result: i32 = super::set_current(&mut s, value);
+        fn __pf_case(mut s: StatBounds, value: i32) {
+            let __pf_old_s: StatBounds = s;
+            let __pf_result: i32 = super::set_current(&mut s, value);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (s.min as i128) == (__ht_old_s.min as i128)
-                            && (s.max as i128) == (__ht_old_s.max as i128),
+                        (s.min as i128) == (__pf_old_s.min as i128)
+                            && (s.max as i128) == (__pf_old_s.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -360,7 +360,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((__ht_result as i128) == (s.cur as i128))
+                    core::option::Option::Some((__pf_result as i128) == (s.cur as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -408,21 +408,21 @@ mod tests {
                 "invariant must hold: min <= cur && cur <= max"
             );
         }
-        __ht_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -2147483648i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-2147483648i32, -2147483648i32, 2i32).unwrap(),
             2i32,
         );
-        __ht_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(0i32, 0i32, 0i32).unwrap(),
             2147483647i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -1i32,
         );
@@ -430,14 +430,14 @@ mod tests {
 
     #[test]
     fn function_change_stat_accepts_valid_inputs() {
-        fn __ht_case(mut s: StatBounds, delta: i32) {
-            let __ht_old_s: StatBounds = s;
-            let __ht_result: i32 = super::change_stat(&mut s, delta);
+        fn __pf_case(mut s: StatBounds, delta: i32) {
+            let __pf_old_s: StatBounds = s;
+            let __pf_result: i32 = super::change_stat(&mut s, delta);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (s.min as i128) == (__ht_old_s.min as i128)
-                            && (s.max as i128) == (__ht_old_s.max as i128),
+                        (s.min as i128) == (__pf_old_s.min as i128)
+                            && (s.max as i128) == (__pf_old_s.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -447,7 +447,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((delta as i128) >= 0i128) || (s.cur as i128) >= (__ht_old_s.cur as i128),
+                        !((delta as i128) >= 0i128) || (s.cur as i128) >= (__pf_old_s.cur as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -457,7 +457,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((delta as i128) <= 0i128) || (s.cur as i128) <= (__ht_old_s.cur as i128),
+                        !((delta as i128) <= 0i128) || (s.cur as i128) <= (__pf_old_s.cur as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -467,8 +467,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((s.cur as i128) == (__ht_old_s.cur as i128))
-                            || (__ht_result as i128) == 0i128,
+                        !((s.cur as i128) == (__pf_old_s.cur as i128))
+                            || (__pf_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -486,30 +486,30 @@ mod tests {
                 "invariant must hold: min <= cur && cur <= max"
             );
         }
-        __ht_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(-1i32, -1i32, 1i32).unwrap(),
             -2147483648i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-2147483648i32, -2147483648i32, -1i32).unwrap(),
             -1i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-1i32, 2i32, 2147483647i32).unwrap(),
             0i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(0i32, 0i32, 0i32).unwrap(),
             2147483647i32,
         );
-        __ht_case(StatBounds::try_new(-1i32, -1i32, 1i32).unwrap(), 2i32);
+        __pf_case(StatBounds::try_new(-1i32, -1i32, 1i32).unwrap(), 2i32);
     }
 
     #[test]
     fn function_set_max_accepts_valid_inputs() {
-        fn __ht_case(mut s: StatBounds, new_max: i32) {
-            let __ht_old_s: StatBounds = s;
+        fn __pf_case(mut s: StatBounds, new_max: i32) {
+            let __pf_old_s: StatBounds = s;
             super::set_max(&mut s, new_max);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
@@ -522,7 +522,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((__ht_old_s.min as i128) > (new_max as i128))
+                        !((__pf_old_s.min as i128) > (new_max as i128))
                             || (s.min as i128) == (new_max as i128),
                     )
                 })(),
@@ -533,8 +533,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((__ht_old_s.min as i128) <= (new_max as i128))
-                            || (s.min as i128) == (__ht_old_s.min as i128),
+                        !((__pf_old_s.min as i128) <= (new_max as i128))
+                            || (s.min as i128) == (__pf_old_s.min as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -562,21 +562,21 @@ mod tests {
                 "invariant must hold: min <= cur && cur <= max"
             );
         }
-        __ht_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -2147483648i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-2147483648i32, -2147483648i32, 2i32).unwrap(),
             2i32,
         );
-        __ht_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(0i32, 0i32, 0i32).unwrap(),
             2147483647i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -1i32,
         );
@@ -584,8 +584,8 @@ mod tests {
 
     #[test]
     fn function_set_min_accepts_valid_inputs() {
-        fn __ht_case(mut s: StatBounds, new_min: i32) {
-            let __ht_old_s: StatBounds = s;
+        fn __pf_case(mut s: StatBounds, new_min: i32) {
+            let __pf_old_s: StatBounds = s;
             super::set_min(&mut s, new_min);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
@@ -598,7 +598,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((__ht_old_s.max as i128) < (new_min as i128))
+                        !((__pf_old_s.max as i128) < (new_min as i128))
                             || (s.max as i128) == (new_min as i128),
                     )
                 })(),
@@ -609,8 +609,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((__ht_old_s.max as i128) >= (new_min as i128))
-                            || (s.max as i128) == (__ht_old_s.max as i128),
+                        !((__pf_old_s.max as i128) >= (new_min as i128))
+                            || (s.max as i128) == (__pf_old_s.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -638,21 +638,21 @@ mod tests {
                 "invariant must hold: min <= cur && cur <= max"
             );
         }
-        __ht_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 0i32, 0i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -2147483648i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-2147483648i32, -2147483648i32, 2i32).unwrap(),
             2i32,
         );
-        __ht_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
-        __ht_case(
+        __pf_case(StatBounds::try_new(0i32, 2i32, 2i32).unwrap(), 0i32);
+        __pf_case(
             StatBounds::try_new(0i32, 0i32, 0i32).unwrap(),
             2147483647i32,
         );
-        __ht_case(
+        __pf_case(
             StatBounds::try_new(-1i32, 0i32, 2147483647i32).unwrap(),
             -1i32,
         );
@@ -660,11 +660,11 @@ mod tests {
 
     #[test]
     fn function_scale_stat_max_accepts_valid_inputs() {
-        fn __ht_case(base: i32, per_level: i32, level: i32) {
-            let __ht_result: i32 = super::scale_stat_max(base, per_level, level);
+        fn __pf_case(base: i32, per_level: i32, level: i32) {
+            let __pf_result: i32 = super::scale_stat_max(base, per_level, level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((__ht_result as i128) >= 0i128)
+                    core::option::Option::Some((__pf_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -674,7 +674,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((level as i128) <= 1i128 && (base as i128) >= 0i128)
-                            || (__ht_result as i128) == (base as i128),
+                            || (__pf_result as i128) == (base as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -685,7 +685,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((level as i128) <= 1i128 && (base as i128) < 0i128)
-                            || (__ht_result as i128) == 0i128,
+                            || (__pf_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -696,7 +696,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((base as i128) >= 0i128 && (per_level as i128) >= 0i128)
-                            || (__ht_result as i128) >= (base as i128),
+                            || (__pf_result as i128) >= (base as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -704,11 +704,11 @@ mod tests {
                 "postcondition must hold: base >= 0 && per_level >= 0 ==> result >= base"
             );
         }
-        __ht_case(0i32, 0i32, 0i32);
-        __ht_case(1i32, -2147483648i32, 2i32);
-        __ht_case(-1i32, -1i32, 1i32);
-        __ht_case(2i32, 0i32, 2147483647i32);
-        __ht_case(-2147483648i32, -2147483648i32, -1i32);
-        __ht_case(2147483647i32, -1i32, 0i32);
+        __pf_case(0i32, 0i32, 0i32);
+        __pf_case(1i32, -2147483648i32, 2i32);
+        __pf_case(-1i32, -1i32, 1i32);
+        __pf_case(2i32, 0i32, 2147483647i32);
+        __pf_case(-2147483648i32, -2147483648i32, -1i32);
+        __pf_case(2147483647i32, -1i32, 0i32);
     }
 }
