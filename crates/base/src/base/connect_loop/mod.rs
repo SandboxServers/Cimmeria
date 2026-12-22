@@ -32,11 +32,16 @@ mod account_arms;
 mod bundle_drop;
 mod cell_arms;
 mod cell_send;
+mod client_framing_kernel;
+#[cfg(test)]
+mod client_framing_tests;
 mod encrypted;
 #[cfg(test)]
 mod relaunch_tests;
 
 pub(crate) use encrypted::handle_encrypted_datagram;
+
+use client_framing_kernel::{payload_span, ClientFraming};
 
 /// Main receive loop -- one per running `BaseService`.
 ///
@@ -442,37 +447,21 @@ async fn handle_datagram_with_issuer(
     }
 }
 
-/// Read a CONSTANT_LENGTH payload (no length prefix, fixed size).
-pub(super) fn read_constant_payload<'a>(
+/// Reads the payload at `*offset` and moves `*offset` past it. `None` when the
+/// bundle ends before the payload does.
+pub(super) fn read_payload<'a>(
     body: &'a [u8],
     offset: &mut usize,
-    size: usize,
+    framing: ClientFraming,
 ) -> Option<&'a [u8]> {
-    if *offset + size > body.len() {
-        return None;
-    }
-    let payload = &body[*offset..*offset + size];
-    *offset += size;
-    Some(payload)
-}
-
-/// Read a WORD_LENGTH payload (u16 length prefix).
-pub(super) fn read_word_length_payload<'a>(body: &'a [u8], offset: &mut usize) -> Option<&'a [u8]> {
-    if *offset + 2 > body.len() {
-        return None;
-    }
-    let word_len = u16::from_le_bytes([body[*offset], body[*offset + 1]]) as usize;
-    *offset += 2;
-    if *offset + word_len > body.len() {
-        return None;
-    }
-    let payload = &body[*offset..*offset + word_len];
-    *offset += word_len;
-    Some(payload)
+    let span = payload_span(body, *offset, framing)?;
+    *offset = span.end;
+    Some(&body[span.start..span.end])
 }
 
 #[cfg(test)]
 mod tests {
+    use super::client_framing_kernel::client_message_framing;
     use super::*;
     use crate::test_support::LogCapture;
 
@@ -561,7 +550,7 @@ mod tests {
         // AVATAR_UPD_IMPLICIT: CONSTANT_LENGTH = 36
         let buf = vec![0xAAu8; 36];
         let mut offset = 0usize;
-        let payload = read_constant_payload(&buf, &mut offset, 36);
+        let payload = read_payload(&buf, &mut offset, client_message_framing(0x02));
         assert!(payload.is_some());
         assert_eq!(offset, 36);
         assert_eq!(payload.unwrap().len(), 36);
@@ -572,7 +561,7 @@ mod tests {
         // AVATAR_UPDW_IMPLICIT: CONSTANT_LENGTH = 36
         let buf = vec![0xBBu8; 36];
         let mut offset = 0usize;
-        let payload = read_constant_payload(&buf, &mut offset, 36);
+        let payload = read_payload(&buf, &mut offset, client_message_framing(0x04));
         assert!(payload.is_some());
         assert_eq!(offset, 36);
         assert_eq!(payload.unwrap().len(), 36);
@@ -583,7 +572,7 @@ mod tests {
         // AVATAR_UPDW_EXPLICIT: CONSTANT_LENGTH = 40
         let buf = vec![0xCCu8; 40];
         let mut offset = 0usize;
-        let payload = read_constant_payload(&buf, &mut offset, 40);
+        let payload = read_payload(&buf, &mut offset, client_message_framing(0x05));
         assert!(payload.is_some());
         assert_eq!(offset, 40);
         assert_eq!(payload.unwrap().len(), 40);
