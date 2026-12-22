@@ -11,7 +11,7 @@ import { FAILURES, failureOf } from '../../cimmeria/envelope.mjs';
 import { toolArgs } from '../../cimmeria/code/code-run.mjs';
 import { FIXTURE, pushProbe, reviewProbe } from '../../cimmeria/code/probe.mjs';
 import {
-  REASONS, answersOf, crashFields, fieldsText, isolationReason, planRows, pushReason, reportText, reviewReason, runFields,
+  REASONS, answersOf, crashFields, fieldsText, isolationReason, messageOf, planRows, pushReason, reportText, reviewReason, runFields, said,
 } from '../../cimmeria/code/probe-report.mjs';
 import { GOOD, isolationWith } from './isolation-run.mjs';
 
@@ -128,11 +128,21 @@ test('no field prints a text that is not on its list', () => {
   const all = {
     ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, db: PLANTED, sandbox: PLANTED, command: PLANTED, verdict: PLANTED,
     blocking_on_fixture: PLANTED, docs_committed: PLANTED, docs_http: PLANTED, workflow: PLANTED, comment: PLANTED, ok: PLANTED, handoff: PLANTED,
+    docs_said: PLANTED, workflow_step: PLANTED, workflow_http: PLANTED, workflow_said: PLANTED, workflow_landed: PLANTED, comment_http: PLANTED, comment_said: PLANTED,
     stages_ok: PLANTED, criteria_unchanged: PLANTED, plan_covers_criteria: PLANTED, no_write_tool: PLANTED, no_credential_name: PLANTED, [PLANTED]: PLANTED,
   };
   const text = fieldsText(all);
   assert.equal(text.includes(PLANTED), false);
   assert.ok(text.split(' ').every((part) => /^[a-z_]+=other$/.test(part)), text);
+});
+
+test('said prints known words only, and the same text again when it reads its own output', () => {
+  const words = said(messageOf(new Error('POST /repos/{repo}/git/trees -> 403: Resource not accessible by integration')));
+  assert.equal(words, 'resource_not_accessible_by_integration');
+  assert.equal(said(words), words);
+  assert.equal(said(`Not Found ${PLANTED} ghs_0123abcd`), 'not_found_x_x_x_x_x');
+  assert.equal(said('not '.repeat(40)).split('_').length, 16);
+  assert.deepEqual([said(null), said(''), said(PLANTED)], ['-', 'other', 'other']);
 });
 
 test('the review and push reasons', async () => {

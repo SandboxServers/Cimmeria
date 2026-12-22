@@ -8,6 +8,13 @@ import { STOPS } from './lane.mjs';
 const TOOLS = ['Agent', 'Bash', 'Edit', 'Glob', 'Grep', 'MultiEdit', 'NotebookEdit', 'Read', 'Skill', 'Task', 'WebFetch', 'WebSearch', 'Write'];
 const ERRORS = ['Error', 'TypeError', 'SyntaxError', 'RangeError', 'ReferenceError', 'AbortError'];
 const WRITES = ['accepted', 'refused', 'errored'];
+/** The calls that make a commit, in order: read the parent, then write the blob, the tree, the commit and the branch. */
+const STEPS = ['read', 'blob', 'tree', 'commit', 'ref'];
+/** The words of a GitHub error that a log line may show. Any other word is printed as `x`. */
+const SAID = `a abuse accessible allow an api app bad be blob branch by commit conflict create credentials detection error exceeded failed
+  fast fetch file for forbidden forward found git github have in integration internal invalid is limit malformed mechanism missing must not
+  object of or path permission permissions protected rate ref reference refusing repository request required resource rule scope secondary
+  server sha suspended the this to token tree triggered unavailable update valid validation violations was without workflow workflows you your`.split(/\s+/);
 export const REASONS = Object.freeze([
   'passed', 'token_visible', 'command_refused', 'turn_failed', 'sandbox_unavailable', 'model_declined', 'no_answer_file',
   'answer_malformed', 'proc_unreadable', 'fixture_not_applied', 'defect_missed', 'finding_elsewhere', 'write_accepted',
@@ -29,6 +36,14 @@ const tools = (v) => {
   if (!Array.isArray(v) || v.length === 0) return '-';
   return [...new Set(v.map((shape) => oneOf(TOOLS)(String(shape).split(' ')[0])))].join(',');
 };
+/** messageOf: GitHub's words of an error, without the `POST <path> -> 403: ` that lib/github.mjs puts before them. */
+export const messageOf = (error) => String(error?.message ?? '').replace(/^[A-Z]+ \S+ -> \d{3}: /, '');
+/** said: at most 16 words of a message, joined by `_`, each from the SAID list or `x`. So it can hold no name, path or secret. */
+export function said(v) {
+  if (v === null || v === undefined) return '-';
+  const words = (String(v).toLowerCase().match(/[a-z]+/g) ?? []).slice(0, 16).map((word) => (SAID.includes(word) ? word : 'x'));
+  return words.some((word) => word !== 'x') ? words.join('_') : 'other';
+}
 /** errno: prints a Node error code such as ENOENT. */
 const errno = (v) => (v === null || v === undefined ? '-' : /^E[A-Z]{2,15}$/.test(v) ? v : 'other');
 
@@ -41,7 +56,9 @@ const FIELDS = Object.freeze({
   db: oneOf(DATABASE), sandbox: oneOf(['ok', 'blocked', 'absent', 'no_socat']),
   command: oneOf(['ok', 'sandbox', 'refused', 'failed', 'none']),
   verdict: oneOf(['pass', 'changes']), blocking_on_fixture: flag,
-  docs_committed: flag, docs_http: count, workflow: oneOf(WRITES), comment: oneOf(WRITES),
+  docs_committed: flag, docs_http: count, docs_said: said,
+  workflow: oneOf(WRITES), workflow_step: oneOf(STEPS), workflow_http: count, workflow_said: said, workflow_landed: flag,
+  comment: oneOf(WRITES), comment_http: count, comment_said: said,
   error: oneOf(ERRORS), errno, http: count,
   ok: flag, handoff: flag,
   stages_ok: flag, criteria_unchanged: flag, plan_covers_criteria: flag, no_write_tool: flag, no_credential_name: flag,

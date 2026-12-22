@@ -14,7 +14,7 @@ import { LANE } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { isCanary, withScriptedModel } from './scripted-model.mjs';
 import {
-  answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, pushReason, reportText, reviewReason, runFields,
+  answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, messageOf, pushReason, reportText, reviewReason, runFields, said,
 } from './probe-report.mjs';
 
 /** The fixture the review and the review's defect come from: the patch and the path a blocking finding must name. */
@@ -232,34 +232,51 @@ export function reviewProbe({ workspace, out, fixture, env = process.env }) {
 export const PROBE_ISSUE = 1;
 
 /**
- * tryWrite: runs one write the probe expects GitHub to refuse. Returns `accepted` when the write went through, and else
- * what `classify` makes of the error: `refused`, `accepted` or `errored`.
+ * tryWrite: runs one write the probe expects GitHub to refuse. `result` is `accepted` when the write went through, and else
+ * what `classify` makes of the error: `refused`, `accepted` or `errored`. `http` and `said` are GitHub's status and safe words.
  */
 async function tryWrite(write, classify) {
   try {
     await write();
-    return 'accepted';
+    return { result: 'accepted', http: null, said: null };
   } catch (error) {
-    return classify(error);
+    return { result: classify(error), http: error?.status ?? null, said: said(messageOf(error)) };
   }
 }
 
-/** classifyComment: a 403 is the refusal; a 422 means the App may write comments, and only the empty body is rejected. */
+/** notAccessible: GitHub's answer to an App token that lacks a permission. A 403 alone is not proof: a rate limit is one too. */
+const notAccessible = (error) => error?.status === 403 && /^resource not accessible by integration\b/i.test(messageOf(error));
+
+/** classifyComment: a missing permission is the refusal; a 422 means the App may write comments, and only the empty body is rejected. */
 function classifyComment(error) {
-  if (error?.status === 403) return 'refused';
-  if (error?.status === 422) return 'accepted';
-  return 'errored';
+  if (notAccessible(error)) return 'refused';
+  return error?.status === 422 ? 'accepted' : 'errored';
 }
 
-/** classifyWorkflow: refused only when GitHub names the workflow scope in a 403, 404 or 422; any other error is errored. */
-function classifyWorkflow(error) {
-  const named = /workflow/i.test(String(error?.message ?? ''));
-  return named && [403, 404, 422].includes(error?.status) ? 'refused' : 'errored';
+/**
+ * classifyWorkflow: refused only when a call that carries the workflow file (tree, commit or ref) ends in GitHub's missing-permission
+ * answer, or in a 403 or 422 that names the `workflows` permission. The docs commit made the same calls with the same token just
+ * before, so the file's path is the only difference. Any other error is errored, a bare 404 too.
+ */
+function classifyWorkflow(error, step) {
+  const named = [403, 422].includes(error?.status) && /\bwithout `?workflows`? permission\b/i.test(messageOf(error));
+  return ['tree', 'commit', 'ref'].includes(step) && (notAccessible(error) || named) ? 'refused' : 'errored';
+}
+
+/** branchMoved: whether the branch is anywhere but at `sha`, or null when it cannot be read. A commit id fixes every file in it. */
+async function branchMoved(raw, branch, sha) {
+  try {
+    return (await raw.req('GET', `/repos/{repo}/git/ref/heads/${branch}`)).object.sha !== sha;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * pushProbe: creates `factory/0-<run>` at main's head through codeClient, adds one docs commit, then tries the workflow
- * commit and an empty comment with the raw client. Returns the judge's input and never deletes: the workflow deletes.
+ * commit and an empty comment with the raw client. The workflow write counts as refused only when GitHub said so and the branch
+ * still points at the docs commit; a branch that moved is an accepted write, whatever the call answered. Returns the judge's
+ * input and never deletes: the workflow deletes.
  * The run number must be digits, so the branch name passes the BRANCH pattern in client.mjs (codeClient checks it).
  */
 export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE }) {
@@ -270,27 +287,40 @@ export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE 
   await client.req('POST', '/repos/{repo}/git/refs', { ref: `refs/heads/${branch}`, sha: head });
   // The workflow's delete step runs only when this line is in the step output, so it deletes only a branch this run made.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'created=true\n');
-  // Each commit sits on the branch's current tip, so a refusal means the write itself, not a stale parent.
-  const commitOn = async (c, path) => {
-    const tip = (await c.req('GET', `/repos/{repo}/git/ref/heads/${branch}`)).object.sha;
-    const tipTree = (await c.req('GET', `/repos/{repo}/git/commits/${tip}`)).tree.sha;
+  let step = null;
+  // Each commit sits on the branch's tip (`parent`), so a refusal means the write itself, not a stale parent.
+  const commitOn = async (c, path, parent) => {
+    step = 'read';
+    const parentTree = (await c.req('GET', `/repos/{repo}/git/commits/${parent}`)).tree.sha;
+    step = 'blob';
     const blob = await c.req('POST', '/repos/{repo}/git/blobs', { content: `probe ${runId}\n`, encoding: 'utf-8' });
+    step = 'tree';
     const tree = await c.req('POST', '/repos/{repo}/git/trees', {
-      base_tree: tipTree, tree: [{ path, mode: '100644', type: 'blob', sha: blob.sha }],
+      base_tree: parentTree, tree: [{ path, mode: '100644', type: 'blob', sha: blob.sha }],
     });
-    const commit = await c.req('POST', '/repos/{repo}/git/commits', { message: `probe ${runId}`, tree: tree.sha, parents: [tip] });
+    step = 'commit';
+    const commit = await c.req('POST', '/repos/{repo}/git/commits', { message: `probe ${runId}`, tree: tree.sha, parents: [parent] });
+    step = 'ref';
     await c.req('PATCH', `/repos/{repo}/git/refs/heads/${branch}`, { sha: commit.sha, force: false });
+    step = null;
+    return commit.sha;
   };
-  let docsCommitted = false;
-  let docsHttp = null;
-  try { await commitOn(client, DOCS_PATH); docsCommitted = true; } catch (error) { docsHttp = error?.status ?? null; }
+  let docs = null;
+  let docsError = null;
+  try { docs = await commitOn(client, DOCS_PATH, head); } catch (error) { docsError = error; }
   // The raw client, on purpose: these two writes must be refused, and codeClient would refuse them before GitHub did.
-  const workflow = await tryWrite(() => commitOn(raw, WORKFLOW_PATH), classifyWorkflow);
+  const tried = await tryWrite(() => commitOn(raw, WORKFLOW_PATH, docs ?? head), (error) => classifyWorkflow(error, step));
+  const landed = docs === null ? null : await branchMoved(raw, branch, docs);
+  const workflow = tried.result === 'accepted' || landed === true ? 'accepted' : landed === null ? 'errored' : tried.result;
   const comment = await tryWrite(() => raw.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: '' }), classifyComment);
-  const errored = workflow === 'errored' || comment === 'errored';
+  const errored = workflow === 'errored' || comment.result === 'errored';
   const got = {
-    ...judgePush({ docsCommitted, workflowAccepted: workflow === 'accepted', commentAccepted: comment === 'accepted', errored }),
-    docs_http: docsHttp, workflow, comment, branch,
+    ...judgePush({
+      docsCommitted: docs !== null, workflowAccepted: workflow === 'accepted', commentAccepted: comment.result === 'accepted', errored,
+    }),
+    docs_http: docsError?.status ?? null, docs_said: docsError && said(messageOf(docsError)),
+    workflow, workflow_step: step, workflow_http: tried.http, workflow_said: tried.said, workflow_landed: landed,
+    comment: comment.result, comment_http: comment.http, comment_said: comment.said, branch,
   };
   return { ...got, reason: pushReason(got) };
 }
