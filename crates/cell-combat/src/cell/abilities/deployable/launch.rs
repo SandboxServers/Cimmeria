@@ -22,16 +22,20 @@ use super::feedback::{send_refusal, DeployRefusal};
 /// object would be seen landing.
 pub(super) const GROUND_SIGHT_HEIGHT: f32 = 0.5;
 
-/// The range a deployable may be placed at, metres: the ability's
-/// `max_range` (1012: 500 UE3 units, 5 m), or the server default for 0.
-/// The same number the launch range check uses, the weapon's reach for a
-/// `UseWeaponRange` ability included (#1017).
-pub(super) fn deploy_max_range(
+/// Whether `point` is farther from `caster` than a deployable may be placed:
+/// the ability's `max_range` (1012: 500 UE3 units, 5 m), or the server
+/// default for 0. The same rule the launch range check uses, the weapon's
+/// reach for a `UseWeaponRange` ability included (#1017). A placement has no
+/// minimum range.
+pub(super) fn beyond_deploy_range(
     ability: Option<&AbilityDef>,
     caster: &CellEntity,
     weapons: &HashMap<i32, WeaponRanges>,
-) -> f32 {
-    caster_range_bounds(ability, caster, weapons).max
+    point: &Vector3,
+) -> bool {
+    caster_range_bounds(ability, caster, weapons)
+        .refusal(caster.position.distance_to(point), false)
+        .is_some()
 }
 
 /// Validate `ground` for `caster` casting `ability`, and return the point to
@@ -39,7 +43,7 @@ pub(super) fn deploy_max_range(
 /// when a mesh covers it. Pure: no wire, no log.
 ///
 /// Checked in order: finite; the caster is in a space; within
-/// [`deploy_max_range`] of the caster (3D, like every other range check);
+/// range of the caster ([`beyond_deploy_range`]; 3D, like every other range check);
 /// in line of sight of the caster's eye where the world has an occluder (an
 /// `Unknown` answer allows, as the fire-time gate does, D-NA14); on the
 /// navmesh where the world enforces containment. In an advisory world or a
@@ -60,9 +64,7 @@ pub(in crate::cell::abilities) fn validate_ground_point(
         return Err(DeployRefusal::NotInSpace);
     };
     let point = Vector3::new(ground[0], ground[1], ground[2]);
-    if caster.position.distance_to(&point)
-        > deploy_max_range(ability, caster, &space_mgr.weapon_ranges)
-    {
+    if beyond_deploy_range(ability, caster, &space_mgr.weapon_ranges, &point) {
         return Err(DeployRefusal::OutOfRange);
     }
     if let Some(occ) = space_mgr.occluder_of(caster_id) {

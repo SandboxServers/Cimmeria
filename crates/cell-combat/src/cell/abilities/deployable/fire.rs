@@ -14,7 +14,7 @@ use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
 use super::super::use_ability::{play_ability_sequence, AbilityPhase, PhaseSequence};
 use super::feedback::{send_refusal, DeployRefusal};
-use super::launch::deploy_max_range;
+use super::launch::beyond_deploy_range;
 
 /// Why a deployable whose warmup ended cannot be placed, if it cannot.
 /// Checked before anything is spawned or replaced, so a refused fire never
@@ -40,9 +40,7 @@ fn fire_refusal(
     };
     // The warmup interrupts a caster that moves, so this only trips on a
     // point staged for an earlier cast; re-checked all the same.
-    if caster.position.distance_to(&point)
-        > deploy_max_range(ability, caster, &space_mgr.weapon_ranges)
-    {
+    if beyond_deploy_range(ability, caster, &space_mgr.weapon_ranges, &point) {
         return Some("out_of_range");
     }
     if !space_mgr.spawn_templates.contains_key(&spec.template_id) {
