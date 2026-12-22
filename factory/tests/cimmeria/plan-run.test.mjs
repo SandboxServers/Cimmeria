@@ -215,6 +215,35 @@ test('the export CLI writes state and code to GITHUB_OUTPUT and both files to th
   });
 });
 
+test('a valid answer in the text alone is refused in every stage, and run.json says so without the text', () => {
+  const records = chain();
+  const reads = { research: ['intake'], refine: ['intake', 'research'], plan: ['intake', 'research', 'refine'] };
+  for (const [stage, names] of Object.entries(reads)) {
+    withScratch(({ out, workspace }) => {
+      const fake = stubRun({ status: 0, stdout: envelope(null, { result: JSON.stringify(ANSWER[stage]) }), stderr: '' });
+      const picked = Object.fromEntries(names.map((name) => [name, records[name]]));
+      const got = withExecutor(fake.exec, () => runStage({ stage, records: picked, out, env: ENV, lane: LANE_ON, workspace }));
+      assert.equal(got.code, 'MODEL_FAILED', stage);
+      assert.deepEqual(readdirSync(out), ['run.json']);
+      assert.deepEqual(readJson(join(out, 'run.json')).failure, { kind: 'no_structured_output', exit: 1, api: null, answered: 'json' });
+      assert.equal(readFileSync(join(out, 'run.json'), 'utf8').includes('status line'), false);
+    });
+  }
+});
+
+test('the run CLI logs how the run ended, in fixed words and numbers', () => {
+  withScratch(({ dir, out }) => {
+    const { GH_TOKEN, GITHUB_TOKEN, ...env } = process.env;
+    const cli = fileURLToPath(new URL('../../cimmeria/plan/stage-run.mjs', import.meta.url));
+    // The records folder is empty, so the run stops before any model starts.
+    const r = spawnSync(process.execPath, [cli, 'run', 'research', '--records', dir, '--out', out], {
+      env: { ...env, GITHUB_OUTPUT: join(dir, 'github-output') }, encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'plan-run research: state=stop code=BAD_HANDOFF failure=- exit=- api=- answered=- turns=- denials=0 denied=-\n');
+  });
+});
+
 test('handoffDetail accepts the intake alone for research', () => {
   assert.equal(handoffDetail('research', { intake: chain().intake }, ENV), null);
 });

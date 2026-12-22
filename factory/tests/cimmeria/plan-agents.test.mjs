@@ -2,7 +2,7 @@
 // schemas and their bodies. Reads the files only; no process, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../lib/validate.mjs';
@@ -89,8 +89,19 @@ test('each agent has the read-only tools, its model and its effort', () => {
     assert.ok(field(front, 'description'), `${agent}: has a description`);
     assert.equal(field(front, 'model'), 'sonnet', `${agent}: model`);
     assert.equal(field(front, 'effort'), effort, `${agent}: effort`);
-    assert.equal(field(front, 'tools'), 'Read, Grep, Glob', `${agent}: tools`);
+    assert.equal(field(front, 'tools'), 'Read, Grep, Glob, StructuredOutput', `${agent}: tools`);
   }
+});
+
+test('an agent file with a tools line names StructuredOutput, the tool every --json-schema run answers with', () => {
+  let checked = 0;
+  for (const file of readdirSync(agentDir)) {
+    const tools = field(split(readFileSync(resolve(agentDir, file), 'utf8')).front, 'tools');
+    if (tools === undefined) continue; // no line means every tool, the answer tool too
+    checked += 1;
+    assert.ok(tools.split(',').map((tool) => tool.trim()).includes('StructuredOutput'), `${file}: without it the run can never give a result`);
+  }
+  assert.ok(checked >= STAGES.length, 'the planning agents have a tools line');
 });
 
 test('the agents match plan.stages in lane.json when that key is there', () => {

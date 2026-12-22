@@ -122,8 +122,23 @@ test('failureOf names each kind of failure and keeps numbers only', () => {
   assert.ok(FAILURES.includes('startup'));
 });
 
+test('a run without structured output says what the model gave instead, in one word', () => {
+  const failed = (result) => failureOf({ status: 1 }, { type: 'result', subtype: 'success', is_error: false, structured_output: null, result });
+  assert.deepEqual(failed(`{"summary":"${PLANTED}"}`), { kind: 'no_structured_output', exit: 1, api: null, answered: 'json' });
+  assert.equal(failed(`Here it is:\n\`\`\`json\n{"summary":"${PLANTED}"}\n\`\`\``).answered, 'json');
+  for (const text of [`I read ${PLANTED}.`, '{"summary":', '[1]', 'null']) assert.equal(failed(text).answered, 'text', text);
+  const ticks = '`'.repeat(3);
+  const inner = JSON.stringify({ summary: `${ticks}x${ticks}` });
+  for (const text of [inner, `${ticks}json\n${inner}\n${ticks}`, `${ticks}JSON\n{}\n${ticks}`]) assert.equal(failed(text).answered, 'json', text);
+  for (const text of ['', ' \n', undefined, null]) assert.equal(failed(text).answered, 'nothing');
+  assert.equal(
+    fieldsText(runFields({ state: 'stop', code: 'MODEL_FAILED', failure: failed(PLANTED), turns: 8 })),
+    'state=stop code=MODEL_FAILED failure=no_structured_output exit=1 api=- answered=text turns=8 denials=0 denied=-',
+  );
+});
+
 test('no field prints a text that is not on its list', () => {
-  const run = { state: PLANTED, code: PLANTED, failure: { kind: PLANTED, exit: PLANTED, api: PLANTED }, turns: PLANTED, denials: { count: PLANTED, shapes: [PLANTED] } };
+  const run = { state: PLANTED, code: PLANTED, failure: { kind: PLANTED, exit: PLANTED, api: PLANTED, answered: PLANTED }, turns: PLANTED, denials: { count: PLANTED, shapes: [PLANTED] } };
   const error = Object.assign(new Error(PLANTED), { name: PLANTED, code: PLANTED, status: PLANTED });
   const all = {
     ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, db: PLANTED, sandbox: PLANTED, command: PLANTED, verdict: PLANTED,

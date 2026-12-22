@@ -1,6 +1,7 @@
 // R4-39: the runner for one planning model (research, refine or plan). It refuses to start unless the records it reads
 // are the ones the earlier stages posted, runs the stage's agent through the same executor as the coder, and writes the
-// model's answer and run.json. Its CLI sets only the state and code outputs and posts nothing; a later step does that.
+// model's answer and run.json. Its CLI sets the state and code outputs, logs how the run ended in fixed words and numbers,
+// and posts nothing; a later step does that.
 // The prompt and the transcript never reach a file or the log, nor does a denial's text.
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { startupRefusal } from '../startup.mjs';
 import { denialShape } from '../denials.mjs';
 import { codeEnv } from '../code/model-env.mjs';
 import { LANE } from '../code/lane.mjs';
+import { fieldsText, runFields } from '../code/probe-report.mjs';
 import { exportHandoff } from '../code/workspace.mjs';
 import { checkRecord, recordSha } from './record.mjs';
 import { stagePrompt } from './stage-prompt.mjs';
@@ -245,6 +247,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (command === 'run') {
       if (!v.records || !v.out) throw new TypeError('run needs --records and --out');
       outcome = runStage({ stage, out: v.out, ...readRecords(v.records, stage) });
+      console.log(`plan-run ${stage}: ${fieldsText(runFields(readRun(v.out)))}`);
     } else if (command === 'export') {
       if (!v.from || !v.to) throw new TypeError('export needs --from and --to');
       outcome = exportStage({ stage, from: v.from, to: v.to });

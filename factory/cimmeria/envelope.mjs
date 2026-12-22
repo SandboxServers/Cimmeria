@@ -32,9 +32,30 @@ export const FAILURES = Object.freeze([
   'startup', 'launch_refused', 'not_started', 'no_answer', 'turn_limit', 'error_result', 'error_subtype', 'no_structured_output', 'exit',
 ]);
 
+/** What a model gave when it gave no structured output. `json` often means that its agent file leaves out the answer tool. */
+export const ANSWERED = Object.freeze(['json', 'text', 'nothing']);
+
+/** answeredWith: a word from ANSWERED for the model's last text: a JSON object (alone or in a code block), other text or none. */
+function answeredWith(final) {
+  const text = String(final.result ?? '').trim();
+  if (text === '') return 'nothing';
+  const isObject = (candidate) => {
+    try {
+      const value = JSON.parse(candidate);
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    } catch {
+      return false;
+    }
+  };
+  // The whole text first, then a code block up to the next fence, then up to the last one: a JSON string may hold backticks.
+  const blocks = [/```(?:json)?\s*([\s\S]*?)```/i, /```(?:json)?\s*([\s\S]*)```/i].map((fence) => fence.exec(text)?.[1] ?? '');
+  return [text, ...blocks].some(isObject) ? 'json' : 'text';
+}
+
 /**
  * failureOf: why a model launch gave no usable result, as { kind, exit, api }: a word from FAILURES, the exit status and
- * the HTTP status of an API error (or null). It holds no text from the model, the API or stderr.
+ * the HTTP status of an API error (or null). A no_structured_output also has `answered`, a word from ANSWERED: it only
+ * explains the failure, and the text is never used as the answer. It holds no text from the model, the API or stderr.
  * `r` is the spawnSync result and `final` the envelope's result message, or {} when there is none.
  */
 export function failureOf(r, final) {
@@ -50,5 +71,6 @@ export function failureOf(r, final) {
     kind,
     exit: Number.isInteger(r.status) ? r.status : null,
     api: Number.isInteger(final.api_error_status) ? final.api_error_status : null,
+    ...(kind === 'no_structured_output' ? { answered: answeredWith(final) } : {}),
   };
 }

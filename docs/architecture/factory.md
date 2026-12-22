@@ -198,7 +198,9 @@ The start-up check refuses, with `invalid configuration` (as D-FW11), a model th
 
 ### The triage plugin
 
-`plugins/cimmeria-factory` holds only `.claude-plugin/plugin.json` and `agents/triage.md`. It has no hooks, no MCP server, no tool list and no turn cap of its own; the turn limit is the CLI flag (D-FW37, D-FW30). The agent's frontmatter is `model: haiku` and `effort: high`. The manifest's deferred donor entry (`plugins/skid-factory/**`) stays, and a later port of that entry must skip `agents/triage.md` (D-FW37). Factory model runs load no repository settings: `runArgs` passes `--setting-sources user` and `--strict-mcp-config`, so the tracked `.claude/settings.json` (hooks), `CLAUDE.md` and project MCP servers are not loaded (D-FW63, which supersedes D-FW35).
+`plugins/cimmeria-factory` holds `.claude-plugin/plugin.json`, one file in `agents/` for each model role and `rules/coding.md`. It has no hooks and no MCP server. `agents/triage.md` has no tool list and no turn cap of its own; the turn limit is the CLI flag (D-FW37, D-FW30). Its frontmatter is `model: haiku` and `effort: high`. The manifest's deferred donor entry (`plugins/skid-factory/**`) stays, and a later port of that entry must skip `agents/triage.md` (D-FW37). Factory model runs load no repository settings: `runArgs` passes `--setting-sources user` and `--strict-mcp-config`, so the tracked `.claude/settings.json` (hooks), `CLAUDE.md` and project MCP servers are not loaded (D-FW63, which supersedes D-FW35).
+
+**The answer tool (R4-57).** With `--json-schema`, the CLI takes the answer through its own tool, `StructuredOutput`. An agent file with a `tools:` line offers only the tools it names, so that line must name `StructuredOutput` too. Without it the run still exits 0, but no answer can arrive, and the envelope check refuses the run. A `no_structured_output` failure keeps one word in `run.json` (`failure.answered`): `json` or `text` for what the model wrote instead, or `nothing`. The text itself is not kept and never counts as the answer. Each planning stage logs its `run.json` counts and words as one `plan-run <stage>:` line.
 
 ### Runners, MCP and budgets
 
