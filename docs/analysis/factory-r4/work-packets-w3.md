@@ -291,7 +291,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-17-factory.log"; npm run test:fact
 **Contract: `factory-code.yml`**
 
 - `on: issues: types: [labeled]`. `run-name: "factory build #${{ github.event.issue.number }}"`.
-- `concurrency` on the `admit` **job only**: group `factory-code-admit-${{ github.event.issue.number }}`, `cancel-in-progress: false`. It makes two admissions of one issue take turns, so the second sees the first one's status comment. Do not put it on the workflow: a second label would then wait for the whole build and start another one, instead of being refused with `ALREADY_RUNNING`.
+- `concurrency` on the `admit` **job only**: group `factory-code-admit` (one for all issues), `cancel-in-progress: false`, `queue: max`. Admissions take turns, so each one sees the status comment of the one before, and `maxRuns` holds across issues. `queue: max` keeps every waiting admission; the default would cancel all but the newest, with no comment on the issue. Do not put it on the workflow: a second label would then wait for the whole build and start another one, instead of being refused with `ALREADY_RUNNING` or `BUSY`.
 - `admit`: `if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'`; Environment `factory-app`, 10 minutes; checkout of `main`; App token with issues write, pull requests read, actions read, contents read; `admit.mjs --out "$RUNNER_TEMP/artifacts/code-brief/brief.json" --base-sha "$(git rev-parse HEAD)"`; upload `code-brief`. The upload has `if: steps.<id>.outputs.state == 'start'`: a refusal writes no brief, and an upload without a file fails the job. Outputs: `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`, `prior_head`, `pr` (the last two are empty when there is no prior work).
 - `round0`: `needs: admit`, `if: needs.admit.outputs.state == 'start'`, uses the round workflow with `round: '0'`, `previous_round: ''`, and `prior_head` and `pr` from `admit`.
 - `round1`: `needs: [admit, round0]`, `if: needs.round0.outputs.outcome == 'changes'`. `round2` the same after `round1` (`needs: [admit, round1]`). Each passes `previous_round` (`'0'`, `'1'`), an empty `prior_head`, and the last round's `pr`. No head commit is passed: `push.mjs` reads it from `push-r<k-1>/pushed.json`, and refuses with `BRANCH_MOVED` when GitHub's branch differs.
@@ -306,10 +306,11 @@ In `token-permissions.test.mjs`, allow the read permissions above for these two 
 
 1. The conditions, run through the evaluator in `workflow-guards.test.mjs`: `FACTORY_CODE` unset, `off`, `on`; mode `off` and `triage`; label `factory:build`, `factory:opt-in`. Only one combination starts `admit`.
 2. Three rounds, and as many as `lane.json` has `fixRounds + 1`.
-3. The concurrency group is on `admit`, with `cancel-in-progress: false`, and the workflow itself has none.
+3. The concurrency group is on `admit`, is the same for every issue, has `cancel-in-progress: false` and `queue: max`, and the workflow itself has none.
 4. The label in the YAML equals `LANE.label`.
 5. The sweep writes no label and calls no model.
 6. Each round job grants every permission that a job of `factory-code-round.yml` declares, and none of them is a write. The `code-brief` upload runs only on `state == 'start'`.
+7. Each round job passes every input and secret that `factory-code-round.yml` declares, and has the `needs`, `if`, `previous_round`, `prior_head` and `pr` of the contract.
 
 **Fails on revert:** remove the variable from the condition and test 1 fails.
 
@@ -453,7 +454,7 @@ Record every run in `worknotes/r4-22-pilot.md` with the fields in [UAT § What t
 2. `docs/architecture/factory-code-lane.md`: what is proven and what was never tried.
 3. `docs/analysis/factory-replacement/README.md`: rows R4-1 to R4-10.
 4. `docs/project-status.md` and `docs/gap-analysis*`: only the lines on the factory, once.
-5. A list of what goes to the next campaign: automatic start, lab work, the colo controller, larger caps.
+5. A list of what goes to the next campaign: automatic start, lab work, the colo controller, larger caps, and counting the live runs of `factory-code.yml` (not labeled issues) before `maxRuns` is raised.
 6. `ops`: retire the worktrees (`rm-worktree.ps1 --merged-into <PR> <name>...` for packets that merged through an integration branch).
 
 **Commit:** `docs(factory): close out factory-r4 (R4-23)`
