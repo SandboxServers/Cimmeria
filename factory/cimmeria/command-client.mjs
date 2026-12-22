@@ -17,9 +17,10 @@ const ROUTES = [
 const pausedBody = (b) => b && Object.keys(b).length === 2 && b.name === 'FACTORY_PAUSED' && (b.value === '0' || b.value === '1');
 
 // A write keeps the 1 s gap and waits out a rate limit (D-R4-36). It has no pause check: a resume runs while paused.
+// A resume (value 0) is never sent again after a limit: the owner may have paused by hand during the wait (D-R4-37).
 const forward = (gh, method, path, body) => (method === 'GET'
   ? gh.req(method, path, body)
-  : sendWrite({ send: () => gh.req(method, path, body) }));
+  : sendWrite({ send: () => gh.req(method, path, body), resend: body?.value !== '0' }));
 
 // Wraps the two tokens in one request function. `mode` is shadow or triage; writes need triage.
 export function commandClient(raw, vars, { mode }) {

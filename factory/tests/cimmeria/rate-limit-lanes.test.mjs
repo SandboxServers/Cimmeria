@@ -97,6 +97,33 @@ const variables = () => {
   const sent = [];
   return { repo: REPO, sent, req: async (m, p, b) => { if (m === 'GET') return { name: 'FACTORY_PAUSED', value: '0' }; sent.push(b); return null; } };
 };
+/** A variables token whose first PATCH is rate limited; `sent` records each PATCH body. */
+function limitedVariables(value) {
+  const sent = [];
+  return { sent, vars: { repo: REPO, sent, req: async (m, p, b) => {
+    if (m === 'GET') return { name: 'FACTORY_PAUSED', value };
+    sent.push(b);
+    if (sent.length === 1) throw limit();
+    return null;
+  } } };
+}
+
+// These two run before the test below, which fakes Date and leaves the write clock in 2027.
+test('/factory resume: a rate-limited resume to 0 is not sent again (D-R4-37)', async () => {
+  const { sent, vars } = limitedVariables('1');
+  const admin = (path) => (path.includes('/permission') ? { role_name: 'admin' } : commandReads(path));
+  const result = await runCommand({ ...COMMAND_ENV, COMMENT_BODY: '/factory resume' }, { clients: { raw: stub(admin), vars }, log: silent });
+  assert.equal(result.action, 'manual');
+  assert.equal(sent.length, 1);
+});
+
+test('/factory pause: a rate-limited pause to 1 is still sent again', async () => {
+  const { sent, vars } = limitedVariables('0');
+  const result = await runCommand(COMMAND_ENV, { clients: { raw: stub(commandReads), vars }, log: silent });
+  assert.equal(result.action, 'pause');
+  assert.equal(sent.length, 2);
+});
+
 test('/factory pause: the pause write waits for nothing, and each later write comes a second after the last', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
   const waits = [];
