@@ -90,10 +90,10 @@ test('GET 503 for ever: six fetches and waits 2, 8, 20, 40, 60; a second endless
   });
 });
 
-test('GET 403 (rate limit), 429 (rate limit) and 404 are not retried: one fetch each', async () => {
+// A rate limit is retried by its own rules: rate-limit.test.mjs.
+test('GET 403 (a permission refusal) and 404 are not retried: one fetch each', async () => {
   const cases = [
-    [403, 'API rate limit exceeded'],
-    [429, 'API rate limit exceeded'],
+    [403, 'Resource not accessible by integration'],
     [404, 'Not Found'],
   ];
   for (const [status, message] of cases) {
