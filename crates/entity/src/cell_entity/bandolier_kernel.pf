@@ -40,66 +40,20 @@ pub pure fn ammo_slot(current: i32, clip_size: i32) -> AmmoSlot
 
 /// All five AmmoSlot stats (AMMO_SLOT_1..=AMMO_SLOT_5), slot by slot from the
 /// ammo and clip size in that bandolier slot. An empty slot passes zeros.
-/// The clauses repeat per index because the language has no quantifiers.
 pub pure fn ammo_slot_table(current: &[i32; 5], clip_size: &[i32; 5]) -> [AmmoSlot; 5]
-    ensures clip_size[0] <= 0 ==> result[0].capacity == 0
-    ensures clip_size[0] > 0 ==> result[0].capacity == clip_size[0]
-    ensures current[0] < 0 ==> result[0].loaded == 0
-    ensures current[0] >= 0 && current[0] <= result[0].capacity ==> result[0].loaded == current[0]
-    ensures current[0] > result[0].capacity ==> result[0].loaded == result[0].capacity
-    ensures clip_size[1] <= 0 ==> result[1].capacity == 0
-    ensures clip_size[1] > 0 ==> result[1].capacity == clip_size[1]
-    ensures current[1] < 0 ==> result[1].loaded == 0
-    ensures current[1] >= 0 && current[1] <= result[1].capacity ==> result[1].loaded == current[1]
-    ensures current[1] > result[1].capacity ==> result[1].loaded == result[1].capacity
-    ensures clip_size[2] <= 0 ==> result[2].capacity == 0
-    ensures clip_size[2] > 0 ==> result[2].capacity == clip_size[2]
-    ensures current[2] < 0 ==> result[2].loaded == 0
-    ensures current[2] >= 0 && current[2] <= result[2].capacity ==> result[2].loaded == current[2]
-    ensures current[2] > result[2].capacity ==> result[2].loaded == result[2].capacity
-    ensures clip_size[3] <= 0 ==> result[3].capacity == 0
-    ensures clip_size[3] > 0 ==> result[3].capacity == clip_size[3]
-    ensures current[3] < 0 ==> result[3].loaded == 0
-    ensures current[3] >= 0 && current[3] <= result[3].capacity ==> result[3].loaded == current[3]
-    ensures current[3] > result[3].capacity ==> result[3].loaded == result[3].capacity
-    ensures clip_size[4] <= 0 ==> result[4].capacity == 0
-    ensures clip_size[4] > 0 ==> result[4].capacity == clip_size[4]
-    ensures current[4] < 0 ==> result[4].loaded == 0
-    ensures current[4] >= 0 && current[4] <= result[4].capacity ==> result[4].loaded == current[4]
-    ensures current[4] > result[4].capacity ==> result[4].loaded == result[4].capacity
+    ensures forall k in 0..5 => clip_size[k] <= 0 ==> result[k].capacity == 0
+    ensures forall k in 0..5 => clip_size[k] > 0 ==> result[k].capacity == clip_size[k]
+    ensures forall k in 0..5 => current[k] < 0 ==> result[k].loaded == 0
+    ensures forall k in 0..5 => current[k] >= 0 && current[k] <= result[k].capacity ==> result[k].loaded == current[k]
+    ensures forall k in 0..5 => current[k] > result[k].capacity ==> result[k].loaded == result[k].capacity
 {
     let mut table: [AmmoSlot; 5] = [ammo_slot(0, 0); 5];
     for i in 0..5
-        invariant 0 <= table[0].loaded && table[0].loaded <= table[0].capacity
-        invariant 0 <= table[1].loaded && table[1].loaded <= table[1].capacity
-        invariant 0 <= table[2].loaded && table[2].loaded <= table[2].capacity
-        invariant 0 <= table[3].loaded && table[3].loaded <= table[3].capacity
-        invariant 0 <= table[4].loaded && table[4].loaded <= table[4].capacity
-        invariant i > 0 && clip_size[0] <= 0 ==> table[0].capacity == 0
-        invariant i > 0 && clip_size[0] > 0 ==> table[0].capacity == clip_size[0]
-        invariant i > 0 && current[0] < 0 ==> table[0].loaded == 0
-        invariant i > 0 && current[0] >= 0 && current[0] <= table[0].capacity ==> table[0].loaded == current[0]
-        invariant i > 0 && current[0] > table[0].capacity ==> table[0].loaded == table[0].capacity
-        invariant i > 1 && clip_size[1] <= 0 ==> table[1].capacity == 0
-        invariant i > 1 && clip_size[1] > 0 ==> table[1].capacity == clip_size[1]
-        invariant i > 1 && current[1] < 0 ==> table[1].loaded == 0
-        invariant i > 1 && current[1] >= 0 && current[1] <= table[1].capacity ==> table[1].loaded == current[1]
-        invariant i > 1 && current[1] > table[1].capacity ==> table[1].loaded == table[1].capacity
-        invariant i > 2 && clip_size[2] <= 0 ==> table[2].capacity == 0
-        invariant i > 2 && clip_size[2] > 0 ==> table[2].capacity == clip_size[2]
-        invariant i > 2 && current[2] < 0 ==> table[2].loaded == 0
-        invariant i > 2 && current[2] >= 0 && current[2] <= table[2].capacity ==> table[2].loaded == current[2]
-        invariant i > 2 && current[2] > table[2].capacity ==> table[2].loaded == table[2].capacity
-        invariant i > 3 && clip_size[3] <= 0 ==> table[3].capacity == 0
-        invariant i > 3 && clip_size[3] > 0 ==> table[3].capacity == clip_size[3]
-        invariant i > 3 && current[3] < 0 ==> table[3].loaded == 0
-        invariant i > 3 && current[3] >= 0 && current[3] <= table[3].capacity ==> table[3].loaded == current[3]
-        invariant i > 3 && current[3] > table[3].capacity ==> table[3].loaded == table[3].capacity
-        invariant i > 4 && clip_size[4] <= 0 ==> table[4].capacity == 0
-        invariant i > 4 && clip_size[4] > 0 ==> table[4].capacity == clip_size[4]
-        invariant i > 4 && current[4] < 0 ==> table[4].loaded == 0
-        invariant i > 4 && current[4] >= 0 && current[4] <= table[4].capacity ==> table[4].loaded == current[4]
-        invariant i > 4 && current[4] > table[4].capacity ==> table[4].loaded == table[4].capacity
+        invariant forall k in 0..i => clip_size[k] <= 0 ==> table[k].capacity == 0
+        invariant forall k in 0..i => clip_size[k] > 0 ==> table[k].capacity == clip_size[k]
+        invariant forall k in 0..i => current[k] < 0 ==> table[k].loaded == 0
+        invariant forall k in 0..i => current[k] >= 0 && current[k] <= table[k].capacity ==> table[k].loaded == current[k]
+        invariant forall k in 0..i => current[k] > table[k].capacity ==> table[k].loaded == table[k].capacity
     {
         table[i] = ammo_slot(current[i], clip_size[i]);
     }
