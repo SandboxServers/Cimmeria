@@ -156,7 +156,7 @@ The gate refuses both lists below.
 (^|/)AGENTS(\.override)?\.md$
 ```
 
-**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files.
+**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files. On 2026-12-22 the owner ruled that `tools/extract_tests.py` and `tools/crate-graph/` stay editable by the factory: an accepted risk, with pull request review as the control.
 
 | Group | Pattern | Why it matters |
 |---|---|---|
@@ -371,9 +371,9 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
 | [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Done (#2428) | wave 8 on `main` |
 | [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Ready | R4-50 on `main` (done) |
-| R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done | none |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed twice on 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-52 on `main`; the `build` probe also needs R4-51 |
-| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
+| R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done (#2435) | none |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed twice on 2026-12-22, run again) | orchestrator, ops, owner | Done | R4-52 on `main`; the `build` probe also needs R4-51 |
+| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | Done | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |
 

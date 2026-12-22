@@ -134,8 +134,8 @@ const planComment = (id, { run = 300, state = 'running' } = {}) => ({
   body: `${formatPlanStatus({ issue: 5, gen: 13, run, state, stage: 'research' })}\n\nFactory planning.`,
 });
 
-test('the committed lane.json switches planning off: LANE_DISABLED, silent, and no request at all', async () => {
-  const { result, writes, reads } = await plan({ lane: LANE });
+test('a lane with planning switched off: LANE_DISABLED, silent, and no request at all', async () => {
+  const { result, writes, reads } = await plan({ lane: { ...LANE, plan: { ...LANE.plan, enabled: false } } });
   assert.deepEqual(result, { ok: false, code: 'LANE_DISABLED', silent: true });
   assert.equal(writes.length, 0);
   assert.equal(reads.length, 0);

@@ -399,7 +399,7 @@ Entry and exit criteria: [UAT § Phase A](worknotes/uat.md#phase-a-probes).
 
 ## R4-21: turn the lane on
 
-- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** BlockedDependency (R4-20 passed). The owner approved turn-on on 2026-12-21
+- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** Done (R4-20 passed; the lane is on in `lane.json`, and `FACTORY_CODE` stays with the owner). The owner approved turn-on on 2026-12-21
 - **Worktree, branch, base:** `r4-21`, `factory-r4/r4-21-enable`, from `main`
 - **Files:** `factory/cimmeria/code/lane.json` (`"enabled": true` and `plan.enabled` `true`); the tests that assert the old values (search `factory/tests/cimmeria/` for `LANE_DISABLED`); the "off until" lines in `docs/architecture/factory-code-lane.md` and `factory-plan-lane.md`; the status line and packet rows in this ledger.
 

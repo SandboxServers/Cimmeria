@@ -157,13 +157,14 @@ test('one failing issue does not stop the next', async (t) => {
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, 1);
 });
 
-test('the committed lane.json makes no request', async () => {
+test('a lane with planning switched off makes no request', async () => {
   const { calls, raw } = stubRaw({
     issues: [issue(50)],
     comments: { 50: [comment(5001, BOT, planMarker(50, 1001, 'running'))] },
     runs: { 1001: { status: 'completed' } },
   });
-  const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY });
+  const off = { ...LANE, plan: { ...LANE.plan, enabled: false } };
+  const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: off });
   assert.deepEqual(changed, []);
   assert.deepEqual(calls, []);
 });

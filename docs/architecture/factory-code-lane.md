@@ -7,7 +7,7 @@
 
 The code lane lets you hand an issue to the factory and get a pull request back. You approve a [plan](factory-plan-lane.md) by labelling the issue, a model writes the change on GitHub Actions, a second model reviews it, CI checks it, and a person reads it and queues it. The factory never merges, queues or approves.
 
-It is **off**, and **nothing described here has run on GitHub**. The code is tested only offline, with a fake GitHub and no model. Two keys keep it off: `enabled: false` in [lane.json](../../factory/cimmeria/code/lane.json), and the repository variable `FACTORY_CODE`, which must be `on`. It also needs `FACTORY_MODE=triage` and a factory that is not paused. Turning it on is the owner's decision, after the probes in [UAT phase A](../analysis/factory-r4/worknotes/uat.md#phase-a-probes).
+It is **off until the owner sets the repository variable `FACTORY_CODE` to `on`**, and **nothing described here has run on GitHub**. The code is tested only offline, with a fake GitHub and no model. Its switch in [lane.json](../../factory/cimmeria/code/lane.json) is `enabled: true` (R4-21), so `FACTORY_CODE` is the key that keeps it off. It also needs `FACTORY_MODE=triage` and a factory that is not paused. Turning it on is the owner's decision, after the probes in [UAT phase A](../analysis/factory-r4/worknotes/uat.md#phase-a-probes).
 
 ## How to use it
 

@@ -7,7 +7,7 @@
 
 Before the factory writes any code, you read what it is going to do. You label an issue, three models research it, write its acceptance criteria and plan the change, and each posts its result as a comment. If the plan is right, you add `factory:build` and the [code lane](factory-code-lane.md) builds that plan. If it is wrong, you fix the issue and plan again, before any code exists.
 
-The planning lane is **off**, and **nothing described here has run on GitHub**. It is tested only offline, with a fake GitHub and no model, and it stays off until the live wave turns it on. It needs `plan.enabled: true` in [lane.json](../../factory/cimmeria/code/lane.json) (it is `false`), the repository variable `FACTORY_CODE` set to `on`, `FACTORY_MODE=triage`, and a factory that is not paused. The planning switch is separate from the code lane's `enabled`, so planning can be tried before coding is.
+The planning lane is **off until the owner sets the repository variable `FACTORY_CODE` to `on`**, and **nothing described here has run on GitHub**. It is tested only offline, with a fake GitHub and no model. It needs `plan.enabled: true` in [lane.json](../../factory/cimmeria/code/lane.json) (it is `true` since R4-21), the repository variable `FACTORY_CODE` set to `on`, `FACTORY_MODE=triage`, and a factory that is not paused. The planning switch is separate from the code lane's `enabled`, so planning can be tried before coding is.
 
 ## How to use it
 

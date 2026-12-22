@@ -248,10 +248,11 @@ test('handoffDetail accepts the intake alone for research', () => {
   assert.equal(handoffDetail('research', { intake: chain().intake }, ENV), null);
 });
 
-test('the committed lane.json starts no process', () => {
+test('a lane with planning switched off starts no process', () => {
   withScratch(({ out, workspace }) => {
     const fake = stubRun({ status: 0, stdout: envelope(RESEARCH_DATA), stderr: '' });
-    const got = withExecutor(fake.exec, () => runStage({ stage: 'research', records: { intake: chain().intake }, out, env: ENV, workspace }));
+    const off = { ...LANE, plan: { ...LANE.plan, enabled: false } };
+    const got = withExecutor(fake.exec, () => runStage({ stage: 'research', records: { intake: chain().intake }, out, env: ENV, lane: off, workspace }));
     assert.equal(got.state, 'stop');
     assert.equal(got.code, 'LANE_DISABLED');
     assert.equal(fake.calls.length, 0);
