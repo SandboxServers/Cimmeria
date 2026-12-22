@@ -26,19 +26,17 @@ Why no Workflows permission: with it missing, GitHub itself refuses a commit fro
 
 Do not add this App to any ruleset's bypass list.
 
-## 2. Create the Environment and limit all three to `main`
+## 2. Create the Environment
 
 Repository settings, Environments:
 
 1. New Environment `factory-push`.
 2. Add the secret `FACTORY_PUSH_APP_PRIVATE_KEY`: the whole key file.
 3. Add the variable `FACTORY_PUSH_APP_ID`: the App's id.
-4. Deployment branches and tags: "Selected branches and tags", with the one rule `main`.
-5. If you choose (a) for R4-C6: set the same rule on `factory-app` and `factory-inference`.
+
+Leave "Deployment branches and tags" without a restriction, on this Environment and on the two that exist. You decided that on 2026-12-21 (R4-C6); what it means is in the [threat model](threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments).
 
 Then delete the downloaded key file. If you need the key again, make a new one.
-
-After the last point, start one triage run (or wait for the next one) and check that it still works. Triage runs on `main`, so it should.
 
 ## 3. Check the first App's permissions
 
@@ -58,7 +56,7 @@ Add what is missing, then accept the new permissions on the installation page. D
 
 ## 5. Turn the lane on
 
-Only after the probes pass and the R4-21 pull request has merged:
+Only after the probes pass, you have decided to turn the lane on, and the R4-21 pull request has merged:
 
 1. Set `FACTORY_CODE` to `on`.
 2. Add `factory:build` to the first pilot issue.
@@ -67,4 +65,4 @@ To turn it off again: [UAT § Rollback](uat.md#rollback).
 
 ## Decisions to give first
 
-R4-C1 to R4-C5 are needed for step 5. R4-C6 is needed for step 2. The rest can wait until the pilot. All eleven are in the [ledger](../README.md#owner-calls).
+Steps 1 to 4 need no more decisions. Step 5 needs three: turning the lane on (after the probes), R4-C4 and R4-C5. R4-C7 can wait until the third pilot merge, and R4-C8 to R4-C11 until the pilot. They are in the [ledger](../README.md#owner-calls).

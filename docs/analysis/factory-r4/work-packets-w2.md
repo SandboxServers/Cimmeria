@@ -3,14 +3,14 @@
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [waves 3 and 4](work-packets-w3.md)
 
-Each program is one job step. Read the [contract](work-packets.md#contract) first: module names, artifact shapes, stop codes and program conventions are there and are not repeated here. Every program exports its main function with its GitHub client, clock and folders as arguments, so tests need no network. All branches start from `factory-r4/w2`.
+Each program is one job step. Read the [contract](work-packets.md#contract) first: module names, artifact shapes, stop codes and program conventions are there and are not repeated here. Every program exports its main function with its GitHub client, clock and folders as arguments, so tests need no network. All worktrees start from `origin/main` with wave 1 in it; the integration branch is `factory-r4/w2` ([dispatch rules](work-packets.md#dispatch-rules)).
 
 ---
 
 ## R4-07: the brief and the prompts
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-07`, `factory-r4/r4-07-prompt`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-07`, `factory-r4/r4-07-prompt`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/brief.mjs`, `prompt.mjs`; new `factory/tests/cimmeria/code-prompt.test.mjs`.
 
 **Contract**
@@ -37,6 +37,7 @@ export function reviewerPrompt({ brief, patch, result, rules, nonce })
 3. A first round has no review or CI block; a fix round has both, and nits are left out.
 4. The rules text comes before the first data block in both prompts.
 5. Cuts: a long log keeps its end, a long patch carries the notice.
+6. Every `owner` and `extra` pattern in `protected.json` matches at least one path that `coding.md` names in backticks, so the coder is told about everything the gate refuses.
 
 **Fails on revert:** without the nonce check, test 2 fails.
 
@@ -44,14 +45,14 @@ export function reviewerPrompt({ brief, patch, result, rules, nonce })
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-prompt.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-07-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): build the code lane brief and prompts (R4-07)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -67,7 +68,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-08: admission
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S (the largest of the wave; if it passes 40k tokens, commit the checks and return `blocked context`)
-- **Worktree, branch, base:** `r4-08`, `factory-r4/r4-08-admit`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-08`, `factory-r4/r4-08-admit`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/admit.mjs`, `factory/tests/cimmeria/code-admit.test.mjs`.
 
 **Contract**
@@ -111,14 +112,14 @@ For a stop that is not silent, post a status comment with `state=stopped` and `s
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-admit.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-08-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): admit a factory:build label (R4-08)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -134,7 +135,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-09: the model runner
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-09`, `factory-r4/r4-09-runner`, from `factory-r4/w2` once R4-07 is merged into it
+- **Worktree, branch, base:** `r4-09`, `factory-r4/r4-09-runner`, from `origin/main`; once R4-07 is in `factory-r4/w2`, `ops` merges that branch in before the coder starts
 - **Files:** new `factory/cimmeria/code/code-run.mjs`, `factory/tests/cimmeria/code-run.test.mjs`. If a test lists the callers of `grantModelRun`, add this file to it.
 
 **Contract**
@@ -170,14 +171,14 @@ This program writes no GitHub output, because its user cannot. A later step read
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-run.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-09-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): run the coder and the reviewer (R4-09)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -193,7 +194,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-10: the workspace
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-10`, `factory-r4/r4-10-workspace`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-10`, `factory-r4/r4-10-workspace`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/workspace.mjs`, `factory/tests/cimmeria/code-workspace.test.mjs`.
 
 **Why the split:** after the model has run, the workspace is hostile. Its `.git/config` may name a filter or an fsmonitor program that runs on the next Git call. So `prepare` runs before the model, `collect` runs as the model's own user, and only `export`, which runs no Git, runs as the runner's user.
@@ -225,14 +226,14 @@ export function exportHandoff({ from, to, names, maxBytes })                    
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-workspace.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-10-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): prepare the coder's workspace and collect its patch (R4-10)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -248,7 +249,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-11: the push
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-11`, `factory-r4/r4-11-push`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-11`, `factory-r4/r4-11-push`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/push.mjs`, `factory/tests/cimmeria/code-push.test.mjs`.
 
 **Contract**
@@ -288,14 +289,14 @@ export async function issueUnchanged({ raw, brief })
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-push.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-11-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): push a gated change through the Git data API (R4-11)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -311,7 +312,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-12: the pull request
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-12`, `factory-r4/r4-12-pr`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-12`, `factory-r4/r4-12-pr`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/pr.mjs`, `factory/tests/cimmeria/code-pr.test.mjs`.
 
 **Contract**
@@ -341,14 +342,14 @@ export async function upsertPr({ gh, brief, result, run, pushed, runUrl, round }
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-pr.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-12-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): open and update the factory pull request (R4-12)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -364,7 +365,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-13: waiting for CI
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-13`, `factory-r4/r4-13-ci`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-13`, `factory-r4/r4-13-ci`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/ci-wait.mjs`, `factory/tests/cimmeria/code-ci.test.mjs`.
 
 **Contract**
@@ -396,14 +397,14 @@ export async function waitForCi({ gh, headSha, changedPaths, minutes, now, sleep
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-ci.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-13-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): wait for a pull request's CI (R4-13)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -419,7 +420,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-14: outcome, stop notes and the sweep
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-14`, `factory-r4/r4-14-outcome`, from `factory-r4/w2`
+- **Worktree, branch, base:** `r4-14`, `factory-r4/r4-14-outcome`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/outcome.mjs`, `sweep.mjs`; new `factory/tests/cimmeria/code-outcome.test.mjs`, `code-sweep.test.mjs`.
 
 **Contract**
@@ -461,14 +462,14 @@ export async function sweep({ gh, raw, policy, lane })     // -> [{ issue, code 
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-outcome.test.mjs factory/tests/cimmeria/code-sweep.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-14-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): decide a round and close out dead runs (R4-14)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.

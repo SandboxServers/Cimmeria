@@ -3,7 +3,7 @@
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [ledger](README.md), [dispatch rules, contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [owner steps](worknotes/owner-steps.md), [UAT](worknotes/uat.md)
 
-Wave 3 puts the programs in workflows. Wave 4 is live. Wave 3 branches start from `factory-r4/w3`. R4-16, 16b, 17 and 18 edit the same test files, so each starts after the one before it is merged into the integration branch. R4-15 can run beside them.
+Wave 3 puts the programs in workflows. Wave 4 is live. Wave 3 worktrees start from `origin/main` with wave 2 in it; the integration branch is `factory-r4/w3`. R4-16, 16b, 17 and 18 edit the same test files, so each starts after the one before it is merged into the integration branch, and `ops` first merges that branch into the packet's worktree ([dispatch rules](work-packets.md#dispatch-rules)). R4-15 can run beside them.
 
 ## Workflow rules for wave 3
 
@@ -23,8 +23,8 @@ These come from tests in `factory/tests/cimmeria/` that scan every workflow.
 ## R4-15: the whole chain, offline
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-15`, `factory-r4/r4-15-chain`, from `factory-r4/w3`
-- **Files:** new `factory/tests/cimmeria/code-chain.test.mjs`, and `factory/tests/cimmeria/code-chain-github.mjs` for the stub. No product code: a defect found here goes in the report, with the failing test marked `todo` and the reason.
+- **Worktree, branch, base:** `r4-15`, `factory-r4/r4-15-chain`, from `origin/main`
+- **Files:** new `factory/tests/cimmeria/code-chain.test.mjs`, and `factory/tests/cimmeria/code-chain-github.mjs` for the stub. No product code: a defect found here goes in the commit body, with the failing test marked `todo` and the reason.
 
 **Contract:** one stub GitHub keeps issues, labels, events, comments, pull requests, refs, blobs, trees, commits and workflow runs in memory, and answers `raw.req` and `raw.paged`. Git objects come from a real temp repo. The model is `setModelExecutor`: it edits the workspace and returns a result. Lane: `{ ...LANE, enabled: true }`. The programs run in job order, through files, as the workflow will run them.
 
@@ -38,22 +38,22 @@ These come from tests in `factory/tests/cimmeria/` that scan every workflow.
 6. **Double label:** the label is added again while the run is live. `ALREADY_RUNNING`, and the first run still finishes.
 7. **Lost push:** the push works and the pull request step never runs. A new label picks up the branch.
 8. **Kill switches:** with `FACTORY_CODE` unset, and with the pause set before the push, no write follows.
-9. Across all cases, the set of `METHOD path` pairs per job is a subset of the table in R4-01.
+9. Across all cases, the set of `METHOD path` pairs per job is a subset of the table in R4-01b.
 
-**Fails on revert:** each case breaks when its rule is removed; say in the report which line you removed for cases 4 and 6.
+**Fails on revert:** each case breaks when its rule is removed; say in the commit body which line you removed for cases 4 and 6.
 
 **Commands**
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-chain.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-15-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `test(factory): run the whole code lane offline (R4-15)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -69,7 +69,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-16: runner setup and isolation
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-16`, `factory-r4/r4-16-setup`, from `factory-r4/w3`
+- **Worktree, branch, base:** `r4-16`, `factory-r4/r4-16-setup`, from `origin/main`
 - **Files:** new `.github/actions/factory-code-setup/action.yml`, `factory/cimmeria/code/lockdown.sh`, `factory/tests/cimmeria/code-setup.test.mjs`. The script can only be checked by reading and `bash -n` here; it first runs for real in R4-20, probe P1.
 
 **Contract: the composite action.** Steps, copied from the `build-and-test` job of `.github/workflows/test.yml` (same versions and flags):
@@ -80,7 +80,7 @@ Set-Location <worktree>; npm run test:factory
 4. `Swatinem/rust-cache@v2` with `shared-key: build` and `save-if: false`.
 5. `bash tools/live-db-schema-load.sh start`, then `wait 300`, with `DATABASE_URL` from the input `database-url`.
 6. `npm install -g @anthropic-ai/claude-code@2.1.353`.
-7. Copy `factory/`, `plugins/`, `package.json` and `package-lock.json` to `${{ runner.temp }}/control`, owned by root and not writable by others.
+7. Copy `factory/`, `plugins/`, `package.json` (the repo has no `package-lock.json`) to `${{ runner.temp }}/control`, owned by root and not writable by others.
 
 The Postgres service itself belongs in the calling job; a composite action cannot hold one.
 
@@ -118,14 +118,14 @@ The token goes through `--preserve-env`, never as an argument, because arguments
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-setup.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-16-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): set up and lock down the coder's runner (R4-16)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -141,7 +141,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-16b: the probe workflow
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-16b`, `factory-r4/r4-16b-probe`, from `factory-r4/w3` once R4-16 is merged into it
+- **Worktree, branch, base:** `r4-16b`, `factory-r4/r4-16b-probe`, from `origin/main`; once R4-16 is in `factory-r4/w3`, `ops` merges that branch in before the coder starts
 - **Files:** new `.github/workflows/factory-code-probe.yml`, `factory/cimmeria/code/probe.mjs`, `factory/cimmeria/code/fixtures/probe-defect.json`, `factory/tests/cimmeria/code-probe.test.mjs`; edit the exact lists in `token-permissions.test.mjs`, `wiring-dispatcher.test.mjs` and `wiring-scripts.test.mjs` (all in `factory/tests/cimmeria/`).
 
 **Contract:** `workflow_dispatch` with one `choice` input, `probe`: `isolation`, `build`, `review`, `push`. One job for each; every job has `if: github.ref == 'refs/heads/main' && inputs.probe == '<name>'`. The probe works while the lane is off, writes nothing to an issue or pull request, and prints no secret.
@@ -171,14 +171,14 @@ Set-Location <worktree>; npm run test:factory
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-probe.test.mjs factory/tests/cimmeria/token-permissions.test.mjs factory/tests/cimmeria/wiring-dispatcher.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-16b-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): add the code lane probes (R4-16b)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -194,7 +194,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-17: the round workflow
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-17`, `factory-r4/r4-17-round`, from `factory-r4/w3` once R4-16b is merged into it
+- **Worktree, branch, base:** `r4-17`, `factory-r4/r4-17-round`, from `origin/main`; once R4-16b is in `factory-r4/w3`, `ops` merges that branch in before the coder starts
 - **Files:** new `.github/workflows/factory-code-round.yml`, `factory/tests/cimmeria/wiring-code-round.test.mjs`; edit `token-permissions.test.mjs`, `wiring-dispatcher.test.mjs`, `wiring-scripts.test.mjs`.
 
 **Contract:** `workflow_call` only. Inputs, all strings: `round`, `issue`, `branch`, `base_sha`, `prior_head`, `previous_head`, `status_id`, `pr`. Secrets by name: `CLAUDE_CODE_OAUTH_TOKEN`, `FACTORY_APP_PRIVATE_KEY`, `FACTORY_PUSH_APP_PRIVATE_KEY`. Outputs: `outcome`, `head_sha`, `pr`.
@@ -231,14 +231,14 @@ Set-Location <worktree>; npm run test:factory
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/wiring-code-round.test.mjs factory/tests/cimmeria/token-permissions.test.mjs factory/tests/cimmeria/wiring-dispatcher.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs factory/tests/cimmeria/workflow-guards.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-17-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): add the code lane round workflow (R4-17)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -254,7 +254,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-18: the caller and the sweep workflow
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-18`, `factory-r4/r4-18-caller`, from `factory-r4/w3` once R4-17 is merged into it
+- **Worktree, branch, base:** `r4-18`, `factory-r4/r4-18-caller`, from `origin/main`; once R4-17 is in `factory-r4/w3`, `ops` merges that branch in before the coder starts
 - **Files:** new `.github/workflows/factory-code.yml`, `.github/workflows/factory-code-sweep.yml`, `factory/tests/cimmeria/wiring-code.test.mjs`; edit `token-permissions.test.mjs`, `wiring-dispatcher.test.mjs`, `wiring-scripts.test.mjs`.
 
 **Contract: `factory-code.yml`**
@@ -284,14 +284,14 @@ In `token-permissions.test.mjs`, allow the read permissions above for these two 
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/wiring-code.test.mjs factory/tests/cimmeria/token-permissions.test.mjs factory/tests/cimmeria/wiring-dispatcher.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs factory/tests/cimmeria/workflow-guards.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-18-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): start a build from a label and sweep dead runs (R4-18)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -307,7 +307,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-19: docs
 
 - **Host:** windows · **Agent:** documentation-writer · **Size:** S
-- **Worktree, branch, base:** `r4-19`, `factory-r4/r4-19-docs`, from `factory-r4/w3` once R4-18 is merged into it and R3F-05 is on `main`
+- **Worktree, branch, base:** `r4-19`, `factory-r4/r4-19-docs`, from `origin/main` with R3F-05 in it; once R4-18 is in `factory-r4/w3`, `ops` merges that branch in before the writer starts
 - **Files:** new `docs/architecture/factory-code-lane.md`; edit `docs/architecture/factory.md` (one paragraph and a link; it is already long), `factory/README.md`, `docs/agents/doc-update-map.md`, `docs/agents/pre-pr-checks.md`, `docs/analysis/factory-replacement/README.md` (R4 rows only). If a named file is not on `main`, skip it and say so.
 
 **Content of the new page**, for a contributor who has never seen the factory:
@@ -315,7 +315,7 @@ Set-Location <worktree>; npm run test:factory
 1. What it does, and that it is off until the owner turns it on. State plainly that nothing has run yet.
 2. How to use it: issue form, `factory:opt-in`, `factory:build`, what the status comment means, how to continue a pull request, how to stop.
 3. The job and credential table and the flow diagram from the [ledger](README.md#how-a-run-works).
-4. Protected paths: point to `protected.json`, do not copy the list.
+4. Protected paths: the owner's list and the five groups added by R4-C2 are all refused. Point to `protected.json`, do not copy the list.
 5. A table of every stop code with its text from `STOPS`.
 6. Limits, from `lane.json`.
 7. Turning it off, from [UAT § Rollback](worknotes/uat.md#rollback).
@@ -328,14 +328,14 @@ Set-Location <worktree>; npm run test:factory
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-lane.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-19-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `docs(factory): describe the code lane (R4-19)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -351,7 +351,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-20: live probes
 
 - **Agent:** `ops` starts the runs and reads them; the orchestrator records; the owner does the settings. No code.
-- **Needs:** wave 3 on `main`, [owner steps](worknotes/owner-steps.md) 1 to 4, and the owner's go for the probes (R4-C1).
+- **Needs:** wave 3 on `main`, [owner steps](worknotes/owner-steps.md) 1 to 4, done. The owner decides on turning the lane on after these probes (R4-C1). Tell the owner before the first one starts.
 
 1. Start `factory-code-probe.yml` on `main` once for each probe, in the order `isolation`, `build`, `review`, `push`. Wait for each one.
 2. Record the result, the times and the disk space in `worknotes/r4-20-probes.md`.
@@ -364,29 +364,29 @@ Entry and exit criteria: [UAT § Phase A](worknotes/uat.md#phase-a-probes).
 
 ## R4-21: turn the lane on
 
-- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** BlockedDecision (R4-C1 to R4-C5)
+- **Host:** windows · **Agent:** packet-coder · **Size:** S · **Status:** BlockedDecision (the owner's decision to turn the lane on, made after R4-20; R4-C4; R4-C5)
 - **Worktree, branch, base:** `r4-21`, `factory-r4/r4-21-enable`, from `main`
-- **Files:** `factory/cimmeria/code/lane.json` (`"enabled": true`); `factory/cimmeria/code/protected.json` (`"proposedActive": true`, if R4-C2 is (a); for (b) the orchestrator writes the exact list into this packet first); the tests that assert the old values (`code-lane.test.mjs`, `code-gate.test.mjs`); the "off until" line in `docs/architecture/factory-code-lane.md`; the decision rows in this ledger.
+- **Files:** `factory/cimmeria/code/lane.json` (`"enabled": true`); the test that asserts the old value (`code-lane.test.mjs`); the "off until" line in `docs/architecture/factory-code-lane.md`; the decision rows in this ledger.
 
 One pull request, reviewed by a person. After it merges the lane is still off until the owner sets `FACTORY_CODE` to `on` ([owner step 5](worknotes/owner-steps.md#5-turn-the-lane-on)).
 
-If the owner answers R4-C3, C4 or C5 with something other than the recommendation, this packet goes back to the architect first: each of them changes product code.
+If the owner answers R4-C4 or R4-C5 with something other than the recommendation, this packet goes back to the architect first: each of them changes product code. The protected paths need no change here: all of them have been on since R4-02.
 
-**Test:** the committed `lane.json` passes `laneRefusal` with a good environment and is refused with `FACTORY_CODE` unset. With `proposedActive`, one path from each of the five groups is refused.
+**Test:** the committed `lane.json` passes `laneRefusal` with a good environment and is refused with `FACTORY_CODE` unset.
 
 **Fails on revert:** put `enabled` back and the first assertion fails.
 
 **Commands**
 
 ```powershell
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-21-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): enable the code lane behind FACTORY_CODE (R4-21)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.

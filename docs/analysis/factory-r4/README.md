@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [waves 3 and 4](work-packets-w3.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** design only. Nothing here is built, and nothing has run. The go or no-go (R4-10) is open.
+> **Status:** design only. Nothing here is built, and nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
 
 ## Purpose
 
@@ -11,7 +11,7 @@ An approver puts a label on an issue that already carries `factory:opt-in`. The 
 The owner's decisions of 2026-12-21 are the fixed points:
 
 - R3 is closed.
-- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21).
+- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21), and the five extra groups under [Protected paths](#protected-paths) (R4-C2).
 - A second GitHub App, used only by the push job.
 - R4 runs on GitHub Actions. The colo controller stays post-v1.
 - "We will be using this for all future Cimmeria development", so the design covers Rust, tests, seeds and live-DB work.
@@ -36,7 +36,7 @@ The owner's decisions of 2026-12-21 are the fixed points:
 |---|---|---|
 | F1 | The donor has an implementer route (`cpp-implementer`, `branch.mjs`, `apply.mjs`), but its push has no path check, its prompts call `gh` and assume Unreal, and pilot mode posts no claim. Turning it on needs about ten edits to donor files that are close to the 700-line cap and that the parallel work also edits | D-R4-1 |
 | F2 | `policy.json` `pilot.enabled` unlocks every donor pilot command at once, not only code writing | D-R4-2 |
-| F3 | The three factory Environments have no deployment branch rule (read from the API, 2026-12-21). Any branch that can run a workflow can ask for their secrets | R4-C6, [owner steps](worknotes/owner-steps.md) |
+| F3 | The two factory Environments (`factory-app`, `factory-inference`) have no deployment branch rule, and `factory-push` will have none (read from the API, 2026-12-21). Any branch that can run a workflow can ask for their secrets | Accepted by the owner (R4-C6), [threat T10](worknotes/threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments) |
 | F4 | `main` has two rulesets: no force-push or deletion, and pull request plus required checks plus merge queue. No other branch or tag is protected | [threat model](worknotes/threat-model.md) |
 | F5 | `test.yml` runs only quick jobs on a pull request unless it carries `full-ci`, and it has no `labeled` trigger. A label added after opening does nothing until the next push or reopen | D-R4-6 |
 | F6 | `factory/*` branches already go to GitHub-hosted runners in pull request CI. Merge-queue runs use the self-hosted colo pool, so factory code reaches the colo only after a person queues it | [threat model](worknotes/threat-model.md) |
@@ -85,12 +85,12 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 |---|---|---|---|
 | D-R4-1 | The code lane is new code in `factory/cimmeria/code/` and new `factory-code*.yml` workflows. It reuses the policy, form, path-parsing, executor and validation helpers. It does not turn on the donor's implementer route | Proposed | F1. It also leaves only docs, workflow tests and one allowlist row in common with the parallel work. Rejected: activating the donor route |
 | D-R4-2 | The lane has its own two keys: `enabled` in `factory/cimmeria/code/lane.json` and the repo variable `FACTORY_CODE`. `FACTORY_MODE` stays `triage` and `pilot.enabled` stays `false` | Proposed | F2. Turning the lane off cannot disturb triage. This replaces the "pilot mode" wording of the activation matrix |
-| D-R4-3 | A build starts when an approver adds `factory:build` to an issue that has `factory:opt-in` and a complete packet or bug form. The issue body is the specification. Nothing starts by itself | BlockedDecision (R4-C3) | Each run is a person's choice while the lane is new. Rejected for now: starting straight after triage |
+| D-R4-3 | A build starts when an approver adds `factory:build` to an issue that has `factory:opt-in` and a complete packet or bug form. The issue body is the specification. Nothing starts by itself | Decided (owner, R4-C3) | Each run is a person's choice while the lane is new. Rejected for now: starting straight after triage |
 | D-R4-4 | One open factory pull request per issue. Adding the label again continues it: new `main`, the old change, and approvers' comments since. After a merge, the label starts a new one | Proposed | "One issue may turn into multiple PRs" (D-FW38) still holds, one after another |
 | D-R4-5 | Live runs are found by asking GitHub whether the recorded run is still going, not by claim age or label generation | Proposed | See [Label bypass](#label-bypass-of-live-claims) |
 | D-R4-6 | CI on the pull request is the proof, not the coder's word. The lane adds `full-ci`, then closes and reopens the pull request once so CI sees the label | BlockedDecision (R4-C4) | F5. The coder cannot change `.github/`, so it cannot weaken the check |
 | D-R4-7 | The coder hands over a patch. The push job rebuilds the tree from it with Git plumbing, and creates blobs, tree, commit and branch through the GitHub API. Every SHA GitHub returns must equal the one computed locally | Proposed | No working tree, hooks, filters or Git credential in the job that holds write access. Rejected: a Git bundle and `git push` |
-| D-R4-8 | The path gate runs on the raw diff in the push job. The list is a new `protected.json`; `paths.json` is not changed | Proposed; extras BlockedDecision (R4-C2) | Editing `paths.json` voids triage approvals in flight. See [Protected paths](#protected-paths) |
+| D-R4-8 | The path gate runs on the raw diff in the push job. The list is a new `protected.json`; `paths.json` is not changed | Proposed; the protected list is decided (owner, R4-C2) | Editing `paths.json` voids triage approvals in flight. See [Protected paths](#protected-paths) |
 | D-R4-9 | The model runs as a separate Linux user with no sudo, no Docker socket and no view of the runner's processes. Factory jobs restore the Rust cache and never save it. Bash commands may run for 60 minutes | Proposed | F7, F8, F9. The job stops if any isolation check fails |
 | D-R4-10 | A scheduled sweep every 30 minutes marks a dead run's status comment as stopped | Proposed | F10. Rejected: `always()` and the banned trigger |
 | D-R4-11 | The coder's repo rules come from a factory-owned file that is put in the prompt | Proposed | See [How the coder gets the rules](#how-the-coder-gets-the-repo-rules) |
@@ -104,7 +104,9 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 
 All patterns are case-insensitive regular expressions on the repo path. Renames are read as a delete plus an add, so both ends are checked.
 
-**Owner's list, always on.** The nested forms (`(^|/)`) are the architect's reading of the same rule (F14).
+The gate refuses both lists below.
+
+**Owner's list.** The nested forms (`(^|/)`) are the architect's reading of the same rule (F14).
 
 ```text
 ^factory/
@@ -115,7 +117,7 @@ All patterns are case-insensitive regular expressions on the repo path. Renames 
 (^|/)AGENTS(\.override)?\.md$
 ```
 
-**Factory and agent-steering files outside that list (R4-C2).** The gate does not refuse these until the owner says so. Until then the pull request names them under "Sensitive files".
+**Five extra groups.** The owner added all of them on 2026-12-21 (R4-C2). A person can still change these files.
 
 | Group | Pattern | Why it matters |
 |---|---|---|
@@ -125,9 +127,9 @@ All patterns are case-insensitive regular expressions on the repo path. Renames 
 | Files that decide what CI checks | `^tools/(build-lane\|agent-skills\|main-red)/`, `^tools/(test-live-db\|live-db-schema-load)\.sh$`, `^package(-lock)?\.json$`, `^\.nvmrc$`, `^\.config/`, `^\.cargo/`, `^rust-toolchain\.toml$`, `(^\|/)\.gitattributes$`, `^\.gitmodules$`, `^codecov\.yml$`, `^clippy\.toml$` | A change here can make a red check green, or run at build time |
 | Kept out by existing repo rules | `^db/scripts/`, `^external/`, `^game/`, `^releases?/` | No migrations; `external/` and `game/` are not in Git |
 
-**Recommendation:** turn on all five groups for the pilot. A person can still change those files.
+The list is in three places: here, in `protected.json` ([R4-02](work-packets.md#r4-02-the-path-and-size-gate)) and in the coder's rules ([R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas)). A test in R4-07 compares the last two.
 
-Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. They show under "Sensitive files" when touched. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
+Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
 
 The gate also refuses: a binary file, a symlink, a submodule, a mode change, a new executable, an empty change, and a change over the size cap.
 
@@ -207,7 +209,7 @@ State read on 2026-12-21.
 
 | Work | Its files | Shared with this campaign | Rule |
 |---|---|---|---|
-| `factory-wiring/r3-followups` (R3F-01 to R3F-05) | `next-steps.mjs`, `outage.mjs`, `stop-note.mjs`, `pipeline.mjs`, `trace.mjs`, `lib/effects.mjs`, `lib/github.mjs`, `apply.mjs`, `manifest.json`, `factory.md` | `reference-allowlist.json` (one row each), `docs/architecture/factory.md` | R4-01 adds its row after R3F-02's. R4-19 starts after R3F-05 is on `main` |
+| `factory-wiring/r3-followups` (R3F-01 to R3F-05) | `next-steps.mjs`, `outage.mjs`, `stop-note.mjs`, `pipeline.mjs`, `trace.mjs`, `lib/effects.mjs`, `lib/github.mjs`, `apply.mjs`, `manifest.json`, `factory.md` | `reference-allowlist.json` (one row each), `docs/architecture/factory.md` | R4-01b adds its row at the end. If R3F-02 merges first, keep both rows. R4-19 starts after R3F-05 is on `main` |
 | Issue templates, wave 3 (IT-13a to IT-17, IT-23) | `form-check.mjs`, `form-overlay.mjs`, `triage-context.mjs`, `trace.mjs`, `rollup.mjs`, `lab-gate.mjs`, `policy.mjs`, `apply.mjs`, `manifest.json` | none edited. `admit.mjs` calls `formGate`, which their work edits | Run the full factory suite again after either side merges |
 | W5-04 (admin-only resume) | `admin.mjs`, the command files | none | none |
 | Dependabot #2398, #2399 | action pins in factory workflows | The new workflows copy those pins | If they merge first, use the new pins |
@@ -239,23 +241,28 @@ Before each one, check that nobody has already done it.
 | R4-5 coder credential | D-R4-9, R4-16, R4-16b, UAT P1 |
 | R4-6, R4-7 lab | Not in this campaign (D-R4-15) |
 | R4-8 tool inventory | No MCP; `--strict-mcp-config`; R4-09 |
-| R4-10 owner go | R4-C1 |
+| R4-10 owner go | R4-C1: go for building waves 1 to 3. The decision to turn the lane on comes after R4-20 |
 | D-FW58 items put off to R4: status writer, stop recovery | The code lane has its own (R4-03, R4-18). The triage versions stay deferred |
 
 **Stays after v1** (from the factory gap study): the colo controller and its runners, Azure storage and Key Vault, the status board, usage per person, planning with `/factory approve`, refining and diagnosing issues, automatic branch updates and CI reruns, the lab and wire-client Verify step, and a maintenance agent.
 
 ## Owner calls
 
-R4-C1 to R4-C5 are needed before the lane is turned on. None blocks waves 1 to 3, because everything merges switched off.
+The owner answered four of these on 2026-12-21:
+
+| # | Question | Answer |
+|---|---|---|
+| R4-C1 | Go or no-go on R4 (R4-10) | **Build waves 1 to 3 now.** Turning the lane on is decided after the probes (R4-20) |
+| R4-C2 | Protect the extra files? | **All five groups** |
+| R4-C3 | What starts a build? | **A `factory:build` label** |
+| R4-C6 | Limit the factory Environments to `main`? | **No, leave them open to any branch.** This is against the recommendation. The risk is recorded in the [threat model](worknotes/threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments) |
+
+The rest are open. Before the lane is turned on, the owner must answer R4-C4 and R4-C5 and decide to turn it on. None of them blocks waves 1 to 3: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| R4-C1 | Go or no-go on R4 (R4-10) | (a) Build waves 1 to 3 now and decide on turning it on after the probes. (b) Decide now for both. (c) Do not build | **(a)** |
-| R4-C2 | Protect the extra files above? | (a) All five groups. (b) Only the tools with secrets and the files that decide CI. (c) None | **(a)**. It narrows your "anything except itself", so it needs your word |
-| R4-C3 | What starts a build? | (a) A `factory:build` label. (b) Automatically after triage. (c) A `/factory build` comment | **(a)** for the pilot; look at (b) after it |
 | R4-C4 | Full CI on every factory pull request? | (a) Yes, with `full-ci`. (b) Quick CI only, and let the merge queue find the rest | **(a)**. It is free, and it lets the factory fix its own failures |
 | R4-C5 | Keep a coding run that had a permission denial? | (a) Yes, and report it. (b) Void it, as now | **(a)** |
-| R4-C6 | Limit the factory Environments to `main`? | (a) All three. (b) Only the new one. (c) None, as D-FW2 accepted | **(a)**. It is a setting, not code. Without it, someone with push access can run a changed workflow and read the push key |
 | R4-C7 | Size caps after the first three pull requests | (a) 30 files and 1,500 lines. (b) Stay at 10 and 300. (c) No cap | **(a)**, then review it after ten pull requests |
 | R4-C8 | Stop the push App from creating tags and other branches with a ruleset? | (a) Not now. (b) Add tag and branch rulesets with a bypass for people and release jobs | **(a)**. A wrong bypass list would break releases. The job's own code allows only its one branch |
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
@@ -268,29 +275,30 @@ Waves 1 to 3 each ship as **one pull request** from an integration branch, in or
 
 | Packet | Wave | What | Agent | Status | Depends on |
 |---|---|---|---|---|---|
-| [R4-01](work-packets.md#r4-01-the-lane-switch-and-the-per-job-client) | 1 | Lane switch, limits, per-job GitHub client | packet-coder | Ready | - |
+| [R4-01](work-packets.md#r4-01-the-lane-switch) | 1 | Lane switch, limits, stop texts | packet-coder | Ready | - |
+| [R4-01b](work-packets.md#r4-01b-the-per-job-client) | 1 | Per-job GitHub client | packet-coder | Ready | - |
 | [R4-02](work-packets.md#r4-02-the-path-and-size-gate) | 1 | Path and size gate | packet-coder | Ready | - |
 | [R4-03](work-packets.md#r4-03-the-status-comment) | 1 | Status comment | packet-coder | Ready | - |
 | [R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas) | 1 | Agents, rules file, schemas | packet-coder | Ready | - |
 | [R4-05](work-packets.md#r4-05-denials-and-the-coders-environment) | 1 | Denials, model environment | packet-coder | Ready | - |
 | [R4-06](work-packets.md#r4-06-from-patch-to-tree) | 1 | Patch to tree | packet-coder | Ready | - |
-| [R4-07](work-packets-w2.md#r4-07-the-brief-and-the-prompts) | 2 | Brief and prompts | packet-coder | BlockedDependency | R4-04 |
-| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | BlockedDependency | R4-01, R4-03 |
+| [R4-07](work-packets-w2.md#r4-07-the-brief-and-the-prompts) | 2 | Brief and prompts | packet-coder | BlockedDependency | R4-02, R4-04 |
+| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
 | [R4-09](work-packets-w2.md#r4-09-the-model-runner) | 2 | Model runner | packet-coder | BlockedDependency | R4-01, R4-04, R4-05, R4-07 |
 | [R4-10](work-packets-w2.md#r4-10-the-workspace) | 2 | Workspace: prepare and collect | packet-coder | BlockedDependency | R4-01 |
-| [R4-11](work-packets-w2.md#r4-11-the-push) | 2 | Push | packet-coder | BlockedDependency | R4-01, R4-02, R4-06 |
-| [R4-12](work-packets-w2.md#r4-12-the-pull-request) | 2 | Pull request | packet-coder | BlockedDependency | R4-01, R4-03 |
-| [R4-13](work-packets-w2.md#r4-13-waiting-for-ci) | 2 | CI wait | packet-coder | BlockedDependency | R4-01 |
-| [R4-14](work-packets-w2.md#r4-14-outcome-stop-notes-and-the-sweep) | 2 | Outcome, stop notes, sweep | packet-coder | BlockedDependency | R4-01, R4-03 |
+| [R4-11](work-packets-w2.md#r4-11-the-push) | 2 | Push | packet-coder | BlockedDependency | R4-01, R4-01b, R4-02, R4-06 |
+| [R4-12](work-packets-w2.md#r4-12-the-pull-request) | 2 | Pull request | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
+| [R4-13](work-packets-w2.md#r4-13-waiting-for-ci) | 2 | CI wait | packet-coder | BlockedDependency | R4-01, R4-01b |
+| [R4-14](work-packets-w2.md#r4-14-outcome-stop-notes-and-the-sweep) | 2 | Outcome, stop notes, sweep | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
 | [R4-15](work-packets-w3.md#r4-15-the-whole-chain-offline) | 3 | Whole chain, offline test | packet-coder | BlockedDependency | wave 2 |
 | [R4-16](work-packets-w3.md#r4-16-runner-setup-and-isolation) | 3 | Runner setup and isolation | packet-coder | BlockedDependency | wave 2 |
 | [R4-16b](work-packets-w3.md#r4-16b-the-probe-workflow) | 3 | Probe workflow | packet-coder | BlockedDependency | R4-16 |
 | [R4-17](work-packets-w3.md#r4-17-the-round-workflow) | 3 | Round workflow | packet-coder | BlockedDependency | R4-16b |
 | [R4-18](work-packets-w3.md#r4-18-the-caller-and-the-sweep-workflow) | 3 | Caller and sweep workflows | packet-coder | BlockedDependency | R4-17 |
 | [R4-19](work-packets-w3.md#r4-19-docs) | 3 | Docs | documentation-writer | BlockedDependency | R4-18, R3F-05 |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 4 | Live probes P1 to P4 | orchestrator, ops, owner | BlockedDecision | wave 3 on `main`, owner steps 1 to 4 |
-| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 4 | Turn the lane on | packet-coder | BlockedDecision | R4-20, R4-C1 to R4-C5 |
-| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 4 | Pilot | orchestrator, owner | BlockedDecision | R4-21 |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 4 | Live probes P1 to P4 | orchestrator, ops, owner | BlockedDependency | wave 3 on `main`, owner steps 1 to 4 |
+| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 4 | Turn the lane on | packet-coder | BlockedDecision | R4-20, the owner's decision to turn the lane on, R4-C4, R4-C5 |
+| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 4 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 4 | Close-out | documentation-writer | BlockedDependency | R4-22 |
 
 The factory cannot build itself, so all of these are built by local agents.

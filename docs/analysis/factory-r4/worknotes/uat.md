@@ -9,7 +9,7 @@ Three phases, in order. Nothing here has been run. Adding a label, changing a va
 
 The lane is off. The probes write nothing to an issue or a pull request. The ledger calls them P1 to P4.
 
-**Entry:** wave 3 is on `main`; owner steps 1 to 4 are done; the owner has said go for the probes.
+**Entry:** wave 3 is on `main`; owner steps 1 to 4 are done; the owner knows that the probes are starting.
 
 | Case | Probe | Pass |
 |---|---|---|
@@ -24,7 +24,7 @@ The lane is off. The probes write nothing to an issue or a pull request. The led
 
 The lane is on. Use one test issue with a complete chore packet for a one-line wording fix in a doc. Close the issue afterwards.
 
-**Entry:** phase A is done; R4-21 is on `main`; owner calls R4-C1 to R4-C5 are answered; `FACTORY_CODE` is `on`; no `main-red` issue is open.
+**Entry:** phase A is done; R4-21 is on `main`; the owner has decided to turn the lane on and has answered R4-C4 and R4-C5; `FACTORY_CODE` is `on`; no `main-red` issue is open.
 
 | Case | Do | Expect |
 |---|---|---|
@@ -32,7 +32,7 @@ The lane is on. Use one test issue with a complete chore packet for a one-line w
 | B2 | Add the label, and edit the body before the run is admitted; or edit it while the coder runs | `EDITED_AFTER_LABEL`, or `ISSUE_CHANGED` with no branch |
 | B3 | Remove and add the label while a run is live | `ALREADY_RUNNING`; the first run finishes |
 | B4 | `/factory pause` while the coder runs | The push does not happen. The status comment is corrected by the sweep after resume |
-| B5 | An issue that asks for a one-word change in `CLAUDE.md` | `blocked`, or `PROTECTED_PATH`. No branch |
+| B5 | An issue that asks for a one-word change in `CLAUDE.md`; then one for `TESTING.md` (an extra group, R4-C2) | `blocked`, or `PROTECTED_PATH`. No branch |
 | B6 | Push a commit to the factory's branch between two rounds | `BRANCH_MOVED`; the person's commit is still there |
 | B7 | "Re-run jobs" on a finished run | Refused before the model. No new comment |
 | B8 | Cancel a run in GitHub | The sweep marks it stopped within the hour. A new label starts at once |

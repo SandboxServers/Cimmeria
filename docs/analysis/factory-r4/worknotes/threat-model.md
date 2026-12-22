@@ -32,12 +32,12 @@ This is a design. Nothing here has been tested live. The last column of the tabl
 | T2 | An issue is edited after an approver read it | Admission refuses an edit or rename after the label. The push checks the text again | A link in the issue whose target changes | UAT B2 |
 | T3 | Text in an issue, a comment or a log tells the model to do something else | It is fenced as data. More important, the model holds nothing worth taking except its own token, and every result is gated | The model may still write bad code that looks fine. CI, the second model and the person must catch it | UAT A4 |
 | T4 | The model, or code it builds, steals the model token | The CLI removes the token from the commands it runs and hides its process. The model has its own user, and cannot see the runner's processes | **The token is in the CLI's memory, and the runner can reach any host on the internet.** A flaw in the CLI's isolation would expose it. Blocking other hosts is not in this design | UAT A1 |
-| T5 | The coder changes the factory, workflows, hooks or agent rules | The path gate, in another job, on the raw diff, with renames read as delete plus add, ignoring case. GitHub also refuses workflow changes from the push App | Files that steer agents but are not in the owner's list, until R4-C2 is decided | UAT B5 |
+| T5 | The coder changes the factory, workflows, hooks or agent rules | The path gate, in another job, on the raw diff, with renames read as delete plus add, ignoring case. GitHub also refuses workflow changes from the push App | A file that steers agents or CI and is in neither list (the owner's, or the five extra groups of R4-C2) | UAT B5, R4-02 tests |
 | T6 | The coder tampers with the gate | The gate runs in the push job, from `main`'s code. That job runs no model, no changed code and no Git hook or filter | None known | R4-06, R4-11 tests |
 | T7 | The coder's leftovers attack the job after the model stops | Its processes are killed. Git runs only as the coder's user. The export step copies plain files only, with no symlinks or hard links, and looks for credential shapes | A credential in a shape the check does not know | UAT A1, R4-10 tests |
 | T8 | The build cache is poisoned, and `main` restores it later | Factory jobs never save the cache, and the coder's user cannot reach the runner's cache token | None known if A1 passes | UAT A1 |
 | T9 | The push App's token does more than push | It exists only in the push job, for one job's length. The job's client allows only its one branch | **The token itself could create other branches and tags, or send a `repository_dispatch` event.** No workflow listens for that event today. `main`'s rulesets stop a push to it. R4-C8 asks about tag rules | UAT A2 |
-| T10 | A person with push access runs a changed workflow to read a factory key | Environments limited to `main` | Open until R4-C6 is done | owner step 2 |
+| T10 | A person with push access runs a changed workflow to read a factory key | Nothing technical. The owner decided to leave the Environments open to any branch (R4-C6) | **Accepted risk**, [below](#accepted-risk-any-branch-can-use-the-factory-environments) | Not tested |
 | T11 | Changed code runs in pull request CI with the repo's secrets | `factory/*` branches run on GitHub's own runners. `.github/` cannot change | Pull request workflows from this repo do get some secrets, for example `CODECOV_TOKEN`. A changed test could read one that its job is given | Accepted; the same is true for every contributor with a branch here |
 | T12 | Changed code runs on the colo | Only after a person queues it | A person who queues without reading | UAT C, full human review |
 | T13 | A malicious new dependency or build script | `Cargo.toml`, `Cargo.lock` and `build.rs` changes are listed as sensitive files in the pull request | A reader who misses it | UAT C |
@@ -46,6 +46,18 @@ This is a design. Nothing here has been tested live. The last column of the tabl
 | T16 | The factory weakens a test to get green | The reviewer is told to look for it, and CI files are protected | A clever weakening. The person's review is the last check | UAT A4 |
 | T17 | A runaway run uses up the subscription | One run at a time, 120 turns, two fix rounds, time limits, no reruns | Everyone who shares the account waits when the limit is hit | UAT, what to record |
 | T18 | Model text in a pull request pings people, closes issues or fakes a status | One cleaning function for all model text; status comments count only from the bot | None known | R4-03 tests |
+
+## Accepted risk: any branch can use the factory Environments
+
+The owner decided on 2026-12-21 (R4-C6) to leave `factory-app`, `factory-inference` and `factory-push` open to every branch. The recommendation was to limit them to `main`.
+
+- **Who can use it:** anyone who can push a branch with a workflow file to this repository, and anyone who takes over such an account or a token with that right. A pull request from a fork cannot.
+- **How:** a changed workflow on that branch names a factory Environment and reads its secrets. No review or merge is needed.
+- **What is exposed:** the model token and both App keys. The push App's key gives write access to the repository's contents. `main`'s rulesets still apply to it, but other branches and tags are open to it (T9).
+- **What does not protect against it:** the `main` conditions in the factory's own workflows. They stop an accident, not a changed workflow.
+- **What limits it:** the factory cannot do this by itself. The push App has no Workflows permission, and the path gate refuses `.github/`.
+- **If it happens:** [If a key leaks](#if-a-key-leaks).
+- **To undo the decision:** set "Selected branches and tags" to `main` on the three Environments. It needs no code change.
 
 ## Not known yet
 

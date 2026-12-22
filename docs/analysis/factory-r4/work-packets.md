@@ -5,12 +5,16 @@
 
 ## Dispatch rules
 
-- **Waves 1 to 3 ship as one pull request each.** `ops` makes an integration branch `factory-r4/w<N>` from `origin/main`. Each packet branches from it, and `ops` merges the packets back with `merge-noff.ps1` in number order. The wave review runs on the integration branch. The next wave starts from `origin/main` once that pull request has merged.
-- **Wave 1:** all six in parallel. No two share a file.
+- **Waves 1 to 3 ship as one pull request each**, from an integration worktree. `mk-worktree.ps1` always branches from `origin/main`, so every packet worktree starts there. `ops` merges the finished packets into the integration branch with `merge-noff.ps1`, in number order. The wave review runs there. The next wave starts once that pull request has merged.
+- **Integration branches:** wave 1 uses this plan's own branch, `factory-wiring/r4-plan`, so its pull request ships the plan and wave 1 together. Waves 2 and 3 use `factory-r4/w2` and `factory-r4/w3`, made by `ops` with `mk-worktree.ps1`.
+- **A packet that needs a sibling that is not on `main` yet** (R4-09, 16b, 17, 18, 19): `ops` makes its worktree from `origin/main`, then merges the integration branch into it with `merge-noff.ps1` before the coder starts. Its review range starts at the integration branch, not at `origin/main`.
+- **Wave 1:** all seven in parallel. No two share a file or import each other. Until wave 1 has merged, packet worktrees do not hold this file: give coders and reviewers its absolute path in the `r4-plan` worktree.
+- **What a coder reads:** `## Contract` and its own section, about 160 lines. Not the whole file.
+- **Where a coder reports:** the body of its commit. It writes no report file.
 - **Wave 2:** R4-07, 08, 10, 11, 12, 13 and 14 in parallel. R4-09 starts when R4-07 is merged into the integration branch.
 - **Wave 3:** R4-15 beside R4-16, then 17, 18 and 19 one at a time (16, 17 and 18 edit the same test files).
 - Everything merges switched off: `enabled` is `false` in `lane.json` until R4-21, and `FACTORY_CODE` does not exist yet.
-- Reviews: one `packet-reviewer` per packet. R4-02, R4-06, R4-08, R4-11 and R4-16 also get a `network-security-auth` read-only pass, because they are the trust boundary.
+- Reviews: one `packet-reviewer` per packet. R4-01b, R4-02, R4-06, R4-08, R4-11 and R4-16 also get a `network-security-auth` read-only pass, because they are the trust boundary.
 - After a merge from the issue-template or R3 follow-up work, run `npm run test:factory` again on the integration branch.
 
 ## Contract
@@ -24,7 +28,7 @@ Everything below lives in `factory/cimmeria/code/` unless a path says otherwise.
 | `lane.json` | the switch, stages and limits |
 | `lane.mjs` | `LANE`, `STOPS`, `laneRefusal(env, lane?)`, `stopText(code)` |
 | `client.mjs` | `rawClient()`, `codeClient(raw, job, bind)` |
-| `protected.json`, `change-gate.mjs` | `PROTECTED`, `parseRaw(text)`, `parseNumstat(text)`, `gateChange(input, opts)` |
+| `protected.json`, `change-gate.mjs` | `PROTECTED` (`owner`, `extra`, `sensitive`), `parseRaw(text)`, `parseNumstat(text)`, `gateChange(input, opts)` |
 | `status.mjs` | `cleanText(text, max)`, `formatStatus(f)`, `parseStatus(body)`, `latestStatus(comments, botLogin)`, `renderStatus(f, view)` |
 | `model-env.mjs` | `codeEnv(env, agent)` |
 | `tree.mjs` | `buildTree({ repoDir, baseSha, patchFile })`, `gitPlain(repoDir, args, opts?)` |
@@ -94,11 +98,11 @@ One comment by the factory App per `factory:build` generation, edited in place. 
 
 ---
 
-## R4-01: the lane switch and the per-job client
+## R4-01: the lane switch
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-01`, `factory-r4/r4-01-lane`, from `factory-r4/w1`
-- **Files:** new `factory/cimmeria/code/lane.json`, `lane.mjs`, `client.mjs` in the same folder; new `factory/tests/cimmeria/code-lane.test.mjs`, `code-client.test.mjs`; one row in `factory/cimmeria/reference-allowlist.json`.
+- **Worktree, branch, base:** `r4-01`, `factory-r4/r4-01-lane`, from `origin/main`
+- **Files:** new `factory/cimmeria/code/lane.json`, `lane.mjs` in the same folder; new `factory/tests/cimmeria/code-lane.test.mjs`.
 
 **Contract**
 
@@ -115,6 +119,48 @@ export function laneRefusal(env, lane = LANE)
 Order of checks: `lane.enabled !== true` gives `LANE_DISABLED`; `env.FACTORY_CODE !== 'on'` or `env.FACTORY_MODE !== 'triage'` gives `LANE_OFF`; `env.FACTORY_PAUSED_SNAPSHOT !== '0'` gives `PAUSED` (a missing value counts as paused); `env.GITHUB_RUN_ATTEMPT !== '1'` gives `RERUN`.
 
 `STOPS` maps every code in [Stop codes](#stop-codes) to `{ silent, text }`. `text` is one plain sentence for the person who added the label: what happened, then what to do. Examples: `ALREADY_RUNNING`: "A build for this issue is already running. Wait for it to finish, then add the label again." `EDITED_AFTER_LABEL`: "The issue changed after the label was added. Read it again, then remove and re-add `factory:build`." `stopText(code)` returns the text and throws on an unknown code.
+
+**Test** (`node:test`, offline)
+
+1. `laneRefusal`: each refusal in turn, starting from an environment and lane that pass. The committed `lane.json` gives `LANE_DISABLED`.
+2. Every code in the contract is in `STOPS`, no other code is, and `stopText('NOPE')` throws.
+3. The codes marked silent are exactly the five in the contract's silent group.
+
+**Fails on revert:** drop the pause check and its row in test 1 fails.
+
+**Commands**
+
+```powershell
+Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-lane.test.mjs
+Set-Location <worktree>; $log = "$env:TEMP\r4-01-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
+```
+
+**Commit:** `feat(factory): add the code lane switch (R4-01)`
+
+**Rules**
+
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
+2. Node only. No `cargo`, no build lane.
+3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
+4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
+5. One local commit. No push, no `git stash`, no `git worktree prune`.
+6. Tests are offline. Use the repo `fixture/cimmeria` and invented logins. Never start `gh`, `pwsh` or the real `claude`.
+7. The word `authorization` appears only in `factory/lib/github.mjs`; no fetch or request to a literal URL; no `cimmeria-factory:claim` marker outside `claim.mjs`. A scan test checks this.
+8. Never edit a donor file (`factory/lib/**`, `factory/commands/**`). Importing from them is fine.
+9. Never change a GitHub label, variable, secret or setting, and never call the live API.
+10. No credential, IP address, account name or real token shape in a file, except the invented ones a test needs.
+
+---
+
+## R4-01b: the per-job client
+
+- **Host:** windows · **Agent:** packet-coder · **Size:** S
+- **Worktree, branch, base:** `r4-01b`, `factory-r4/r4-01b-client`, from `origin/main`
+- **Files:** new `factory/cimmeria/code/client.mjs`, `factory/tests/cimmeria/code-client.test.mjs`; one row in `factory/cimmeria/reference-allowlist.json`. Of `factory/lib/github.mjs` read only lines 41 to 82.
+
+**Why:** the push App's token can write to any branch the rulesets allow. This client is what keeps each job to its own writes.
+
+**Contract**
 
 `client.mjs`:
 
@@ -135,29 +181,29 @@ Reads (`GET`, `HEAD`) pass. `gql` passes only a string that starts with `query` 
 
 `branch` must match `^factory/[0-9]+-[0-9]+$`, checked when the client is made and in `bind`. An unset bind value matches nothing. `bind(more)` returns a new client with the extra values, for ids learned later.
 
-The allowlist row covers rule `b` (`client(` outside the two usual files): path `factory/cimmeria/code/client.mjs`, with the count the scanner reports, and a `why` that says every write goes through `codeClient`. Copy the shape of the existing `notice-run.mjs` row. If R3F-02's row is already there, add yours after it.
+`reference-allowlist.json` gets one row at the end of the list, because a scan test flags every `client(` in `factory/`: path `factory/cimmeria/code/client.mjs`, count 1, and a `why` that says every write goes through `codeClient`. Copy the shape of the last row, `notice-run.mjs`. The scan counts comments and tests too, so write `client(` once only, in `rawClient`.
 
-**Test** (`node:test`, offline)
+**Test** (`node:test`, offline, with a stub `raw` that records calls)
 
-1. `laneRefusal`: each refusal in turn, starting from an environment and lane that pass. The committed `lane.json` gives `LANE_DISABLED`.
-2. Every code in the contract is in `STOPS`, and `stopText('NOPE')` throws.
-3. `codeClient`: for each job, every allowed write reaches the stub, and each of these is refused: another job's write; `POST /git/refs` for `refs/heads/main`; `force: true`; `PATCH /pulls/<other>`; label `factory:opt-in`; `PUT /pulls/<pr>/merge`; `POST /dispatches`; another repo's path; a `mutation` query.
-4. A branch of `factory/../main` or `main` throws when the client is made.
+1. For each job, every allowed write reaches the stub.
+2. Each of these is refused and never reaches the stub: another job's write; `POST /git/refs` for `refs/heads/main`; `force: true`; `force` left out; `PATCH /pulls/<other>`; label `factory:opt-in`; `PUT /pulls/<pr>/merge`; `POST /dispatches`; another repo's path; a `mutation` query.
+3. A branch of `factory/../main` or `main` throws when the client is made and in `bind`.
+4. A write that needs a bind value is refused while the value is unset, and passes after `bind`.
 
-**Fails on revert:** take the `force` check or the branch check out and test 3 fails.
+**Fails on revert:** take the `force` check or the branch check out and test 2 fails.
 
 **Commands**
 
 ```powershell
-Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-lane.test.mjs factory/tests/cimmeria/code-client.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-client.test.mjs
+Set-Location <worktree>; $log = "$env:TEMP\r4-01b-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
-**Commit:** `feat(factory): add the code lane switch and its per-job GitHub client (R4-01)`
+**Commit:** `feat(factory): limit each code lane job to its own GitHub writes (R4-01b)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -173,16 +219,32 @@ Set-Location <worktree>; npm run test:factory
 ## R4-02: the path and size gate
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-02`, `factory-r4/r4-02-gate`, from `factory-r4/w1`
+- **Worktree, branch, base:** `r4-02`, `factory-r4/r4-02-gate`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/protected.json`, `change-gate.mjs`; new `factory/tests/cimmeria/code-gate.test.mjs`. Do **not** edit `paths.json` or `paths.mjs`.
 
 **Contract**
 
-`protected.json`: `{ "owner": [...], "proposedActive": false, "proposed": [...], "sensitive": [...] }`, all regular expression strings. `owner` and `proposed` are the two lists in the ledger's [Protected paths](README.md#protected-paths), in that order (in the table there, `\|` is a plain `|`). `sensitive` is:
+`protected.json`, exactly. `owner` is the owner's list and `extra` is the five groups the owner added on 2026-12-21 (R4-C2); the gate refuses both. `sensitive` paths are allowed and only listed.
 
 ```json
-["(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
- "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"]
+{
+  "owner": [
+    "^factory/", "^plugins/", "^\\.github/", "(^|/)\\.claude/",
+    "(^|/)CLAUDE(\\.local)?\\.md$", "(^|/)AGENTS(\\.override)?\\.md$"
+  ],
+  "extra": [
+    "^\\.agents/", "^\\.codex/", "^\\.opencode/", "(^|/)\\.mcp(\\.[^/]*)?\\.json(\\.example)?$", "^\\.templates/", "^\\.coderabbit\\.yaml$",
+    "^docs/agents/", "^TESTING\\.md$",
+    "^tools/(ci-runners|docs-gen)/",
+    "^tools/(build-lane|agent-skills|main-red)/", "^tools/(test-live-db|live-db-schema-load)\\.sh$", "^package(-lock)?\\.json$",
+    "^\\.nvmrc$", "^\\.config/", "^\\.cargo/", "^rust-toolchain\\.toml$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "^codecov\\.yml$", "^clippy\\.toml$",
+    "^db/scripts/", "^external/", "^game/", "^releases?/"
+  ],
+  "sensitive": [
+    "(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
+    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"
+  ]
+}
 ```
 
 ```js
@@ -197,20 +259,20 @@ export function gateChange({ raw, numstat }, { protectedPaths = PROTECTED, caps 
 - `parseNumstat`: `-\t-\t` is binary. With `-M -z` a rename is `added\tdeleted\t\0src\0dst\0`; `paths` then has both.
 - `gateChange` collects **every** stop, in this order for each path:
   - `BAD_PATH`: absolute, a backslash, a colon, a control character, a `..` or `.git` part (any case), or a part that ends in a dot or a space.
-  - `PROTECTED_PATH`: matches `owner`, or `proposed` when `proposedActive` is true. Regular expressions use the `i` flag.
+  - `PROTECTED_PATH`: matches `owner` or `extra`. Regular expressions use the `i` flag.
   - `FILE_MODE`: either mode is `120000` or `160000`; status `T`; both modes regular but different; or a new file with mode `100755`.
   - `BINARY_FILE`: from numstat.
 - Then for the whole change: `EMPTY_CHANGE` with no records; `TOO_LARGE` when files (numstat records) pass `caps.files` or lines (added plus deleted) pass `caps.lines`. A rename is one file, and only its changed lines count.
-- `sensitive`: paths matching `sensitive`, plus paths matching `proposed` while `proposedActive` is false. Sorted, no repeats.
+- `sensitive`: paths matching `sensitive`. Sorted, no repeats.
 
 **Test**
 
-1. One refused path for every `owner` pattern, one mixed-case (`Claude.md`), and one nested (`crates/x/.claude/a.json`). Near misses that pass: `crates/factory_x/a.rs`, `docs/CLAUDE-notes.md`.
-2. The six roots of the owner's decision are written out in the test and each is refused, so an edited list fails.
+1. One refused path for every `owner` and every `extra` pattern (a pattern without a sample path fails the test), one mixed-case (`Claude.md`), and one nested (`crates/x/.claude/a.json`). Near misses that pass: `crates/factory_x/a.rs`, `docs/CLAUDE-notes.md`, `docs/agents.md`, `tools/README.md`, `crates/x/package.json`.
+2. The six roots of the owner's decision, and one path from each of the five extra groups (`.agents/skills/a.md`, `docs/agents/domain.md`, `tools/docs-gen/regen.py`, `tools/build-lane/lane.ps1`, `db/scripts/x.sql`), are written out in the test and each is refused, so an edited list fails.
 3. A protected file renamed to a safe path, given as raw `D` plus `A` records, is refused. So is the reverse.
 4. Each mode case; a modified `100755` file with no mode change passes.
 5. Binary, empty, too many files, too many lines. A 400-line file renamed with two changed lines passes a cap of 300.
-6. `proposed` paths are only listed under `sensitive` while the flag is false, and refused when it is true.
+6. `crates/auth/src/lib.rs`, `Cargo.lock` and `db/resources/x.sql` pass and are listed under `sensitive`.
 7. `parseRaw` and `parseNumstat` on real output: build a small repo in a temp folder with `git`, and compare.
 
 **Fails on revert:** drop the `i` flag and the mixed-case row passes; drop the `D` record check and test 3 passes a protected path.
@@ -219,14 +281,14 @@ export function gateChange({ raw, numstat }, { protectedPaths = PROTECTED, caps 
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-gate.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-02-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): gate a code change on its raw diff (R4-02)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -242,7 +304,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-03: the status comment
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-03`, `factory-r4/r4-03-status`, from `factory-r4/w1`
+- **Worktree, branch, base:** `r4-03`, `factory-r4/r4-03-status`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/status.mjs`, `factory/tests/cimmeria/code-status.test.mjs`.
 
 **Contract**
@@ -278,14 +340,14 @@ export function renderStatus(fields, { text, runUrl, prUrl })        // the whol
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-status.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-03-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): add the code lane status comment (R4-03)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -301,8 +363,8 @@ Set-Location <worktree>; npm run test:factory
 ## R4-04: the agents, the rules file and the schemas
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S (text supplied below)
-- **Worktree, branch, base:** `r4-04`, `factory-r4/r4-04-agents`, from `factory-r4/w1`
-- **Files:** new `plugins/cimmeria-factory/agents/rust-implementer.md`, `plugins/cimmeria-factory/agents/change-reviewer.md`, `plugins/cimmeria-factory/rules/coding.md`, `factory/cimmeria/code/schemas/result.json`, `factory/cimmeria/code/schemas/review.json`, `factory/tests/cimmeria/code-plugin.test.mjs`; edit `factory/tests/cimmeria/triage-plugin.test.mjs` (only the file list in "the plugin folder holds exactly the manifest and the agent file"). Read `factory/tests/factory-1.test.mjs` near line 287: it reads the agents folder. If it needs an edit, return `blocked` and say what it asserts.
+- **Worktree, branch, base:** `r4-04`, `factory-r4/r4-04-agents`, from `origin/main`
+- **Files:** new `plugins/cimmeria-factory/agents/rust-implementer.md`, `plugins/cimmeria-factory/agents/change-reviewer.md`, `plugins/cimmeria-factory/rules/coding.md`, `factory/cimmeria/code/schemas/result.json`, `factory/cimmeria/code/schemas/review.json`, `factory/tests/cimmeria/code-plugin.test.mjs`; edit `factory/tests/cimmeria/triage-plugin.test.mjs`: only the list near line 66, in "the plugin folder holds exactly the manifest and the agent file". It becomes, sorted: `.claude-plugin/plugin.json`, `agents/change-reviewer.md`, `agents/rust-implementer.md`, `agents/triage.md`, `rules/coding.md`. No other test reads the agents folder (the one in `factory-1.test.mjs` is skipped).
 
 **`plugins/cimmeria-factory/rules/coding.md`**, in full:
 
@@ -321,7 +383,11 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 
 ## What you may change
 
-- Anything the issue needs, except `factory/`, `plugins/`, `.github/`, any `.claude/` folder, and any `CLAUDE.md` or `AGENTS.md`. A change there throws the whole run away.
+- Anything the issue needs, except the files in the next list. One change to any of them throws the whole run away. If the issue needs one changed, leave it, and put the file and the change it needs in `remaining_criteria`. If nothing useful is left without it, stop.
+  - The factory and the agent setup: `factory/`, `plugins/`, `.github/`, any `.claude/` folder, any `CLAUDE.md` or `AGENTS.md`, `.agents/`, `.codex/`, `.opencode/`, any `.mcp.json`, `.templates/`, `.coderabbit.yaml`.
+  - The written rules: `docs/agents/`, `TESTING.md`. Read them; do not edit them.
+  - What CI runs and checks: `tools/ci-runners/`, `tools/docs-gen/`, `tools/build-lane/`, `tools/agent-skills/`, `tools/main-red/`, `tools/test-live-db.sh`, `tools/live-db-schema-load.sh`, `package.json`, `package-lock.json`, `.nvmrc`, `.config/`, `.cargo/`, `rust-toolchain.toml`, any `.gitattributes`, `.gitmodules`, `codecov.yml`, `clippy.toml`.
+  - Kept out by the repo's rules: `db/scripts/`, `external/`, `game/`, `release/`, `releases/`.
 - Keep the change small: only what the issue asks for. Stay under the file and line limits in the prompt.
 - Do not add a binary file, a symlink or an executable file.
 - Do not commit, push, stash or change Git settings. Leave your work in the working tree.
@@ -343,7 +409,7 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 - **Wire entity type ids** are the client's own index: `Account` is `0x07`.
 - **Every button press** shows the player something on the first press.
 - **Logging.** Warn only when a player or a pet is involved. A restored system must be debuggable from its logs.
-- **Docs.** Check `docs/agents/doc-update-map.md` for the documents your change touches, and update them. Do not edit `docs/gap-analysis*` or `docs/project-status.md`.
+- **Docs.** Check `docs/agents/doc-update-map.md` for the documents your change touches, and update those you may edit. Do not edit `docs/gap-analysis*` or `docs/project-status.md`.
 - **Never write** an IP address, a credential, an account name or a private host name.
 
 ## Stop and ask
@@ -360,8 +426,6 @@ Run these for each crate you changed, and fix what they find:
 
 Tests that need the database: `tools/test-live-db.sh <part of the test name>`. Report the exact commands and their results in `tests_run`. Never report a check you did not run.
 ```
-
-Before you commit, read the usage lines at the top of `tools/test-live-db.sh` and check that the live-database command above is right. If it is not, write the right one and say so in your report.
 
 **`rust-implementer.md`**: front matter `name: rust-implementer`, `description: Writes one Cimmeria change from an issue and returns the result.`, `model: sonnet`, `effort: high`. Body, in this order:
 
@@ -389,11 +453,11 @@ Before you commit, read the usage lines at the top of `tools/test-live-db.sh` an
 
 1. Both schemas accept one good value through `validate()` and refuse a missing field, an extra field and a bad enum value.
 2. Every repository path the rules file names in backticks and that starts with `docs/`, `tools/`, `crates/README.md` or `TESTING.md` exists (skip patterns that hold `*` or `<`).
-3. The rules file names all six protected roots, and each is refused by the owner's list written out in this test.
+3. The rules file names, in backticks, every protected file and folder of its list above: the six roots and the five extra groups (R4-C2). The names are written out in this test. (R4-02 is built beside this packet, so do not read `protected.json`; R4-07 compares the two.)
 4. The front matter `name` of each agent equals its file name.
 5. None of the three plugin files matches `/skid|unreal|lane\.ps1 cargo/i`.
 
-**Fails on revert:** delete a rule's source file, or drop a protected root from the text, and tests 2 and 3 fail.
+**Fails on revert:** delete a rule's source file, or drop a protected path from the text, and tests 2 and 3 fail.
 
 **Docs:** none here; R4-19 writes them.
 
@@ -401,14 +465,14 @@ Before you commit, read the usage lines at the top of `tools/test-live-db.sh` an
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-plugin.test.mjs factory/tests/cimmeria/triage-plugin.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-04-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): add the coder and reviewer agents and their rules (R4-04)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -424,8 +488,8 @@ Set-Location <worktree>; npm run test:factory
 ## R4-05: denials and the coder's environment
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-05`, `factory-r4/r4-05-model-env`, from `factory-r4/w1`
-- **Files:** `factory/cimmeria/envelope.mjs`, `factory/cimmeria/executor.mjs` (only `launch`); new `factory/cimmeria/code/model-env.mjs`, `factory/tests/cimmeria/code-model-env.test.mjs`; `factory/tests/cimmeria/envelope.test.mjs` (add tests, change none). None of these is a donor file.
+- **Worktree, branch, base:** `r4-05`, `factory-r4/r4-05-model-env`, from `origin/main`
+- **Files:** `factory/cimmeria/envelope.mjs`, `factory/cimmeria/executor.mjs` (only the last line of `launch`; the refused-command branch above it stays); new `factory/cimmeria/code/model-env.mjs`, `factory/tests/cimmeria/code-model-env.test.mjs`; `factory/tests/cimmeria/envelope.test.mjs` (add tests, change none). None of these is a donor file.
 
 **Contract**
 
@@ -450,7 +514,7 @@ It starts from `agentEnv(env, agent, 0)`, then copies, when present: `DATABASE_U
 
 1. A success result with one denial: refused by default, accepted with `allowDenials: true`.
 2. With `allowDenials: true`, each other refusal still refuses: `is_error`, a wrong subtype, no `structured_output`, no result message.
-3. Through the real launch: set `FACTORY_TEST_EXECUTOR=1` and point `CLAUDE_BIN` at a small script the test writes, as `review6-boundary.test.mjs` does. It prints a result with one denial. The spawn returns status 1 without the option and 0 with it.
+3. Through the real launch: copy the shape of the last test in `envelope.test.mjs` ("a stub whose result is_error is refused"), which starts a small `.mjs` stub with `process.execPath`. The stub prints a success result with one denial. `spawnModel` returns status 1 without the option and 0 with `allowDenials: true` in its options. Do not use a shell script as the stub: Windows cannot start one.
 4. `codeEnv` drops `GH_TOKEN`, `GITHUB_TOKEN`, `ACTIONS_RUNTIME_TOKEN`, `FACTORY_PUSH_APP_PRIVATE_KEY` and an invented `SOME_SECRET`; keeps `DATABASE_URL`; and overrides a `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` of `0`.
 
 **Fails on revert:** test 1's second half and test 4.
@@ -459,14 +523,14 @@ It starts from `agentEnv(env, agent, 0)`, then copies, when present: `DATABASE_U
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/envelope.test.mjs factory/tests/cimmeria/code-model-env.test.mjs factory/tests/cimmeria/review6-boundary.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-05-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): keep a coding run that had a permission denial (R4-05)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
@@ -482,7 +546,7 @@ Set-Location <worktree>; npm run test:factory
 ## R4-06: from patch to tree
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S
-- **Worktree, branch, base:** `r4-06`, `factory-r4/r4-06-tree`, from `factory-r4/w1`
+- **Worktree, branch, base:** `r4-06`, `factory-r4/r4-06-tree`, from `origin/main`
 - **Files:** new `factory/cimmeria/code/tree.mjs`, `factory/tests/cimmeria/code-tree.test.mjs`.
 
 **Why:** the push job must turn a patch from an untrusted job into a Git tree without a working tree, hooks, filters or a configured Git.
@@ -520,14 +584,14 @@ export function buildTree({ repoDir, baseSha, patchFile })
 
 ```powershell
 Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-tree.test.mjs
-Set-Location <worktree>; npm run test:factory
+Set-Location <worktree>; $log = "$env:TEMP\r4-06-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 
 **Commit:** `feat(factory): build a git tree from a patch without a checkout (R4-06)`
 
 **Rules**
 
-1. PowerShell only. Start every command with `Set-Location <worktree>;`.
+1. PowerShell only. Start every command with `Set-Location <worktree>;`. Give the `test:factory` call a timeout of 600000 ms, and never print its log (it is over 500 KB): search it.
 2. Node only. No `cargo`, no build lane.
 3. Edit only the files listed above. If another file must change, stop and return `blocked` with the reason.
 4. At most 500 lines a file if you can, never over 700. `factory/**`, `plugins/**` and `.github/**` use LF; `docs/**` uses CRLF.
