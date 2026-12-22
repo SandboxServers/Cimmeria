@@ -375,10 +375,14 @@ async function send(ctx, method, path, body, label, before = null) {
       throw new Error(`${label}: the body changed while the write waited, not sent`);
     }
     if (await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
+  };
+  // Recorded once, when the transport is actually called: a check that refuses a later run records nothing.
+  const transmit = () => {
     if (!recorded) record();
     recorded = true;
+    return ctx.api.req(method, path, body);
   };
-  await sendWrite({ check, send: () => ctx.api.req(method, path, body) });
+  await sendWrite({ check, send: transmit });
 }
 
 /** A `say` that logs each line and, inside Actions, also adds it to the step summary. */

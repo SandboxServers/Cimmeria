@@ -124,10 +124,14 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
     const check = async ({ again }) => {
       const rejection = live ? await live({ op, method, path, body, again }) : null;
       if (rejection) throw deny(rejection.code, rejection.reason);
+    };
+    // Logged once, when the transport is actually called: a check that refuses a later run logs nothing.
+    const transmit = () => {
       if (!logged) onWrite({ method, path, body, op, sent: true });
       logged = true;
+      return call();
     };
-    return sendWrite({ check, send: call, resend: op !== 'graphqlMutation' });
+    return sendWrite({ check, send: transmit, resend: op !== 'graphqlMutation' });
   }
 
   async function req(method, path, body) {

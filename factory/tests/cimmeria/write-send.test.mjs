@@ -7,6 +7,7 @@ import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LiveStop } from '../../cimmeria/code/live.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { reserve } from '../../cimmeria/outage.mjs';
 import { withLive } from './live-vars.mjs';
 
 const COMMENT = '/repos/{repo}/issues/12/comments';
@@ -34,6 +35,21 @@ function rawOver(error) {
 }
 
 const triage = (raw, live, onWrite) => guard(raw, loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'fac-bot' }), { subject: { number: 12 }, live, onWrite });
+
+test('guard: a write that the second run of the check refuses is not logged as sent', async () => {
+  const raw = rawOver(limit(() => {}));
+  const logged = [];
+  let checks = 0;
+  const gh = triage(raw, async () => {
+    checks += 1;
+    if (checks > 1) return { code: 'PAUSED', reason: 'paused' };
+    reserve(1);
+    return null;
+  }, (w) => logged.push(w.op));
+  await assert.rejects(gh.req('POST', COMMENT, { body: 'x' }), { code: 'PAUSED' });
+  assert.equal(raw.sent.length, 0);
+  assert.deepEqual(logged, []);
+});
 
 test('guard: a rate-limited write passes the live check again, is sent, and is logged once', async () => {
   const raw = rawOver(limit(() => {}));
