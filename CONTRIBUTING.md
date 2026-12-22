@@ -45,6 +45,23 @@ We track work in GitHub issues at <https://github.com/SandboxServers/Cimmeria/is
 
 If you'd like to propose something not yet in an issue, please open one first and let a maintainer comment before you start coding. We don't want you to spend a weekend on a change we're going to ask you to redo.
 
+### Filing an issue
+
+Pick a form on the [new issue page](https://github.com/SandboxServers/Cimmeria/issues/new/choose). Blank issues are off.
+
+- **Bug**: something behaves wrongly. Only `What happened` is required; steps, build and logs help a lot.
+- **Research**: a question about the 2009 client or server that needs an answer before anyone can build.
+- **Docs**: a doc is wrong, missing or out of date.
+- **Chore**: tooling, CI, dependencies or cleanup.
+- **Decision**: a choice a maintainer has to make. Give the options and your recommendation.
+- **Packet**, **wave** and **campaign**: for people running a [campaign](docs/agents/development-workflow.md). You don't need them for a normal contribution.
+
+Report a security problem through [SECURITY.md](SECURITY.md), not an issue.
+
+If you edit the issue later, or file it with `gh`, keep the `###` headings the form wrote. Our automation reads them. It may comment with a list of fields that are missing from a research, docs, chore or packet issue. Edit the issue to fill them in; a maintainer then re-runs the check, because the comment does not update by itself. A maintainer decides whether the automation works on an issue, and you never need to add a label.
+
+How the forms are read is in [`docs/architecture/factory-issue-forms.md`](docs/architecture/factory-issue-forms.md).
+
 ### Approachable areas (no RE required)
 
 These areas mostly need careful Rust work, content authoring, or test additions — not Ghidra:
