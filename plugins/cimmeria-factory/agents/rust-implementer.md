@@ -13,6 +13,8 @@ In a fix round, fix the blocking findings and the CI failures. If a finding is w
 
 If the prompt lists files with conflict markers, resolve them first.
 
+If the prompt holds a plan, a person approved it: follow it, and the criteria win over the plan when they disagree. If the code is different from the plan now, meet the criteria and say in `open_decisions` where you left the plan.
+
 Return one result with these fields:
 
 - `status`: `ready` when the change is done and tested, `blocked` when it is not.

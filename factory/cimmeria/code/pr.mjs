@@ -12,6 +12,8 @@ import { setOutput } from '../../commands/shared.mjs';
 const LABEL = 'full-ci';
 const BODY_LIMIT = 60000;
 const TITLE_LIMIT = 72;
+const HASH = /^[0-9a-f]{64}$/;
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const ITEM_LIMIT = 2000;
 const REOPEN_TRIES = 3;
 const CUT_NOTE = '\n\n_The coder\'s text was cut here to fit the 60,000 character limit._';
@@ -103,8 +105,21 @@ function criteriaLines(criteria, coder) {
   });
 }
 
+/**
+ * The plan line for the first section, or '' when the brief has no approved plan. The link is built from the repository
+ * and the issue; the comment's number and the hash are checked first.
+ */
+function planLine({ plan, issue }, repo) {
+  if (!plan) return '';
+  if (!Number.isSafeInteger(plan.comment_id) || plan.comment_id <= 0) throw new TypeError('plan.comment_id must be a positive integer');
+  if (!HASH.test(plan.sha)) throw new TypeError('plan.sha must be 64 lower-case hex characters');
+  if (!REPO.test(String(repo))) throw new TypeError('the repository must be owner/name');
+  const url = `https://github.com/${repo}/issues/${issue}#issuecomment-${plan.comment_id}`;
+  return `Plan: [${plan.sha.slice(0, 12)}](${url}), approved by the person who added factory:build.`;
+}
+
 /** The whole body with `markdown` as its first section. Empty sections are left out, except the checks and the proof. */
-function render({ brief, result, run, pushed, runUrl, round }, markdown) {
+function render({ brief, result, run, pushed, runUrl, round, repo }, markdown) {
   const tests = items(result.tests_run);
   const remaining = items(result.remaining_criteria);
   const blocks = [NOTICE];
@@ -119,6 +134,13 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
   if (remaining.length) blocks.push(section('Not done', bullets(remaining)));
   const decisions = items(result.open_decisions);
   if (decisions.length) blocks.push(section('Decisions needed', bullets(decisions)));
+  const plan = planLine(brief, repo);
+  if (plan) {
+    // The first section is the one after the notice; its heading is followed by the plan line.
+    const at = blocks.findIndex((block) => block.startsWith('## '));
+    const cut = blocks[at].indexOf('\n\n') + 2;
+    blocks[at] = `${blocks[at].slice(0, cut)}${plan}\n\n${blocks[at].slice(cut)}`;
+  }
   const sensitive = items(pushed?.sensitive);
   if (sensitive.length) blocks.push(section('Sensitive files', bullets(sensitive)));
   const facts = items(result.facts);
@@ -131,7 +153,8 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
 
 /**
  * prBody: the pull request body in Markdown. The coder's text is cut first when the body would pass 60,000 characters.
- * @param {{ brief: object, result: object, run: object, pushed: object, runUrl: string, round: number }} input
+ * @param {{ brief: object, result: object, run: object, pushed: object, runUrl: string, round: number, repo?: string }} input
+ * `repo` is owner/name; it is needed only for a brief with an approved plan.
  * @returns {string}
  */
 export function prBody(input) {
@@ -181,7 +204,7 @@ async function relabel(bound, number) {
  */
 export async function upsertPr({ gh, brief, result, run, pushed, runUrl, round }) {
   const title = safeText(result.title || brief.title || '', TITLE_LIMIT);
-  const body = prBody({ brief, result, run, pushed, runUrl, round });
+  const body = prBody({ brief, result, run, pushed, runUrl, round, repo: gh.repo });
   const head = `${String(gh.repo).split('/')[0]}:${brief.branch}`;
   const open = await gh.req('GET', `/repos/{repo}/pulls?state=open&head=${head}`);
   const [current] = Array.isArray(open) ? open : [];
