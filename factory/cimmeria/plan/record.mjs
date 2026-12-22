@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { safeText } from '../code/status.mjs';
 
+/** The four stages, in the order they run. */
 export const STAGES = ['intake', 'research', 'refine', 'plan'];
 const POSTED = ['research', 'refine', 'plan'];
 const KEYS = ['version', 'stage', 'issue', 'gen', 'run', 'base_sha', 'issue_hash', 'from', 'verdict', 'data'];
@@ -43,9 +44,7 @@ function sortKeys(value) {
   }
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item) => sortKeys(item));
-  const out = {};
-  for (const key of Object.keys(value).sort()) out[key] = sortKeys(value[key]);
-  return out;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys(value[key])]));
 }
 
 /**
@@ -66,14 +65,18 @@ export function recordSha(record) {
   return createHash('sha256').update(canonical(record), 'utf8').digest('hex');
 }
 
-/** safeText on every string in a value, nested values included. */
+/**
+ * Removes invisible format characters (tag characters, bidirectional controls, zero-width marks) before
+ * safeText, so a hidden instruction cannot reach the coder unseen. safeText then adds its own breakers.
+ */
+const INVISIBLE = /[\p{Cf}\u{E0000}-\u{E007F}]/gu;
+
+/** safeText on every string in a value, nested values included, after removing invisible characters. */
 function cleanData(value) {
-  if (typeof value === 'string') return safeText(value, TEXT_LIMIT);
+  if (typeof value === 'string') return safeText(value.replace(INVISIBLE, ''), TEXT_LIMIT);
   if (Array.isArray(value)) return value.map((item) => cleanData(item));
   if (isPlainObject(value)) {
-    const out = {};
-    for (const [key, item] of Object.entries(value)) out[key] = cleanData(item);
-    return out;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cleanData(item)]));
   }
   return value;
 }
@@ -146,9 +149,16 @@ export function makeRecord({ stage, issue, gen, run, base_sha, issue_hash, from,
   return deepFreeze(record);
 }
 
+/** Text as it may appear in the readable part: one line, no tag, link or code fence that could hide or fake text. */
+const inert = (text) =>
+  text
+    .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
+    .replace(/</g, '&lt;')
+    .replace(/(\\*)\[/g, (_, slashes) => `${slashes}${slashes.length % 2 ? '' : '\\'}[`)
+    .replace(/^(\s*)(?=```|~~~)/, '$1\\');
 const str = (value) => {
   if (value === undefined || value === null) return '';
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return inert(typeof value === 'object' ? JSON.stringify(value) : String(value));
 };
 const items = (value) => {
   if (Array.isArray(value)) return value;
@@ -192,7 +202,7 @@ function researchBlocks(d) {
 function refineBlocks(d) {
   const criteria = items(d.criteria).map(
     (c) =>
-      `- ${str(c.id)} (${c.origin === 'issue' ? 'from the issue' : 'added'}): ${str(c.text)}. How to check it: ${str(c.check)}`,
+      `- ${str(c.id)} (${c.origin === 'author' ? 'from the issue' : 'added'}): ${str(c.text)}. How to check it: ${str(c.check)}`,
   );
   return [
     ['## Acceptance criteria'],

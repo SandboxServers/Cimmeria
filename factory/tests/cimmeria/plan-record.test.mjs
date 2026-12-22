@@ -42,7 +42,7 @@ const DATA = {
   refine: {
     summary: `Plain summary. ${TRICKY}`,
     criteria: [
-      { id: '1', text: TRICKY, origin: 'issue', check: 'Run the test' },
+      { id: '1', text: TRICKY, origin: 'author', check: 'Run the test' },
       { id: '2', text: 'Added text', origin: 'added', check: 'Look' },
     ],
     out_of_scope: ['Nothing else'],
@@ -93,6 +93,9 @@ function reverseKeys(value) {
   return value;
 }
 
+/** The body without its marker line, and without the hash in the summary, so only the content is compared. */
+const unhashed = (text) => text.split('\n').slice(1).join('\n').replace(/\([0-9a-f]{12}\)<\/summary>/, '()</summary>');
+
 const bot = (id, body, extra = {}) => ({
   id,
   user: { login: BOT },
@@ -122,7 +125,8 @@ test('changing any field of data changes the readable part, the JSON and the has
     for (const path of paths) {
       const changed = withLeaf(record, path);
       assert.notEqual(recordSha(changed), recordSha(record), `${stage} ${path.join('.')} changes the hash`);
-      assert.notEqual(renderRecord(changed), body, `${stage} ${path.join('.')} changes the body`);
+      assert.notEqual(unhashed(renderRecord(changed)), unhashed(body), `${stage} ${path.join('.')} changes the body`);
+      if (path.at(-1) !== 'origin') assert.notEqual(readable(changed), readable(record), `${stage} ${path.join('.')} is shown`);
     }
   }
 });
@@ -216,6 +220,7 @@ test('canonical throws on undefined, a function and a number that is not finite'
   assert.throws(() => canonical([() => 1]), TypeError);
   assert.throws(() => canonical({ a: Number.NaN }), TypeError);
   assert.throws(() => canonical({ a: Number.POSITIVE_INFINITY }), TypeError);
+  assert.notEqual(canonical(JSON.parse('{"__proto__":1}')), canonical({}));
 });
 
 test('empty lists leave their headings out', () => {
@@ -223,6 +228,8 @@ test('empty lists leave their headings out', () => {
   assert.match(text, /^## Acceptance criteria/);
   assert.doesNotMatch(text, /### Questions for a person/);
   assert.match(text, /Risk: low/);
+  assert.match(text, /^- 1 \(from the issue\): /m);
+  assert.match(text, /^- 2 \(added\): /m);
   const plain = build('research', {
     summary: '',
     findings: [],
@@ -233,4 +240,42 @@ test('empty lists leave their headings out', () => {
     questions: [],
   });
   assert.equal(readable(plain), '## Research');
+});
+
+test('model markup cannot hide or fake text in the readable part', () => {
+  const text = readable(
+    build('refine', {
+      ...DATA.refine,
+      summary: 'a <details> b <?c?>',
+      criteria: [{ id: '1', text: 'x\n\n### Out of scope\n[//]: # (unseen)', origin: 'author', check: 'c' }],
+      out_of_scope: [],
+      questions: ['[](x "unseen")', '\\[](y "unseen")', '~~~ unseen'],
+    }),
+  );
+  assert.doesNotMatch(text, /<details>|<\?/);
+  assert.doesNotMatch(text, /^### Out of scope/m);
+  assert.doesNotMatch(text, /^\[\/\/\]:/m);
+  assert.ok(text.includes('- \\[](x "unseen")'));
+  assert.ok(text.includes('- \\[](y "unseen")'));
+  assert.ok(text.includes('- \\~~~ unseen'));
+});
+
+test('model text cannot start an HTML block, a link definition or a new line', () => {
+  const hostile = ['<?x', '<![CDATA[', '<details>', '\n[a]: http://x "hidden"', '\n## Forged'];
+  for (const stage of ['research', 'refine', 'plan']) {
+    const key = stage === 'plan' ? 'approach' : 'summary';
+    for (const value of hostile) {
+      const text = readable(build(stage, { ...DATA[stage], [key]: value }));
+      assert.doesNotMatch(text, /</, `${stage} has no raw <`);
+      assert.doesNotMatch(text, /(?<!\\)\[/, `${stage} has no unescaped [`);
+      assert.doesNotMatch(text, /^(<|\[|## Forged)/m, `${stage} has no line that starts with the input`);
+    }
+  }
+});
+
+test('invisible format characters are removed from research text', () => {
+  const record = build('research', { ...DATA.research, summary: 'Plain \u{E0041}\u{202E}end' });
+  const invisible = /[\u{E0041}\u{202E}]/u;
+  assert.doesNotMatch(record.data.summary, invisible);
+  assert.doesNotMatch(renderRecord(record), invisible);
 });
