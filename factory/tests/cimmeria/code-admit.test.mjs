@@ -227,6 +227,8 @@ test('the good path posts one status comment and gives a brief that passes check
   assert.equal(result.brief.branch, 'factory/5-12');
   assert.equal(result.brief.base_sha, BASE);
   assert.doesNotThrow(() => checkBrief(result.brief));
+  const link = `Building plan ${result.brief.plan.sha.slice(0, 12)}. Plan: https://github.com/${REPO}/issues/5#issuecomment-${result.brief.plan.comment_id}`;
+  assert.ok(writes[0].body.body.includes(link));
 });
 
 test('a complete chore starts a build, and its brief has kind chore and numbered criteria', async () => {
