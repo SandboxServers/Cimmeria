@@ -17,6 +17,7 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
   - The written rules: `docs/agents/`, `TESTING.md`. Read them; do not edit them.
   - What CI runs and checks: `tools/ci-runners/`, `tools/docs-gen/`, `tools/build-lane/`, `tools/agent-skills/`, `tools/main-red/`, `tools/test-live-db.sh`, `tools/live-db-schema-load.sh`, `package.json`, `package-lock.json`, `.nvmrc`, `.config/`, `.cargo/`, `rust-toolchain.toml`, any `.gitattributes`, `.gitmodules`, `codecov.yml`, `clippy.toml`.
   - Kept out by the repo's rules: `db/scripts/`, `external/`, `game/`, `release/`, `releases/`.
+  - The release and image-scan files: `tools/launcher-release/`, `docker/`, `tools/container-smoke.sh`, `.trivyignore`, `crates/launcher/desktop/tools/stage-helper.py`, `crates/launcher/desktop/engine/examples/release_feed.rs`. Release jobs run them after a merge, and some hold the launcher signing key; a scan setting can hide a finding. Do not change them.
 - Keep the change small: only what the issue asks for. Stay under the file and line limits in the prompt.
 - Do not add a binary file, a symlink or an executable file.
 - Do not commit, push, stash or change Git settings. Leave your work in the working tree.

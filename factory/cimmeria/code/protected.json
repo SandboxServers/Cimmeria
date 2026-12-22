@@ -9,7 +9,9 @@
     "^tools/(ci-runners|docs-gen)/",
     "^tools/(build-lane|agent-skills|main-red)/", "^tools/(test-live-db|live-db-schema-load)\\.sh$", "^package(-lock)?\\.json$",
     "^\\.nvmrc$", "^\\.config/", "(^|/)\\.cargo/", "(^|/)rust-toolchain(\\.toml)?$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "(^|/)\\.?codecov\\.ya?ml$", "(^|/)\\.?clippy\\.toml$",
-    "^db/scripts/", "^external/", "^game/", "^releases?/"
+    "^db/scripts/", "^external/", "^game/", "^releases?/",
+    "^tools/launcher-release/", "^docker/", "^tools/container-smoke\\.sh$", "^\\.trivyignore$",
+    "^crates/launcher[^/]*/desktop/tools/stage-helper\\.py$", "^crates/launcher[^/]*/(.+/)?examples/release_feed\\.rs$"
   ],
   "sensitive": [
     "(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
