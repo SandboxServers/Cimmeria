@@ -220,3 +220,27 @@ test('every option the workflow gives workspace.mjs or code-run.mjs is in that p
     assert.ok(ok, `${program} source names --${opt}`);
   }
 });
+
+test('no job-level env uses the runner context', () => {
+  for (const name of jobs) {
+    const m = jobBlock(name).match(/^ {4}env:\n((?: {6}.*\n)+)/m);
+    if (m) assert.doesNotMatch(m[1], /runner\./, name);
+  }
+});
+
+test('collect runs as the coder', () => {
+  const step = stepText(jobBlock('code'), "name: collect the coder's change");
+  assert.match(step, /sudo -u coder [^\n]*\\\n[^\n]*workspace\.mjs" collect /);
+});
+
+test('the push job passes on its own stop code', () => {
+  assert.ok(jobBlock('push').includes('code: ${{ steps.push.outputs.code || steps.check.outputs.code }}'));
+});
+
+test('the model jobs set the build variables the coder inherits', () => {
+  for (const name of ['code', 'review']) {
+    for (const key of ['DATABASE_URL', 'WORKSPACE_EXCLUDES', 'CARGO_INCREMENTAL', 'CARGO_PROFILE_DEV_DEBUG', 'CARGO_PROFILE_TEST_DEBUG']) {
+      assert.match(jobBlock(name), new RegExp(`^ {6}${key}: `, 'm'), `${name} ${key}`);
+    }
+  }
+});
