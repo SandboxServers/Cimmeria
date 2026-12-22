@@ -12,8 +12,9 @@ const NAMES_LIMIT = /rate limit|abuse detection/i;
 
 let random = Math.random;
 let lastWrite = -Infinity;
-/** setRandom (tests): replaces the jitter source and forgets the last write; returns the previous source. */
-export function setRandom(fn) { const previous = random; random = fn; lastWrite = -Infinity; return previous; }
+const gates = new Map();
+/** setRandom (tests): replaces the jitter source and forgets the last write and every gate; returns the previous source. */
+export function setRandom(fn) { const previous = random; random = fn; lastWrite = -Infinity; gates.clear(); return previous; }
 
 /** A header as a whole number, or null when it is missing or not one. */
 function number(headers, name) {
@@ -71,7 +72,7 @@ function reportAtExit() {
 }
 
 /**
- * limitGate: the limit state of one client, so of one token. After a limit nothing is sent before its wait is over, whoever
+ * limitGate: the limit state of one token; a client gets it through gateFor. After a limit nothing is sent before its wait is over, whoever
  * asks. A read waits while the budget allows. A write never waits here, because its live check would go stale:
  * it is thrown back to sendWrite, unsent.
  */
@@ -159,6 +160,13 @@ export function limitGate() {
   }
 
   return { seen, refused, run };
+}
+
+/** gateFor: the one limit gate of a token, so every client built with that token in this process keeps the same wait. */
+export function gateFor(token) {
+  let gate = gates.get(token);
+  if (!gate) { gate = limitGate(); gates.set(token, gate); }
+  return gate;
 }
 
 /**

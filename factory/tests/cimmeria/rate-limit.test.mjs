@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { client } from '../../lib/github.mjs';
 import { setWaiter } from '../../cimmeria/outage.mjs';
 import { isRateLimit } from '../../cimmeria/pause.mjs';
@@ -25,7 +26,8 @@ async function world(t, steps, fn) {
   setWaiter(async (s) => { waits.push(s); t.mock.timers.tick(s * 1000); });
   setRandom(() => 0);
   try {
-    await fn({ calls, waits, lines, gh: client({ token: 't', repo: 'o/r' }) });
+    const make = () => client({ token: 't', repo: 'o/r' });
+    await fn({ calls, waits, lines, make, gh: make() });
   } finally {
     globalThis.fetch = real.fetch;
     console.error = real.error;
@@ -210,4 +212,33 @@ test('sendWrite: two writes are one second apart', async (t) => {
     await sendWrite({ send });
     assert.deepEqual(calls, [['POST', 0], ['POST', 1]]);
   });
+});
+
+test('a second client with the same token keeps the wait of the first', async (t) => {
+  await world(t, () => reply(403, { message: 'API rate limit exceeded' }, budget(0, 1800)), async ({ gh, make, calls }) => {
+    await assert.rejects(gh.req('GET', ISSUE), isRateLimit);
+    await assert.rejects(make().req('GET', ISSUE), /not sent/);
+    assert.equal(calls.length, 1);
+  });
+});
+
+test('a GraphQL limit error names no part of the response body', async (t) => {
+  const limited = () => reply(200, { data: { body: 'issue text' }, errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }, { 'retry-after': '600' });
+  await world(t, limited, async ({ gh }) => {
+    await assert.rejects(gh.gql('query { a }'), (e) => isRateLimit(e) && !e.message.includes('issue text'));
+  });
+});
+
+test('the run log ends with the budget left, the refusals and the seconds waited', () => {
+  const code = `
+    const { client } = await import(${JSON.stringify(new URL('../../lib/github.mjs', import.meta.url).href)});
+    globalThis.fetch = async () => new Response('{}', { headers: ${JSON.stringify(budget(4210, 0))} });
+    await client({ token: 't', repo: 'o/r' }).req('GET', '${ISSUE}');
+  `;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.stderr.trim().split(/\r?\n/), [
+    `factory: GitHub budget core: 4210 of 5000 left, resets ${new Date(START * 1000).toISOString()}`,
+    'factory: GitHub limits: 0 refusal(s), 0 s of retry waits',
+  ]);
 });

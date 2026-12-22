@@ -8,7 +8,7 @@ import { setClosingLine } from './closing.mjs';
 import { isFactoryBranch } from './effects.mjs';
 import { apiOrigin, resolveUrl } from '../cimmeria/origin.mjs';
 import { retryRead } from '../cimmeria/outage.mjs';
-import { graphqlLimited, isRead, limitGate } from '../cimmeria/rate-limit.mjs';
+import { gateFor, graphqlLimited, isRead } from '../cimmeria/rate-limit.mjs';
 
 /** A line for the run log and the job summary. Thread and review trouble is logged here, never fatal. */
 export function note(msg) {
@@ -48,7 +48,7 @@ export function client(opts = {}) {
   const repo = opts.repo ?? (process.env.GITHUB_REPOSITORY || localRepo());
   if (!token) throw new Error('GH_TOKEN is not set');
   if (!repo) throw new Error('GITHUB_REPOSITORY is not set');
-  const limits = limitGate();
+  const limits = gateFor(token);
   const req = (method, path, body) => retryRead(method, () => limits.run(method, path, body, () => send(method, path, body)));
   async function send(method, path, body) {
     const url = resolveUrl(origin, repo, path);
@@ -68,7 +68,7 @@ export function client(opts = {}) {
     // A GraphQL limit can come with HTTP 200, so it is given the 429 a REST limit has.
     const status = res.ok && path === '/graphql' && graphqlLimited(data) ? 429 : res.status;
     if (res.ok && status === res.status) return data;
-    const message = errorText(data, detail);
+    const message = errorText(data, res.ok ? 'GraphQL rate limit' : detail);
     throw limits.refused(Object.assign(new Error(`${method} ${path} -> ${status}: ${message}`), { status }), { status, message, limits: seen, read: isRead(method, path, body) });
   }
   async function paged(path) {
