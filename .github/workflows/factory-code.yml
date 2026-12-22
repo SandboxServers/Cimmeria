@@ -1,0 +1,142 @@
+name: factory code
+
+# The code lane's entry point. A `factory:build` label on an issue starts one build: `admit` decides, then up to three
+# rounds of the round workflow run in turn. The round after a `changes` outcome starts only when the one before asked
+# for it. It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; each job's condition reads both.
+# `admit` holds the App token and no model token; each round is a called workflow that holds its own tokens.
+
+run-name: "factory build #${{ github.event.issue.number }}"
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  admit:
+    # Two admissions of one issue take turns here, so the second sees the first one's status comment. The workflow
+    # itself has no concurrency group: a second label is refused with ALREADY_RUNNING, not queued behind the build.
+    concurrency:
+      group: factory-code-admit-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.admit.outputs.state }}
+      code: ${{ steps.admit.outputs.code }}
+      status_id: ${{ steps.admit.outputs.status_id }}
+      branch: ${{ steps.admit.outputs.branch }}
+      issue: ${{ steps.admit.outputs.issue }}
+      base_sha: ${{ steps.admit.outputs.base_sha }}
+      prior_head: ${{ steps.admit.outputs.prior_head }}
+      pr: ${{ steps.admit.outputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: read
+          permission-actions: read
+          permission-contents: read
+
+      - id: admit
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/code/admit.mjs --out "$RUNNER_TEMP/artifacts/code-brief/brief.json" --base-sha "$(git rev-parse HEAD)"
+
+      - name: upload the brief
+        if: steps.admit.outputs.state == 'start'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+          if-no-files-found: error
+
+  round0:
+    needs: admit
+    if: needs.admit.outputs.state == 'start'
+    uses: ./.github/workflows/factory-code-round.yml
+    with:
+      round: '0'
+      previous_round: ''
+      issue: ${{ needs.admit.outputs.issue }}
+      branch: ${{ needs.admit.outputs.branch }}
+      base_sha: ${{ needs.admit.outputs.base_sha }}
+      prior_head: ${{ needs.admit.outputs.prior_head }}
+      status_id: ${{ needs.admit.outputs.status_id }}
+      pr: ${{ needs.admit.outputs.pr }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      FACTORY_PUSH_APP_PRIVATE_KEY: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+      pull-requests: read
+
+  round1:
+    needs: [admit, round0]
+    if: needs.round0.outputs.outcome == 'changes'
+    uses: ./.github/workflows/factory-code-round.yml
+    with:
+      round: '1'
+      previous_round: '0'
+      issue: ${{ needs.admit.outputs.issue }}
+      branch: ${{ needs.admit.outputs.branch }}
+      base_sha: ${{ needs.admit.outputs.base_sha }}
+      prior_head: ''
+      status_id: ${{ needs.admit.outputs.status_id }}
+      pr: ${{ needs.round0.outputs.pr }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      FACTORY_PUSH_APP_PRIVATE_KEY: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+      pull-requests: read
+
+  round2:
+    needs: [admit, round1]
+    if: needs.round1.outputs.outcome == 'changes'
+    uses: ./.github/workflows/factory-code-round.yml
+    with:
+      round: '2'
+      previous_round: '1'
+      issue: ${{ needs.admit.outputs.issue }}
+      branch: ${{ needs.admit.outputs.branch }}
+      base_sha: ${{ needs.admit.outputs.base_sha }}
+      prior_head: ''
+      status_id: ${{ needs.admit.outputs.status_id }}
+      pr: ${{ needs.round1.outputs.pr }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      FACTORY_PUSH_APP_PRIVATE_KEY: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+      pull-requests: read
