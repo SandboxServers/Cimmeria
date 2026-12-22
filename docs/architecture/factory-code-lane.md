@@ -11,7 +11,7 @@ It is **off**, and **nothing described here has run on GitHub**. The code is tes
 
 ## How to use it
 
-1. **Write the issue with a work form.** Use the **Packet** or **Bug report** form and fill in every required section. The issue text is the specification.
+1. **Write the issue with a work form.** Use the **Packet**, **Bug report** or **Chore** form and fill in every required section. The issue text is the specification.
 2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
 3. **Start a build.** An approver adds `factory:build`. Don't edit the title or body after that, or the run stops.
 4. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
@@ -50,7 +50,7 @@ flowchart LR
 | `ci-wait` | none | the workflow token, read only | no |
 | `outcome` and the two stop notes | `factory-app` | first App: issues write | no |
 
-Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`.
+Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`. The round's `review` job is in its own file, [factory-code-review.yml](../../.github/workflows/factory-code-review.yml).
 
 Details worth knowing:
 
@@ -82,7 +82,9 @@ Each stop code has one sentence, below. A build refused before it starts gets a 
 | `NOT_APPROVED` | The label was not added by an approver, so this run did nothing. Ask an approver to add the label. |
 | `NOT_OPTED_IN` | This issue is not opted in to automated builds. Opt it in, then add the label again. |
 | `ISSUE_CLOSED` | The issue is closed, so no build was started. Reopen the issue, then add the label again. |
-| `FORM_INCOMPLETE` | The issue does not use a complete packet or bug form, so no build was started. Use one of those two forms and fill in every required section, then add the label again. |
+| `FORM_INCOMPLETE` | The issue does not use a complete packet, bug or chore form, so no build was started. Use one of those three forms and fill in every required section, then add the label again. |
+| `ISSUE_NOT_READY` | The issue is marked as not ready, so no run was started. Settle that and remove the label, then add the factory label again. |
+| `DEPENDENCY_OPEN` | The issue depends on another issue that is still open, so no run was started. Finish that one first, then add the factory label again. |
 | `EDITED_AFTER_LABEL` | The issue changed after the label was added. Read it again, then remove and re-add `factory:build`. |
 | `ALREADY_RUNNING` | A build for this issue is already running. Wait for it to finish, then add the label again. |
 | `RUN_UNREADABLE` | The saved state of an earlier build could not be read, so this build stopped. Remove and re-add `factory:build` to start again. |
@@ -120,7 +122,7 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 | Wait for CI | 60 minutes |
 | Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |
 | Reviewer | `change-reviewer`, Sonnet, medium effort, 120 turns |
-| Accepted forms | `packet`, `bug` |
+| Accepted forms | `packet`, `bug`, `chore` |
 
 The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
 

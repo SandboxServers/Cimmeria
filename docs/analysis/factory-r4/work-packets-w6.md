@@ -60,7 +60,9 @@ A person reads the plan and adds `factory:build`. Then:
 | `refine` | `summary`, `criteria` (`{id,text,origin,check}`), `out_of_scope`, `risk` (`low`, `medium`, `high`), `questions` |
 | `plan` | `approach`, `parts` (`{id,title,depends_on,criteria,files,steps,tests}`), `verify`, `docs`, `estimate` (`{files,lines}`), `too_big` (set by code), `questions` |
 
-Text from the issue and from a model is data. It reaches a model only inside a data block, and a comment only after `safeText`.
+Text from the issue and from a model is data. It reaches a model only inside a data block, and the readable part of a comment only after `safeText`.
+
+**The record keeps the text itself.** `data` is what the next stage and the coder read, so `safeText` never changes it: it would put an invisible character into `actions/checkout@v4`, and the coder could copy that into the code. `makeRecord` changes one thing in a posted stage: it removes invisible format characters. A text over 4,000 characters is refused, not cut. The comment stays harmless because `safeText` runs when the readable part is rendered and the JSON part escapes every character that could act.
 
 ---
 
@@ -241,10 +243,10 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-32-factory.log"; npm run test:fact
 
 - `canonical(value)`: JSON with sorted object keys and no spaces. Throws on `undefined`, a function, or a number that is not finite.
 - `recordSha(record)`: SHA-256 of `canonical(record)`, lower-case hex (`node:crypto`).
-- `makeRecord({ stage, issue, gen, run, base_sha, issue_hash, from, verdict, data })`: checks the envelope as `checkRecord` does, runs `safeText(value, 4000)` on every string in `data` (also nested) **except for `intake`**, whose text must stay exact, and returns the record frozen.
+- `makeRecord({ stage, issue, gen, run, base_sha, issue_hash, from, verdict, data })`: checks the envelope as `checkRecord` does, and returns the record frozen. For every stage **except `intake`**, whose text must stay exact, it removes invisible format characters from every string in `data` (also nested) and throws a `RangeError` when one is over 4,000 characters. It does not run `safeText` and never cuts a text.
 - `checkRecord(record)`: returns it or throws a `TypeError` with the field name. Exact keys; known stage; positive whole numbers; hex lengths; `from` has exactly the stages listed in the contract, in order; `verdict` is `go` or `stop`; `data` is a plain object.
-- `renderRecord(record)`: the whole comment body, LF line ends, at most 60,000 characters, else a `RangeError`. In order: the marker line `<!-- cimmeria-factory:stage v1 stage=<s> issue=<n> gen=<n> run=<n> sha=<64 hex> -->`, a blank line, the readable part, a blank line, `<details><summary>The full record (<first 12 of sha>)</summary>`, a blank line, a `json` code fence with the record indented by two spaces, a blank line, `</details>`. In the JSON, `<`, `>`, `&`, `@` and the backtick are written as `\u003c`, `\u003e`, `\u0026`, `\u0040` and `\u0060`, so it cannot leave the fence or ping anyone.
-- The readable part comes from `readable(record)`, exported, a pure function of the record:
+- `renderRecord(record)`: the whole comment body, LF line ends, at most 60,000 characters, else a `RangeError`. In order: the marker line `<!-- cimmeria-factory:stage v1 stage=<s> issue=<n> gen=<n> run=<n> sha=<64 hex> -->`, a blank line, the readable part, a blank line, `<details><summary>The full record (<first 12 of sha>)</summary>`, a blank line, a `json` code fence with the record indented by two spaces, a blank line, `</details>`. In the JSON, `<`, `>`, `&`, `@`, `#` and the backtick are written as `\u003c`, `\u003e`, `\u0026`, `\u0040`, `\u0023` and `\u0060`, so it cannot leave the fence, ping anyone or name an issue.
+- The readable part comes from `readable(record)`, exported, a pure function of the record. Every text in it goes through `safeText` here, uncut:
   - `research`: heading `## Research`, the summary, `### What was found` (each with its source), `### Not backed by a file` for `unsupported`, `### Files`, `### Docs`, `### Risks`, `### Questions for a person`.
   - `refine`: `## Acceptance criteria`, the summary, one bullet for each criterion with its number, whether it is from the issue or added, its text and how to check it; `### Out of scope`, `Risk: <risk>`, `### Questions for a person`.
   - `plan`: `## Plan`, the approach, `### Parts` (title, needs, criteria, files, steps, tests), `### How to check it`, `### Docs`, `Estimate: <files> files, <lines> lines`, a line when `too_big`, `### Questions for a person`.
@@ -258,7 +260,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-32-factory.log"; npm run test:fact
 2. For each stage: change each field of `data` in turn (walk the sample) and `readable` or the JSON changes, and the hash changes.
 3. One changed character in the readable part, in the JSON or in the marker gives `null`. CRLF line ends still read.
 4. A comment by another login is ignored. A newer broken one gives `record: null`, not the older good one. An edited one has `edited: true`.
-5. `intake` text is not changed; `research` text is cleaned.
+5. `intake` text is not changed. In the posted stages `data` keeps the text after a round trip, invisible characters aside, and the comment holds no live mention, marker or closing keyword. A text of 4,001 characters throws.
 6. A wrong `from` chain, an extra key and a 61,000 character body throw.
 7. Key order does not change the hash.
 

@@ -14,7 +14,7 @@ Wave 8 adds the planning workflow and makes a build start only from a plan a per
 - **Host:** windows · **Agent:** packet-coder · **Size:** S · **Security review:** yes
 - **Worktree, branch, base:** `r4-42`, `factory-r4/r4-42-plan-workflow`, from `origin/main`
 - **Files:** `.github/workflows/factory-plan.yml` (new), `.github/workflows/factory-code-sweep.yml` (one step), `factory/tests/cimmeria/wiring-plan.test.mjs` (new), `token-permissions.test.mjs`, `wiring-dispatcher.test.mjs`, `wiring-scripts.test.mjs`
-- **Read:** `factory-code.yml` (`admit` job), the `review` job of `factory-code-round.yml` (how it installs and starts Claude), the CLI comment at the top of `plan-admit.mjs`, `stage-run.mjs`, `publish.mjs`. In the three tests, search for `factory-code` and read those lists
+- **Read:** `factory-code.yml` (`admit` job), the `review` job of `factory-code-review.yml` (how it installs and starts Claude), the CLI comment at the top of `plan-admit.mjs`, `stage-run.mjs`, `publish.mjs`. In the three tests, search for `factory-code` and read those lists
 
 **Why:** this is where the trust split is real: no job has both the model token and the App key.
 
@@ -160,7 +160,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-43-factory.log"; npm run test:fact
 
 1. Give the good-issue helper of `code-admit.test.mjs` and the chain's stub issue the comments from `approvedComments`. Then every existing case must pass with its assertion unchanged.
 2. No plan, an edited plan comment, an issue edited after the plan, and a label before the plan are each refused with one comment, no status comment and no brief.
-3. The brief holds the added criterion AC3, the plan, the research and both hashes.
+3. The brief holds the added criterion AC3, the plan, the research and both hashes. With an author criterion that has `actions/checkout@v4`, `<!-- x -->` and `fixes #12`, the author's rows in `brief.criteria` deep-equal `authorCriteria(body)`.
 4. A continuation with a 20-day-old plan starts; a first build with it does not.
 5. An approver's comment written after the plan is in `brief.comments`.
 
@@ -301,7 +301,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-46-factory.log"; npm run test:fact
 
 **Test**
 
-1. A chore: `factory:plan`, three posted records, `factory:build`, a brief whose hashes equal the posted ones, one coding round, review with every criterion met, `ready`, and a pull request body with the plan link, `Refs` and no closing keyword.
+1. A chore: `factory:plan`, three posted records, `factory:build`, a brief whose hashes equal the posted ones, one coding round, review with every criterion met, `ready`, and a pull request body with the plan link, `Refs` and no closing keyword. One author criterion and one plan step name `actions/checkout@v4`: both reach the coder's prompt with no U+200B in them.
 2. The same with the review saying AC2 is `not_met`: round 1 runs, its prompt has AC2 and the reviewer's evidence, and the reviewer of round 1 gets the last findings.
 3. The same with AC2 left out of the review in every round: ends `ROUNDS_EXHAUSTED`, never `ready`.
 4. The plan comment is edited before `factory:build`: refused. The issue body is edited: refused.

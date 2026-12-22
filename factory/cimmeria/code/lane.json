@@ -1,7 +1,7 @@
 {
   "enabled": false,
   "label": "factory:build",
-  "forms": ["packet", "bug"],
+  "forms": ["packet", "bug", "chore"],
   "stages": {
     "implementer": { "agent": "rust-implementer", "model": "sonnet", "effort": "high", "maxTurns": 120 },
     "reviewer": { "agent": "change-reviewer", "model": "sonnet", "effort": "medium", "maxTurns": 120 }
@@ -9,5 +9,13 @@
   "maxRuns": 1,
   "fixRounds": 2,
   "caps": { "files": 10, "lines": 300, "patchBytes": 20971520 },
-  "ciWaitMinutes": 60
+  "ciWaitMinutes": 60,
+  "plan": {
+    "enabled": false, "label": "factory:plan", "maxAgeDays": 14,
+    "stages": {
+      "research": { "agent": "issue-researcher", "model": "sonnet", "effort": "medium", "maxTurns": 60 },
+      "refine": { "agent": "criteria-refiner", "model": "sonnet", "effort": "medium", "maxTurns": 40 },
+      "plan": { "agent": "change-planner", "model": "sonnet", "effort": "high", "maxTurns": 60 }
+    }
+  }
 }

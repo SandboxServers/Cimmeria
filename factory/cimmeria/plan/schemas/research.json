@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "findings", "files", "docs", "risks", "questions"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["go", "stop"], "description": "go when the issue can be planned, stop when a person must answer a question first"},
+    "summary": {"type": "string", "description": "a short account of what the change touches, in plain words"},
+    "findings": {
+      "type": "array",
+      "description": "each fact checked in the repository, with its source",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "source"],
+        "properties": {
+          "text": {"type": "string", "description": "the fact, in plain words"},
+          "source": {"type": "string", "description": "the path, or path:line, that was opened to check the fact"}
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "description": "each file the change would touch",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "why"],
+        "properties": {
+          "path": {"type": "string", "description": "the repository path of the file"},
+          "why": {"type": "string", "description": "why the change touches this file, in plain words"}
+        }
+      }
+    },
+    "docs": {
+      "type": "array",
+      "description": "the docs a reader of this change should read, as paths",
+      "items": {"type": "string", "description": "a repository path of a doc"}
+    },
+    "risks": {
+      "type": "array",
+      "description": "each risk of the change, in plain words",
+      "items": {"type": "string", "description": "one risk, in plain words"}
+    },
+    "questions": {
+      "type": "array",
+      "description": "each question a person must answer, in plain words",
+      "items": {"type": "string", "description": "one question, in plain words"}
+    }
+  }
+}

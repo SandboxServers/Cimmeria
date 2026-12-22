@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "approach", "parts", "verify", "docs", "estimate", "questions"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["go", "stop"], "description": "go when the plan covers every criterion, stop when a person must answer a question first"},
+    "approach": {"type": "string", "description": "a short account of how the change is split, in plain words"},
+    "parts": {
+      "type": "array",
+      "description": "the parts of the change, smallest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "depends_on", "criteria", "files", "steps", "tests"],
+        "properties": {
+          "id": {"type": "string", "description": "the part's number, such as WP1 or WP2"},
+          "title": {"type": "string", "description": "the part's title, in plain words"},
+          "depends_on": {"type": "array", "description": "the ids of the parts this one needs first", "items": {"type": "string", "description": "the id of an earlier part, such as WP1"}},
+          "criteria": {"type": "array", "description": "the numbers of the criteria this part helps to meet", "items": {"type": "string", "description": "a criterion number, such as AC1"}},
+          "files": {"type": "array", "description": "the repository paths this part changes", "items": {"type": "string", "description": "a repository path"}},
+          "steps": {"type": "array", "description": "the steps of this part, in order", "items": {"type": "string", "description": "one step, in plain words"}},
+          "tests": {"type": "array", "description": "the tests or checks that prove this part", "items": {"type": "string", "description": "one test or check, in plain words"}}
+        }
+      }
+    },
+    "verify": {
+      "type": "array",
+      "description": "each check a person runs to see the whole change works",
+      "items": {"type": "string", "description": "one check, in plain words"}
+    },
+    "docs": {
+      "type": "array",
+      "description": "each doc the change must update, as paths",
+      "items": {"type": "string", "description": "a repository path of a doc"}
+    },
+    "estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "lines"],
+      "description": "the honest size of the change",
+      "properties": {
+        "files": {"type": "integer", "minimum": 1, "description": "the number of files the change touches"},
+        "lines": {"type": "integer", "minimum": 1, "description": "the number of lines the change adds or changes"}
+      }
+    },
+    "questions": {
+      "type": "array",
+      "description": "each question a person must answer, in plain words",
+      "items": {"type": "string", "description": "one question, in plain words"}
+    }
+  }
+}

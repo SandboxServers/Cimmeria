@@ -273,7 +273,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-39-factory.log"; npm run test:fact
 2. Check the records again with the runner's rule (import it from `stage-run.mjs`), and `output` against the stage's schema (`validate`). Failing is `BAD_HANDOFF` and `BAD_RESULT`.
 3. Read the live issue. Closed, or `inputHash(body, title)` differs from `issue_hash`: `ISSUE_CHANGED`. The `factory:plan` label itself is not checked again.
 4. `researchData`, `criteriaData` or `planData`. `exists(path)` looks in `workspace` (the checkout of `base_sha`): a normal file or folder, no symbolic link on the way, never outside.
-5. `makeRecord` with the `from` chain, `renderRecord`, post it as a new comment. Read the answer back: `readRecord(answer.body)` must give a record with the same hash, else `BAD_RESULT` and the run stops. Over the size limit is `BAD_RESULT`.
+5. `makeRecord` with the `from` chain, `renderRecord`, post it as a new comment. Read the answer back: `readRecord(answer.body)` must give a record with the same hash, else `BAD_RESULT` and the run stops. A `RangeError` from `makeRecord` (one text too long) or `renderRecord` (the comment too long) is `BAD_RESULT`. Do not run `safeText` on the data: `renderRecord` makes the comment harmless, and the record keeps the text itself for the next stage.
 6. Patch the status comment: the next stage and `running`; after a good `plan`, `done` with the plan comment's link; with `verdict` `stop`, `stopped` with `PLAN_QUESTIONS`. A plan that is `too_big` is posted, the status is `stopped`, and its text says: `The plan is bigger than one build may be. Split the issue into smaller ones, using the parts above.`
 7. Write `outDir/<stage>.json` (the record). Return and output `verdict`: `go` only when the next stage may run, or, after `plan`, when the plan can be approved.
 
@@ -290,7 +290,7 @@ CLI: `node factory/cimmeria/plan/publish.mjs <stage> --records <folder> --model 
 5. `too_big`: posted, status `stopped`, verdict `stop`.
 6. A model stop, a missing file and a model file that breaks the schema each give one status change and no record comment.
 7. A symbolic link and `..` do not count as existing files.
-8. A mention, a marker and a closing keyword from a model are defused in the posted comment.
+8. A mention, a marker and a closing keyword from a model are defused in the posted comment, and `<stage>.json` still holds the model's exact text. An author criterion with `actions/checkout@v4` and `fixes #12` has the same `text` in `refine.json` as in the intake.
 9. A read-back that differs by one character stops the run.
 
 **Fails on revert:** skip step 3 and case 2 fails.

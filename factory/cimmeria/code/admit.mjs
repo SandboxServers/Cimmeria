@@ -1,50 +1,21 @@
 // Admission for the code lane: decides one factory:build event. admitCode checks the label, the approvals,
 // the form, the edits, the runs and the prior work, in the order of the contract, and returns either the
-// brief a run starts from or the stop code. A stop that is not silent is one plain comment with no status
-// marker, so a refusal never hides a live build's status comment.
+// brief a run starts from or the stop code. The label checks (steps 2 to 7) live in label-gate.mjs, shared with
+// planning. A stop that is not silent is one plain comment with no status marker, so a refusal never hides a
+// live build's status comment.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { approvalState } from '../lifecycle.mjs';
-import { approverOk, loadPolicy } from '../policy.mjs';
-import { formGate } from '../form-check.mjs';
 import { setOutput } from '../../commands/shared.mjs';
+import { loadPolicy } from '../policy.mjs';
 import { LANE, STOPS, laneRefusal, stopText } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { branchFor, makeBrief } from './brief.mjs';
 import { cleanText, latestStatus, renderStatus } from './status.mjs';
+import { approverComments, labelGate, readRun, runLive } from './label-gate.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const TEXT_LIMIT = 4000;
-const PRIOR_LIMIT = 30;
-const EDIT_QUERY = 'query($owner:String!,$name:String!,$number:Int!){ repository(owner:$owner,name:$name){ issue(number:$number){ lastEditedAt } } }';
-
-/** A time as milliseconds. Throws on text that is not a date, so an unreadable time stops the check. */
-function millis(text) {
-  const ms = Date.parse(text);
-  if (!Number.isFinite(ms)) throw new Error(`not a time: ${String(text)}`);
-  return ms;
-}
-
-/** A GitHub run read: the run, or null when it is gone (404). Other errors are thrown. */
-async function readRun(client, run) {
-  try {
-    return await client.req('GET', `/repos/{repo}/actions/runs/${run}`);
-  } catch (err) {
-    if (err?.status === 404) return null;
-    throw err;
-  }
-}
-
-/** Whether a recorded run is still live. A run that cannot be read counts as live, so the lane stays closed. */
-async function runLive(raw, run) {
-  try {
-    const found = await readRun(raw, run);
-    return found !== null && found.status !== 'completed';
-  } catch {
-    return true;
-  }
-}
 
 /** The stop comment text: the stop sentence, then the details the caller gives. */
 function refusalText(code, details) {
@@ -59,14 +30,6 @@ async function refuse(gh, issue, code, details = '') {
   const silent = STOPS[code].silent;
   if (!silent) await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: refusalText(code, details) });
   return { state: 'stop', code, silent };
-}
-
-/** The reason a form gate refused, as a short list of the missing field keys when there are any. */
-function formDetail(gate) {
-  if (Array.isArray(gate.missing) && gate.missing.length > 0) {
-    return `Missing or invalid: ${gate.missing.map((m) => m.key).join(', ')}.`;
-  }
-  return gate.reason ?? '';
 }
 
 /** The newest factory status comment's branch and generation, for the prior branch of one issue. */
@@ -84,88 +47,21 @@ function topBranch(refs, issue) {
 }
 
 /**
- * The approver comments on the issue and on its open pull request, oldest first, newest PRIOR_LIMIT, bodies cut.
- * Every build reads them, from the start of the issue, so a continuation sees the comments of the earlier builds too.
- * `comments` are the issue's comments; `pr` adds the pull request's own comments. The bot's comments are left out.
- */
-async function approverComments({ gh, raw, pr, policy, comments }) {
-  const prComments = pr ? await raw.paged(`/repos/{repo}/issues/${pr}/comments`) : [];
-  const seen = new Map();
-  const isApprover = async (login) => {
-    if (!seen.has(login)) seen.set(login, await approverOk(login, policy, gh));
-    return seen.get(login);
-  };
-  const picked = [];
-  const all = [...comments, ...prComments].sort((a, b) => millis(a.created_at) - millis(b.created_at));
-  for (const c of all) {
-    const login = c.user?.login;
-    if (typeof login !== 'string' || login.toLowerCase() === policy.botLogin.trim().toLowerCase() || !(await isApprover(login))) continue;
-    picked.push({ author: login, created_at: c.created_at, body: String(c.body ?? '').slice(0, TEXT_LIMIT) });
-  }
-  return picked.slice(-PRIOR_LIMIT);
-}
-
-/**
  * admitCode: decide one factory:build event. `event` is the issue webhook payload (its name comes from
  * GITHUB_EVENT_NAME). Returns { state: 'start', brief } or { state: 'stop', code, silent }.
  */
 export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) {
   const issue = Number(event.issue?.number);
-  const sender = event.sender?.login ?? '';
   const refusal = laneRefusal(env, lane);
   if (refusal) return refuse(gh, issue, refusal.code);
   // Without the bot login no status comment is ever read as ours, so the lane could not see a live run. Stop
   // the run as a broken environment, with no write.
   if (!policy.botLogin) throw new Error('FACTORY_BOT_LOGIN is not set');
 
-  // 2. The label itself: an approver's labeled event on a plain issue, from a person.
-  const bot = event.sender?.type === 'Bot' || sender.toLowerCase().endsWith('[bot]');
-  const isLabel = env.GITHUB_EVENT_NAME === 'issues' && event.action === 'labeled' && event.label?.name === lane.label;
-  if (!isLabel || bot || event.issue?.pull_request != null || !(await approverOk(sender, policy, gh))) {
-    return refuse(gh, issue, 'NOT_APPROVED');
-  }
-
-  // 3. The issue as it is now, not as the event carried it.
-  const live = await gh.req('GET', `/repos/{repo}/issues/${issue}`);
-  if (live.state !== 'open') return refuse(gh, issue, 'ISSUE_CLOSED');
-
-  // 4. The build label: present, and set by an approver.
-  const build = await approvalState(gh, issue, { ...policy, optInLabel: lane.label });
-  if (!build.labelPresent || !build.generation || !(await approverOk(build.generation.actor, policy, gh))) {
-    return refuse(gh, issue, 'NOT_APPROVED');
-  }
-  const generation = build.generation;
-
-  // 5. The opt-in label: present, and set by an approver.
-  const optIn = await approvalState(gh, issue, policy);
-  if (!optIn.labelPresent || !optIn.generation || !(await approverOk(optIn.generation.actor, policy, gh))) {
-    return refuse(gh, issue, 'NOT_OPTED_IN');
-  }
-
-  // 6. The form: complete, and one the code lane takes.
-  const gate = await formGate({ issue: live, gh });
-  if (!gate.ok) return refuse(gh, issue, 'FORM_INCOMPLETE', formDetail(gate));
-  if (!lane.forms.includes(gate.form.form)) {
-    return refuse(gh, issue, 'FORM_INCOMPLETE', `The ${gate.form.form} form is not one the code lane takes.`);
-  }
-  if (typeof gate.form.kind !== 'string') return refuse(gh, issue, 'FORM_INCOMPLETE', 'The form does not name a work kind.');
-
-  // 7. Edits after the build label: the issue's last edit and its renames. An unreadable answer stops too.
-  const labelMs = millis(generation.createdAt);
-  let events;
-  let late = true;
-  try {
-    const [owner, name] = gh.repo.split('/');
-    const answer = await gh.gql(EDIT_QUERY, { owner, name, number: issue });
-    const edited = answer?.repository?.issue?.lastEditedAt;
-    if (edited !== null && typeof edited !== 'string') throw new Error('no lastEditedAt');
-    events = await gh.paged(`/repos/{repo}/issues/${issue}/events`);
-    const renamed = events.filter((e) => e.event === 'renamed').map((e) => e.created_at);
-    late = [edited, ...renamed].filter((t) => t !== null).some((t) => millis(t) > labelMs);
-  } catch {
-    // An unreadable answer counts as an edit, so the lane stays closed.
-  }
-  if (late) return refuse(gh, issue, 'EDITED_AFTER_LABEL');
+  // 2 to 7. The label gate: a refusal posts its own comment, and the checks run in the same order.
+  const gate = await labelGate({ gh, event, env, policy, label: lane.label, forms: lane.forms });
+  if (!gate.ok) return refuse(gh, issue, gate.code, gate.details);
+  const { live, generation, work } = gate;
 
   // 8. The latest status comment of this bot: a live run blocks a new one, whatever the generation.
   const comments = await gh.paged(`/repos/{repo}/issues/${issue}/comments`);
@@ -214,8 +110,9 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   // 11 and 12. The brief waits for the status id, so the status comment is posted first. A brief that cannot be
   // made stops before that post, so no status comment is left with no build behind it.
   const input = {
-    issue, generation: generation.id, title: live.title, body: live.body ?? '', form: gate.form.form,
-    kind: gate.form.kind, base_sha: baseSha, branch: branch ?? branchFor(issue, generation.id),
+    issue, generation: generation.id, title: live.title, body: live.body ?? '', form: work.form,
+    kind: work.kind, criteria: work.criteria, systems: work.systems, advisors: work.advisors,
+    base_sha: baseSha, branch: branch ?? branchFor(issue, generation.id),
     run_id: Number(env.GITHUB_RUN_ID), prior, comments: approved,
   };
   makeBrief({ ...input, status_id: 1 });
