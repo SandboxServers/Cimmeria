@@ -165,7 +165,7 @@ async fn a_target_in_another_space_is_refused_at_launch() {
     let mut mgr = make_mgr();
     make_player(&mut mgr, 1, [4.0, 0.0, 4.0]);
     // A second instance of the same world, the NPC at the same spot.
-    let other = mgr.allocate_space_id();
+    let other = mgr.allocate_space_id().unwrap();
     mgr.create_space_instance(other, "Castle_CellBlock");
     mgr.create_entity_in_space(2, other, [4.0, 0.0, 4.0], [0.0; 3])
         .unwrap();

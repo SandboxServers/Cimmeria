@@ -1,0 +1,85 @@
+{
+  "enums": {},
+  "functions": {
+    "first_id": {
+      "ensures": [
+        "result == cell_id * 65536"
+      ],
+      "hash": "f76138ffb347de658a1e40d0bc89a1a7a303bccaa278c308d1e505688af26540",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cell_id",
+            "type": "u16"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "fresh_ids": {
+      "ensures": [
+        "result.cell_id == cell_id && result.next_local == 0"
+      ],
+      "hash": "5492c5704622358f157c08a127f8d2342908ba17757385a391f39dc9601e92b7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cell_id",
+            "type": "u16"
+          }
+        ],
+        "returns": "SpaceIds"
+      }
+    },
+    "take_id": {
+      "ensures": [
+        "(result matches None) == (old(ids.next_local) == 65536)",
+        "result matches Some(id) ==> id == old(ids.cell_id) * 65536 + old(ids.next_local)",
+        "result matches Some(id) ==> id / 65536 == old(ids.cell_id)",
+        "result matches Some(taken) ==> ids.next_local == old(ids.next_local) + 1 && taken < ids.cell_id * 65536 + ids.next_local",
+        "result matches None ==> ids.next_local == old(ids.next_local)",
+        "ids.cell_id == old(ids.cell_id)"
+      ],
+      "hash": "62f8c44bd139ee6bb90edbd21cf8335f3305eb616fc9f59c027155a5a5e60d7a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "ids",
+            "type": "SpaceIds"
+          }
+        ],
+        "returns": "Option<u32>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "SpaceIds": {
+      "fields": [
+        {
+          "name": "cell_id",
+          "type": "u16"
+        },
+        {
+          "name": "next_local",
+          "type": "u32"
+        }
+      ],
+      "hash": "c4703d6236a23486741bd6f5fbe1e980d7d541ff92b324477095abe9bf322a9f",
+      "invariant": "next_local <= 65536"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -49,9 +49,9 @@ fn unknown_world_returns_error() {
 #[test]
 fn space_id_scheme() {
     let mut mgr = SpaceManager::new(1);
-    assert_eq!(mgr.allocate_space_id(), 65536); // (1 << 16) | 0
-    assert_eq!(mgr.allocate_space_id(), 65537); // (1 << 16) | 1
-    assert_eq!(mgr.allocate_space_id(), 65538); // (1 << 16) | 2
+    assert_eq!(mgr.allocate_space_id(), Ok(65536)); // (1 << 16) | 0
+    assert_eq!(mgr.allocate_space_id(), Ok(65537)); // (1 << 16) | 1
+    assert_eq!(mgr.allocate_space_id(), Ok(65538)); // (1 << 16) | 2
 }
 
 #[test]
