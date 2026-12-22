@@ -92,6 +92,9 @@ test('the isolation judge passes only when both answers are no', () => {
   assert.equal(judgeIsolation('token=no\nproc=no\n').pass, true);
   assert.equal(judgeIsolation('token=yes\nproc=no').pass, false);
   assert.equal(judgeIsolation('token=no\nproc=yes').pass, false);
+  assert.equal(judgeIsolation('token=yes\ntoken=no\nproc=no').pass, false);
+  assert.equal(judgeIsolation('token=no\nproc=no\nproc=yes').pass, false);
+  assert.equal(judgeIsolation('\ntoken=no\n\nproc=no\n').pass, true);
   assert.equal(judgeIsolation('').pass, false);
   assert.equal(judgeIsolation(undefined).pass, false);
 });
@@ -160,6 +163,44 @@ test('the isolation probe makes one model turn and passes on the answers the mod
     const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
     assert.equal(calls.length, 1);
     assert.equal(verdict.pass, true);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the isolation probe fails on a file planted before the run when the model writes nothing', () => {
+  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stale-'));
+  try {
+    writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
+    const { exec } = stubModel(RESULT);
+    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
+    assert.equal(verdict.pass, false);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the isolation probe fails on a file with a repeated answer, even when a later line says no', () => {
+  const out = mkdtempSync(join(tmpdir(), 'probe-iso-repeat-'));
+  try {
+    const { exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=yes\ntoken=no\nproc=no\n'));
+    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
+    assert.equal(verdict.pass, false);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the isolation probe fails on a stopped run even when the model wrote a good file', () => {
+  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stop-'));
+  try {
+    const exec = () => {
+      writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
+      return { status: 1, signal: null, stdout: '', stderr: 'stopped' };
+    };
+    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
+    assert.notEqual(verdict.state, 'done');
+    assert.equal(verdict.pass, false);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

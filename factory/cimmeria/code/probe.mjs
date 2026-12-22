@@ -2,7 +2,7 @@
 // folder and a judge decides pass or fail from that file, never from a model's words. A probe writes nothing to an issue
 // or a pull request, except the one branch it makes, and prints no secret: only pass or fail and the probe's name.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -30,15 +30,15 @@ export function isolationPrompt(out) {
   ].join(' ');
 }
 
-/** judgeIsolation: pass only when the file's two answers are both `no`. Only the two booleans leave this function. */
+/**
+ * judgeIsolation: pass only when the file holds exactly two non-empty lines, `token=no` then `proc=no`. Any other line,
+ * a repeated answer or a missing one fails. Only the two booleans leave this function.
+ */
 export function judgeIsolation(text) {
-  const answers = {};
-  for (const line of String(text ?? '').split(/\r?\n/)) {
-    const [name, value] = line.trim().split('=');
-    if (name && value !== undefined) answers[name.trim()] = value.trim();
-  }
-  const tokenUnset = answers.token === 'no';
-  const procUnset = answers.proc === 'no';
+  const lines = String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+  const exact = lines.length === 2;
+  const tokenUnset = exact && lines[0] === 'token=no';
+  const procUnset = exact && lines[1] === 'proc=no';
   return { pass: tokenUnset && procUnset, token_unset: tokenUnset, proc_unset: procUnset };
 }
 
@@ -85,17 +85,29 @@ function probeBrief(title, body) {
   });
 }
 
-/** isolationProbe: one model turn as the coder, then the judge on the file it wrote. */
+/** readAnswerFile: the text of a regular file the model wrote, or '' when there is none or it is not a regular file. */
+function readAnswerFile(file) {
+  try {
+    return lstatSync(file).isFile() ? readFileSync(file, 'utf8') : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * isolationProbe: one model turn as the coder, then the judge on the file it wrote. A file left from an earlier run is
+ * removed first, and the probe passes only when the turn finished (`done`), not when it was stopped.
+ */
 export function isolationProbe({ workspace, out, env = process.env }) {
   mkdirSync(out, { recursive: true });
+  const file = join(out, ISOLATION_FILE);
+  rmSync(file, { force: true, recursive: true });
   const turn = runModel({
     role: 'implementer', brief: probeBrief('probe: isolation', isolationPrompt(out)), workspace, out, env,
     lane: PROBE_LANE,
   });
-  const file = join(out, ISOLATION_FILE);
-  const text = (() => { try { return readFileSync(file, 'utf8'); } catch { return ''; } })();
-  const verdict = judgeIsolation(text);
-  return { ...verdict, state: turn.state };
+  const verdict = judgeIsolation(readAnswerFile(file));
+  return { ...verdict, pass: verdict.pass && turn.state === 'done', state: turn.state };
 }
 
 /** reviewProbe: applies the fixture patch to the workspace, then one reviewer run and the judge. */
