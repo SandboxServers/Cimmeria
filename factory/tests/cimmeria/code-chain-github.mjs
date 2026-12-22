@@ -84,7 +84,8 @@ export function createCodeChainGitHub({ repoDir }) {
     }
     if (method === 'POST' && m(/^\/repos\/\{repo\}\/issues\/(\d+)\/comments$/)) {
       const n = Number(m(/\/(\d+)\//)[1]);
-      const c = { id: id(), body: body.body, user: { login: 'factory-bot' }, created_at: now(), updated_at: now(), issue: n };
+      const at = now();
+      const c = { id: id(), body: body.body, user: { login: 'factory-bot' }, created_at: at, updated_at: at, issue: n };
       db.comments.set(n, [...(db.comments.get(n) ?? []), c]);
       return c;
     }

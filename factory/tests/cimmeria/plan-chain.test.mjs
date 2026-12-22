@@ -21,12 +21,10 @@ import { finishRound } from '../../cimmeria/code/outcome.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
-import { inputHash } from '../../cimmeria/approval.mjs';
-import { renderRecord } from '../../cimmeria/plan/record.mjs';
+import { renderRecord, stageComments } from '../../cimmeria/plan/record.mjs';
 import { planAdmit } from '../../cimmeria/plan/plan-admit.mjs';
 import { runStage } from '../../cimmeria/plan/stage-run.mjs';
 import { modelRun, publishStage } from '../../cimmeria/plan/publish.mjs';
-import { latestPlanStatus } from '../../cimmeria/plan/status.mjs';
 import { createCodeChainGitHub } from './code-chain-github.mjs';
 
 const ENV = {
@@ -92,9 +90,11 @@ const REVIEW_AC2_NOT_MET = {
   comments: [{ path: 'fixture/cimmeria/README.md', line: 1, severity: 'blocking', body: 'Add the line.' }],
 };
 const REVIEW_NO_AC2 = {
-  verdict: 'changes', summary_markdown: 'One fix.', contract: [{ id: 'AC1', status: 'met', evidence: 'README.md' }],
-  comments: [{ path: 'fixture/cimmeria/README.md', line: 1, severity: 'blocking', body: 'Add the line.' }],
+  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ id: 'AC1', status: 'met', evidence: 'README.md' }], comments: [],
 };
+
+/** The text of the data block `name` in a prompt, or '' when the prompt has none. */
+const block = (prompt, name) => new RegExp(`<<<DATA ([0-9a-f]{16}) ${name}\\n([\\s\\S]*?)\\nDATA \\1>>>`).exec(prompt)?.[2] ?? '';
 
 /** A `claude -p` stdout: one result event carrying the structured answer. */
 const envelope = (structured) => JSON.stringify([{
@@ -214,6 +214,7 @@ async function planRun(w, { answers = ANSWER } = {}) {
 
 /** The build label: admit it through admitCode, and write the brief the rest of the chain reads. */
 async function build(w, { at = BUILT, lane = LANE_ON } = {}) {
+  w.gh.db.clock = at;
   w.gh.db.events.get(5).push({ id: 13, event: 'labeled', label: { name: 'factory:build' }, created_at: at, actor: { login: 'ann' } });
   w.gh.db.issues.get(5).labels.push({ name: 'factory:build' });
   const out = await admitCode({
@@ -290,25 +291,30 @@ async function fullRound(w, brief, round) {
 /** A coder answer that edits the note, with a line no earlier round wrote. */
 const editNote = (round) => ({ edits: { 'fixture/cimmeria/README.md': `Fixture.\nLine ${round}.\n` }, result: RESULT });
 
-// Guards: the Refs line of the pull request body (pr.mjs line 162 writes `Refs #<U+200B>`, so no closing keyword is
-// ever on the issue's number) and the plan's pinned text reaching the coder prompt with no U+200B in it.
+// Guards: the Refs line of the pull request body (pr.mjs line 150, a reference and never a closing keyword) and the
+// plan's pinned text reaching the coder prompt with no U+200B in it.
 test('plan to build, case 1: the posted records admit the build, the prompts carry the pin with no U+200B, and the pull request has Refs and no closing keyword', async () => {
   const w = world();
   try {
     const plan = await planRun(w);
     assert.equal(plan.stopped, null, JSON.stringify(plan));
-    const posted = w.gh.db.comments.get(5).filter((c) => c.user.login === 'factory-bot');
-    assert.equal(posted.filter((c) => c.body.includes('stage')).length >= 3, true, 'three records are posted');
+    const posted = stageComments(w.gh.db.comments.get(5), 'factory-bot');
+    assert.ok(posted.research?.record && posted.refine?.record && posted.plan?.record, 'three records are posted');
     const admitted = await build(w);
     assert.equal(admitted.state, 'start', JSON.stringify(admitted));
+    assert.equal(admitted.brief.research.sha, posted.research.sha, 'the brief has the posted research hash');
+    assert.equal(admitted.brief.plan.sha, posted.plan.sha, 'the brief has the posted plan hash');
+    assert.equal(admitted.brief.plan.comment_id, posted.plan.id, 'the brief names the posted plan comment');
     w.replies.push(editNote(0), { result: REVIEW_PASS });
     const decision = await fullRound(w, admitted.brief, 0);
     assert.equal(decision.outcome, 'ready', JSON.stringify(decision));
     const coderPrompt = w.prompts[3];
-    assert.ok(coderPrompt.includes('actions/checkout@v4'), 'the step and the criterion reach the coder');
+    assert.ok(block(coderPrompt, 'criteria').includes('actions/checkout@v4'), 'the criterion reaches the coder');
+    assert.ok(block(coderPrompt, 'plan').includes('actions/checkout@v4'), 'the step reaches the coder');
     assert.equal(coderPrompt.includes('\u200B'), false, 'no U+200B in the coder prompt');
     const body = w.gh.db.pulls[0].body;
     assert.match(body, /Refs #5/, 'the pull request refers to the issue');
+    assert.ok(body.includes(`(https://github.com/fixture/cimmeria/issues/5#issuecomment-${posted.plan.id})`), 'the pull request links the plan');
     assert.doesNotMatch(body, /\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? #5\b/i, 'no closing keyword');
   } finally {
     w.close();
@@ -327,7 +333,7 @@ test('plan to build, case 2: AC2 not_met in round 0 runs round 1, whose prompt h
     assert.equal((await fullRound(w, admitted.brief, 0)).outcome, 'changes');
     assert.equal((await fullRound(w, admitted.brief, 1)).outcome, 'ready');
     // Prompts: three planning runs, then coder 0, reviewer 0, coder 1, reviewer 1.
-    assert.ok(w.prompts[5].includes('AC2'), 'the round 1 coder prompt names AC2');
+    assert.ok(w.prompts[5].includes('AC2 [not_met]'), 'the round 1 coder prompt names AC2 as not met');
     assert.ok(w.prompts[5].includes('the page lacks the line'), 'the round 1 coder prompt has the reviewer evidence');
     assert.ok(w.prompts[6].includes('Add the line.'), 'the round 1 reviewer gets the last findings');
   } finally {
@@ -388,13 +394,13 @@ test('plan to build, case 4: a plan comment edited before the build is refused P
   }
 });
 
-// Guard: approved.mjs line 73 (a stage that stopped, the refiner's question included, refuses the build as PLAN_MISSING).
+// Guard: approved.mjs line 18 (a stage with no comment is PLAN_MISSING): the refiner's question stops planning before the plan stage posts.
 test('plan to build, case 5: a refiner question stops planning and the build is refused PLAN_MISSING; a planning run with no question lets the build start', async () => {
   const w = world();
   try {
     const asked = { ...ANSWER, refine: { ...ANSWER.refine, questions: ['Which file holds the note?'] } };
     const stopped = await planRun(w, { answers: asked });
-    assert.notEqual(stopped.stopped, null, 'planning stops');
+    assert.equal(stopped.stopped, 'PLAN_QUESTIONS', 'planning stops on the question');
     const refused = await build(w);
     assert.equal(refused.code, 'PLAN_MISSING', JSON.stringify(refused));
     // A new planning run with no question, then the build label again.
