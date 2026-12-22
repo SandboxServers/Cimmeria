@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { buildTree, gitPlain } from '../../cimmeria/code/tree.mjs';
@@ -79,6 +79,7 @@ test('a modify, an add, a delete and a rename give the tree of the same normal c
   assert.equal(result.tree, expected);
   assert.match(result.raw, /gone\.txt/);
   assert.match(result.numstat, /renamed\.txt/);
+  assert.ok(result.numstat.includes('0\t0\t\0old.txt\0renamed.txt\0'));
 });
 
 test('a CRLF file keeps its bytes when core.autocrlf is true in the repository', (t) => {
@@ -147,6 +148,8 @@ test('a repository hook and a clean filter do not run, and no marker file appear
   git(dir, ['commit', '-q', '-m', 'attributes']);
   git(dir, ['config', 'filter.x.clean', `sh -c 'touch "${markerFilter}"; cat'`]);
   writeFile(dir, '.git/hooks/post-index-change', `#!/bin/sh\ntouch "${markerHook}"\n`);
+  // Git on Linux ignores a hook without the executable bit, so the hook must be executable for this test to bite.
+  chmodSync(join(dir, '.git/hooks/post-index-change'), 0o755);
   const base = git(dir, ['rev-parse', 'HEAD']);
   writeFile(dir, 'filtered.txt', 'filtered\n');
   const patch = stagedPatch(dir);
@@ -178,6 +181,45 @@ test('a path that leaves the repository is PATCH_FAILED and writes nothing outsi
   assert.deepEqual([result.ok, result.code], [false, 'PATCH_FAILED']);
   assert.equal(existsSync(join(root, 'evil')), false);
   assert.deepEqual(readdirSync(root).sort(), before);
+});
+
+test('a repoDir that is not a repository throws instead of giving a stop code', (t) => {
+  const root = newRoot(t);
+  const dir = makeRepo(root);
+  const base = git(dir, ['rev-parse', 'HEAD']);
+  writeFile(dir, 'x.txt', 'x\n');
+  const patchFile = writePatch(root, stagedPatch(dir));
+  mkdirSync(join(root, 'plain'));
+  for (const name of ['nope', 'plain']) {
+    assert.throws(() => buildTree({ repoDir: join(root, name), baseSha: base, patchFile }));
+  }
+});
+
+test('a line break that is not LF does not make a text patch binary', (t) => {
+  const root = newRoot(t);
+  const dir = makeRepo(root);
+  const base = git(dir, ['rev-parse', 'HEAD']);
+  writeFile(dir, 'text.txt', 'a\u2028Binary files x\nb\rGIT binary patch\n');
+  const patchFile = writePatch(root, stagedPatch(dir));
+  assert.equal(buildTree({ repoDir: dir, baseSha: base, patchFile }).ok, true);
+});
+
+test('a new file whose name hides .git with a zero-width joiner is PATCH_FAILED', (t) => {
+  const root = newRoot(t);
+  const dir = makeRepo(root);
+  const base = git(dir, ['rev-parse', 'HEAD']);
+  const hidden = '.g\u200cit/x';
+  const patch = [
+    `diff --git a/${hidden} b/${hidden}`,
+    'new file mode 100644',
+    '--- /dev/null',
+    `+++ b/${hidden}`,
+    '@@ -0,0 +1 @@',
+    '+x',
+    '',
+  ].join('\n');
+  const result = buildTree({ repoDir: dir, baseSha: base, patchFile: writePatch(root, patch) });
+  assert.deepEqual([result.ok, result.code], [false, 'PATCH_FAILED']);
 });
 
 test('the repository status is the same before and after buildTree', (t) => {

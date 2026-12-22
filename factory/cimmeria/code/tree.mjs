@@ -1,6 +1,8 @@
-// Turns a patch from an untrusted job into a Git tree without a checkout (R4-06). Every git call runs with no user,
-// system or hook configuration, through an argument array and never a shell. The patch is applied to the base commit
-// in a private index file, so the repository's own index, working tree and refs are never touched.
+// Turns a patch from an untrusted job into a Git tree without a checkout (R4-06). Every git call runs through an
+// argument array, never a shell, with no user, system or global configuration and an empty hooks folder. The
+// repository's own .git/config and attributes are still read, so gitPlain alone is not a sandbox for an untrusted
+// repoDir. The patch is applied to the base commit in a private index file, so the repository's own index, working
+// tree and refs are never touched.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -11,23 +13,29 @@ const MAX_PATCH_BYTES = 20 * 1024 * 1024;
 const MAX_BUFFER = 256 * 1024 * 1024;
 const DETAIL_MAX = 200;
 const SHA_RE = /^[0-9a-f]{40}$/;
-const BINARY_RE = /^(GIT binary patch|Binary files )/m;
-// Fixed settings that come before every git call, after the hooks path.
+const BINARY_RE = /(^|\n)(GIT binary patch|Binary files )/;
+// Fixed settings that come before every git call, after the hooks path. protectHFS and protectNTFS stop a path such as
+// a zero-width-joined `.git` from passing as a normal name on any platform.
 const CONFIG_KEYS = [
   'core.autocrlf=false',
   'core.fsmonitor=false',
   'core.symlinks=false',
   'core.quotePath=false',
+  'core.protectHFS=true',
+  'core.protectNTFS=true',
 ];
 
 /**
- * gitPlain: run git in repoDir with no user, system or hook configuration. Returns stdout (a Buffer when opts.buffer).
+ * gitPlain: run git in repoDir with no user, system or hook configuration. repoDir's own .git/config and in-tree
+ * attributes are still honoured, so gitPlain is safe only for a trusted repoDir, for commands that run no filter or
+ * driver, or as the unprivileged coder user. Returns stdout (a Buffer when opts.buffer).
  * opts.indexFile sets GIT_INDEX_FILE for this call only.
  */
 export function gitPlain(repoDir, args, opts = {}) {
   const sandbox = mkdtempSync(join(tmpdir(), 'cim-git-'));
   try {
-    // An empty hooks folder and an empty global config: nothing the repository or the user has set can run.
+    // An empty hooks folder and an empty global config: no hook and no user-level setting runs. The repository's own
+    // config and attributes still apply (see the gitPlain doc comment).
     const hooks = join(sandbox, 'hooks');
     const home = join(sandbox, 'home');
     const globalConfig = join(sandbox, 'gitconfig');
@@ -41,6 +49,7 @@ export function gitPlain(repoDir, args, opts = {}) {
       GIT_CONFIG_NOSYSTEM: '1',
       GIT_CONFIG_GLOBAL: globalConfig,
       GIT_TERMINAL_PROMPT: '0',
+      GIT_NO_REPLACE_OBJECTS: '1',
     };
     if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
     if (opts.indexFile) env.GIT_INDEX_FILE = opts.indexFile;
@@ -58,7 +67,8 @@ export function gitPlain(repoDir, args, opts = {}) {
 
 /**
  * buildTree: apply patchFile to baseSha in a private index. Returns { ok: true, tree, raw, numstat } or
- * { ok: false, code, detail }. Throws only for a bad baseSha or a broken git.
+ * { ok: false, code, detail }. Throws for a bad baseSha, a missing patch file, or a broken environment (no git, repoDir
+ * not a repository).
  */
 export function buildTree({ repoDir, baseSha, patchFile }) {
   if (typeof baseSha !== 'string' || !SHA_RE.test(baseSha)) {
@@ -75,6 +85,9 @@ export function buildTree({ repoDir, baseSha, patchFile }) {
   const work = mkdtempSync(join(tmpdir(), 'cim-tree-'));
   try {
     const indexFile = join(work, 'index');
+    // A broken environment must throw, not come back as a stop code: without this check, a missing repoDir or a
+    // non-repository would show as PATCH_FAILED.
+    gitPlain(repoDir, ['rev-parse', '--git-dir']);
     try {
       gitPlain(repoDir, ['read-tree', baseSha], { indexFile });
     } catch (err) {
