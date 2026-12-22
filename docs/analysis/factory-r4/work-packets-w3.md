@@ -89,7 +89,7 @@ The Postgres service itself belongs in the calling job; a composite action canno
 **Contract: `lockdown.sh <workspace> <control> <out>`** (LF, `set -euo pipefail`), run by the runner's user after `prepare` and before the model:
 
 1. Create the user `coder` with a home folder and no extra group.
-2. Make `coder` the owner of `<workspace>`, `<out>`, `$CARGO_HOME` (default `~/.cargo`) and `$RUSTUP_HOME` (default `~/.rustup`). Give others only the execute bit on the parent folders that need it.
+2. Make `coder` the owner of `<workspace>` and `<out>`. Copy `$CARGO_HOME` (default `~/.cargo`) and `$RUSTUP_HOME` (default `~/.rustup`) into `coder`'s home folder, give `coder` the copies and write their paths to `$GITHUB_ENV`. The originals stay the runner's, and no later step run by the runner's user may run `cargo`, `rustc` or `rustup`. Give others only the execute bit on the parent folders that need it.
 3. Check, as `coder`, and exit 1 with a one-line reason if any is false:
    - `sudo -n true` fails;
    - `/var/run/docker.sock` cannot be read or written;
