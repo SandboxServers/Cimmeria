@@ -2,6 +2,11 @@
 // login, the label gate shared with the code lane, and that no planning run or build is live for the issue. Then it
 // posts the planning status comment and returns the intake record the first stage reads. A refusal that is not silent
 // posts one plain comment with no status marker. There is no limit on how many issues are planned at once.
+//
+// CLI: node factory/cimmeria/plan/plan-admit.mjs --base-sha <40 hex>
+// --base-sha is required when planning is on. It is the head commit of the default branch, the same value
+// factory-code.yml passes to admit.mjs. Reads GITHUB_EVENT_PATH, GITHUB_OUTPUT, RUNNER_TEMP and the factory
+// variables. Writes $RUNNER_TEMP/intake.json. Outputs: admitted, issue, gen, status_id, base_sha.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -120,12 +125,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     const temp = process.env.RUNNER_TEMP;
     if (!temp) throw new Error('RUNNER_TEMP is not set');
+    const baseSha = argValue('--base-sha');
+    if (!baseSha) throw new Error('--base-sha is required');
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const issue = Number(event.issue?.number);
     const raw = rawClient();
     const gh = codeClient(raw, 'plan', { issue });
     const result = await planAdmit({
-      gh, raw, event, env: process.env, policy: loadPolicy(process.env), lane: LANE, baseSha: argValue('--base-sha'),
+      gh, raw, event, env: process.env, policy: loadPolicy(process.env), lane: LANE, baseSha,
     });
     setOutput('issue', issue);
     if (result.ok) {
