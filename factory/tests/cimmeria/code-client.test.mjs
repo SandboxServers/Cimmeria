@@ -2,7 +2,11 @@
 // call; nothing here reaches the network, a real token or the gh CLI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { codeClient } from '../../cimmeria/code/client.mjs';
+import { LiveStop } from '../../cimmeria/code/live.mjs';
 import { withLive } from './live-vars.mjs';
 
 const SHA = 'a'.repeat(40);
@@ -40,8 +44,8 @@ const ALLOWED = {
   admit: ADMIT_WRITES,
   sweep: ADMIT_WRITES,
   plan: ADMIT_WRITES,
-  note: ADMIT_WRITES,
-  outcome: [...ADMIT_WRITES, ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
+  note: [ADMIT_WRITES[1]],
+  outcome: [ADMIT_WRITES[1], ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
   push: [
     ['POST', '/repos/{repo}/git/blobs', { content: 'x' }],
     ['POST', '/repos/{repo}/git/trees', { tree: [] }],
@@ -73,6 +77,8 @@ test('a write outside the job row set, or with the wrong values, never reaches t
     ['admit', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
     ['note', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
     ['note', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
+    ['note', 'POST', '/repos/{repo}/issues/5/comments', { body: 'x' }],
+    ['outcome', 'POST', '/repos/{repo}/issues/5/comments', { body: 'x' }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/main', sha: SHA }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/factory/99-1', sha: SHA }],
     ['push', 'PATCH', '/repos/{repo}/git/refs/heads/factory/12-1', { sha: SHA, force: true }],
@@ -153,6 +159,30 @@ test('a write that needs a bind value is refused while it is unset, and passes a
   assert.equal(calls.length, 1);
 });
 
+test('a job deletes only the refusal it is bound to', async () => {
+  for (const job of ['admit', 'plan']) {
+    const { calls, raw } = stubRaw();
+    const c = codeClient(raw, job, { ...BIND, refusalId: 801 });
+    await c.req('DELETE', '/repos/{repo}/issues/comments/801');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'DELETE');
+    const refusedCalls = [
+      () => c.req('DELETE', '/repos/{repo}/issues/comments/802'),
+      () => codeClient(raw, job, BIND).req('DELETE', '/repos/{repo}/issues/comments/801'),
+      () => codeClient(raw, job, { ...BIND, refusalId: 900 }).req('DELETE', '/repos/{repo}/issues/comments/900'),
+      () => c.req('DELETE', '/repos/{repo}/issues/comments/801', { x: 1 }),
+    ];
+    for (const attempt of refusedCalls) await assert.rejects(attempt(), refused);
+    assert.equal(calls.length, 1);
+  }
+  for (const job of ['note', 'outcome', 'sweep']) {
+    const { calls, raw } = stubRaw();
+    const c = codeClient(raw, job, { ...BIND, refusalId: 801 });
+    await assert.rejects(c.req('DELETE', '/repos/{repo}/issues/comments/801'), refused);
+    assert.equal(calls.length, 0);
+  }
+});
+
 test('bind cannot change a value that is already set, and may repeat it', () => {
   const c = codeClient(stubRaw().raw, 'pr', BIND);
   assert.throws(() => c.bind({ branch: 'factory/99-1' }), /already set/);
@@ -165,4 +195,90 @@ test('an unknown job, or an inherited object name, is refused when the client is
   for (const job of ['merge', 'constructor', 'toString', '__proto__']) {
     assert.throws(() => codeClient(stubRaw().raw, job, BIND), /unknown code job/, job);
   }
+});
+
+const stoppedWith = (code) => (err) => err instanceof LiveStop && err.code === code;
+
+test('a paused factory, or a lane switched off, stops every write of every job before it reaches the stub', async () => {
+  const switches = [[{ FACTORY_PAUSED: '1' }, 'PAUSED'], [{ FACTORY_CODE: 'off' }, 'LANE_OFF'], [{ FACTORY_MODE: 'plan' }, 'LANE_OFF']];
+  for (const [job, writes] of Object.entries(ALLOWED)) {
+    for (const [vars, code] of switches) {
+      for (const [method, path, body] of writes) {
+        const { calls, raw } = stubRaw();
+        Object.assign(raw.vars, vars);
+        const c = codeClient(raw, job, BIND);
+        await assert.rejects(c.req(method, path, body), stoppedWith(code), `${job} ${JSON.stringify(vars)} ${method} ${path}`);
+        assert.equal(calls.length, 0, `${job} ${method} ${path}`);
+      }
+    }
+  }
+});
+
+test('a pause set between two writes stops the second one', async () => {
+  const { calls, raw } = stubRaw();
+  const c = codeClient(raw, 'sweep', BIND);
+  await c.req('POST', '/repos/{repo}/issues/5/comments', { body: 'a' });
+  raw.vars.FACTORY_PAUSED = '1';
+  await assert.rejects(c.req('POST', '/repos/{repo}/issues/5/comments', { body: 'b' }), stoppedWith('PAUSED'));
+  assert.equal(calls.length, 1);
+});
+
+test('reads still pass while the factory is paused', async () => {
+  const { calls, raw } = stubRaw();
+  raw.vars.FACTORY_PAUSED = '1';
+  const c = codeClient(raw, 'admit', BIND);
+  await c.req('GET', '/repos/{repo}/issues/5');
+  await c.gql('query { viewer { id } }', {});
+  assert.equal(calls.length, 2);
+});
+
+test('a client made with bind() still checks before a write', async () => {
+  const { calls, raw } = stubRaw();
+  const c = codeClient(raw, 'admit', { issue: 5 }).bind({ statusId: 900 });
+  raw.vars.FACTORY_PAUSED = '1';
+  await assert.rejects(c.req('PATCH', '/repos/{repo}/issues/comments/900', { body: 'status' }), stoppedWith('PAUSED'));
+  assert.equal(calls.length, 0);
+});
+
+test('a forbidden write while paused is still refused by the row check', async () => {
+  const { calls, raw } = stubRaw();
+  raw.vars.FACTORY_PAUSED = '1';
+  const c = codeClient(raw, 'admit', BIND);
+  await assert.rejects(c.req('POST', '/repos/{repo}/git/blobs', { content: 'x' }), refused);
+  assert.equal(calls.length, 0);
+});
+
+test('a pull request this client closed may be reopened while paused, once', async () => {
+  const { calls, raw } = stubRaw();
+  const c = codeClient(raw, 'pr', BIND);
+  await c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'closed' });
+  raw.vars.FACTORY_PAUSED = '1';
+  await c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'open' });
+  await assert.rejects(c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'open' }), stoppedWith('PAUSED'));
+  assert.equal(calls.length, 2);
+});
+
+test('a reopen this client did not close is refused while paused', async () => {
+  const { calls, raw } = stubRaw();
+  raw.vars.FACTORY_PAUSED = '1';
+  const c = codeClient(raw, 'pr', BIND);
+  await assert.rejects(c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'open' }), stoppedWith('PAUSED'));
+  assert.equal(calls.length, 0);
+});
+
+test('a reopen that sets more than the state is refused while paused', async () => {
+  const { calls, raw } = stubRaw();
+  const c = codeClient(raw, 'pr', BIND);
+  await c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'closed' });
+  raw.vars.FACTORY_PAUSED = '1';
+  await assert.rejects(c.req('PATCH', '/repos/{repo}/pulls/7', { state: 'open', title: 't' }), stoppedWith('PAUSED'));
+  assert.equal(calls.length, 1);
+});
+
+test('only the push probe passes its own check to codeClient', () => {
+  const dir = fileURLToPath(new URL('../../cimmeria/', import.meta.url));
+  const files = readdirSync(dir, { recursive: true })
+    .filter((f) => String(f).endsWith('.mjs') && f !== join('code', 'client.mjs'));
+  const passing = files.filter((f) => /codeClient\((?:[^()]|\([^()]*\))*\{[^{}]*\},\s*[^\s)]/.test(readFileSync(join(dir, f), 'utf8')));
+  assert.deepEqual(passing, [join('code', 'probe.mjs')]);
 });

@@ -14,6 +14,16 @@ let spent = 0;
 /** setWaiter (tests): replaces the real sleep and zeroes the spent budget; returns the previous waiter. */
 export function setWaiter(fn) { const previous = waiter; waiter = fn; spent = 0; return previous; }
 
+/** reserve: takes `seconds` from the process wait budget, shared by outages and rate limits. False when they do not fit. */
+export function reserve(seconds) {
+  if (spent + seconds > READ_BUDGET_SECONDS) return false;
+  spent += seconds;
+  return true;
+}
+
+/** spentSeconds: what the process has taken from the budget. It grows whenever a read had to wait. */
+export const spentSeconds = () => spent;
+
 /** waitSeconds: sleeps, except against the loopback test origin, where child-process tests must not wait. */
 export async function waitSeconds(seconds) {
   if (seconds <= 0 || apiOrigin().startsWith('http://127.0.0.1:')) return;
@@ -35,8 +45,7 @@ export async function retryRead(method, send) {
       return await send();
     } catch (e) {
       const wait = READ_WAITS[attempt];
-      if (!read || !isOutage(e) || wait === undefined || spent + wait > READ_BUDGET_SECONDS) throw e;
-      spent += wait;
+      if (!read || !isOutage(e) || wait === undefined || !reserve(wait)) throw e;
       console.error(`factory: GitHub read failed, retry ${attempt + 1} of ${READ_WAITS.length} in ${wait} s`);
       await waitSeconds(wait);
     }

@@ -40,11 +40,13 @@
     "factory/commands/shared.mjs": {
       "local": [
         "L3",
-        "L4"
+        "L4",
+        "L19"
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30); in triage and pilot the guard's live hook runs one live check per operation: the live check reads the approval once and the pause variable before every write, and the completion check reads the approval again (FR-50); every transport sits under the request meter (FR-31, FR-33.2); the request notice counts REST and GraphQL requests and names the token variable (FR-45); FW-09 (D-FW12): ghClient() wraps the transport in snapshotPauseClient when FACTORY_PAUSED_SNAPSHOT is set, above the meter and under the guard"
+        "L4": "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30); in triage and pilot the guard's live hook runs one live check per operation: the live check reads the approval once and the pause variable before every write, and the completion check reads the approval again (FR-50); every transport sits under the request meter (FR-31, FR-33.2); the request notice counts REST and GraphQL requests and names the token variable (FR-45); FW-09 (D-FW12): ghClient() wraps the transport in snapshotPauseClient when FACTORY_PAUSED_SNAPSHOT is set, above the meter and under the guard",
+        "L19": "a write sent again after a rate-limit wait reads the approval again (D-R4-37). A wait on any read also makes the approval be read again."
       }
     },
     "factory/commands/route-context.mjs": {
@@ -194,7 +196,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "92477923cd5ef6e662be2dd7132a01e517ca561280334cccee088456165877ad"
+      "dest": "e8124aa72f5b72df7a49b1e9122aa24daaeb591883140df87bd3c78ad64e86e9"
     }
   },
   "exports": {

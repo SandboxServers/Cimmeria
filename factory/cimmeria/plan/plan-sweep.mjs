@@ -7,6 +7,7 @@
 import { pathToFileURL } from 'node:url';
 import { LANE } from '../code/lane.mjs';
 import { codeClient, rawClient } from '../code/client.mjs';
+import { LiveStop } from '../code/live.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { setOutput } from '../../commands/shared.mjs';
 import { planRefusal, planStopText } from './stops.mjs';
@@ -68,6 +69,10 @@ export async function planSweep({ gh, raw, policy, lane = LANE, botLogin = polic
       const change = await sweepIssue({ gh, raw, botLogin, number: issue.number });
       if (change) changed.push(change);
     } catch (err) {
+      if (err instanceof LiveStop) {
+        console.error(`plan sweep: ${err.message}`);
+        return changed;
+      }
       console.error(`plan sweep: issue ${issue.number} could not be swept: ${err?.message ?? err}`);
     }
   }

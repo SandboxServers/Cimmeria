@@ -108,12 +108,13 @@ async fn revived_corpse_does_not_move() {
     assert!(npc.nav_path.is_empty(), "a corpse plans no route");
 }
 
-/// A corpse set to Despawning is still removed by the AI tick, for both kill
-/// shapes: an out-of-band kill with HEALTH left (NPC 200), and a damage-style
-/// kill where HEALTH was already 0 (NPC 201). Revert: with `return true;` and no
-/// Despawning carve-out the corpse stays, and the first assertion fails.
+/// A corpse with HEALTH left (an out-of-band kill) set to Despawning is still
+/// removed by the AI tick. Guards the Despawning carve-out in
+/// `npc_is_incapacitated`, the `return e.ai_state() != AiState::Despawning;`
+/// line. Revert: replace that line with `return true;` and the first assertion
+/// fails, then the corpse stays.
 #[tokio::test]
-async fn corpse_set_despawning_is_removed() {
+async fn corpse_with_health_left_set_despawning_is_removed() {
     let mut mgr = fixture();
     kill_out_of_band(&mut mgr).await;
     let _ = set_ai_state(
@@ -122,16 +123,29 @@ async fn corpse_set_despawning_is_removed() {
         AiState::Despawning,
         AiTransitionReason::Content,
     );
+    assert!(
+        !npc_is_incapacitated(&mut mgr, NPC, Instant::now()),
+        "a Despawning corpse is admitted so the AI tick can remove it"
+    );
     tick(&mut mgr).await;
     assert!(
         mgr.get_entity(NPC).is_none(),
         "a corpse set to Despawning is removed by the AI tick"
     );
+}
 
+/// A damage-style corpse (HEALTH already 0) set to Despawning is still removed
+/// by the AI tick. Guards the order in `npc_is_incapacitated`: the dead check
+/// runs before the HEALTH check. Revert: restore the pre-S04b order (the
+/// HEALTH check first, so a zero-HEALTH corpse is incapacitated before the
+/// carve-out is reached) and the corpse is never admitted, so it stays.
+#[tokio::test]
+async fn zero_health_corpse_set_despawning_is_removed() {
+    const ZERO: u32 = 201;
     let mut mgr = fixture();
-    mgr.create_entity(201, "Castle", [5.0, 0.0, 0.0], [0.0; 3])
+    mgr.create_entity(ZERO, "Castle", [5.0, 0.0, 0.0], [0.0; 3])
         .unwrap();
-    if let Some(npc) = mgr.get_entity_mut(201) {
+    if let Some(npc) = mgr.get_entity_mut(ZERO) {
         npc.is_player = false;
         npc.class_id = 0x04;
         if let Some(h) = npc.stats.get_mut(HEALTH) {
@@ -139,20 +153,36 @@ async fn corpse_set_despawning_is_removed() {
             h.clear_dirty();
         }
     }
+    let health = |mgr: &crate::cell::space_manager::SpaceManager| {
+        mgr.get_entity(ZERO)
+            .and_then(|e| e.stats.get(HEALTH).map(|s| s.cur))
+    };
+    assert_eq!(
+        health(&mgr),
+        Some(0),
+        "fixture: HEALTH is 0 before the kill"
+    );
     let (tx, _rx) = mpsc::channel(256);
     assert!(
-        kill_npc_out_of_band(201, PLAYER, true, false, &tx, &mut mgr).await,
-        "fixture: the second kill applied"
+        kill_npc_out_of_band(ZERO, PLAYER, true, false, &tx, &mut mgr).await,
+        "fixture: the kill applied"
+    );
+    assert_eq!(
+        health(&mgr),
+        Some(0),
+        "fixture: HEALTH is still 0 after the kill"
     );
     let _ = set_ai_state(
         &mut mgr,
-        201,
+        ZERO,
         AiState::Despawning,
         AiTransitionReason::Content,
     );
+    let dead = mgr.get_entity(ZERO).expect("the NPC").state_field & BSF_DEAD;
+    assert_ne!(dead, 0, "fixture: the NPC is dead");
     tick(&mut mgr).await;
     assert!(
-        mgr.get_entity(201).is_none(),
-        "a damage-style corpse set to Despawning is removed"
+        mgr.get_entity(ZERO).is_none(),
+        "a zero-HEALTH corpse set to Despawning is removed"
     );
 }

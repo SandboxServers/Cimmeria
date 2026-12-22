@@ -257,7 +257,7 @@ async function outcome(w, round, brief, prNumber, review, ci) {
 const COMMENT = /^POST \/repos\/\{repo\}\/issues\/\d+\/comments$/;
 const STATUS = /^PATCH \/repos\/\{repo\}\/issues\/comments\/\d+$/;
 const TABLE = {
-  admit: [COMMENT, STATUS],
+  admit: [COMMENT, STATUS, /^DELETE \/repos\/\{repo\}\/issues\/comments\/\d+$/],
   outcome: [COMMENT, STATUS],
   push: [
     /^POST \/repos\/\{repo\}\/git\/(blobs|trees|commits|refs)$/,
@@ -538,6 +538,61 @@ test('R4-15 case 8: with FACTORY_CODE unset no write follows, and with the pause
     assert.equal(w.gh.db.writes.length, before, 'no write after the pause');
     assert.equal(w.gh.db.refs.has(`heads/${brief.branch}`), false, 'no branch ref');
     assertWritesAllowed(w);
+  } finally {
+    w.close();
+  }
+});
+
+for (const [name, value, code] of [['FACTORY_PAUSED', '1', 'PAUSED'], ['FACTORY_CODE', 'off', 'LANE_OFF']]) {
+  test(`B4: ${name}=${value} set after the coder stops the push, although the run still carries the old values`, async () => {
+    const w = world();
+    try {
+      const brief = (await admit(w)).brief;
+      w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+      await codeRound(w, 0, brief);
+      const before = w.gh.db.writes.length;
+      w.gh.raw.vars[name] = value;
+      const out = await push(w, 0, brief);
+      assert.deepEqual([out.state, out.code], ['stop', code]);
+      assert.equal(w.gh.db.writes.length, before, 'no write');
+      assert.equal(w.gh.db.refs.has(`heads/${brief.branch}`), false, 'no branch');
+    } finally {
+      w.close();
+    }
+  });
+}
+
+test('B4: a pause set between the commit and the ref stops the push, and no branch exists', async () => {
+  const w = world();
+  try {
+    const brief = (await admit(w)).brief;
+    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+    await codeRound(w, 0, brief);
+    const post = w.gh.raw.req;
+    w.gh.raw.req = async (method, path, body) => {
+      const answer = await post.call(w.gh.raw, method, path, body);
+      if (method === 'POST' && /\/git\/commits$/.test(String(path))) w.gh.raw.vars.FACTORY_PAUSED = '1';
+      return answer;
+    };
+    const out = await push(w, 0, brief);
+    assert.deepEqual([out.state, out.code], ['stop', 'PAUSED']);
+    assert.equal(w.gh.db.refs.has(`heads/${brief.branch}`), false, 'no branch');
+  } finally {
+    w.close();
+  }
+});
+
+test('B4: a pause set between push and pr stops the pull request, and none is opened', async () => {
+  const w = world();
+  try {
+    const brief = (await admit(w)).brief;
+    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+    await codeRound(w, 0, brief);
+    assert.equal((await push(w, 0, brief)).state, 'done');
+    w.gh.raw.vars.FACTORY_PAUSED = '1';
+    const outputs = await pullRequest(w, 0);
+    assert.deepEqual([outputs.state, outputs.code], ['stop', 'PAUSED']);
+    assert.equal(w.gh.db.pulls.length, 0, 'no pull request');
   } finally {
     w.close();
   }

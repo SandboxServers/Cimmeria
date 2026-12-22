@@ -2,11 +2,14 @@
 // that holds the token; codeClient() wraps it so that a job can write only the
 // rows of GitHub writes its own job is allowed. Reads pass unchanged.
 import { client } from '../../lib/github.mjs';
+import { LiveStop, liveRefusal } from './live.mjs';
+import { sendWrite } from '../rate-limit.mjs';
 
 const BRANCH = /^factory\/[0-9]+-[0-9]+$/;
+const PULL = /^\/repos\/\{repo\}\/pulls\/(\d+)$/;
 const PR_KEYS = new Set(['title', 'body', 'state']);
 const OPEN_PR_KEYS = new Set(['title', 'body', 'head', 'base', 'draft']);
-const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr'];
+const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr', 'refusalId'];
 const ISSUES = ['issues: write'];
 // A comment or a label on a pull request is an issues path, but GitHub also asks for pull-requests write.
 const ON_PR = ['issues: write', 'pull-requests: write'];
@@ -18,6 +21,7 @@ const isObj = (body) => body !== null && typeof body === 'object' && !Array.isAr
 const isSet = (value) => value !== undefined && value !== null;
 // An unset bind value (undefined or null) matches nothing.
 const isBound = (value, text) => isSet(value) && String(value) === text;
+const setsOnlyState = (sent, want) => isObj(sent) && Object.keys(sent).length === 1 && sent.state === want;
 
 /** The body as it will be sent: a JSON copy, so a `toJSON` or a getter cannot differ between check and send. */
 function sentCopy(body) {
@@ -39,13 +43,20 @@ const statusRow = () => ({
   ok: (m, _body, b) => isBound(b.statusId, m[1]),
 });
 
+/** One older refusal comment, by id (R4-67): delete only, and never the status comment. */
+const refusalRow = () => ({
+  needs: ISSUES,
+  method: 'DELETE', re: /^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/,
+  ok: (m, body, b) => body === undefined && isBound(b.refusalId, m[1]) && !isBound(b.statusId, m[1]),
+});
+
 /** The writes each job may make. needs: the App token permissions the write takes (token-minimum.test.mjs). */
 export const ROWS = {
-  admit: [commentRow('issue'), statusRow()],
-  outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
-  note: [commentRow('issue'), statusRow()],
+  admit: [commentRow('issue'), statusRow(), refusalRow()],
+  outcome: [statusRow(), commentRow('pr')],
+  note: [statusRow()],
   sweep: [commentRow('issue'), statusRow()],
-  plan: [commentRow('issue'), statusRow()],
+  plan: [commentRow('issue'), statusRow(), refusalRow()],
   push: [
     {
       needs: ['contents: write'],
@@ -95,15 +106,39 @@ const isQuery = (query) => typeof query === 'string' && query.trimStart().starts
   && !/mutation|subscription/i.test(query);
 
 /**
- * codeClient: `raw` limited to the writes one job may make. bind = { issue, statusId, branch, pr }.
+ * codeClient: `raw` limited to the writes one job may make. bind = { issue, statusId, branch, pr, refusalId }.
  * Returns { repo, req, paged, gql, bind(more) }. A refused write throws an Error that starts with `write refused:`.
+ * `check` runs right before every write and may refuse it with a LiveStop; only the push probe passes its own.
  */
-export function codeClient(raw, job, bind = {}) {
+export function codeClient(raw, job, bind = {}, check = liveRefusal) {
   const rows = Object.hasOwn(ROWS, job) ? ROWS[job] : undefined;
   if (!rows) throw new Error(`unknown code job: ${String(job)}`);
   const state = {};
   for (const key of BIND_KEYS) if (bind[key] !== undefined) state[key] = bind[key];
   checkBranch(state.branch);
+
+  // The pull requests this client closed and has not opened again. A pause must not leave one closed, so opening it
+  // again is the one write that is not checked.
+  const closedHere = new Set();
+
+  async function send(verb, path, sent) {
+    const pull = verb === 'PATCH' ? PULL.exec(path)?.[1] : undefined;
+    const undo = pull !== undefined && closedHere.has(pull) && setsOnlyState(sent, 'open');
+    const live = async () => {
+      if (undo) return;
+      const stop = await check(raw);
+      if (stop) throw new LiveStop(stop);
+    };
+    const answer = await sendWrite({
+      check: live,
+      send: () => {
+        if (pull !== undefined && setsOnlyState(sent, 'closed')) closedHere.add(pull);
+        return raw.req(verb, path, sent);
+      },
+    });
+    if (pull !== undefined && setsOnlyState(sent, 'open')) closedHere.delete(pull);
+    return answer;
+  }
 
   async function req(method, path, body) {
     const verb = String(method).toUpperCase();
@@ -111,7 +146,7 @@ export function codeClient(raw, job, bind = {}) {
     const sent = sentCopy(body);
     for (const row of rows) {
       const m = typeof path === 'string' && row.method === verb ? row.re.exec(path) : null;
-      if (m && row.ok(m, sent, state)) return raw.req(verb, path, sent);
+      if (m && row.ok(m, sent, state)) return send(verb, path, sent);
     }
     throw new Error(`write refused: ${job} ${verb} ${String(path)}`);
   }
@@ -133,7 +168,7 @@ export function codeClient(raw, job, bind = {}) {
           throw new Error(`bind refused: ${key} is already set`);
         }
       }
-      return codeClient(raw, job, { ...state, ...more });
+      return codeClient(raw, job, { ...state, ...more }, check);
     },
   };
 }

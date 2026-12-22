@@ -9,6 +9,7 @@ import { formatStatus } from '../../cimmeria/code/status.mjs';
 import { checkRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { planStopText } from '../../cimmeria/plan/stops.mjs';
+import { refusalBody } from '../../cimmeria/code/refusal.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { withLive } from './live-vars.mjs';
 
@@ -110,7 +111,7 @@ async function plan(patch = {}) {
       if (patch.gql instanceof Error) throw patch.gql;
       return patch.gql ?? base.gql;
     },
-  });
+  }, patch.live);
   const result = await planAdmit({
     gh: codeClient(raw, 'plan', { issue: 5 }),
     raw,
@@ -225,6 +226,28 @@ test('a thin bug, needs-info, a label by a non-approver and an edit after the la
   assert.ok(thinOnly.writes[0].body.body.includes('Too thin to build: repro.'));
 });
 
+test('a pause set during planning admission ends a start and a refusal with no write and no reason', async () => {
+  const { result, writes } = await plan({ live: { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' } });
+  assert.deepEqual(result, { ok: false, code: 'PAUSED', silent: true });
+  assert.equal(writes.length, 0);
+  const refusal = await plan({ live: { FACTORY_PAUSED: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage' }, gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } } });
+  assert.deepEqual(refusal.result, { ok: false, code: 'PAUSED', silent: true });
+  assert.equal(refusal.writes.length, 0);
+});
+
 test('with FACTORY_BOT_LOGIN unset the run stops as a broken environment, with no write', async () => {
   await assert.rejects(plan({ policy: NO_BOT }), /FACTORY_BOT_LOGIN is not set/);
+});
+
+test('a refusal replaces the last refusal of the plan lane', async () => {
+  const old = { id: 801, user: { login: 'factory-bot' }, created_at: '2026-12-02T11:00:00Z', body: refusalBody('plan', 'Old reason.') };
+  const { result, writes } = await plan({
+    paged: { '/repos/{repo}/issues/5/comments': [old] },
+    gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } },
+  });
+  assert.equal(result.code, 'EDITED_AFTER_LABEL');
+  assert.deepEqual(writes.map((w) => `${w.method} ${w.path}`), [
+    'POST /repos/{repo}/issues/5/comments',
+    'DELETE /repos/{repo}/issues/comments/801',
+  ]);
 });

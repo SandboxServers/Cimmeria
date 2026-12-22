@@ -188,11 +188,13 @@
     "factory/lib/github.mjs": {
       "local": [
         "L6",
-        "L18"
+        "L18",
+        "L19"
       ],
       "localWhy": {
         "L6": "exact API origin before credentials (FR-32); a paged or thread read past its page cap throws instead of returning a cut list (D-FW53)",
-        "L18": "bounded retry of reads only, the status of a non-JSON error, and status checks that ignore the path (D-FW67)"
+        "L18": "bounded retry of reads only, the status of a non-JSON error, and status checks that ignore the path (D-FW67)",
+        "L19": "reads the rate headers and waits out a rate limit through cimmeria/rate-limit.mjs (D-R4-36)"
       }
     },
     "factory/lib/prompts.mjs": {
@@ -233,7 +235,7 @@
     },
     "factory/lib/github.mjs": {
       "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
-      "dest": "e51ea449345adb68afc7f4cc3198ea8888b63354ce3571b61b8b7c922ea2e1b3",
+      "dest": "13c3e8fd00fb17e5ff2b69484bacda624fa2427db95fc9c3f29436b741d7513a",
       "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
     },
     "factory/lib/prompts.mjs": {

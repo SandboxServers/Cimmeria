@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { LANE, laneRefusal, stopText } from './lane.mjs';
 import { latestStatus, parseStatus, renderStatus } from './status.mjs';
 import { codeClient, rawClient } from './client.mjs';
+import { orStop } from './live.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { setOutput } from '../../commands/shared.mjs';
 
@@ -47,12 +48,19 @@ export async function sweep({ gh, raw, policy, lane = LANE }) {
     const now = parseStatus((await gh.req('GET', `/repos/{repo}/issues/comments/${status.id}`))?.body);
     if (now?.state !== 'running' || now.run !== status.run) continue;
     const bound = codeClient(raw, 'sweep', { issue: number, statusId: status.id });
-    await bound.req('PATCH', `/repos/{repo}/issues/comments/${status.id}`, {
-      body: renderStatus(
-        { issue: number, gen: now.gen, run: now.run, state: 'stopped', round: now.round, pr: now.pr },
-        { text: stopText('RUN_DIED') },
-      ),
-    });
+    const stop = await orStop(async () => {
+      await bound.req('PATCH', `/repos/{repo}/issues/comments/${status.id}`, {
+        body: renderStatus(
+          { issue: number, gen: now.gen, run: now.run, state: 'stopped', round: now.round, pr: now.pr },
+          { text: stopText('RUN_DIED') },
+        ),
+      });
+      return null;
+    }, (err) => err);
+    if (stop) {
+      console.error(`sweep: ${stop.message}`);
+      return changed;
+    }
     changed.push({ issue: number, code: 'RUN_DIED' });
   }
   return changed;

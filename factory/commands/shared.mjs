@@ -10,6 +10,7 @@ import { guard } from '../cimmeria/guard.mjs';
 import { operationCheck } from '../cimmeria/pipeline.mjs';
 import { snapshotPauseClient } from '../cimmeria/pause.mjs';
 import { meter } from '../cimmeria/meter.mjs';
+import { spentSeconds } from '../cimmeria/outage.mjs';
 
 // The seam tests use to hand every command a raw transport (`{ repo, req, paged, upload, gql }`). The guard wraps
 // it like the real client, so a test cannot reach an unguarded write (FR-30).
@@ -44,8 +45,14 @@ export function ghClient() {
   // completion check reads it again, FR-50), and the pause variable before every write. The pause read is not
   // memoised: a cached pause verdict would miss the next write.
   let guarded = null;
+  let waited = spentSeconds();
   const live = policy.mode === 'triage' || policy.mode === 'pilot'
-    ? (w) => operationCheck(guarded, view, currentSubject(), policy)(w)
+    ? (w) => {
+      const check = operationCheck(guarded, view, currentSubject(), policy);
+      // This write waited, or a read since the last write did: the approval read before the wait is stale (D-R4-37).
+      if (w.again || spentSeconds() !== waited) { check.refresh(); waited = spentSeconds(); }
+      return check(w);
+    }
     : null;
   guarded = guard(view, policy, { subject: currentSubject(), live, onWrite: logWrite });
   return guarded;

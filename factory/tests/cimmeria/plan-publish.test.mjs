@@ -11,6 +11,7 @@ import { makeRecord, readRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { inputHash } from '../../cimmeria/approval.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
+import { LiveStop } from '../../cimmeria/code/live.mjs';
 
 const BOT = 'factory-bot';
 const RUN = 555;
@@ -133,6 +134,41 @@ test('each stage posts a record that reads back, and the status moves on', async
     assert.equal(statusOf(gh).stage, 'plan');
     assert.match(gh.status.body, /add factory:build/);
     assert.match(gh.status.body, /Plan: plan-link-903/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a pause during the write ends the stage with PAUSED, and nothing is posted', async () => {
+  const { gh } = stubGh();
+  const inner = gh.req;
+  gh.req = async (method, path, sent) => {
+    if (method === 'POST') throw new LiveStop({ code: 'PAUSED', reason: 'x' });
+    return inner(method, path, sent);
+  };
+  const root = workspace();
+  try {
+    const { outcome, record } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, root, out: join(root, 'out') });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'PAUSED' });
+    assert.equal(record, null);
+    assert.equal(gh.posted.length, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a paused env snapshot ends the stage with PAUSED and writes nothing, not even the status', async () => {
+  const { gh } = stubGh();
+  const root = workspace();
+  try {
+    const outcome = await publishStage({
+      gh, stage: 'research', records: { intake: intakeRecord() }, output: OUTPUTS.research, run: DONE, statusId: STATUS_ID,
+      workspace: root, outDir: join(root, 'out'), lane: LIVE, env: { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, botLogin: BOT,
+      runUrl: 'run-link',
+    });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'PAUSED' });
+    assert.equal(gh.patches.length, 0);
+    assert.equal(gh.posted.length, 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

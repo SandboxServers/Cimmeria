@@ -10,11 +10,11 @@ import { setOutput } from '../../commands/shared.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { gateChange, parseNumstat, parseRaw } from './change-gate.mjs';
 import { LANE, laneRefusal } from './lane.mjs';
+import { orStop } from './live.mjs';
 import { safeText } from './status.mjs';
 import { buildTree, gitPlain } from './tree.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
-const CONCURRENCY = 4;
 const MAX_STOPS = 20;
 const TITLE_MAX = 72;
 // Control, format and line or paragraph separator characters: none may reach a commit subject. Format characters
@@ -27,19 +27,6 @@ const refuse = (code, detail) => ({ ok: false, code, detail: String(detail ?? ''
 
 /** oneLine: a stop's detail text with line breaks turned into spaces, so each stop stays on one line. */
 const oneLine = (text) => String(text ?? '').replace(/[\r\n]+/g, ' ');
-
-/** eachLimited: run fn for every item, at most `limit` at a time. It rejects on the first error. */
-async function eachLimited(items, limit, fn) {
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const item = items[next];
-      next += 1;
-      await fn(item);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-}
 
 /**
  * commitMessage: the subject is the result's title with control and format characters removed, its mentions and closing
@@ -97,12 +84,13 @@ export async function pushChange({
   }
 
   // Every added or modified blob must be the one the factory hashed: GitHub returns the same sha or nothing is written.
+  // One at a time: GitHub asks for no parallel writes (D-R4-36), and a change has at most 10 files.
   let blobMismatch = null;
-  await eachLimited(records.filter((r) => r.status !== 'D'), CONCURRENCY, async (r) => {
+  for (const r of records.filter((x) => x.status !== 'D')) {
     const content = gitPlain(repoDir, ['cat-file', 'blob', r.sha], { buffer: true });
     const made = await gh.req('POST', '/repos/{repo}/git/blobs', { content: content.toString('base64'), encoding: 'base64' });
     if (made?.sha !== r.sha) blobMismatch ??= r.path;
-  });
+  }
   if (blobMismatch !== null) return refuse('TREE_MISMATCH', `blob for ${oneLine(blobMismatch)} differs`);
 
   const baseTree = gitPlain(repoDir, ['rev-parse', `${brief.base_sha}^{tree}`]).trim();
@@ -165,15 +153,19 @@ function writeJson(file, value) {
  * Returns the outputs { state, code, head_sha? } and writes pushed.json or stop.json into push-r<round>.
  */
 export async function runStep({ mode, raw, env, root, round, repoDir, lane = LANE }) {
+  // A stop writes stop.json first: the upload step fails when the folder is empty.
+  const stopWith = (code, detail) => {
+    writeJson(join(root, `push-r${round}`, 'stop.json'), { code, detail });
+    return { state: 'stop', code };
+  };
   const refused = laneRefusal(env, lane);
-  if (refused) return { state: 'stop', code: refused.code };
+  if (refused) return stopWith(refused.code, refused.reason);
   const brief = readJson(join(root, 'code-brief', 'brief.json'));
 
   if (mode === 'check') {
     const unchanged = await issueUnchanged({ raw, brief });
     if (unchanged) return { state: 'done', code: '' };
-    writeJson(join(root, `push-r${round}`, 'stop.json'), { code: 'ISSUE_CHANGED', detail: '' });
-    return { state: 'stop', code: 'ISSUE_CHANGED' };
+    return stopWith('ISSUE_CHANGED', '');
   }
 
   const outDir = join(root, `push-r${round}`);
@@ -181,13 +173,11 @@ export async function runStep({ mode, raw, env, root, round, repoDir, lane = LAN
   const result = readJson(join(codeDir, 'result.json'));
   const previousHead = round > 0 ? readJson(join(root, `push-r${round - 1}`, 'pushed.json')).head_sha : undefined;
   const gh = codeClient(raw, 'push', { branch: brief.branch });
-  const outcome = await pushChange({
-    gh, repoDir, brief, patchFile: join(codeDir, 'changes.patch'), result, round, previousHead, lane, env,
-  });
-  if (!outcome.ok) {
-    writeJson(join(outDir, 'stop.json'), { code: outcome.code, detail: outcome.detail });
-    return { state: 'stop', code: outcome.code };
-  }
+  const outcome = await orStop(
+    () => pushChange({ gh, repoDir, brief, patchFile: join(codeDir, 'changes.patch'), result, round, previousHead, lane, env }),
+    (stop) => { console.error(`factory: push: ${stop.message}`); return { ok: false, code: stop.code, detail: stop.reason }; },
+  );
+  if (!outcome.ok) return stopWith(outcome.code, outcome.detail);
   writeJson(join(outDir, 'pushed.json'), outcome.pushed);
   return { state: 'done', code: '', head_sha: outcome.pushed.head_sha };
 }

@@ -221,6 +221,27 @@ test('a later round moves the branch from the previous head, and a continuation 
   assert.equal(contStub.writes.at(-1).method, 'PATCH');
 });
 
+test('the writes go out one at a time, also the blobs of a patch with several files (D-R4-36)', async (t) => {
+  const f = fixture(t);
+  for (const name of ['a.txt', 'b.txt', 'c.txt']) writeFile(f.dir, name, `${name}\n`);
+  const stub = makeStub(f.stubDir);
+  const inner = stub.req;
+  let open = 0;
+  let most = 0;
+  // Only writes count: the live check reads its three switches at once.
+  stub.req = async (method, ...rest) => {
+    if (method === 'GET') return inner(method, ...rest);
+    open += 1;
+    most = Math.max(most, open);
+    await new Promise(setImmediate);
+    try { return await inner(method, ...rest); } finally { open -= 1; }
+  };
+  const out = await pushChange(pushArgs(f, stub, { patchFile: writePatch(f.root, stagedPatch(f.dir)) }));
+  assert.equal(out.ok, true);
+  assert.equal(stub.writes.filter((w) => w.path.endsWith('/git/blobs')).length, 3);
+  assert.equal(most, 1);
+});
+
 test('a patch that touches .github/x.yml is PROTECTED_PATH and the stub sees no write', async (t) => {
   const f = fixture(t);
   writeFile(f.dir, '.github/x.yml', 'on: push\n');
@@ -464,6 +485,34 @@ test('runStep returns PAUSED before any artifact is read', async (t) => {
   const env = { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' };
   const out = await runStep({ mode: 'push', raw: makeStub(f.stubDir), env, root, round: 0, repoDir: f.dir, lane: LANE_ON });
   assert.deepEqual(out, { state: 'stop', code: 'PAUSED' });
+  assert.equal(existsSync(join(root, 'push-r0', 'stop.json')), true);
+});
+
+/** livePushStop: one push step whose live switches are `vars` (the run's own ENV still says on and not paused). */
+async function livePushStop(t, vars) {
+  const f = fixture(t);
+  const first = oneFilePatch(f.root, f.dir, 'a.txt', 'a1\n');
+  const stub = makeStub(f.stubDir);
+  Object.assign(stub.vars, vars);
+  const root = artifacts(f, { patch: readFileSync(first.patchFile, 'utf8') });
+  const out = await runStep({ mode: 'push', raw: stub, env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
+  return { out, stub, root };
+}
+
+test('a live pause stops the push with PAUSED: no write, no ref, and stop.json names it', async (t) => {
+  const { out, stub, root } = await livePushStop(t, { FACTORY_PAUSED: '1' });
+  assert.deepEqual(out, { state: 'stop', code: 'PAUSED' });
+  assert.equal(stub.writes.length, 0);
+  assert.equal(Object.hasOwn(stub.refs, BRANCH), false);
+  assert.equal(JSON.parse(readFileSync(join(root, 'push-r0', 'stop.json'), 'utf8')).code, 'PAUSED');
+});
+
+test('a live FACTORY_CODE off stops the push with LANE_OFF: no write, no ref, and stop.json names it', async (t) => {
+  const { out, stub, root } = await livePushStop(t, { FACTORY_CODE: 'off' });
+  assert.deepEqual(out, { state: 'stop', code: 'LANE_OFF' });
+  assert.equal(stub.writes.length, 0);
+  assert.equal(Object.hasOwn(stub.refs, BRANCH), false);
+  assert.equal(JSON.parse(readFileSync(join(root, 'push-r0', 'stop.json'), 'utf8')).code, 'LANE_OFF');
 });
 
 test('commitMessage breaks a closing keyword before the GH-n form', () => {
