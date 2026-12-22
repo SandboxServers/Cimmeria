@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -22,6 +23,7 @@ import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
 import { createCodeChainGitHub } from './code-chain-github.mjs';
+import { approvedComments } from './plan-fixture.mjs';
 
 const ENV = {
   FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1',
@@ -95,6 +97,8 @@ function world() {
     { id: 11, event: 'labeled', label: { name: 'factory:opt-in' }, created_at: '2026-12-01T10:00:00Z', actor: { login: 'ann' } },
     { id: 12, event: 'labeled', label: { name: 'factory:build' }, created_at: '2026-12-02T10:00:00Z', actor: { login: 'ann' } },
   ]);
+  const criteria = [{ id: 'AC1', text: 'Tests pass.', origin: 'author', check: 'Run the tests' }];
+  gh.db.comments.set(5, approvedComments({ issue: 5, title: 'Write the note', body: bodyOf(PACKET), botLogin: 'factory-bot', criteria }));
   const replies = [];
   const exec = (key, args, opts) => {
     const reply = replies.shift() ?? { edits: {}, result: RESULT };
@@ -160,7 +164,7 @@ async function admit(w, { event, env = {} } = {}) {
   const out = await inJob(w, 'admit', () => admitCode({
     gh: codeClient(raw, 'admit', { issue: 5 }), raw,
     event: event ?? { action: 'labeled', label: { name: 'factory:build' }, sender: { login: 'ann', type: 'User' }, issue: { number: 5 } },
-    env: { ...ENV, ...env }, policy, lane: LANE_ON, baseSha: w.base,
+    env: { ...ENV, ...env }, policy, lane: LANE_ON, baseSha: w.base, nowMs: Date.parse('2026-12-05T10:00:00Z'),
   }));
   if (out.state === 'start') writeJson(join(w.root, 'code-brief', 'brief.json'), out.brief);
   return out;
@@ -173,6 +177,7 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   const { conflicts } = JSON.parse(readFileSync(join(work, 'conflicts.json'), 'utf8'));
   const done = await withModel(w.exec, () => runModel({
     role: 'implementer', brief, feedback, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, conflicts,
+    inputs: { brief: sha256File(join(w.root, 'code-brief', 'brief.json')) },
   }));
   collect({ repoDir: w.dir, baseSha: w.base, out: work });
   resetTree(w.dir);
@@ -181,14 +186,25 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   return { done, exported };
 }
 
+/** The SHA-256 of a file's bytes as hex: the hash a run.json records for that input. */
+function sha256File(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
 /** The reviewer's run over the round's patch, through its files: prepare, the model, export. Returns the run's state and the review. */
 async function reviewRound(w, round, brief) {
   const patch = readFileSync(join(w.root, `code-r${round}`, 'changes.patch'), 'utf8');
   const coderResult = JSON.parse(readFileSync(join(w.root, `code-r${round}`, 'result.json'), 'utf8'));
   const work = join(w.root, `work-review-r${round}`);
   prepare({ repoDir: w.dir, baseSha: w.base, patchFile: join(w.root, `code-r${round}`, 'changes.patch'), out: work });
+  // The input hashes are the bytes the reviewer read, as the CLI's readHandoff records them.
+  const inputs = {
+    brief: sha256File(join(w.root, 'code-brief', 'brief.json')),
+    patch: sha256File(join(w.root, `code-r${round}`, 'changes.patch')),
+    result: sha256File(join(w.root, `code-r${round}`, 'result.json')),
+  };
   const done = await withModel(w.exec, () => runModel({
-    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out: work, env: ENV, lane: LANE_ON,
+    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, inputs,
   }));
   resetTree(w.dir);
   const to = join(w.root, `review-r${round}`);
@@ -233,6 +249,7 @@ async function outcome(w, round, brief, prNumber, review, ci) {
   const gh = codeClient(w.gh.raw, 'outcome', { issue: 5, statusId: brief.status_id, pr: prNumber });
   return inJob(w, 'outcome', () => finishRound({
     gh, brief, round, pr: prNumber, review, ci, log: '', outDir: join(w.root, `feedback-r${round}`), runUrl: 'https://stub.invalid/run',
+    files: { briefFile: join(w.root, 'code-brief', 'brief.json'), codeDir: join(w.root, `code-r${round}`), reviewDir: join(w.root, `review-r${round}`) },
   }));
 }
 

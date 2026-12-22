@@ -252,3 +252,20 @@ test('main reads the artifact folders, writes pr.json and stops when the lane is
   assert.deepEqual(paused.outputs, { state: 'stop', code: 'PAUSED' });
   assert.equal(writes(paused.raw).length, 0);
 });
+
+const PLAN = { sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };
+const PLANNED = { ...BRIEF, plan: PLAN };
+const PLAN_LINK = `Plan: [${'d'.repeat(12)}](https://github.com/owner/repo/issues/2404#issuecomment-555), approved by the person who added factory:build.`;
+
+test('the body has the plan link under its first section, with the repository and issue in the URL', () => {
+  const body = prBody(input({ brief: PLANNED, repo: 'owner/repo' }));
+  assert.equal(body.split(PLAN_LINK).length - 1, 1, 'one plan line');
+  const heading = body.indexOf('\n## ');
+  assert.equal(body.indexOf(PLAN_LINK), body.indexOf('\n\n', heading + 1) + 2, 'the line follows the first heading');
+});
+
+test('no plan, no plan line; a bad comment number or repository throws', () => {
+  assert.equal(prBody(input({ repo: 'owner/repo' })).includes('Plan:'), false);
+  assert.throws(() => prBody(input({ brief: { ...PLANNED, plan: { ...PLAN, comment_id: 0 } }, repo: 'owner/repo' })), /comment_id/);
+  assert.throws(() => prBody(input({ brief: PLANNED, repo: 'owner/repo/extra' })), /owner\/name/);
+});
