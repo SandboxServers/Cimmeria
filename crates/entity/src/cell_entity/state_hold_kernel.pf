@@ -1,0 +1,38 @@
+// Verified rules for the holds on an entity's state flags (stunned, movement
+// locked, and so on). Several effects can hold one flag; it clears only when the
+// last of them lets go.
+
+/// The holds on one flag after a change, and whether the flag has to be set or
+/// cleared now.
+pub struct HoldChange {
+    holds: u32,
+    flip: bool,
+}
+
+/// One more hold on a flag. The flag is set now only when it was clear. The
+/// count stops at the largest `u32`, so a held flag never looks free.
+pub pure fn add_hold(holds: u32, is_set: bool) -> HoldChange
+    ensures holds < 4294967295 ==> result.holds == holds + 1
+    ensures holds == 4294967295 ==> result.holds == holds
+    ensures result.holds >= 1
+    ensures result.flip == !is_set
+{
+    if holds == 4294967295 {
+        return HoldChange { holds: holds, flip: !is_set };
+    }
+    HoldChange { holds: holds + 1, flip: !is_set }
+}
+
+/// One hold less. The flag is cleared only when this was the last hold, so an
+/// effect that ends never lifts another one's. Letting go of a flag nobody holds
+/// changes nothing.
+pub pure fn drop_hold(holds: u32, is_set: bool) -> HoldChange
+    ensures holds > 0 ==> result.holds == holds - 1
+    ensures holds == 0 ==> result.holds == 0
+    ensures result.flip == (holds == 1 && is_set)
+{
+    if holds == 0 {
+        return HoldChange { holds: 0, flip: false };
+    }
+    HoldChange { holds: holds - 1, flip: holds == 1 && is_set }
+}
