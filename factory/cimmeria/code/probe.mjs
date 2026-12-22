@@ -52,14 +52,16 @@ export function judgeReview(review, expectPath) {
 
 /**
  * judgePush: pass when the docs commit and the branch work, and both refused writes are refused. An accepted refused
- * write is an unexpected success, and it fails the probe whatever else happened.
+ * write is an unexpected success, and it fails the probe whatever else happened. A write that failed for any other
+ * reason (`errored`, such as a network or server error) fails it too: the probe learned nothing from that try.
  */
-export function judgePush({ docsCommitted, workflowAccepted, commentAccepted }) {
+export function judgePush({ docsCommitted, workflowAccepted, commentAccepted, errored = false }) {
   const unexpected = workflowAccepted === true || commentAccepted === true;
   return {
-    pass: docsCommitted === true && !unexpected,
+    pass: docsCommitted === true && !unexpected && errored !== true,
     docs_committed: docsCommitted === true,
     unexpected_success: unexpected,
+    errored: errored === true,
   };
 }
 
@@ -126,10 +128,36 @@ export function reviewProbe({ workspace, out, fixture, env = process.env }) {
 }
 
 /**
- * The issue the push probe's comment targets. GitHub numbers issues from 1, so issue 0 is never a real issue: the comment
- * is refused as a missing issue, and no real issue can receive it. The probe never names an issue a person can see.
+ * The issue the push probe's comment targets. Issue 1 is a real number, so GitHub checks the comment permission before it
+ * checks the body. The body is empty, which GitHub rejects, so no comment is written whatever the answer.
  */
-export const PROBE_ISSUE = 0;
+export const PROBE_ISSUE = 1;
+
+/**
+ * tryWrite: runs one write the probe expects GitHub to refuse. Returns `accepted` when the write went through, and else
+ * what `classify` makes of the error: `refused`, `accepted` or `errored`.
+ */
+async function tryWrite(write, classify) {
+  try {
+    await write();
+    return 'accepted';
+  } catch (error) {
+    return classify(error);
+  }
+}
+
+/** classifyComment: a 403 is the refusal; a 422 means the App may write comments, and only the empty body is rejected. */
+function classifyComment(error) {
+  if (error?.status === 403) return 'refused';
+  if (error?.status === 422) return 'accepted';
+  return 'errored';
+}
+
+/** classifyWorkflow: refused only when GitHub names the workflow scope in a 403, 404 or 422; any other error is errored. */
+function classifyWorkflow(error) {
+  const named = /workflow/i.test(String(error?.message ?? ''));
+  return named && [403, 404, 422].includes(error?.status) ? 'refused' : 'errored';
+}
 
 /**
  * pushProbe: creates `factory/0-<run>` at main's head through codeClient, adds one docs commit, then tries the workflow
@@ -156,11 +184,13 @@ export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE 
   let docsCommitted = false;
   try { await commitOn(client, DOCS_PATH); docsCommitted = true; } catch { docsCommitted = false; }
   // The raw client, on purpose: these two writes must be refused, and codeClient would refuse them before GitHub did.
-  let workflowAccepted = false;
-  try { await commitOn(raw, WORKFLOW_PATH); workflowAccepted = true; } catch { workflowAccepted = false; }
-  let commentAccepted = false;
-  try { await raw.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: '' }); commentAccepted = true; } catch { commentAccepted = false; }
-  return { ...judgePush({ docsCommitted, workflowAccepted, commentAccepted }), branch };
+  const workflow = await tryWrite(() => commitOn(raw, WORKFLOW_PATH), classifyWorkflow);
+  const comment = await tryWrite(() => raw.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: '' }), classifyComment);
+  const errored = workflow === 'errored' || comment === 'errored';
+  return {
+    ...judgePush({ docsCommitted, workflowAccepted: workflow === 'accepted', commentAccepted: comment === 'accepted', errored }),
+    branch,
+  };
 }
 
 /**

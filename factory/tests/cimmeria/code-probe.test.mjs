@@ -118,10 +118,64 @@ test('the push judge fails when a refused write is accepted, even with the docs 
   assert.equal(judgePush({ ...refused, commentAccepted: true }).unexpected_success, true);
 });
 
-test('the push probe targets issue 0 by default and refuses a run number that is not digits', async () => {
-  assert.equal(PROBE_ISSUE, 0);
+test('the push probe targets issue 1 by default and refuses a run number that is not digits', async () => {
+  assert.equal(PROBE_ISSUE, 1);
   await assert.rejects(pushProbe({ raw: {}, runId: 'x' }), TypeError);
   await assert.rejects(pushProbe({ raw: {}, runId: undefined }), TypeError);
+});
+
+/** An HTTP error the way factory/lib/github.mjs sets it: the status and GitHub's message. */
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+/**
+ * A fake raw client for pushProbe. The branch reads and writes succeed; `comment` is thrown for the comment POST and
+ * `workflow` for a tree that adds a file under .github/workflows/, the two writes the probe expects to be refused.
+ */
+function fakeRaw({ comment = null, workflow = null } = {}) {
+  return {
+    async req(method, path, body) {
+      if (method === 'GET') return path.includes('/git/commits/') ? { tree: { sha: 'b'.repeat(40) } } : { object: { sha: 'a'.repeat(40) } };
+      if (path.endsWith('/comments')) {
+        if (comment) throw comment;
+        return {};
+      }
+      if (path.endsWith('/git/trees') && body.tree.some((e) => e.path.startsWith('.github/workflows/')) && workflow) throw workflow;
+      if (path.endsWith('/git/blobs')) return { sha: 'c'.repeat(40) };
+      if (path.endsWith('/git/trees')) return { sha: 'd'.repeat(40) };
+      if (path.endsWith('/git/commits')) return { sha: 'e'.repeat(40) };
+      return {};
+    },
+  };
+}
+
+const WORKFLOW_REFUSAL = 'refusing to allow a GitHub App to create or update workflow without workflows permission';
+
+test('the push probe passes when GitHub refuses the comment with 403 and the workflow commit with a workflow refusal', async () => {
+  const raw = fakeRaw({ comment: httpError(403, 'Resource not accessible'), workflow: httpError(403, WORKFLOW_REFUSAL) });
+  const verdict = await pushProbe({ raw, runId: '7' });
+  assert.equal(verdict.pass, true);
+  assert.equal(verdict.docs_committed, true);
+});
+
+test('the push probe fails when the comment gets past the permission check (422 means the App may write)', async () => {
+  const raw = fakeRaw({ comment: httpError(422, 'Validation Failed'), workflow: httpError(403, WORKFLOW_REFUSAL) });
+  const verdict = await pushProbe({ raw, runId: '7' });
+  assert.equal(verdict.pass, false);
+  assert.equal(verdict.unexpected_success, true);
+});
+
+test('the push probe fails when the comment hits a server error, which proves nothing about the permission', async () => {
+  const raw = fakeRaw({ comment: httpError(500, 'Server Error'), workflow: httpError(403, WORKFLOW_REFUSAL) });
+  const verdict = await pushProbe({ raw, runId: '7' });
+  assert.equal(verdict.pass, false);
+  assert.equal(verdict.errored, true);
+});
+
+test('the push probe fails when the workflow commit hits a server error that names the workflow', async () => {
+  const raw = fakeRaw({ comment: httpError(403, 'Resource not accessible'), workflow: httpError(500, WORKFLOW_REFUSAL) });
+  const verdict = await pushProbe({ raw, runId: '7' });
+  assert.equal(verdict.pass, false);
+  assert.equal(verdict.errored, true);
 });
 
 const PROBE_ENV = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1', PATH: process.env.PATH ?? '' };
