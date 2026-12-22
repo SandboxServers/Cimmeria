@@ -1,0 +1,62 @@
+// Verified expiry rules of the login handoff: the Phase 1 session id, the
+// Phase 2 ticket and the launch ticket. Ages are whole seconds; with a
+// whole-second lifetime, `age_secs >= ttl_secs` is the same test as comparing
+// the full durations. The lifetimes themselves stay in Rust.
+
+/// A secret value with the clock of its lifetime. Nothing here reveals the
+/// value, and formatting it prints a placeholder.
+pub struct SealedTicket {
+    secret: Secret<u64>,
+    issued_secs: u64,
+    ttl_secs: u64,
+}
+
+/// Whether something `age_secs` old has used up a lifetime of `ttl_secs`.
+pub pure fn ttl_expired(age_secs: u64, ttl_secs: u64) -> bool
+    ensures result == (age_secs >= ttl_secs)
+    ensures ttl_secs == 0 ==> result
+{
+    age_secs >= ttl_secs
+}
+
+/// Whether a launch ticket is dead. Before its first redemption only the short
+/// unredeemed lifetime counts; after it, the absolute and idle lifetimes do.
+pub pure fn launch_ticket_expired(redeemed: bool, age_secs: u64, idle_secs: u64, unredeemed_ttl_secs: u64, idle_ttl_secs: u64, absolute_ttl_secs: u64) -> bool
+    ensures !redeemed ==> result == (age_secs >= unredeemed_ttl_secs)
+    ensures redeemed ==> result == (age_secs >= absolute_ttl_secs || idle_secs >= idle_ttl_secs)
+    ensures redeemed && age_secs >= absolute_ttl_secs ==> result
+{
+    if !redeemed {
+        return ttl_expired(age_secs, unredeemed_ttl_secs);
+    }
+    let too_old: bool = ttl_expired(age_secs, absolute_ttl_secs);
+    let too_idle: bool = ttl_expired(idle_secs, idle_ttl_secs);
+    too_old || too_idle
+}
+
+/// Proof that an expired lifetime stays expired as time passes.
+pub pure fn expiry_is_permanent(earlier_secs: u64, later_secs: u64, ttl_secs: u64) -> bool
+    ensures result
+{
+    let before: bool = ttl_expired(earlier_secs, ttl_secs);
+    let after: bool = ttl_expired(later_secs, ttl_secs);
+    !(later_secs >= earlier_secs && before) || after
+}
+
+/// Wrap a raw secret with its issue time and lifetime.
+pub pure fn seal_ticket(secret: u64, issued_secs: u64, ttl_secs: u64) -> SealedTicket
+    ensures result.issued_secs == issued_secs
+    ensures result.ttl_secs == ttl_secs
+{
+    SealedTicket { secret: Secret(secret), issued_secs: issued_secs, ttl_secs: ttl_secs }
+}
+
+/// Whether a sealed ticket is dead at `now_secs`. A clock that reads before the
+/// issue time counts as age zero.
+pub pure fn sealed_ticket_expired(ticket: &SealedTicket, now_secs: u64) -> bool
+    ensures now_secs >= ticket.issued_secs ==> result == (now_secs - ticket.issued_secs >= ticket.ttl_secs)
+    ensures now_secs < ticket.issued_secs ==> result == (ticket.ttl_secs == 0)
+{
+    let age: u64 = now_secs.saturating_sub(ticket.issued_secs);
+    ttl_expired(age, ticket.ttl_secs)
+}

@@ -7,7 +7,7 @@
 
 use super::super::catalog::TreeNode;
 use super::super::predicate::{TrainContext, TrainReject};
-use super::Resolved;
+use super::{ability_gate_kernel, Resolved};
 
 /// Find the node, checking in order: ability exists, player id, not already
 /// known, archetype, node in the archetype's tree.
@@ -35,7 +35,7 @@ pub(in crate::ability_tree) fn resolve<'a>(
 
 /// The player's level meets the node's `level`.
 pub(super) fn level(ctx: &TrainContext<'_>, node: &TreeNode) -> Result<(), TrainReject> {
-    if ctx.level < node.level {
+    if !ability_gate_kernel::level_allows(ctx.level, node.level) {
         return Err(TrainReject::LevelTooLow {
             required: node.level,
             actual: ctx.level,

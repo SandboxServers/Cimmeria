@@ -15,6 +15,7 @@
 use super::catalog::TreeNode;
 use super::predicate::{TrainContext, TrainReject};
 
+mod ability_gate_kernel;
 pub(super) mod node;
 pub(super) mod spend;
 pub(super) mod trainer;

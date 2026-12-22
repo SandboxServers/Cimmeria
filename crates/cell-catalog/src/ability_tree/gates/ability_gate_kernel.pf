@@ -1,0 +1,108 @@
+// Verified rules of the ability-training gates: the player's level, the
+// archetype-wide spend, the training-point cost and the trainer pin. The Rust
+// gates read the context and name the rejection; these functions decide.
+
+/// What the pinned interaction target is.
+pub enum PinKind {
+    Unpinned,
+    Despawned,
+    NotATrainer,
+    Trainer,
+}
+
+/// Whether the pin gives trainer authority, and if not, why.
+pub enum PinVerdict {
+    Allowed,
+    NoTrainerPinned,
+    TrainerDespawned,
+    PinNotATrainer,
+}
+
+/// Whether the player's level meets the node's level.
+pub pure fn level_allows(level: i32, required_level: i32) -> bool
+    ensures result == (level >= required_level)
+{
+    level >= required_level
+}
+
+/// The branch credit after one more credited node. A negative cost adds
+/// nothing and the total stops at the largest `i32`.
+pub pure fn add_branch_credit(total: i32, node_cost: i32) -> i32
+    ensures total >= 0 ==> result >= total
+    ensures node_cost <= 0 ==> result == total
+    ensures node_cost > 0 && total + node_cost <= 2147483647 ==> result == (total + node_cost)
+    ensures total + node_cost > 2147483647 ==> result == 2147483647
+{
+    let counted: i32 = if node_cost < 0 { 0 } else { node_cost };
+    total.saturating_add(counted)
+}
+
+/// The effective spend: trained points plus grant credit, held to the `i32`
+/// range.
+pub pure fn effective_spend(trained: i32, credit: i32) -> i32
+    ensures trained + credit >= -2147483648 && trained + credit <= 2147483647 ==> result == (trained + credit)
+    ensures trained + credit > 2147483647 ==> result == 2147483647
+    ensures trained + credit < -2147483648 ==> result == -2147483648
+    ensures credit >= 0 ==> result >= trained
+{
+    trained.saturating_add(credit)
+}
+
+/// Whether the effective spend has opened the node.
+pub pure fn branch_points_open(spent: i32, required_points: i32) -> bool
+    ensures result == (spent >= required_points)
+{
+    spent >= required_points
+}
+
+/// Whether the player's training points pay for the node.
+pub pure fn points_cover_cost(training_points: i32, cost: i32) -> bool
+    ensures result == (training_points >= cost)
+    ensures result && cost >= 0 ==> training_points - cost >= 0 && training_points - cost <= training_points
+{
+    training_points >= cost
+}
+
+/// The verdict on a pin. Only a live trainer gives authority.
+pub pure fn pin_verdict(kind: PinKind) -> PinVerdict
+    ensures (result matches Allowed) == (kind matches Trainer)
+    ensures kind matches Unpinned ==> result matches NoTrainerPinned
+    ensures kind matches Despawned ==> result matches TrainerDespawned
+    ensures kind matches NotATrainer ==> result matches PinNotATrainer
+{
+    match kind {
+        Unpinned => NoTrainerPinned,
+        Despawned => TrainerDespawned,
+        NotATrainer => PinNotATrainer,
+        Trainer => Allowed,
+    }
+}
+
+/// Whether the range gate passes. It refuses only a trainer that is out of
+/// reach; a pin that is not a trainer is refused by `pin_verdict`.
+pub pure fn range_allows(kind: PinKind, in_range: bool) -> bool
+    ensures (kind matches Trainer) ==> result == in_range
+    ensures !(kind matches Trainer) ==> result
+{
+    match kind {
+        Trainer => in_range,
+        _ => true,
+    }
+}
+
+/// Proof that passing both trainer gates means a live trainer in reach.
+pub pure fn trainer_gates_need_reachable_trainer(kind: PinKind, in_range: bool) -> bool
+    ensures result
+{
+    let verdict: PinVerdict = pin_verdict(kind);
+    let reachable: bool = range_allows(kind, in_range);
+    let passed: bool = match verdict {
+        Allowed => reachable,
+        _ => false,
+    };
+    let live: bool = match kind {
+        Trainer => in_range,
+        _ => false,
+    };
+    passed == live
+}
