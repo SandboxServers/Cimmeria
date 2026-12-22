@@ -20,7 +20,7 @@ Return one result with these fields:
 - `body_markdown`: what changed and why, in plain words, for someone who has not read the issue.
 - `tests_run`: each check you ran, with its command and its result.
 - `remaining_criteria`: each acceptance criterion of the issue that the change does not meet yet.
-- `criteria`: for each numbered criterion, `{ id, how }` with the test or file that shows it is met.
+- `criteria`: for each numbered criterion, `{ id, how }`: `id` exactly as the prompt writes it, such as `AC1`, and `how` the test or file that shows it is met.
 - `revert_proof`: each check you saw fail with the fix taken out, with its command; empty for a change with no behaviour, and `body_markdown` says why.
 - `docs_checked`: each doc page you checked against the change, and whether you changed it.
 - `open_decisions`: each question the issue leaves open for a person to answer.

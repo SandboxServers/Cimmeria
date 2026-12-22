@@ -10,7 +10,7 @@
     "remaining_criteria": {"type": "array", "items": {"type": "string"}, "description": "each acceptance criterion the change does not meet yet"},
     "open_decisions": {"type": "array", "items": {"type": "string"}, "description": "each question the issue leaves open for a person to answer"},
     "facts": {"type": "array", "items": {"type": "string"}, "description": "facts about the code worth remembering for later runs"},
-    "criteria": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "how"], "properties": {"id": {"type": "string"}, "how": {"type": "string"}}}, "description": "for each numbered criterion, the test or file that shows it is met"},
+    "criteria": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "how"], "properties": {"id": {"type": "string", "description": "the criterion's number from the prompt, such as AC1"}, "how": {"type": "string"}}}, "description": "for each numbered criterion, the test or file that shows it is met"},
     "revert_proof": {"type": "array", "items": {"type": "string"}, "description": "each check you saw fail with the fix taken out, with its command; empty for a change with no behaviour, and body_markdown says why"},
     "docs_checked": {"type": "array", "items": {"type": "string"}, "description": "each doc page you checked against the change, and whether you changed it"},
     "blocked_reason": {"type": "string", "description": "why the run is blocked; empty when status is ready"}
