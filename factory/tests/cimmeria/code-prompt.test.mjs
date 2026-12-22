@@ -199,6 +199,15 @@ test('the limits and the conflicted paths come before the first block, one quote
   }), /nonce/);
 });
 
+test('the check command comes after the rules and before the first block, and only when it is given', () => {
+  const brief = makeBrief(INPUT);
+  const input = { brief, rules: RULES, caps: CAPS, nonce: NONCE };
+  const prompt = implementerPrompt({ ...input, checkCommand: 'node "/control/check.mjs"' });
+  const at = prompt.indexOf('node "/control/check.mjs"');
+  assert.ok(at >= RULES.length && at < prompt.indexOf(`<<<DATA ${NONCE} title\n`));
+  assert.ok(!implementerPrompt(input).includes('check result'));
+});
+
 test('the reviewer gets the coder result in blocks, and a long body is cut to 100,000', () => {
   const brief = makeBrief({ ...INPUT, body: 'b'.repeat(100001) });
   const result = { ...RESULT, remaining_criteria: ['one', 'two'] };

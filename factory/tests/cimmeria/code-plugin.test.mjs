@@ -122,6 +122,14 @@ test('the rules file names every protected file and folder it may not change', (
   }
 });
 
+test('the rules build one crate at a time without the shared database, and the reviewer builds nothing by default', () => {
+  assert.ok(RULES.includes('env -u DATABASE_URL cargo nextest run -p <crate>'), 'a single test runs without DATABASE_URL');
+  assert.ok(RULES.includes('`tools/test-live-db.sh --crate <crate> '), 'a live-DB test names its crate');
+  assert.ok(RULES.includes('run the check command from the prompt'), 'the last check is the program');
+  assert.doesNotMatch(RULES, /cargo (build|check|clippy|test|nextest run)[^\n`]*--workspace|cargo clippy/, 'no lint or workspace command');
+  assert.ok(readPlugin('agents', 'change-reviewer.md').includes('Do not build, lint or repeat the coder'), 'the reviewer does not build');
+});
+
 test('each agent front matter name equals its file name', () => {
   for (const agent of AGENTS) {
     const lines = frontmatter(readPlugin('agents', `${agent}.md`));

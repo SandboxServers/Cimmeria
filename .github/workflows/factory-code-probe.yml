@@ -7,7 +7,8 @@ name: factory code probe
 #
 # isolation: the model turn as the coder, with the factory-inference Environment. It passes when the model's own file
 # says the subscription token is unset in its shell and in every readable /proc/*/environ (probe.mjs reads the file).
-# build: setup and lockdown, then the build, the tests and one live-DB test as the coder would run them. No Environment.
+# build: setup and lockdown, then one crate's build and tests, one live-DB test, and the coder's last check (check.mjs)
+# on a one-line change, all as the coder. The full build and test run is CI's (D-R4-27). No Environment.
 # review: the fixture patch applied, then one reviewer run; it passes when the verdict is changes with a blocking finding
 # on the fixture's file. factory-inference Environment.
 # plan: the planning models (research, refine, plan) run on a one-line fixture issue, with no write tool and no write to
@@ -87,7 +88,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main' && inputs.probe == 'build'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -122,28 +123,32 @@ jobs:
         run: |
           mkdir -p "$OUT"
           bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$WORK" "$CONTROL" "$OUT"
-      - name: build the workspace
-        run: |
-          cd "$WORK"
-          start=$(date -u +%s)
-          echo "build start: $(date -u +%FT%TZ)"
-          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES env HOME=/home/coder PATH="$PATH" cargo build --workspace $WORKSPACE_EXCLUDES --all-targets
-          echo "build took $(( $(date -u +%s) - start )) s"
-          df -h "$WORK" | tail -n 1
-      - name: run the tests
+      - name: build and test one crate
         run: |
           cd "$WORK"
           start=$(date -u +%s)
           echo "test start: $(date -u +%FT%TZ)"
-          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES env HOME=/home/coder PATH="$PATH" cargo nextest run --profile=ci --workspace $WORKSPACE_EXCLUDES
-          echo "tests took $(( $(date -u +%s) - start )) s"
+          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES env HOME=/home/coder PATH="$PATH" cargo nextest run --profile=ci -p cimmeria-names
+          echo "build and tests took $(( $(date -u +%s) - start )) s"
           df -h "$WORK" | tail -n 1
       - name: run one live-DB test
         env:
           DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
         run: |
           cd "$WORK"
-          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES,DATABASE_URL env HOME=/home/coder PATH="$PATH" bash tools/test-live-db.sh --test-threads=4 --no-fail-fast live_db_login_audit_accepts_every_outcome
+          start=$(date -u +%s)
+          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES,DATABASE_URL env HOME=/home/coder PATH="$PATH" bash tools/test-live-db.sh --crate cimmeria-names --no-fail-fast live_db_namebook_resolves_known_seed_names
+          echo "live-DB test took $(( $(date -u +%s) - start )) s"
+      - name: run the coder's check on a one-line change
+        env:
+          DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
+        run: |
+          cd "$WORK"
+          sudo -u coder bash -c 'echo "// factory build probe" >> crates/names/src/lib.rs'
+          start=$(date -u +%s)
+          sudo -u coder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,CARGO_TERM_COLOR,WORKSPACE_EXCLUDES,DATABASE_URL env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/check.mjs"
+          echo "check took $(( $(date -u +%s) - start )) s"
+          df -h "$WORK" | tail -n 1
 
   review:
     if: github.ref == 'refs/heads/main' && inputs.probe == 'review'

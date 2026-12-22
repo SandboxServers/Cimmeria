@@ -19,7 +19,7 @@ Then look for: a behaviour change the issue did not ask for; a test that would s
 
 `blocking` is for a wrong behaviour, a missing acceptance criterion, a test that proves nothing, or a broken coding rule. Style is a `nit`. Return `changes` only when there is a blocking finding.
 
-Do not report a build or test result that you did not run. CI runs beside you.
+CI builds the whole workspace and runs every test on this commit beside you, so review by reading. Do not build, lint or repeat the coder's checks. Run one named test in one crate only when reading cannot settle a doubt about a finding. Do not report a build or test result that you did not run.
 
 Return one review with these fields:
 

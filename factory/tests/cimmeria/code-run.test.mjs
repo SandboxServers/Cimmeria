@@ -103,6 +103,9 @@ test('R4-09 a good implementer run writes result.json, runs in the workspace and
     assert.equal(argAfter(args, '--model'), LANE.stages.implementer.model);
     assert.equal(argAfter(args, '--effort'), LANE.stages.implementer.effort);
     assert.equal(opts.input.startsWith(RULES), true, 'the prompt starts with the control copy rules');
+    const check = fileURLToPath(new URL('../../cimmeria/code/check.mjs', import.meta.url));
+    assert.ok(opts.input.includes(`node "${check}"`), 'the prompt names the check program of this copy, not of the workspace');
+    assert.ok(existsSync(check), 'the check program exists');
     assert.equal(opts.input.includes('PLANTED RULES'), false, 'a rules file planted in the workspace is not used');
   });
 });
@@ -167,6 +170,7 @@ test('R4-09 a reviewer run writes review.json', () => {
     assert.deepEqual(got, { state: 'done', result: REVIEW });
     assert.deepEqual(readJson(join(out, 'review.json')), REVIEW);
     assert.equal(argAfter(fake.calls[0].args, '--agent'), 'cimmeria-factory:change-reviewer');
+    assert.equal(fake.calls[0].opts.input.includes('check.mjs'), false, 'the reviewer gets no check command');
   });
 });
 
