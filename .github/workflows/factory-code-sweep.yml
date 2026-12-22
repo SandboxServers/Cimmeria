@@ -43,3 +43,12 @@ jobs:
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
         run: node factory/cimmeria/code/sweep.mjs
+
+      - name: sweep the plan runs
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/plan/plan-sweep.mjs
