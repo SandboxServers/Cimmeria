@@ -135,7 +135,7 @@ Read these before you start. None of them needs a new report.
 
 ### Asking before lab use
 
-Wherever this guide says to ask the owner before a lab row, or to run it with the owner's OK, that applies to any machine except a [dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners). On a dedicated runner an agent goes ahead. It still takes the lab lease, waits until the lab is free and follows the other conditions of the row (an idle machine, a deploy, a second account).
+Wherever this guide asks for the owner's OK or approval before lab use (a lab row, a calibration or a recording), that applies to any machine except a [dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners). On a dedicated runner an agent goes ahead. It still takes the lab lease, waits until the lab is free and follows the other conditions of the row (an idle machine, a deploy, a second account). Nothing else is lifted: a row marked Owner only stays the owner's, and laptop use, installing a prerequisite, a release and colo-wide commands still need the owner's word.
 
 ### The colo and your account
 

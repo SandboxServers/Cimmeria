@@ -47,7 +47,7 @@ The ticket body should follow the contract in [`issue-tracker.md`](issue-tracker
 | Triage role | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` | Maintainers, through `/triage`. The decision form sets `ready-for-human` |
 | Factory start | `factory:opt-in` | An approver, by hand, after reading the issue. Editing the issue voids it |
 | Factory result | `kind:bug`, `kind:systems`, `kind:chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved` | The factory or a maintainer, except `spec:approved`: only a person adds it, never an agent or a bot. The bug, docs and chore forms set their `kind:` label |
-| Lab | `needs-lab-slot` | Nobody yet. The label exists, but nothing adds it and nothing reads it |
+| Lab | `needs-lab-slot` | A person, by hand, if they want it. No code adds or reads it |
 | Intake | `intake:untrusted` | A maintainer, by hand, to hold a packet. No form applies it, and only a maintainer removes it |
 | Campaign ledger | `status:*`, `archive`, `campaign:<slug>` | Maintainers. `status:writing` is no longer applied by a form |
 

@@ -155,7 +155,7 @@ The guards cost time: on one Windows machine, for one allowed command (`shell_gu
 Agents never ask the owner on their own. The architect marks the owner's calls as `BlockedDecision` in the ledger, and the orchestrator asks. The owner decides:
 
 - every `BlockedDecision`;
-- every use of the live lab client;
+- every use of the live lab client, except on a machine the owner has declared a dedicated lab runner ([lab-uat § 0](.claude/skills/lab-uat/SKILL.md));
 - anything destructive: deleting data, force operations, wiping a database;
 - client patches, new opcodes, wire crypto and client UI;
 - a change to an agent persona or to the process itself;
