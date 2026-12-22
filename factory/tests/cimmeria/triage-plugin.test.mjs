@@ -66,7 +66,13 @@ test('agents/triage.md: the kind line names only enum values, and all five appea
 test('the plugin folder holds exactly the manifest and the agent file', () => {
   const entries = readdirSync(pluginDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
   const files = entries.map((d) => relative(pluginDir, join(d.parentPath, d.name)).replace(/\\/g, '/')).sort();
-  assert.deepEqual(files, ['.claude-plugin/plugin.json', 'agents/triage.md']);
+  assert.deepEqual(files, [
+    '.claude-plugin/plugin.json',
+    'agents/change-reviewer.md',
+    'agents/rust-implementer.md',
+    'agents/triage.md',
+    'rules/coding.md',
+  ]);
 });
 
 test('neither plugin file mentions the donor plugin', () => {

@@ -94,5 +94,11 @@
     "pattern": "client(",
     "count": 1,
     "why": "the notice CLI's env-token client, outside the guarded client, as command-client.mjs does"
+  },
+  {
+    "path": "factory/cimmeria/code/client.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "rawClient, the one token-bearing client of the code lane; every write goes through codeClient, which refuses any write outside its job's rows"
   }
 ]

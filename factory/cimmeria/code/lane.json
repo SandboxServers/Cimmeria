@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "label": "factory:build",
+  "forms": ["packet", "bug"],
+  "stages": {
+    "implementer": { "agent": "rust-implementer", "model": "sonnet", "effort": "high", "maxTurns": 120 },
+    "reviewer": { "agent": "change-reviewer", "model": "sonnet", "effort": "medium", "maxTurns": 120 }
+  },
+  "maxRuns": 1,
+  "fixRounds": 2,
+  "caps": { "files": 10, "lines": 300, "patchBytes": 20971520 },
+  "ciWaitMinutes": 60
+}
