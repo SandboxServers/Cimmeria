@@ -10,6 +10,8 @@ const NOT_READY_LABELS = new Set(['needs-spec', 'needs-info', 'duplicate']);
 const THIN_KEYS = new Set(['repro', 'behaviour', 'acceptance']);
 /** The gap reasons that make a form too thin to build. */
 const THIN_WHY = new Set(['questions-open', 'needs-decision']);
+/** The keys whose repeated heading makes a form too thin: a second answer there can hide an open question or a client decision. */
+const THIN_DUPLICATE_KEYS = new Set(['questions', 'decision', 'client']);
 /** The most dependency references one packet may name. */
 const MAX_DEPENDS = 20;
 /** The advisor added to the advisors when a picked system has `authority`. */
@@ -81,7 +83,8 @@ export async function workGate({ gh, issue, forms }) {
   const { form } = gate;
   if (!forms.includes(form.form)) return refuse('FORM_INCOMPLETE', `The ${form.form} form is not one the code lane takes.`);
   if (typeof form.kind !== 'string') return refuse('FORM_INCOMPLETE', 'The form does not name a work kind.');
-  const thin = form.gaps.filter((gap) => THIN_KEYS.has(gap.key) || THIN_WHY.has(gap.why));
+  const thin = form.gaps.filter((gap) => THIN_KEYS.has(gap.key) || THIN_WHY.has(gap.why)
+    || (gap.why === 'duplicate' && THIN_DUPLICATE_KEYS.has(gap.key)));
   if (thin.length > 0) return refuse('FORM_INCOMPLETE', `Too thin to build: ${thin.map((gap) => gap.key).join(', ')}.`);
   let criteria;
   try {

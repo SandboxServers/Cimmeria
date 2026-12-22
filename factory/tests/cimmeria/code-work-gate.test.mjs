@@ -128,7 +128,7 @@ test('a bug with an open question is refused', async () => {
 test('each not-ready label is refused before any form read, in any case', async () => {
   for (const label of ['needs-spec', 'NEEDS-INFO', 'duplicate']) {
     const gh = stub();
-    const gate = await workGate({ gh, issue: issueOf(packetBody(), [label, 'factory:build']), forms: FORMS });
+    const gate = await workGate({ gh, issue: issueOf(packetBody({ Steps: undefined }), [label, 'factory:build']), forms: FORMS });
     assert.equal(gate.ok, false, label);
     assert.equal(gate.code, 'ISSUE_NOT_READY', label);
     assert.match(gate.details, new RegExp(label, 'i'), label);
@@ -170,4 +170,59 @@ test('no case writes: every call the gate makes is a GET', async () => {
   await workGate({ gh, issue: issueOf(packetBody(), ['needs-spec']), forms: FORMS });
   assert.ok(gh.calls.length > 0);
   assert.ok(gh.calls.every((call) => call.startsWith('GET ')), gh.calls.join('; '));
+});
+
+test('a bug that needs a client patch with no approving decision is refused', async () => {
+  const body = `${bugBody()}### Client impact\n\nNeeds a client patch\n\n`;
+  const gate = await workGate({ gh: stub(), issue: issueOf(body), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.equal(gate.details, 'Too thin to build: decision.');
+});
+
+test('a bug with no acceptance criteria, or too many, is refused with the reason', async () => {
+  const withCriteria = (value) => issueOf(bugBody().replace('The empty issue is refused.', value));
+  const empty = await workGate({ gh: stub(), issue: withCriteria('- [ ]'), forms: FORMS });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.code, 'FORM_INCOMPLETE');
+  assert.equal(empty.details, 'The issue has no acceptance criteria.');
+
+  const many = Array.from({ length: 31 }, (_, i) => `- Item ${i}`).join('\n');
+  const tooMany = await workGate({ gh: stub(), issue: withCriteria(many), forms: FORMS });
+  assert.equal(tooMany.ok, false);
+  assert.equal(tooMany.code, 'FORM_INCOMPLETE');
+  assert.match(tooMany.details, /at most 30/);
+});
+
+test('a packet with more than 20 dependencies is refused before any read', async () => {
+  const gh = stub();
+  const many = Array.from({ length: 21 }, (_, i) => `#${i + 100}`).join(', ');
+  const gate = await workGate({ gh, issue: issueOf(packetBody({ 'Depends on': many })), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.match(gate.details, /more than 20 dependencies/);
+  assert.deepEqual(gh.calls, []);
+});
+
+test('a form with no work kind is refused', async () => {
+  const gate = await workGate({ gh: stub(), issue: issueOf(`Note.\n\n${packetBody()}`), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.equal(gate.details, 'The form does not name a work kind.');
+});
+
+test('a bug with a repeated open-questions heading is refused, even when the first answer is none', async () => {
+  const body = bugBody().replace('### Open questions\n\nnone', '### Open questions\n\nnone\n\n### Open questions\n\nShould we split it?');
+  const gate = await workGate({ gh: stub(), issue: issueOf(body), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.match(gate.details, /questions/);
+});
+
+test('a bug that needs a client patch with a repeated approving-decision heading is refused', async () => {
+  const body = `${bugBody()}### Client impact\n\nNeeds a client patch\n\n### Approving decision\n\nnone\n\n### Approving decision\n\nnone\n\n`;
+  const gate = await workGate({ gh: stub(), issue: issueOf(body), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.match(gate.details, /decision/);
 });
