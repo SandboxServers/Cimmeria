@@ -82,7 +82,9 @@ Each stop code has one sentence, below. A build refused before it starts gets a 
 | `NOT_APPROVED` | The label was not added by an approver, so this run did nothing. Ask an approver to add the label. |
 | `NOT_OPTED_IN` | This issue is not opted in to automated builds. Opt it in, then add the label again. |
 | `ISSUE_CLOSED` | The issue is closed, so no build was started. Reopen the issue, then add the label again. |
-| `FORM_INCOMPLETE` | The issue does not use a complete packet or bug form, so no build was started. Use one of those two forms and fill in every required section, then add the label again. |
+| `FORM_INCOMPLETE` | The issue does not use a complete packet, bug or chore form, so no build was started. Use one of those three forms and fill in every required section, then add the label again. |
+| `ISSUE_NOT_READY` | The issue is marked as not ready, so no run was started. Settle that and remove the label, then add the factory label again. |
+| `DEPENDENCY_OPEN` | The issue depends on another issue that is still open, so no run was started. Finish that one first, then add the factory label again. |
 | `EDITED_AFTER_LABEL` | The issue changed after the label was added. Read it again, then remove and re-add `factory:build`. |
 | `ALREADY_RUNNING` | A build for this issue is already running. Wait for it to finish, then add the label again. |
 | `RUN_UNREADABLE` | The saved state of an earlier build could not be read, so this build stopped. Remove and re-add `factory:build` to start again. |
