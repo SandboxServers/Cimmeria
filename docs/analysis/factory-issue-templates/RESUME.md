@@ -1,31 +1,33 @@
 # Resume: factory-issue-templates
 
-**State (2026-12-21):** wave 1 (#2400), slicing (#2407) and wave 2 (#2412) are merged. Wave 3 is in progress in `fit-wave3`. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`; incomplete strict forms are now refused.
+**State (2026-12-21):** waves 1 (#2400), 2 (#2412) and 3 (#2417) are merged. Wave 4 is sliced, nothing is dispatched. The fit-13*, 15, 16, 17, 23 and `fit-wave3` worktrees are retired. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`. `factory-rollup.yml` is active on `main` with no runs yet (2026-12-22T01:46Z); `FACTORY_ROLLUP` is unset, so it will dry-run.
 
-**Ownership (2026-12-21):** the template-campaign orchestrator session owns waves 2 and 3 (IT-07..IT-17). W5-04 belongs to the factory-wiring session (`handoff-next-session`); this session does not dispatch it.
+**Ownership:** this campaign's orchestrator owns the IT packets. W5-04 belongs to the factory-wiring session; do not dispatch it or edit its files.
 
 **Read first:**
-- [README.md](README.md): ledger, findings F1-F15, decisions, packet table, owner UAT U1-U3.
-- [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
+
+- [README.md](README.md): ledger, findings, decisions, packet table, owner UAT U1-U3.
+- [work-packets-wave4.md](work-packets-wave4.md): wave-4 dispatch rules, packets, IT-21. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. IT-13a, IT-13b, IT-15, IT-16, IT-17 and IT-23 are merged into `fit-wave3`, and `origin/main` (c2bb5a99a) is merged in. The wave review shipped (pass 3, e9a282125). Next: the wave PR, merge, retire fit-13a/13b/15/16/17/23 and fit-wave3, then wave 4.
-2. After the wave branch is pushed, check Actions for an "Invalid workflow file" error on `factory-rollup.yml` (`queue: max`). If rejected, return for a ruling.
-3. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Wave 3 ships without them. Before dispatching IT-14b, amend it: `lab` and `partOf` can come from hidden text (`IT-13b-ruling.md`).
-4. Local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
+
+1. Through `ops`, commit the ledger in `fit-wave4` (branch `factory-issue-templates/wave4`).
+2. Create `fit-24`, `fit-18a`, `fit-19a`, `fit-19b` and `fit-20` from `origin/main`, and dispatch those five packets together. Brief the packet section by its absolute path in `fit-wave4`: packet worktrees do not have the file.
+3. Once IT-24 and IT-18a are merged into `fit-wave4`, bring in `origin/main`, then cut `fit-18b` from the tip and dispatch IT-18b.
+4. Merge order: IT-24, IT-18a, IT-18b, IT-19a, IT-19b, IT-20. Then the wave review, one PR, the campaign review, and IT-21 as its own PR.
 
 **Hard rules:**
-- Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
-- Only IT-13b edits a donor file (`apply.mjs`, record-local L16). No wave-3 packet changes existing trace goldens.
-- Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. `FACTORY_ROLLUP` needs the owner's word (D-IT14).
-- No GitHub label, variable, secret or setting changes.
+
+- Cut from `origin/main` or the wave-4 tip; the main checkout is stale for `factory/`.
+- Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. No GitHub label, variable, secret or setting changes.
 - `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.
-- Docs under `docs/` are CRLF. `factory/**` and workflows are LF.
+- Claim no lab gate and no live rollup run.
+- Docs are CRLF. `factory/**` and workflows are LF.
 
-**Open decisions:** D-IT21 (BlockedDecision, blocks only `FACTORY_ROLLUP=1`): does a child closed by its own author, who has no write access, count as done? Recommended: no.
+**Open decision (owner):** D-IT21 (BlockedDecision, blocks only `FACTORY_ROLLUP=1`): does a child closed by its own author, who has no write access, count as done? Recommended: no.
 
-**Waiting on the owner:** D-IT21 before `FACTORY_ROLLUP=1`; re-apply `factory:opt-in` on #2402 (D-IT20).
+**Waiting on the owner:** re-apply `factory:opt-in` on #2402 (D-IT20) if that has not been done; #2414 added the read retry its failed run needed.
 
-**Seen, not ours:** the #2402 triage run died in `effects / apply` on a GitHub 503 with no retry of the read.
+**Blocked:** IT-14a and IT-14b wait on W5-04 (`factory/cimmeria/admin.mjs`, absent at 088a6c7d5). Amend IT-14b before dispatch: `lab` and `partOf` can come from hidden text (the IT-13b ruling; its note was not committed).
 
-**Later:** wave 4 docs (IT-18..IT-20; IT-18 adds the `factory-rollup.yml` row in `docs/architecture/factory.md` and the actionlint `-ignore` note) and close-out IT-21. Follow-ups FU-1, FU-2.
+**Left over:** local branches `fit-main-snapshot` and `fit-main-snapshot-w3` (`ops` cannot delete them). Follow-up FU-1.
