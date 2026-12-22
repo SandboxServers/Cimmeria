@@ -85,6 +85,10 @@ Each stop code has one sentence, below. A build refused before it starts gets a 
 | `FORM_INCOMPLETE` | The issue does not use a complete packet, bug or chore form, so no build was started. Use one of those three forms and fill in every required section, then add the label again. |
 | `ISSUE_NOT_READY` | The issue is marked as not ready, so no run was started. Settle that and remove the label, then add the factory label again. |
 | `DEPENDENCY_OPEN` | The issue depends on another issue that is still open, so no run was started. Finish that one first, then add the factory label again. |
+| `PLAN_MISSING` | There is no finished plan to build from, so no run was started. Add factory:plan, read the plan, then add factory:build again. |
+| `PLAN_CHANGED` | The issue or the plan changed around the time of the label, so no run was started. Read the newest plan, or add factory:plan again if the issue changed, then add factory:build again. |
+| `PLAN_OLD` | The plan is too old to build from, so no run was started. Add factory:plan again, read the new plan, then add factory:build again. |
+| `PLAN_TOO_BIG` | The plan is bigger than one build may be, so no run was started. Split the issue into smaller ones and plan each. |
 | `EDITED_AFTER_LABEL` | The issue changed after the label was added. Read it again, then remove and re-add `factory:build`. |
 | `ALREADY_RUNNING` | A build for this issue is already running. Wait for it to finish, then add the label again. |
 | `RUN_UNREADABLE` | The saved state of an earlier build could not be read, so this build stopped. Remove and re-add `factory:build` to start again. |

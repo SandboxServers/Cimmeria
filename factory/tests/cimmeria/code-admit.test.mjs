@@ -8,6 +8,9 @@ import { LANE, STOPS, stopText } from '../../cimmeria/code/lane.mjs';
 import { checkBrief } from '../../cimmeria/code/brief.mjs';
 import { formatStatus, parseStatus } from '../../cimmeria/code/status.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { authorCriteria } from '../../cimmeria/code/criteria.mjs';
+import { approvedComments } from './plan-fixture.mjs';
+import { recordSha, stageComments } from '../../cimmeria/plan/record.mjs';
 
 const REPO = 'fixture/cimmeria';
 const BASE = 'a'.repeat(40);
@@ -64,6 +67,15 @@ const EVENT = {
   action: 'labeled', label: { name: 'factory:build' }, sender: { login: 'ann', type: 'User' }, issue: { number: 5 },
 };
 const REFS_11 = [{ ref: 'refs/heads/factory/5-11', object: { sha: OTHER } }];
+// The clock of the tests: the plan is two or three days old, so only the age rule can tell a 20-day-old plan apart.
+const NOW = Date.parse('2026-12-05T10:00:00Z');
+const PLAN = approvedComments({ issue: 5, title: ISSUE.title, body: ISSUE.body, botLogin: 'factory-bot' });
+const TOO_BIG = approvedComments({
+  issue: 5, title: ISSUE.title, body: ISSUE.body, botLogin: 'factory-bot', state: 'stopped',
+  change: (stage, record) => (stage === 'plan' ? { ...record, verdict: 'stop', data: { ...record.data, too_big: true } } : record),
+});
+const COMMENTS_PATH = '/repos/{repo}/issues/5/comments';
+const PULL_20 =[{ number: 20, state: 'open', head: { ref: 'factory/5-11', sha: OTHER, repo: { full_name: REPO } } }];
 
 /** The default world: an approved, opted-in issue with no runs, no prior work and no edits. */
 function world() {
@@ -76,7 +88,7 @@ function world() {
     },
     paged: {
       '/repos/{repo}/issues/5/events': EVENTS,
-      '/repos/{repo}/issues/5/comments': [],
+      '/repos/{repo}/issues/5/comments': PLAN,
       '/repos/{repo}/issues': [],
       '/repos/{repo}/pulls': [],
     },
@@ -95,6 +107,8 @@ async function admit(patch = {}) {
   const base = world();
   const req = { ...base.req, ...patch.req };
   const paged = { ...base.paged, ...patch.paged };
+  // A case that sets its own issue comments keeps the approved plan beside them, unless it says `planless`.
+  if (patch.paged?.[COMMENTS_PATH] && !patch.planless) paged[COMMENTS_PATH] = [...PLAN, ...patch.paged[COMMENTS_PATH]];
   const writes = patch.writes ?? [];
   const asked = [];
   const raw = {
@@ -126,7 +140,7 @@ async function admit(patch = {}) {
     env: { ...ENV, ...patch.env },
     policy: patch.policy ?? POLICY,
     lane: LANE_ON,
-    baseSha: patch.baseSha ?? BASE,
+    baseSha: patch.baseSha ?? BASE, nowMs: NOW,
   });
   return { result, writes, asked };
 }
@@ -191,6 +205,17 @@ const STOP_ROWS = [
       ],
     },
   }, false],
+  ['PLAN_MISSING (no plan comment)', { planless: true, paged: { '/repos/{repo}/issues/5/comments': [] } }, false, 'no finished plan'],
+  ['PLAN_MISSING (an edited plan comment)', {
+    planless: true, paged: { '/repos/{repo}/issues/5/comments': PLAN.map((c, i) => (i === 2 ? { ...c, updated_at: '2026-12-02T09:00:00Z' } : c)) },
+  }, false, 'no finished plan'],
+  ['PLAN_CHANGED (issue edited after the plan)', {
+    req: { '/repos/{repo}/issues/5': { ...ISSUE, body: ISSUE.body.replace('Tests pass.', 'Tests pass well.') } },
+  }, false, 'changed around the time of the label'],
+  ['PLAN_CHANGED (label before the plan)', {
+    paged: { '/repos/{repo}/issues/5/events': [EVENTS[0], { ...EVENTS[1], created_at: '2026-11-30T10:00:00Z' }] },
+  }, false, 'changed around the time of the label'],
+  ['PLAN_TOO_BIG', { planless: true, paged: { '/repos/{repo}/issues/5/comments': TOO_BIG } }, false, 'bigger than one build'],
 ];
 
 test('the good path posts one status comment and gives a brief that passes checkBrief', async () => {
@@ -203,10 +228,17 @@ test('the good path posts one status comment and gives a brief that passes check
   assert.equal(result.brief.branch, 'factory/5-12');
   assert.equal(result.brief.base_sha, BASE);
   assert.doesNotThrow(() => checkBrief(result.brief));
+  const link = `Building plan ${result.brief.plan.sha.slice(0, 12)}. Plan: https://github.com/${REPO}/issues/5#issuecomment-${result.brief.plan.comment_id}`;
+  assert.ok(writes[0].body.body.includes(link));
 });
 
 test('a complete chore starts a build, and its brief has kind chore and numbered criteria', async () => {
-  const { result, writes } = await admit({ req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(CHORE_FORM) } } });
+  const chore = bodyOf(CHORE_FORM);
+  const criteria = [{ id: 'AC1', text: 'The notes are tidy.', origin: 'author', check: 'Read the notes' }];
+  const comments = approvedComments({ issue: 5, title: ISSUE.title, body: chore, botLogin: 'factory-bot', criteria });
+  const { result, writes } = await admit({
+    req: { '/repos/{repo}/issues/5': { ...ISSUE, body: chore } }, planless: true, paged: { [COMMENTS_PATH]: comments },
+  });
   assert.equal(result.state, 'start');
   assert.equal(writes.length, 1);
   assert.equal(result.brief.kind, 'chore');
@@ -454,4 +486,63 @@ test('startOutputs carries the prior head and pull request, or empty text', () =
   const none = startOutputs(brief(null));
   assert.equal(none.prior_head, '');
   assert.equal(none.pr, '');
+});
+
+test('the brief holds the refined criteria, the plan, the research and both hashes', async () => {
+  const criteria = [
+    { id: 'AC1', text: 'Tests pass.', origin: 'author', check: 'Run them' },
+    { id: 'AC2', text: 'The note reads well.', origin: 'author', check: 'Read it' },
+    { id: 'AC3', text: 'The plan is read back.', origin: 'added', check: 'Run the admit test' },
+  ];
+  const comments = approvedComments({ issue: 5, title: ISSUE.title, body: ISSUE.body, botLogin: 'factory-bot', criteria });
+  const { result } = await admit({ planless: true, paged: { '/repos/{repo}/issues/5/comments': comments } });
+  assert.equal(result.state, 'start');
+  const { brief } = result;
+  assert.deepEqual(brief.criteria.at(-1), { id: 'AC3', text: 'The plan is read back.', origin: 'added' });
+  assert.match(brief.research.sha, /^[0-9a-f]{64}$/);
+  assert.match(brief.plan.sha, /^[0-9a-f]{64}$/);
+  assert.match(brief.plan.base_sha, /^[0-9a-f]{40}$/);
+  assert.deepEqual(brief.plan.checks.map((c) => c.id), ['AC1', 'AC2', 'AC3']);
+  const found = stageComments(comments, 'factory-bot');
+  assert.deepEqual(brief.research, { sha: recordSha(found.research.record), data: found.research.record.data });
+  assert.deepEqual(brief.plan, {
+    sha: recordSha(found.plan.record), data: found.plan.record.data, base_sha: found.plan.record.base_sha,
+    comment_id: found.plan.id, checks: criteria.map(({ id, check }) => ({ id, check })),
+  });
+  checkBrief(brief);
+});
+
+test('a first build stops on a 20-day-old plan, and a continuation with the same plan starts', async () => {
+  const old = approvedComments({
+    issue: 5, title: ISSUE.title, body: ISSUE.body, botLogin: 'factory-bot', createdAt: '2026-11-15T10:00:00Z',
+  });
+  const first = await admit({ planless: true, paged: { '/repos/{repo}/issues/5/comments': old } });
+  assert.equal(first.result.code, 'PLAN_OLD');
+  const continuation = await admit({
+    planless: true, paged: { '/repos/{repo}/issues/5/comments': old, '/repos/{repo}/pulls': PULL_20 },
+  });
+  assert.equal(continuation.result.state, 'start');
+  assert.equal(continuation.result.brief.prior.pr, 20);
+});
+
+test('an approver comment written after the plan is in brief.comments', async () => {
+  const note = { id: 2000, user: { login: 'ann' }, created_at: '2026-12-03T09:00:00Z', updated_at: '2026-12-03T09:00:00Z', body: 'Approved, go.' };
+  const { result } = await admit({ paged: { '/repos/{repo}/issues/5/comments': [...PLAN, note] } });
+  assert.equal(result.state, 'start');
+  assert.ok(result.brief.comments.some((c) => c.body === 'Approved, go.'));
+});
+
+test('the author rows of brief.criteria are the issue text, unchanged by the plan comments', async () => {
+  const body = packetBody().replace('### Acceptance criteria\n\nTests pass.', '### Acceptance criteria\n\n- Pin actions/checkout@v4.\n- Keep <!-- x --> as text.\n- The note says fixes #12.');
+  const criteria = [
+    ...authorCriteria(body).map((c) => ({ ...c, check: 'Run them' })),
+    { id: 'AC4', text: 'The plan is read back.', origin: 'added', check: 'Run the admit test' },
+  ];
+  const comments = approvedComments({ issue: 5, title: ISSUE.title, body, botLogin: 'factory-bot', criteria });
+  const { result } = await admit({
+    req: { '/repos/{repo}/issues/5': { ...ISSUE, body } }, planless: true, paged: { [COMMENTS_PATH]: comments },
+  });
+  assert.equal(result.state, 'start');
+  assert.equal(authorCriteria(body).length, 3);
+  assert.deepEqual(result.brief.criteria.filter((c) => c.origin === 'author'), authorCriteria(body));
 });

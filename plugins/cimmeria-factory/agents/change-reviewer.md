@@ -13,6 +13,8 @@ The prompt lists the acceptance criteria as numbered items, such as AC1. Give on
 
 Each entry has an `id` (the number), a `status` and the `evidence`. The status is one of three words: `met`, `not_met` or `cannot_check`. `met` needs evidence you saw in the patch or the tree; the coder's word is not evidence. `cannot_check` is for what this run cannot see: a live game client, a person's judgement, or a check that only CI runs. Say in the evidence what a person must do to check it. Never use `cannot_check` for something you did not look for. A criterion that is `not_met` is also a `blocking` comment, and the verdict is `changes`.
 
+If the prompt holds a plan, compare the change with it: the criteria win over the plan when they disagree, and a difference is a finding only when it breaks a criterion or the coder did not explain it.
+
 Then look for: a behaviour change the issue did not ask for; a test that would still pass with the change reverted; a missing test; a weakened or deleted check; a client value trusted by the server; a broken coding rule; a secret or a personal detail.
 
 `blocking` is for a wrong behaviour, a missing acceptance criterion, a test that proves nothing, or a broken coding rule. Style is a `nit`. Return `changes` only when there is a blocking finding.
