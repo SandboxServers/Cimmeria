@@ -45,8 +45,8 @@ const statusRow = () => ({
 /** The writes each job may make. needs: the App token permissions the write takes (token-minimum.test.mjs). */
 export const ROWS = {
   admit: [commentRow('issue'), statusRow()],
-  outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
-  note: [commentRow('issue'), statusRow()],
+  outcome: [statusRow(), commentRow('pr')],
+  note: [statusRow()],
   sweep: [commentRow('issue'), statusRow()],
   plan: [commentRow('issue'), statusRow()],
   push: [
