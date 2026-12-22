@@ -40,9 +40,6 @@ jobs:
     environment: factory-inference
     permissions:
       contents: read
-    env:
-      CONTROL: ${{ runner.temp }}/control
-      OUT: ${{ runner.temp }}/out
     services:
       postgres:
         image: postgres:17.9
@@ -60,6 +57,8 @@ jobs:
         with:
           recast-version: '1.6.0'
           database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: point the later steps at the control and output directories
+        run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: lock the coder user down
         run: |
           mkdir -p "$OUT"
@@ -79,8 +78,6 @@ jobs:
     permissions:
       contents: read
     env:
-      CONTROL: ${{ runner.temp }}/control
-      OUT: ${{ runner.temp }}/out
       WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor
       DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
     services:
@@ -100,6 +97,8 @@ jobs:
         with:
           recast-version: '1.6.0'
           database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: point the later steps at the control and output directories
+        run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: lock the coder user down
         run: |
           mkdir -p "$OUT"
@@ -128,9 +127,6 @@ jobs:
     environment: factory-inference
     permissions:
       contents: read
-    env:
-      CONTROL: ${{ runner.temp }}/control
-      OUT: ${{ runner.temp }}/out
     services:
       postgres:
         image: postgres:17.9
@@ -148,6 +144,8 @@ jobs:
         with:
           recast-version: '1.6.0'
           database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: point the later steps at the control and output directories
+        run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: lock the coder user down
         run: |
           mkdir -p "$OUT"
@@ -168,7 +166,6 @@ jobs:
     permissions:
       contents: read
     env:
-      OUT: ${{ runner.temp }}/out
       BRANCH: factory/0-${{ github.run_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,6 +180,8 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
           permission-contents: write
+      - name: point the probe at the output directory
+        run: printf 'OUT=%s\n' "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - id: probe
         name: run the push probe
         env:

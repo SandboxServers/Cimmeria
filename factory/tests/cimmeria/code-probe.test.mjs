@@ -48,6 +48,13 @@ test('each probe job has its environment, and no job has contents write', () => 
   }
 });
 
+test('no job env block reads runner.temp, which GitHub rejects at job level', () => {
+  for (const [name, block] of Object.entries(JOBS)) {
+    const env = (block.match(/^ {4}env:\n((?: {6}.*\n)*)/m) ?? [])[1] ?? '';
+    assert.doesNotMatch(env, /runner\./, `${name} job env`);
+  }
+});
+
 test('no job holds both the subscription token and the push App key', () => {
   for (const [name, block] of Object.entries(JOBS)) {
     const both = block.includes('CLAUDE_CODE_OAUTH_TOKEN') && block.includes('FACTORY_PUSH_APP_PRIVATE_KEY');
