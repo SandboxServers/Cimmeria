@@ -5,6 +5,7 @@ use cimmeria_entity::inventory::{INV_CRAFTING, INV_MAIN};
 use sqlx::{PgConnection, PgPool};
 
 use super::rule::{decide, Applied, ItemEffects};
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::inventory_locks::take_inventory_locks;
 use crate::base::crafting::persistence::{load_crafting_state_locked, save_crafting_state_in};
@@ -137,10 +138,11 @@ pub async fn use_item_in_db(
     }
     // An empty stack is a corrupt row (the column is NOT NULL, but nothing
     // bounds it below); using "one" of it must never be a free grant.
-    let qty_before = match stack_size {
-        Some(n) if n >= 1 => n,
-        _ => return Err(UseFailure::data("lock_item", "bad_stack_size")),
-    };
+    let qty_before = stack_size.ok_or_else(|| UseFailure::data("lock_item", "bad_stack_size"))?;
+    let (taken, qty_after, _) = crafting_kernel::take_stack(qty_before, 1);
+    if taken != 1 {
+        return Err(UseFailure::data("lock_item", "bad_stack_size"));
+    }
 
     let rows: Vec<(Option<i32>, Option<i32>)> = sqlx::query_as(
         "SELECT blueprint_id, racial_paradigm_id FROM resources.crafting_item_effects \
@@ -167,20 +169,23 @@ pub async fn use_item_in_db(
 
     // Consume first: a crafting change is only ever written next to the
     // item that paid for it.
-    let removed_all = qty_before == 1;
+    let removed_all = qty_after == 0;
     let consumed = if removed_all {
         sqlx::query(
             "DELETE FROM sgw_inventory \
              WHERE character_id = $1 AND item_id = $2 AND stack_size = 1",
         )
+        .bind(player_id)
+        .bind(item_id)
     } else {
         sqlx::query(
-            "UPDATE sgw_inventory SET stack_size = stack_size - 1 \
+            "UPDATE sgw_inventory SET stack_size = $3 \
              WHERE character_id = $1 AND item_id = $2 AND stack_size > 1",
         )
+        .bind(player_id)
+        .bind(item_id)
+        .bind(qty_after)
     }
-    .bind(player_id)
-    .bind(item_id)
     .execute(&mut *tx)
     .await
     .map_err(UseFailure::sql("consume"))?;
@@ -211,7 +216,7 @@ pub async fn use_item_in_db(
         type_id,
         container_id,
         qty_before,
-        qty_after: qty_before - 1,
+        qty_after,
         blueprint_ids: state.blueprint_ids,
         outbox,
     }))

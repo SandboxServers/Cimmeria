@@ -10,6 +10,7 @@
 //! racing a spend can neither drop the spent point nor the learned
 //! discipline.
 
+use super::crafting_kernel;
 use crate::base::crafting::telemetry as crafting_telemetry;
 use cimmeria_entity::known_names;
 use std::collections::HashMap;
@@ -27,11 +28,6 @@ use crate::base::crafting::sync::{push_asp, push_discipline, CraftClient};
 use crate::base::crafting::telemetry::{account_id_of, sql_error_class};
 use crate::base::gm_feedback::send_gm_feedback_to_client;
 use crate::base::ConnectedClientState;
-
-/// Crafting expertise hard cap, matching Python's `gainExpertise` and
-/// `CraftingState::set_expertise`. We clamp explicitly here too so the
-/// `onUpdateDiscipline` payload always reflects the persisted (clamped) value.
-const EXPERTISE_CAP: i32 = 100;
 
 /// Handle `gmGiveExpertise` from CellService — load crafting state, add the
 /// expertise delta (clamped to `[0, 100]`), register the discipline if it's
@@ -151,13 +147,8 @@ pub(super) async fn grant_expertise_in_db(
     let mut state: CraftingState = load_crafting_state_locked(&mut tx, player_id)
         .await?
         .ok_or(sqlx::Error::RowNotFound)?;
-    // `saturating_add`: `amount` is only gated `> 0` on the cell side (no upper
-    // bound), so a huge grant must not overflow i32 before the clamp.
-    let new_expertise = state
-        .get_expertise(discipline_id)
-        .unwrap_or(0)
-        .saturating_add(amount)
-        .clamp(0, EXPERTISE_CAP);
+    let before = state.get_expertise(discipline_id).unwrap_or(0);
+    let new_expertise = crafting_kernel::add_expertise(before, amount);
     state.set_expertise(discipline_id, new_expertise);
     // Register the discipline as known if this is the first grant — a stray
     // expertise row without the discipline in `discipline_ids` is the drift
@@ -170,15 +161,40 @@ pub(super) async fn grant_expertise_in_db(
     Ok(new_expertise)
 }
 
+/// Serialize grants with discipline spends and respecs. Keep the lock
+/// until the verified balance is persisted and return both totals for logging.
+async fn grant_asp_in_db(
+    pool: &PgPool,
+    player_id: i32,
+    amount: i32,
+) -> Result<Option<(i32, i32)>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let before: Option<i32> = sqlx::query_scalar(
+        "SELECT applied_science_points FROM sgw_player WHERE player_id = $1 FOR UPDATE",
+    )
+    .bind(player_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(before) = before else {
+        return Ok(None);
+    };
+    let after: i32 = sqlx::query_scalar(
+        "UPDATE sgw_player SET applied_science_points = $2 WHERE player_id = $1 \
+         RETURNING applied_science_points",
+    )
+    .bind(player_id)
+    .bind(crafting_kernel::grant_asp(before, amount))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Some((before, after)))
+}
+
 /// Handle `gmGiveAppliedSciencePoints` from CellService — add `amount` to
-/// `applied_science_points` in one statement, then push the new **total**
+/// `applied_science_points` in one transaction, then push the new **total**
 /// to the client as `onEntityProperty(GENERICPROPERTY_AppliedSciencePoints,
 /// total)`, the property the discipline trainer listens for
 /// (`DisciplineTrainer.lua:49-54`). The count updates without a relog.
-///
-/// One statement reads the old total under `FOR UPDATE` and writes the new
-/// one, so a grant racing a spend adds to the committed value instead of
-/// overwriting it, and the `asp_granted` event carries both totals.
 #[tracing::instrument(
     name = "crafting.grant_applied_science",
     level = "info",
@@ -211,22 +227,7 @@ pub async fn handle_grant_applied_science(
     };
 
     let account_id = account_id_of(entity_id, connected, entity_to_addr);
-    // Saturate at i32::MAX in SQL: `amount` has no upper bound on the cell
-    // side.
-    let updated: Result<Option<(i32, i32)>, sqlx::Error> = sqlx::query_as(
-        "WITH old AS ( \
-             SELECT applied_science_points AS before FROM sgw_player \
-             WHERE player_id = $1 FOR UPDATE) \
-         UPDATE sgw_player p \
-         SET applied_science_points = LEAST(old.before::bigint + $2, 2147483647)::integer \
-         FROM old WHERE p.player_id = $1 \
-         RETURNING old.before, p.applied_science_points",
-    )
-    .bind(player_id)
-    .bind(i64::from(amount))
-    .fetch_optional(pool.as_ref())
-    .await;
-    let (asp_before, asp_after) = match updated {
+    let (asp_before, asp_after) = match grant_asp_in_db(pool, player_id, amount).await {
         Ok(Some(totals)) => totals,
         Ok(None) => {
             let player_label = known_names::player_name(player_id);
@@ -496,6 +497,14 @@ mod tests {
         assert_eq!(
             state.applied_science_points, 12,
             "applied-science grants must accumulate (5 + 7 = 12)"
+        );
+        assert_eq!(
+            grant_asp_in_db(&pool, player_id, i32::MAX).await.unwrap(),
+            Some((12, i32::MAX))
+        );
+        assert_eq!(
+            grant_asp_in_db(&pool, player_id, i32::MIN).await.unwrap(),
+            Some((i32::MAX, 0))
         );
 
         cleanup(&pool, account_id, player_id).await;

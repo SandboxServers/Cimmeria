@@ -401,7 +401,7 @@ pub fn write_wstring(buf: &mut Vec<u8>, s: &str) {
 ///
 /// Returns `(decoded_string, bytes_consumed)`.
 pub fn read_wstring(buf: &[u8], offset: usize) -> Result<(String, usize), String> {
-    if offset + 4 > buf.len() {
+    if !crate::wire_kernel::has_bytes(buf.len() as u64, offset as u64, 4) {
         return Err("WSTRING: not enough bytes for char_count".into());
     }
     let char_count = u32::from_le_bytes([
@@ -412,7 +412,7 @@ pub fn read_wstring(buf: &[u8], offset: usize) -> Result<(String, usize), String
     ]) as usize;
     let data_start = offset + 4;
     let data_len = char_count * 2;
-    if data_start + data_len > buf.len() {
+    if !crate::wire_kernel::has_bytes(buf.len() as u64, data_start as u64, data_len as u64) {
         return Err(format!(
             "WSTRING: need {} bytes for {} chars, have {}",
             data_len,

@@ -19,6 +19,9 @@
 
 mod bucket;
 pub mod limits;
+// Verified token-bucket arithmetic used by `bucket`.
+// Generated from `rate_limit_kernel.pf`; edit that, not the `.rs`.
+mod rate_limit_kernel;
 
 use std::net::SocketAddr;
 use std::time::Instant;

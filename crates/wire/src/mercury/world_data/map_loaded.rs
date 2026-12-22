@@ -249,9 +249,10 @@ fn build_map_loaded_body_inner(
     }
 
     // 6. onStateFieldUpdate(UINT32) — default 0
+    let state_field = crate::state_field::world_entry_state_field();
     append_method!(
         method_idx::ON_STATE_FIELD_UPDATE,
-        &WORLD_ENTRY_STATE_FIELD.to_le_bytes()
+        &state_field.to_le_bytes()
     );
 
     // 7. onKismetEventSetUpdate(INT32) — default 1025

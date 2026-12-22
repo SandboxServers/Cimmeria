@@ -66,9 +66,10 @@ pub const fn bag_name(container_id: i32) -> Option<&'static str> {
 /// Values are `BAG_SIZES` in `deprecated/python/common/Constants.py:142-163`. Every
 /// other view of container capacity derives from this function:
 /// [`BAG_SIZES`] (what `onBagInfo` declares) is built from it at compile
-/// time, and `cimmeria_wire::containers::bag_max_slots` re-exports it. It
-/// lives here rather than in `cimmeria-wire` because `cimmeria-wire`
-/// depends on this crate, not the other way round.
+/// time, and `cimmeria_wire::containers::bag_max_slots` restates it in a
+/// verified kernel that a test holds equal to it. It lives here rather than
+/// in `cimmeria-wire` because `cimmeria-wire` depends on this crate, not the
+/// other way round.
 ///
 /// Containers 17-20 (bank, auction, Team vault, Command vault) return
 /// their ceiling of 100. For the three vaults that is the most they can
