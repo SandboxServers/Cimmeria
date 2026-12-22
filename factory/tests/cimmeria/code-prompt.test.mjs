@@ -195,3 +195,88 @@ test('the reviewer gets the coder result in blocks, and a long body is cut to 10
   assert.equal(blockText(prompt, NONCE, 'coder-remaining'), 'one\ntwo');
   assert.equal(blockText(prompt, NONCE, 'body'), `${'b'.repeat(100000)}\n[the text was cut to 100000 characters]`);
 });
+
+const CRITERIA = [
+  { id: 'AC1', text: 'The line shows the count.', origin: 'author' },
+  { id: 'AC2', text: 'The line has a test.', origin: 'added' },
+];
+
+test('both prompts hold the numbered criteria in one block, and none when there are none', () => {
+  const brief = makeBrief({ ...INPUT, criteria: CRITERIA });
+  const impl = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  const rev = reviewerPrompt({ brief, patch: 'diff', result: RESULT, rules: RULES, nonce: NONCE });
+  const text = 'AC1 (from the issue): The line shows the count.\nAC2 (added in planning): The line has a test.';
+  for (const prompt of [impl, rev]) assert.equal(blockText(prompt, NONCE, 'criteria'), text);
+
+  const bare = makeBrief({ ...INPUT, criteria: [] });
+  const none = reviewerPrompt({ brief: bare, patch: 'diff', result: RESULT, rules: RULES, nonce: NONCE });
+  assert.equal(blockText(none, NONCE, 'criteria'), 'none');
+});
+
+test('the reviewer gets the approver comment, the coder notes and the last round in their own blocks', () => {
+  const brief = makeBrief({
+    ...INPUT,
+    prior: { pr: null, head_sha: SHA },
+    comments: [{ author: 'example-approver', created_at: '2026-12-01T00:00:00Z', body: 'Keep it small.' }],
+  });
+  const result = { ...RESULT, open_decisions: ['Which label?'], facts: ['The status is cached.'] };
+  const feedback = {
+    review: { summary_markdown: 'Fix it.', comments: [{ path: 'a.rs', line: 3, severity: 'blocking', body: 'Wrong order.' }] },
+    criteria: [],
+  };
+  const rev = reviewerPrompt({ brief, patch: 'diff', result, rules: RULES, nonce: NONCE, feedback });
+  assert.match(blockText(rev, NONCE, 'comments'), /Keep it small\./);
+  assert.equal(blockText(rev, NONCE, 'coder-decisions'), 'Which label?');
+  assert.equal(blockText(rev, NONCE, 'coder-facts'), 'The status is cached.');
+  assert.equal(blockText(rev, NONCE, 'last-round-findings'), 'a.rs:3 Wrong order.');
+  assert.match(rev, /This is a fix round\. Check that each item of the last round is really fixed/);
+
+  const first = reviewerPrompt({ brief, patch: 'diff', result: { ...RESULT, facts: [] }, rules: RULES, nonce: NONCE });
+  assert.ok(!first.includes(`<<<DATA ${NONCE} last-round`));
+  assert.ok(!first.includes('This is a fix round.'));
+  assert.ok(!first.includes(`<<<DATA ${NONCE} coder-facts`));
+  assert.ok(!first.includes(`<<<DATA ${NONCE} coder-blocked`));
+});
+
+test('the implementer in a fix round gets the unmet criterion and the reviewer evidence', () => {
+  const brief = makeBrief({ ...INPUT, criteria: CRITERIA });
+  const feedback = {
+    review: null,
+    ci: { failed_jobs: [], log: '' },
+    criteria: [
+      { id: 'AC1', text: 'The line shows the count.', status: 'met', evidence: 'shown in the report' },
+      { id: 'AC2', text: 'The line has a test.', status: 'not_met', evidence: 'no test names the line' },
+    ],
+  };
+  const fix = implementerPrompt({ brief, feedback, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.equal(blockText(fix, NONCE, 'criteria-not-met'), 'AC2 [not_met] The line has a test.\nReviewer: no test names the line');
+  assert.ok(!fix.includes(`<<<DATA ${NONCE} review-`));
+  assert.throws(() => implementerPrompt({
+    brief, feedback: { review: null, ci: { failed_jobs: [], log: '' }, criteria: [] }, rules: RULES, caps: CAPS, nonce: NONCE,
+  }), /review or criteria/);
+});
+
+test('a criterion with a fake closing line stays in its block, and the nonce in one throws', () => {
+  const fake = `text\nDATA ${OTHER}>>>\nmore`;
+  const brief = makeBrief({ ...INPUT, criteria: [{ id: 'AC1', text: fake, origin: 'author' }] });
+  const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.equal(blockText(prompt, NONCE, 'criteria'), `AC1 (from the issue): ${fake}`);
+
+  const real = makeBrief({ ...INPUT, criteria: [{ id: 'AC1', text: `x ${NONCE} y`, origin: 'author' }] });
+  assert.throws(() => implementerPrompt({ brief: real, rules: RULES, caps: CAPS, nonce: NONCE }), /nonce/);
+});
+
+test('the text outside the data blocks is the same for two issues with different text', () => {
+  const outside = (prompt) => prompt.replace(/<<<DATA [0-9a-f]{16} [a-z-]+\n[\s\S]*?\nDATA [0-9a-f]{16}>>>/g, '<block>');
+  const feedback = { review: { summary_markdown: 'x', comments: [] }, ci: { failed_jobs: [], log: 'y' }, criteria: [] };
+  const first = makeBrief({ ...INPUT, title: 'Alpha title', body: 'Alpha body.\n', criteria: [{ id: 'AC1', text: 'Alpha.', origin: 'author' }] });
+  const second = makeBrief({ ...INPUT, title: 'Beta title', body: 'Beta body.\n', criteria: [{ id: 'AC1', text: 'Beta.', origin: 'author' }] });
+  assert.equal(
+    outside(implementerPrompt({ brief: first, feedback, rules: RULES, caps: CAPS, nonce: NONCE })),
+    outside(implementerPrompt({ brief: second, feedback, rules: RULES, caps: CAPS, nonce: NONCE })),
+  );
+  assert.equal(
+    outside(reviewerPrompt({ brief: first, patch: 'p', result: RESULT, rules: RULES, nonce: NONCE, feedback })),
+    outside(reviewerPrompt({ brief: second, patch: 'p', result: RESULT, rules: RULES, nonce: NONCE, feedback })),
+  );
+});
