@@ -1,5 +1,5 @@
-// Runs one /factory command (W4-12, D-FW46): pause or resume the factory from an issue comment by an approver. In shadow
-// it prints a dry run and sends no write; only triage sets FACTORY_PAUSED and posts the notices and reply.
+// Runs one /factory command (W4-12, D-FW46) from an issue comment: an approver may pause, only a repository admin may
+// resume (D-FW61). In shadow it prints a dry run and sends no write; only triage sets FACTORY_PAUSED, notices and replies.
 
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -49,8 +49,11 @@ export async function runCommand(env = process.env, { clients, log = console.log
     await reply('unknown');
     return { action: 'unknown', exit: 0 };
   }
-  if (cmd.verb === 'resume' && !(await adminOk(by, gh))) {
-    say(`factory command: ${by} may pause but not resume`);
+  // A re-run replays the original comment event, so COMMENT_AUTHOR is still the admin who wrote it. Only the first
+  // attempt is the admin's own command; a re-run by anyone with write access is refused (fail closed).
+  const attempt = env.GITHUB_RUN_ATTEMPT;
+  if (cmd.verb === 'resume' && (attempt !== '1' || !(await adminOk(by, gh)))) {
+    say(`factory command: ${by} may pause but not resume, or this is a re-run (attempt ${attempt ?? 'unset'}); comment again to resume`);
     await reply('resume-refused');
     return { action: 'refused-resume', exit: 0 };
   }

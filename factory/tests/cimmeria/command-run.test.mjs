@@ -41,6 +41,7 @@ const env = (over = {}) => ({
   ISSUE_NUMBER: '12',
   COMMENT_AUTHOR: 'boss',
   COMMENT_BODY: '/factory pause',
+  GITHUB_RUN_ATTEMPT: '1',
   ...over,
 });
 
@@ -90,6 +91,13 @@ test('triage resume by an approver who is not admin: no PATCH, one reply saying 
   assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
   assert.equal(postsOf(raw).length, 1);
   assert.ok(postsOf(raw)[0][2].body.includes('Only a repository admin'));
+  assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
+});
+
+test('triage resume by an admin re-run (attempt 2) of the old comment: refused-resume, no PATCH', async () => {
+  const { raw, vars } = fakes('1');
+  const { result } = await run(env({ COMMENT_AUTHOR: 'chief', COMMENT_BODY: '/factory resume', GITHUB_RUN_ATTEMPT: '2' }), { raw, vars });
+  assert.equal(vars.calls.some(([m]) => m === 'PATCH'), false);
   assert.deepEqual(result, { action: 'refused-resume', exit: 0 });
 });
 
