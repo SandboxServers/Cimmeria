@@ -1,0 +1,161 @@
+{
+  "enums": {},
+  "functions": {
+    "advance_highest_acked": {
+      "ensures": [
+        "result < 268435456",
+        "!has_highest ==> result == ack_seq % 268435456",
+        "has_highest && (current_highest % 268435456 + 268435456 - ack_seq % 268435456) % 268435456 > 134217728 ==> result == ack_seq % 268435456",
+        "has_highest && (current_highest % 268435456 + 268435456 - ack_seq % 268435456) % 268435456 <= 134217728 ==> result == current_highest % 268435456",
+        "has_highest ==> (current_highest % 268435456 + 268435456 - result % 268435456) % 268435456 == 0 || (current_highest % 268435456 + 268435456 - result % 268435456) % 268435456 > 134217728"
+      ],
+      "hash": "29320c9bc4ddc63022b5e73ee6af253dd6d6bd3429bdbdeaaa815cfc43b9d05c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_highest",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "current_highest",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "ack_seq",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "is_tx_hole_candidate": {
+      "ensures": [
+        "result == ((outstanding_seq % 268435456 + 268435456 - highest_acked % 268435456) % 268435456 > 134217728)",
+        "outstanding_seq % 268435456 == highest_acked % 268435456 ==> !result"
+      ],
+      "hash": "9ff769d2bdddf5ef99ffb1f066945f09f4356e8fd5580fdec81c766c7c82e032",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "outstanding_seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "highest_acked",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "seq_mod_leq": {
+      "ensures": [
+        "result == ((a % 268435456 + 268435456 - b % 268435456) % 268435456 == 0 || (a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728)",
+        "result == ((b % 268435456 + 268435456 - a % 268435456) % 268435456 < 134217728)",
+        "a % 268435456 == b % 268435456 ==> result",
+        "a % 268435456 == 268435455 && b % 268435456 == 0 ==> result"
+      ],
+      "hash": "55721263efd489ac707b806146950493eac27d95f0f0bbc489d214334d19eaf5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "seq_mod_lt": {
+      "ensures": [
+        "result == ((a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728)",
+        "result ==> (a % 268435456 + 268435456 - b % 268435456) % 268435456 == 0 || (a % 268435456 + 268435456 - b % 268435456) % 268435456 > 134217728",
+        "a % 268435456 == b % 268435456 ==> !result",
+        "a % 268435456 == 268435455 && b % 268435456 == 0 ==> result",
+        "result ==> !((b % 268435456 + 268435456 - a % 268435456) % 268435456 > 134217728)"
+      ],
+      "hash": "581e201af2c9652ae4f663c350916c3bfd8753c8ee033e67b63aa943e44071f2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "should_warn_tx_hole": {
+      "ensures": [
+        "stalled_ms < warn_ms ==> !result",
+        "stalled_ms >= warn_ms && !has_warned ==> result",
+        "has_warned && since_last_warn_ms < rewarn_ms ==> !result",
+        "stalled_ms >= warn_ms && has_warned && since_last_warn_ms >= rewarn_ms ==> result"
+      ],
+      "hash": "7e71ed67415de62aa0b4dceaaa8d359fd05d924eb66903beed5688ff31d8ae66",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stalled_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "warn_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "has_warned",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "since_last_warn_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "rewarn_ms",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

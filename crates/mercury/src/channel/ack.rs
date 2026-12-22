@@ -38,20 +38,24 @@
 //! when it stays open for [`consts::TX_HOLE_WARN_MS`]. It is the server's
 //! view of the client's receive stall — the one signal the server has that
 //! a client has stopped receiving new entities.
+//!
+//! The sequence ordering, the `highest_acked` update, the hole test and the
+//! stall-warning decision live in `tx_ack_kernel`, generated from
+//! `tx_ack_kernel.pf`, where they are proven for every input.
 
 use std::time::Duration;
 
 use crate::consts;
 use crate::packet::SEQUENCE_MASK;
 
-use super::channel_core::{seq_mod_leq, Channel};
+use super::channel_core::Channel;
 use super::state::{MessageNames, TxEntry, TxHole};
+use super::tx_ack_kernel;
 use crate::packet::MessageHead;
 
-/// True if `a` is strictly before `b` in the 28-bit modular sequence space.
-fn seq_mod_lt(a: u32, b: u32) -> bool {
-    (a & SEQUENCE_MASK) != (b & SEQUENCE_MASK) && seq_mod_leq(a, b)
-}
+// The kernel spells the 28-bit sequence space out as literals. Fail the
+// build if the packet format ever stops matching them.
+const _: () = assert!(SEQUENCE_MASK == 268_435_456 - 1);
 
 /// Remove the entry for `seq` from `deque`, if there is one.
 pub(super) fn take_entry(
@@ -136,9 +140,14 @@ impl Channel {
 
         if self
             .highest_acked
-            .is_none_or(|highest| seq_mod_lt(highest, seq))
+            .is_none_or(|highest| tx_ack_kernel::seq_mod_lt(highest, seq))
         {
-            self.highest_acked = Some(seq);
+            // The kernel ignores the current value until there is one.
+            self.highest_acked = Some(tx_ack_kernel::advance_highest_acked(
+                self.highest_acked.is_some(),
+                self.highest_acked.unwrap_or(0),
+                seq,
+            ));
         }
 
         while self.tx_window.len() < consts::TX_WINDOW_SIZE {
@@ -170,7 +179,11 @@ impl Channel {
         let window = self.tx_window.front().map(|e| e.packet.sequence);
         let queued = self.unsent_packets.front().map(|e| e.packet.sequence);
         match (window, queued) {
-            (Some(w), Some(q)) => Some(if seq_mod_leq(w, q) { w } else { q }),
+            (Some(w), Some(q)) => Some(if tx_ack_kernel::seq_mod_leq(w, q) {
+                w
+            } else {
+                q
+            }),
             (w, q) => w.or(q),
         }
     }
@@ -179,7 +192,11 @@ impl Channel {
     pub(super) fn refresh_tx_hole(&mut self) {
         let now = self.clock().now();
         let hole_seq = match (self.oldest_outstanding(), self.highest_acked) {
-            (Some(oldest), Some(highest)) if seq_mod_lt(oldest, highest) => Some(oldest),
+            (Some(oldest), Some(highest))
+                if tx_ack_kernel::is_tx_hole_candidate(oldest, highest) =>
+            {
+                Some(oldest)
+            }
             _ => None,
         };
         if self.tx_hole.map(|h| h.seq) == hole_seq {
@@ -202,7 +219,7 @@ impl Channel {
                     player_id = identity.player_id,
                     player_name = identity.player_name,
                     seq = closed.seq,
-                    open_ms = now.saturating_duration_since(closed.since).as_millis() as u64,
+                    open_ms = saturating_ms(now.saturating_duration_since(closed.since)),
                     "reliable packet the peer was missing has been acked -- its held messages are released"
                 );
             }
@@ -269,16 +286,20 @@ impl Channel {
         let hole = self.tx_hole?;
         let now = self.clock().now();
         let stalled_for = now.saturating_duration_since(hole.since);
-        if stalled_for < Duration::from_millis(consts::TX_HOLE_WARN_MS) {
-            return None;
-        }
+        let stalled_ms = saturating_ms(stalled_for);
         let first_warning = hole.warned_at.is_none();
-        if let Some(last) = hole.warned_at {
-            if now.saturating_duration_since(last)
-                < Duration::from_millis(consts::TX_HOLE_REWARN_MS)
-            {
-                return None;
-            }
+        // The kernel ignores this until a warning has been given.
+        let since_last_warn_ms = hole
+            .warned_at
+            .map_or(0, |last| saturating_ms(now.saturating_duration_since(last)));
+        if !tx_ack_kernel::should_warn_tx_hole(
+            stalled_ms,
+            consts::TX_HOLE_WARN_MS,
+            !first_warning,
+            since_last_warn_ms,
+            consts::TX_HOLE_REWARN_MS,
+        ) {
+            return None;
         }
         self.tx_hole = Some(TxHole {
             warned_at: Some(now),
@@ -343,11 +364,116 @@ impl Channel {
             msg_id = names.msg_id,
             msg_name = names.msg_name,
             method_name = names.method_name,
-            stalled_ms = stall.stalled_for.as_millis() as u64,
+            stalled_ms,
             first_warning,
             "peer has acked later reliable packets but not this one -- it is holding every \
              reliable message behind it (entity creates, leaves, method calls) until a resend lands"
         );
         Some(stall)
+    }
+}
+
+/// Whole milliseconds in `value`, saturating at `u64::MAX` instead of
+/// wrapping.
+fn saturating_ms(value: Duration) -> u64 {
+    value.as_millis().min(u64::MAX as u128) as u64
+}
+
+#[cfg(test)]
+mod tx_ack_kernel_bridge_tests {
+    use std::sync::Arc;
+
+    use super::super::channel_core::seq_mod_leq as channel_seq_mod_leq;
+    use super::*;
+    use crate::packet::Packet;
+    use crate::test_harness::TestClock;
+
+    const HALF_SEQ_SPACE: u32 = 0x0800_0000;
+
+    fn channel_with_sent(seqs: &[u32]) -> (Channel, Arc<TestClock>) {
+        let clock = Arc::new(TestClock::new());
+        let mut ch = Channel::with_clock("127.0.0.1:9000".parse().unwrap(), clock.clone());
+        for &seq in seqs {
+            let mut pkt = Packet::new(Default::default(), seq, bytes::Bytes::new());
+            pkt.sequence = seq;
+            ch.register_sent_packet(pkt, bytes::Bytes::from_static(b"x"))
+                .unwrap();
+        }
+        (ch, clock)
+    }
+
+    /// `register_sent_packet` sorts with the `channel_core` comparator and
+    /// this file reads the sorted queues with the kernel's, so the two must
+    /// agree everywhere, including at exactly half the space.
+    #[test]
+    fn kernel_order_matches_the_channel_comparator_and_is_asymmetric() {
+        let points = [
+            0,
+            1,
+            HALF_SEQ_SPACE - 1,
+            HALF_SEQ_SPACE,
+            HALF_SEQ_SPACE + 1,
+            SEQUENCE_MASK - 1,
+            SEQUENCE_MASK,
+            SEQUENCE_MASK + 1,
+            u32::MAX,
+        ];
+        for a in points {
+            for b in points {
+                let leq = tx_ack_kernel::seq_mod_leq(a, b);
+                let lt = tx_ack_kernel::seq_mod_lt(a, b);
+                let same = a & SEQUENCE_MASK == b & SEQUENCE_MASK;
+                assert_eq!(leq, channel_seq_mod_leq(a, b), "{a:#x} <= {b:#x}");
+                assert_eq!(lt, leq && !same, "{a:#x} < {b:#x}");
+                assert!(!(lt && tx_ack_kernel::seq_mod_lt(b, a)), "{a:#x}, {b:#x}");
+            }
+        }
+        // Exactly half the space apart: neither comes first.
+        assert!(!tx_ack_kernel::seq_mod_leq(0, HALF_SEQ_SPACE));
+        assert!(!tx_ack_kernel::seq_mod_leq(HALF_SEQ_SPACE, 0));
+    }
+
+    #[test]
+    fn highest_acked_moves_forward_across_the_wrap_and_never_back() {
+        assert!(tx_ack_kernel::seq_mod_lt(SEQUENCE_MASK, 0));
+        assert!(!tx_ack_kernel::seq_mod_lt(0, SEQUENCE_MASK));
+
+        let (mut ch, _) = channel_with_sent(&[SEQUENCE_MASK - 1, SEQUENCE_MASK, 0]);
+        assert!(ch.process_ack(SEQUENCE_MASK));
+        assert_eq!(ch.highest_acked, Some(SEQUENCE_MASK));
+        // Bits above the 28th are not part of the sequence.
+        assert!(ch.process_ack(0xF000_0000));
+        assert_eq!(ch.highest_acked, Some(0));
+        assert!(ch.process_ack(SEQUENCE_MASK - 1));
+        assert_eq!(
+            ch.highest_acked,
+            Some(0),
+            "a late ACK must not move it back"
+        );
+    }
+
+    #[test]
+    fn hole_warnings_fire_exactly_on_their_thresholds() {
+        let ms = Duration::from_millis(1);
+        let (mut ch, clock) = channel_with_sent(&[SEQUENCE_MASK, 0]);
+        ch.process_ack_footer(&[0]);
+        assert_eq!(ch.open_tx_hole().map(|(seq, _)| seq), Some(SEQUENCE_MASK));
+
+        clock.advance(Duration::from_millis(consts::TX_HOLE_WARN_MS) - ms);
+        assert_eq!(ch.check_tx_hole(), None);
+        clock.advance(ms);
+        assert!(ch.check_tx_hole().expect("first warning").first_warning);
+
+        clock.advance(Duration::from_millis(consts::TX_HOLE_REWARN_MS) - ms);
+        assert_eq!(ch.check_tx_hole(), None);
+        clock.advance(ms);
+        assert!(!ch.check_tx_hole().expect("repeat warning").first_warning);
+        assert_eq!(ch.tx_hole_stalls, 1);
+    }
+
+    #[test]
+    fn hole_milliseconds_saturate() {
+        assert_eq!(saturating_ms(Duration::from_micros(1_999_999)), 1_999);
+        assert_eq!(saturating_ms(Duration::MAX), u64::MAX);
     }
 }
