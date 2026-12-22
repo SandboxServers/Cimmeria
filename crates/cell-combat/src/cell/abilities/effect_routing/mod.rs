@@ -6,7 +6,7 @@
 //! own penalty landed on whatever the client had selected, and a beneficial
 //! area half (Morale Boost's "Short Radius AE 35% Focus Heal") never reached
 //! anyone but that target. [`route_effect`] is the one place the per-effect
-//! rule lives:
+//! rule is applied, and `effect_rules_kernel` proves it:
 //!
 //! | Rule | Effect | Lands on |
 //! |---|---|---|
@@ -48,6 +48,9 @@ use cimmeria_entity::abilities::{
 
 use super::super::combat;
 use super::super::space_manager::SpaceManager;
+use super::effect_rules_kernel::{
+    effect_landing, launch_aim, EffectLanding, EffectShape, LaunchAim,
+};
 
 mod ally_area;
 mod land;
@@ -152,31 +155,29 @@ fn effect_is_beneficial(effect: &EffectDef, shape: CastShape) -> bool {
 /// Where `effect` of a cast of `shape` lands, and the `reason` it logs (the
 /// module docs' table).
 pub(crate) fn route_effect(effect: &EffectDef, shape: CastShape) -> (EffectRoute, &'static str) {
-    let tcm = effect.target_collection_method.as_str();
-    let user_flag = effect.flags & EF_RESOLVE_ON_ABILITY_USER != 0;
-    let pure_self_single = shape.self_ability && !shape.has_area_effect && tcm == TCM_SINGLE;
-    if user_flag || pure_self_single {
-        if deals_damage(effect) {
-            return (EffectRoute::Target, REASON_DAMAGE_STAYS_ON_TARGET);
-        }
-        let reason = if user_flag {
-            REASON_RESOLVE_ON_USER
-        } else {
-            REASON_SELF_ABILITY
-        };
-        return (EffectRoute::User, reason);
+    let landing = effect_landing(
+        effect.flags & EF_RESOLVE_ON_ABILITY_USER != 0,
+        shape.self_ability,
+        shape.has_area_effect,
+        deals_damage(effect),
+        match effect.target_collection_method.as_str() {
+            TCM_SINGLE => EffectShape::Single,
+            TCM_AE_RADIUS => EffectShape::Radius,
+            TCM_GROUP | TCM_AURA => EffectShape::GroupOrAura,
+            _ => EffectShape::OtherArea,
+        },
+        shape.ground,
+        shape.player_caster,
+        effect_is_beneficial(effect, shape),
+    );
+    match landing {
+        EffectLanding::UserByFlag => (EffectRoute::User, REASON_RESOLVE_ON_USER),
+        EffectLanding::UserBySelfAbility => (EffectRoute::User, REASON_SELF_ABILITY),
+        EffectLanding::AlliesInRadius => (EffectRoute::AllyArea, REASON_BENEFICIAL_AREA),
+        EffectLanding::TargetDealsDamage => (EffectRoute::Target, REASON_DAMAGE_STAYS_ON_TARGET),
+        EffectLanding::TargetGroupPending => (EffectRoute::Target, REASON_GROUP_AURA_PENDING),
+        EffectLanding::TargetDefault => (EffectRoute::Target, REASON_TARGET),
     }
-    if tcm == TCM_AE_RADIUS
-        && !shape.ground
-        && shape.player_caster
-        && effect_is_beneficial(effect, shape)
-    {
-        return (EffectRoute::AllyArea, REASON_BENEFICIAL_AREA);
-    }
-    if tcm == TCM_GROUP || tcm == TCM_AURA {
-        return (EffectRoute::Target, REASON_GROUP_AURA_PENDING);
-    }
-    (EffectRoute::Target, REASON_TARGET)
 }
 
 /// A cast split by [`plan_cast`].
@@ -335,20 +336,14 @@ pub(in crate::cell::abilities) fn launch_target(
             EffectRoute::User | EffectRoute::AllyArea => off += 1,
         }
     }
-    if off == 0 {
-        return wire_target;
-    }
-    let resolution = if on == 0 {
-        "off_target_only"
-    } else {
-        let attackable = (wire_target > 0)
-            .then(|| space_mgr.get_entity(wire_target as u32))
-            .flatten()
-            .is_none_or(|t| combat::player_may_attack(caster, t, space_mgr.resources.duels()));
-        if attackable {
-            return wire_target;
-        }
-        "user_half_only"
+    let may_attack = (wire_target > 0)
+        .then(|| space_mgr.get_entity(wire_target as u32))
+        .flatten()
+        .is_none_or(|t| combat::player_may_attack(caster, t, space_mgr.resources.duels()));
+    let resolution = match launch_aim(off, on, may_attack) {
+        LaunchAim::KeepTarget => return wire_target,
+        LaunchAim::DropAllOffTarget => "off_target_only",
+        LaunchAim::DropUserHalfOnly => "user_half_only",
     };
     let who = space_mgr.player_identity(caster_id);
     let target_who = u32::try_from(wire_target)

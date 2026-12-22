@@ -23,6 +23,7 @@ use cimmeria_entity::abilities::{ClientEffectResult, EffectDef, EF_DONT_USE_QR, 
 use cimmeria_entity::stats::{StatList, FOCUS, HEALTH};
 
 use super::super::effect_plan::{REASON_AREA_COLLAPSED, REASON_AREA_LEFT_TO_FAN_OUT};
+use super::super::effect_rules_kernel::{area_damage, AreaDamage};
 use super::super::metrics::{self, Pool};
 use super::qr_gate::unrolled_qr;
 use super::HitIds;
@@ -94,10 +95,21 @@ impl NvpPlanner {
     /// damage effect is this target's damage) or `area_collapsed` (a later
     /// area effect replaced its pool in the legacy collapse).
     pub(super) fn finish(mut self) -> (Vec<NvpDamage>, Vec<(i32, &'static str)>) {
-        if self.area_ids.is_empty() {
+        let (health, focus) = (self.area_health, self.area_focus);
+        // Each pool keeps its own QR provenance: when the collapsed Health
+        // and Focus came from effects with different `EF_DontUseQR` policies,
+        // they resolve as two entries, so a flagged pool is never rolled.
+        let plan = area_damage(
+            health.is_some(),
+            focus.is_some(),
+            self.direct_single,
+            health.is_some_and(|h| h.2),
+            focus.is_some_and(|f| f.2),
+        );
+        if plan == AreaDamage::Nothing {
             return (self.singles, Vec::new());
         }
-        if self.direct_single {
+        if plan == AreaDamage::LeftToFanOut {
             let left = self
                 .area_ids
                 .iter()
@@ -118,11 +130,8 @@ impl NvpPlanner {
             .map(|&id| (id, REASON_AREA_COLLAPSED))
             .collect();
 
-        // Each pool keeps its own QR provenance: when the collapsed Health
-        // and Focus came from effects with different `EF_DontUseQR` policies,
-        // they resolve as two entries, so a flagged pool is never rolled.
-        match (self.area_health, self.area_focus) {
-            (Some(h), Some(f)) if h.2 == f.2 => self.singles.push(NvpDamage {
+        match (health, focus) {
+            (Some(h), Some(f)) if plan == AreaDamage::OneEntry => self.singles.push(NvpDamage {
                 effect_id: (h.1 == f.1).then_some(h.1),
                 health: h.0,
                 focus: f.0,

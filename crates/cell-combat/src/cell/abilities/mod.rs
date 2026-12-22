@@ -43,6 +43,9 @@ mod deployable;
 mod dispatch;
 mod effect_plan;
 mod effect_routing;
+mod effect_rules_kernel;
+#[cfg(test)]
+mod effect_rules_kernel_tests;
 #[cfg(test)]
 mod enumerations_xml;
 mod loot_drop;
