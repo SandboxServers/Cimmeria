@@ -45,7 +45,8 @@ export async function runNotice({ env, gh, map = loadMap(), say = console.log })
     return { action, exit };
   };
   if (env.FACTORY_MODE !== 'triage') return out('skip-mode');
-  if (env.FACTORY_PAUSED_SNAPSHOT !== '0') return out('skip-paused');
+  const policy = loadPolicy(env);
+  if (env.FACTORY_PAUSED_SNAPSHOT !== '0' || policy.paused) return out('skip-paused');
   const n = String(env.ISSUE_NUMBER ?? '');
   if (!/^[1-9][0-9]{0,9}$/.test(n)) return out('bad-issue', 1);
 
@@ -67,7 +68,7 @@ export async function runNotice({ env, gh, map = loadMap(), say = console.log })
     form: identifyForm(parseSections(issue.body), issue, map).form,
     inputHash: inputHash(issue.body, issue.title),
     missing: gate.missing,
-    optInLabel: loadPolicy().optInLabel,
+    optInLabel: policy.optInLabel,
   });
   if (plan.action === 'create') {
     await api.req('POST', `/repos/{repo}/issues/${n}/comments`, { body: plan.body });
