@@ -174,6 +174,7 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   const { conflicts } = JSON.parse(readFileSync(join(work, 'conflicts.json'), 'utf8'));
   const done = await withModel(w.exec, () => runModel({
     role: 'implementer', brief, feedback, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, conflicts,
+    inputs: { brief: sha256File(join(w.root, 'code-brief', 'brief.json')) },
   }));
   collect({ repoDir: w.dir, baseSha: w.base, out: work });
   resetTree(w.dir);
@@ -182,7 +183,7 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   return { done, exported };
 }
 
-/** The SHA-256 of a file's bytes as hex: the hash the reviewer's run.json records for that input. */
+/** The SHA-256 of a file's bytes as hex: the hash a run.json records for that input. */
 function sha256File(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }

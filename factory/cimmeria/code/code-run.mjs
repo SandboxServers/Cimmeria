@@ -72,8 +72,8 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
   };
   const finish = (state, code = null, detail = null, result = null) => {
     Object.assign(run, { state, code, detail: detail === null ? null : firstLine(detail) });
-    // The implementer's outputs are hashed here, after its result file is written.
-    if (role === 'implementer') run.outputs = { patch: hashOf(join(out, 'changes.patch')), result: hashOf(join(out, OUTPUT[role])) };
+    // The implementer's result is hashed here, after it is written. The patch does not exist yet: the collect step writes it.
+    if (role === 'implementer') run.outputs = { result: hashOf(join(out, OUTPUT[role])) };
     writeFileSync(join(out, 'run.json'), JSON.stringify(run, null, 2));
     return state === 'done' ? { state, result } : { state, code, detail: run.detail };
   };

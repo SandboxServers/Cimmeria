@@ -278,7 +278,7 @@ test('R4-46 the reviewer\'s run.json records the SHA-256 of each input file it r
   });
 });
 
-test('R4-46 the implementer\'s run.json hashes its brief and result, and its patch is null until collect writes it', () => {
+test('R4-46 the implementer\'s run.json hashes its brief and its result, and names no patch', () => {
   withScratch(({ workspace, out }) => {
     const brief = join(workspace, 'brief.json');
     writeFileSync(brief, JSON.stringify(BRIEF));
@@ -287,7 +287,7 @@ test('R4-46 the implementer\'s run.json hashes its brief and result, and its pat
     assert.deepEqual(got, { state: 'done', result: RESULT });
     const run = readJson(join(out, 'run.json'));
     assert.deepEqual(run.inputs, { ...NO_HASHES, brief: sha(readFileSync(brief)) });
-    assert.deepEqual(run.outputs, { patch: null, result: sha(readFileSync(join(out, 'result.json'))) });
+    assert.deepEqual(run.outputs, { result: sha(readFileSync(join(out, 'result.json'))) });
   });
 });
 

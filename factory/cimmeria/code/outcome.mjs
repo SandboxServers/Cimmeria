@@ -44,24 +44,27 @@ function runOf(dir) {
 }
 
 /**
- * handoffCheck: whether the reviewer read this round's files. With a review, the reviewer's run.json must hold the brief
- * hash and the patch hash computed here, and the implementer's run.json must agree with the patch when it recorded one.
- * Returns 'BAD_HANDOFF' on a difference or a missing hash, else null.
+ * handoffCheck: whether both runs read this round's files. With a review, both run.json files must hold the brief hash
+ * computed here, and the reviewer's must hold the patch hash computed here. Returns 'BAD_HANDOFF' on a difference or a
+ * missing hash, and logs which check failed, else null.
  */
 export function handoffCheck({ review, briefHash, patchHash, codeRun, reviewRun }) {
   if (!review) return null;
   const same = (got, want) => typeof want === 'string' && HASH.test(want) && got === want;
-  if (!codeRun || !same(reviewRun?.inputs?.patch, patchHash) || !same(reviewRun?.inputs?.brief, briefHash)) return 'BAD_HANDOFF';
-  const recorded = codeRun.outputs?.patch;
-  if (typeof recorded === 'string' && recorded !== patchHash) return 'BAD_HANDOFF';
-  return null;
+  let failed = null;
+  if (!same(codeRun?.inputs?.brief, briefHash)) failed = 'the brief hash of the implementer differs or is missing';
+  else if (!same(reviewRun?.inputs?.brief, briefHash)) failed = 'the brief hash of the reviewer differs or is missing';
+  else if (!same(reviewRun?.inputs?.patch, patchHash)) failed = 'the patch hash of the reviewer differs or is missing';
+  if (failed === null) return null;
+  console.error(`factory: outcome: handoff check failed: ${failed}`);
+  return 'BAD_HANDOFF';
 }
 
 /** The round's build line: the plan (when there is one), the patch, and the patch the review read, each in 12 characters. */
 function builtLine({ plan, patchHash, reviewedHash }) {
   const short = (hash) => (typeof hash === 'string' && HASH.test(hash) ? hash.slice(0, 12) : 'none');
   const parts = [];
-  if (plan !== null && plan !== undefined) parts.push(`plan ${createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12)}`);
+  if (plan !== null && plan !== undefined) parts.push(`plan ${short(plan.sha)}`);
   parts.push(`patch ${short(patchHash)}`);
   if (reviewedHash !== undefined) parts.push(`reviewed patch ${short(reviewedHash)}`);
   return `Built from ${parts.join(', ')}.`;

@@ -30,7 +30,7 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
  * The round's files on disk: the brief, the implementer's changes.patch and run.json, and the reviewer's run.json.
  * The hashes are those the programs write, so a review that read these files passes the handoff check.
  */
-function roundFiles({ patchText = PATCH_TEXT, reviewPatch = sha(PATCH_TEXT), reviewBrief = sha(JSON.stringify(BRIEF)) } = {}) {
+function roundFiles({ patchText = PATCH_TEXT, reviewPatch = sha(PATCH_TEXT), reviewBrief = sha(JSON.stringify(BRIEF)), codeBrief = sha(JSON.stringify(BRIEF)), codeRun = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'r4-46-round-'));
   const briefFile = join(root, 'brief.json');
   const codeDir = join(root, 'code-r0');
@@ -40,7 +40,7 @@ function roundFiles({ patchText = PATCH_TEXT, reviewPatch = sha(PATCH_TEXT), rev
   writeFileSync(briefFile, JSON.stringify(BRIEF));
   writeFileSync(join(codeDir, 'changes.patch'), patchText);
   const inputs = { brief: sha(JSON.stringify(BRIEF)), patch: null, result: null, feedback: null };
-  writeFileSync(join(codeDir, 'run.json'), JSON.stringify({ role: 'implementer', inputs, outputs: { patch: sha(patchText), result: null } }));
+  if (codeRun) writeFileSync(join(codeDir, 'run.json'), JSON.stringify({ role: 'implementer', inputs: { ...inputs, brief: codeBrief }, outputs: { result: null } }));
   writeFileSync(join(reviewDir, 'run.json'), JSON.stringify({ role: 'reviewer', inputs: { ...inputs, brief: reviewBrief, patch: reviewPatch } }));
   return { briefFile, codeDir, reviewDir };
 }
@@ -339,18 +339,24 @@ test('hostile evidence is defused in the round comment table', async () => {
   assert.doesNotMatch(body, /`code`/);
 });
 
-test('a review of another patch or brief, or with no hash, is a bad handoff even when it passes', async () => {
+test('a review of another patch or brief, or with no hash, is a bad handoff even when it passes', async (t) => {
   const cases = [
-    ['another patch', roundFiles({ reviewPatch: sha('other patch') })],
-    ['another brief', roundFiles({ reviewBrief: sha('other brief') })],
-    ['no patch hash', roundFiles({ reviewPatch: null })],
+    ['another patch', roundFiles({ reviewPatch: sha('other patch') }), 'patch hash of the reviewer'],
+    ['no patch hash', roundFiles({ reviewPatch: null }), 'patch hash of the reviewer'],
+    ['another brief', roundFiles({ reviewBrief: sha('other brief') }), 'brief hash of the reviewer'],
+    ['no brief hash', roundFiles({ reviewBrief: null }), 'brief hash of the reviewer'],
+    ['another implementer brief', roundFiles({ codeBrief: sha('other brief') }), 'brief hash of the implementer'],
+    ['no implementer run.json', roundFiles({ codeRun: false }), 'brief hash of the implementer'],
   ];
-  for (const [name, files] of cases) {
+  const logged = t.mock.method(console, 'error', () => {});
+  for (const [name, files, reason] of cases) {
+    logged.mock.resetCalls();
     const { calls, raw } = stubRaw();
     const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
     const outDir = join(mkdtempSync(join(tmpdir(), 'r4-46-bad-')), 'round');
     const decision = await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review: PASS, ci: GREEN, log: '', outDir, fixRounds: 2, files });
     assert.deepEqual(decision, { outcome: 'stopped', code: 'BAD_HANDOFF' }, name);
+    assert.deepEqual(logged.mock.calls.map((c) => c.arguments), [[`factory: outcome: handoff check failed: the ${reason} differs or is missing`]], name);
     assert.equal(writes(calls)[0].method, 'POST', name);
   }
 });
@@ -371,8 +377,10 @@ test('a plan in the brief adds its short hash to the build line', async () => {
   const { calls, raw } = stubRaw();
   const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
   const outDir = join(mkdtempSync(join(tmpdir(), 'r4-46-plan-')), 'round');
-  const plan = { steps: ['Keep the path.'] };
+  const plan = { sha: sha('the posted plan record'), data: { approach: 'Keep the path.' }, base_sha: 'b'.repeat(40), comment_id: 9, checks: [] };
   await finish({ gh, brief: { ...BRIEF, plan }, round: 0, pr: 12, review: PASS, ci: GREEN, log: '', outDir, fixRounds: 2 });
-  const body = writes(calls)[0].body.body;
-  assert.match(body, new RegExp(`Built from plan ${sha(JSON.stringify(plan)).slice(0, 12)}, patch `));
+  await finish({ gh, brief: { ...BRIEF, plan: { ...plan, sha: 'not a hash' } }, round: 0, pr: 12, review: PASS, ci: GREEN, log: '', outDir, fixRounds: 2 });
+  const [first, second] = writes(calls).filter((c) => c.method === 'POST').map((c) => c.body.body);
+  assert.match(first, new RegExp(`Built from plan ${plan.sha.slice(0, 12)}, patch `));
+  assert.match(second, /Built from plan none, patch /);
 });
