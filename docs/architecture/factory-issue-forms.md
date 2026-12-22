@@ -20,7 +20,7 @@ Blank issues are off on the web form. An issue created with `gh` or the API can 
 | wave | human | - | Wave number | none | Wave |
 
 - **Strict:** any missing or bad required field refuses the issue. No model runs.
-- **Soft:** nothing is refused. The gaps are listed and force `needs_spec`, so the spec-writer fills them. `What happened` is the only field the web form requires.
+- **Soft:** nothing is refused. The gaps are listed and force `needs_spec`. No spec-writer runs today, because the factory only triages, so a person fills them. `What happened` is the only field the web form requires.
 - **Human:** the factory never works on these. Admission refuses them with `UNSUPPORTED_KIND`.
 - **Freeform:** a body no form matches. It is treated as soft, with one `template` gap, and is never refused for its shape.
 
@@ -47,7 +47,7 @@ The form is chosen by issue type, then by the body's first `###` heading, then b
 
 Only `###` lines are headings. `#`, `##`, `####` and fenced lines are content, so a body written with `##` headings has no fields at all. The first section with a given heading wins; a repeat is reported as `duplicate`.
 
-A field is empty when it is blank, `_No response_`, only HTML comments, or one of `none`, `n/a`, `na`, `-` and `tbd`, unless the map says `none` is a valid answer there. `Description` needs at least 20 non-space characters.
+A field is empty when it is blank, `_No response_`, only HTML comments, or one of `none`, `n/a`, `na`, `-` and `tbd`, unless the map says `none` is a valid answer there. The main text field (`Description`, `What happened` on a bug, `Question` on research) needs at least 20 non-space characters; a shorter one is `invalid`.
 
 | Reason | Meaning |
 |---|---|
@@ -112,14 +112,14 @@ It does nothing in mode `off`, while paused, or with no bot login. The comment t
 wave-review: ship docs/analysis/<campaign>/worknotes/<report>.md
 ```
 
-The word is `ship`, `fix` or `decision`, and the report path is optional. The line must start the line, outside code fences and HTML comments. The latest verdict wins. A `ship` no longer counts once a child reopens after it, when a child's reopen time cannot be read, or when a child belongs to another repository.
+The word is `ship`, `fix` or `decision`, and the report path is optional. `wave-review:` must start its line, outside code fences and HTML comments. A `ship` followed by anything but a report path does not count. The latest verdict wins. A `ship` no longer counts once a child reopens after it, when a child's reopen time cannot be read, or when a child belongs to another repository.
 
 **What it writes, when it may write.** It ticks boxes under `### Packets` (wave) or `### Waves` (campaign) and refuses any other body change. It keeps one progress comment marked `<!-- cimmeria-factory:rollup v=1 parent=N -->`. If a child reopens, it reopens the parent only when the factory closed it, then checks the campaign once. A parent that a person closed is never reopened.
 
-A failed read stops the run before it writes anything.
+A failed read of a parent stops its rollup before anything is written to that parent.
 
 ## What does not work yet
 
-- **There is no lab gate.** `Lab usage` is recorded, but no code acts on it. Nothing adds `needs-lab-slot`, and a `lab-approval:` comment has no effect. Lab use still needs a person's word.
+- **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Triage may propose the `needs-lab-slot` label, and no code acts on that label. A `lab-approval:` comment has no effect. Lab use still needs a person's word.
 - **The rollup has never written to GitHub.** It is tested offline only.
 - **One rollup rule is undecided (D-IT21).** A child closed by its own author, who has no write access, counts as done today. The owner has to rule on this before `FACTORY_ROLLUP` is set.
