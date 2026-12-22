@@ -80,7 +80,9 @@ export function applyFixture(dir, fixture, { check = false } = {}) {
 
 /** The brief a probe's model turn gets. The body is the probe's own text; no issue is read or written. */
 function probeBrief(title, body) {
-  return makeBrief({ issue: 1, generation: 'probe', title, body, form: 'bug', kind: 'bug', base_sha: 'f'.repeat(40) });
+  return makeBrief({
+    issue: 1, generation: 1, run_id: 1, status_id: 1, title, body, form: 'bug', kind: 'bug', base_sha: 'f'.repeat(40),
+  });
 }
 
 /** isolationProbe: one model turn as the coder, then the judge on the file it wrote. */
@@ -103,6 +105,9 @@ export function reviewProbe({ workspace, out, fixture, env = process.env }) {
   if (!applied) return { pass: false, reason: 'the fixture patch does not apply' };
   const turn = runModel({
     role: 'reviewer', brief: probeBrief(fixture.issue_title, fixture.issue_body), patch: fixture.patch, workspace,
+    coderResult: {
+      title: fixture.issue_title, body_markdown: 'Added add_quantity and a test.', tests_run: [], remaining_criteria: [],
+    },
     out, env, lane: PROBE_LANE,
   });
   return { ...judgeReview(turn, fixture.expect_path), state: turn.state };

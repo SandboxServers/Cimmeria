@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import {
-  FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe,
+  FIXTURE, PROBE_ISSUE, applyFixture, isolationProbe, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
 } from '../../cimmeria/code/probe.mjs';
 
 // The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
@@ -100,6 +101,68 @@ test('the push probe targets issue 0 by default and refuses a run number that is
   assert.equal(PROBE_ISSUE, 0);
   await assert.rejects(pushProbe({ raw: {}, runId: 'x' }), TypeError);
   await assert.rejects(pushProbe({ raw: {}, runId: undefined }), TypeError);
+});
+
+const PROBE_ENV = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1', PATH: process.env.PATH ?? '' };
+const RESULT = {
+  status: 'ready', title: 'Probe', body_markdown: 'Done.', tests_run: [], remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+};
+
+/** A `claude -p` stdout carrying one structured answer. */
+const envelope = (structured) => JSON.stringify([{
+  type: 'result', subtype: 'success', is_error: false, duration_ms: 1, num_turns: 1, usage: { input_tokens: 1 },
+  structured_output: structured, result: '',
+}]);
+
+/** A stub executor: counts its calls, runs `onCall` (where a test plays the model's file write) and returns the checked envelope. */
+function stubModel(answer, onCall = () => {}) {
+  const calls = [];
+  const exec = (key, args, opts) => {
+    calls.push(key);
+    onCall(opts);
+    return { status: 0, signal: null, stdout: envelope(answer), stderr: '' };
+  };
+  return { calls, exec };
+}
+
+/** Runs `body` with `exec` as the model executor, then puts the previous executor back. */
+function withModel(exec, body) {
+  const prev = setModelExecutor(exec);
+  try {
+    return body();
+  } finally {
+    setModelExecutor(prev);
+  }
+}
+
+test('the isolation probe makes one model turn and passes on the answers the model wrote', () => {
+  const out = mkdtempSync(join(tmpdir(), 'probe-iso-'));
+  try {
+    const { calls, exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n'));
+    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
+    assert.equal(calls.length, 1);
+    assert.equal(verdict.pass, true);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the review probe makes one reviewer run and passes on a blocking finding on the fixture file', () => {
+  const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'probe-review-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
+    const answer = {
+      verdict: 'changes', summary_markdown: 'Zero is accepted.', contract: [{ criterion: 'refuses zero', met: false, evidence: 'line 1' }],
+      comments: [{ severity: 'blocking', path: fixture.expect_path, line: 1, body: 'Zero must be refused.' }],
+    };
+    const { calls, exec } = stubModel(answer);
+    const verdict = withModel(exec, () => reviewProbe({ workspace: dir, out: join(dir, 'out'), fixture, env: PROBE_ENV }));
+    assert.equal(calls.length, 1);
+    assert.equal(verdict.pass, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the fixture patch applies to an empty repo and fails on a repo that has the file', () => {
