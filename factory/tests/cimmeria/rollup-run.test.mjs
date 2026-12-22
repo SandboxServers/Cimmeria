@@ -185,7 +185,8 @@ test('a child reopened under a wave the factory closed reopens the wave and casc
   w.comments.set(2, [{ id: 601, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=2 closed-by=factory -->\n2 of 2 packets done.', created_at: T1, html_url: url(601) }]);
   w.comments.set(1, [{ id: 602, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=1 closed-by=factory -->\n1 of 1 waves done.', created_at: T1, html_url: url(602) }]);
   w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
-  const { result, sent } = await run(w, { event: issueEvent(12) });
+  const { result, sent, lines } = await run(w, { event: issueEvent(12) });
+  assert.ok(lines.includes('rollup: #1 campaign, closed; children: #2 open; complete: no'));
   assert.equal(result.action, 'reopened');
   assert.ok(sent.some(([m, p, b]) => m === 'PATCH' && p === '/repos/{repo}/issues/2' && b.state === 'open'));
   assert.ok(sent.some(([m, p, b]) => m === 'PATCH' && p === '/repos/{repo}/issues/1' && b.state === 'open'));
@@ -319,6 +320,7 @@ test('a child from another repo has its events unread and voids the ship', async
   assert.ok(gh.calls.some(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/11/events'));
   assert.notEqual(result.action, 'closed');
   assert.ok(lines.some((line) => line.includes('another repo')));
+  assert.ok(lines.includes('rollup: #2 wave, open; children: #11 done, #12 done (other repo); verdict: pending; complete: no'));
 });
 
 test('a failed permission read on a later wave-review fails closed and writes nothing', async () => {
@@ -457,6 +459,7 @@ test('a childless wave is written only when it already has a progress comment', 
   const first = await run(w);
   assert.deepEqual(first.sent, []);
   assert.equal(first.result.action, 'unchanged');
+  assert.ok(first.lines.includes('rollup: #3 wave, open; children: none; verdict: pending; complete: no'));
   w.comments.set(3, [{ id: 603, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=3 -->\nold', created_at: T1, html_url: url(603) }]);
   const second = await run(w);
   assert.deepEqual(second.sent.map(([m, p]) => `${m} ${p}`), ['PATCH /repos/{repo}/issues/comments/603']);

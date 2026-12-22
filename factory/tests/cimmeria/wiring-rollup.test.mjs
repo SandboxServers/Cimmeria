@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evalExpr, jobIf } from '../../cimmeria/workflow-guards.mjs';
 
@@ -138,4 +140,14 @@ test('dispatch: the issue input is a required string', () => {
 
 test('triggers: closed and reopened issues, created comments, and dispatch', () => {
   assert.match(yaml, /^on:\n {2}issues:\n {4}types: \[closed, reopened\]\n {2}issue_comment:\n {4}types: \[created\]\n {2}workflow_dispatch:$/m);
+});
+
+test('cli: the run lines and the action reach the step summary', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'rollup-cli-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const summary = join(dir, 'summary.md');
+  // An empty bot login stops the run before any request.
+  const env = { ...process.env, GH_TOKEN: 'unused', GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_EVENT_PATH: '', GITHUB_STEP_SUMMARY: summary, FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', FACTORY_BOT_LOGIN: '' };
+  execFileSync(process.execPath, [resolve(root, 'factory/cimmeria/rollup-run.mjs')], { env, stdio: 'pipe' });
+  assert.equal(readFileSync(summary, 'utf8'), '- rollup: FACTORY_BOT_LOGIN is not set\n- rollup: off\n');
 });
