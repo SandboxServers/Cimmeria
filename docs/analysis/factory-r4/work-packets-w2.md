@@ -68,7 +68,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-07-factory.log"; npm run test:fact
 ## R4-08: admission
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S (the largest of the wave; if it passes 40k tokens, commit the checks and return `blocked context`)
-- **Worktree, branch, base:** `r4-08`, `factory-r4/r4-08-admit`, from `origin/main`
+- **Worktree, branch, base:** `r4-08`, `factory-r4/r4-08-admit`, from `origin/main`; once R4-07 is in `factory-r4/w2`, `ops` merges that branch in before the coder starts
 - **Files:** new `factory/cimmeria/code/admit.mjs`, `factory/tests/cimmeria/code-admit.test.mjs`.
 
 **Contract**
@@ -93,20 +93,21 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha })
 11. Make the brief: a new branch from `branchFor`, or the prior branch. `base_sha` is `baseSha` (the job's checkout of `main`).
 12. Post the status comment with `state=running round=0` and put its id in `brief.status_id`.
 
-For a stop that is not silent, post a status comment with `state=stopped` and `stopText(code)`. For `ALREADY_RUNNING` do **not** touch the running comment; post a separate one.
+For a stop that is not silent, post one plain comment on the issue: `cleanText(<stopText(code), then any details>, 4000)`. For `ALREADY_RUNNING` the details are the `html_url` of the run read in check 8. The comment has **no** `cimmeria-factory:code` marker, so do not use `renderStatus`, and no stop edits an existing comment. `latestStatus` takes the newest marker comment, so a refusal with a marker would hide a live build from checks 8 and 9 and from the sweep. Step 12 is the only place that posts a marker.
 
 `main` writes `brief.json` to `--out` and sets the outputs `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`.
 
 **Test:** one table, with a stub `raw` that records requests.
 
 1. The good path writes exactly one comment and gives a brief that passes `checkBrief`.
-2. One row for each stop above, with its code. A silent stop makes no write.
+2. One row for each stop above, with its code. A silent stop makes no write. Any other stop makes exactly one, a new comment for which `parseStatus` gives null.
 3. A status comment that says `running` with a finished run starts; one with a live run stops, whatever the label generation. This is the label-bypass case.
 4. A forged status comment by another login is ignored.
 5. A lost push (branch, no pull request) gives `prior.pr: null` and the branch's head. A branch whose pull request was merged is not reused.
 6. A comment by someone who is not an approver is not in `prior.comments`.
+7. With a live run, a second label is refused with `ALREADY_RUNNING` and the comment links that run. Keep that refusal in the stub, by the bot's login and with a higher id, and send a third label: `ALREADY_RUNNING` again. Then the same with a `NOT_OPTED_IN` refusal in place of the first one.
 
-**Fails on revert:** drop check 8 and test 3 fails; drop check 7 and its row starts.
+**Fails on revert:** drop check 8 and test 3 fails; drop check 7 and its row starts; post the refusal with `renderStatus` and tests 2 and 7 fail.
 
 **Commands**
 
@@ -151,7 +152,7 @@ CLI: `node <control>/factory/cimmeria/code/code-run.mjs --role implementer|revie
 2. `rules` is `plugins/cimmeria-factory/rules/coding.md` read relative to this file's own location (the control copy), never from the workspace.
 3. Build the prompt (R4-07) with `randomBytes(8).toString('hex')` as the nonce.
 4. Arguments: `runArgs(stage.agent, {}, { model, effort, 'max-turns': maxTurns }, schemaText)` from `factory/commands/run.mjs`. It already sets the plugin folder of the control copy, `--dangerously-skip-permissions`, `--setting-sources user` and `--strict-mcp-config`. Do not add or drop an argument.
-5. `const key = modelKey(stage.agent, { type: 'issue', number: brief.issue, generationId: brief.generation })`; look at `modelKey` for the exact subject fields. Call `grantModelRun(key)`, then `spawnModel(key, args, { cwd: workspace, env: codeEnv(env, stage.agent), input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: false, allowDenials: true }, loadPolicy(env))`.
+5. `const key = modelKey(stage.agent, { type: 'issue', number: brief.issue, generation: { id: brief.generation } })`. Call `grantModelRun(key)`, then `spawnModel(key, args, { cwd: workspace, env: codeEnv(env, stage.agent), input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: false, allowDenials: true }, loadPolicy(env))`.
 6. Parse with `extractStructured`, then `validate` against the schema. A refusal, a non-zero status or a missing result is `MODEL_FAILED`; a schema error is `BAD_RESULT`; `status: 'blocked'` is `MODEL_BLOCKED`, and the result is still written.
 7. Write `result.json` or `review.json`, and always `run.json`: the contract's fields plus `state`, `code`, and `denials` as `{ count, shapes: [first 5 from denialShape] }`. `detail` holds the error's first line, at most 300 characters. Never write or print the prompt, the transcript or a denial's text.
 
@@ -210,7 +211,7 @@ export function exportHandoff({ from, to, names, maxBytes })                    
 - `prepare`: `HEAD` must be `baseSha` and the tree clean, else throw. With `patchFile` (a fix round, or the reviewer): `git apply --3way --whitespace=nowarn`. With `priorHead` (a continuation; the workflow has fetched it): find `git merge-base <baseSha> <priorHead>`, write `git diff --binary --full-index <merge-base> <priorHead>` to a temp file, and apply it the same way. Paths left unmerged (`git diff --name-only --diff-filter=U -z`) go to `conflicts`. Then `git reset -q`, so the markers stay in the files and the index is clean. An apply that fails without conflicts throws. Use `gitPlain` from `tree.mjs` for every call (R4-06 is on `main` by now).
 - `collect`: with a private `GIT_INDEX_FILE`: `read-tree <baseSha>`, `add -A`, then `diff --cached --binary --full-index --no-ext-diff --no-textconv <baseSha>` to `out/changes.patch`. `.gitignore` applies, so `target/` stays out.
 - `exportHandoff`: for each name, `lstat` in `from`; it must be a regular file with one hard link and at most `maxBytes`; copy it to `to`. Any other entry in `from` is ignored. Text that matches a `CREDENTIAL_PATTERNS` entry of `handoff.mjs` refuses the whole handoff, naming the file and the pattern's index only. JSON files must parse.
-- The CLI for `export` also sets the outputs `state` and `code`: from `run.json`, or `stop` and `BAD_HANDOFF`, or `stop` and `MODEL_FAILED` when `run.json` is missing. A `code` that is not in `STOPS` becomes `MODEL_FAILED`.
+- The CLI for `export` passes `LANE.caps.patchBytes` as `maxBytes`, the same limit `buildTree` applies. It also sets the outputs `state` and `code`: from `run.json`, or `stop` and `BAD_HANDOFF`, or `stop` and `MODEL_FAILED` when `run.json` is missing. A `code` that is not in `STOPS` becomes `MODEL_FAILED`.
 
 **Test** (real `git` in temp folders)
 
@@ -267,7 +268,7 @@ export async function issueUnchanged({ raw, brief })
 2. `buildTree({ repoDir, baseSha: brief.base_sha, patchFile })`. Pass its code on.
 3. `gateChange({ raw: parseRaw(raw), numstat: parseNumstat(numstat) }, { caps: lane.caps })`. On a refusal return the first stop's code, with every stop's code and path in `detail` (at most 20). **No write has happened yet.** A throw from the parsers or the gate is not caught here: the program exits 1 before any write.
 4. Expected branch state. `expected` is `previousHead` in a later round, `brief.prior.head_sha` in a continuation's round 0, or none. `GET /git/ref/heads/<branch>`: with `expected`, its sha must equal it; with none, it must be 404. Otherwise `BRANCH_MOVED`.
-5. For each added or modified raw entry: read the blob with `gitPlain(['cat-file', 'blob', sha], { buffer: true })`, `POST /git/blobs` as base64, and compare the returned sha. Four at a time at most.
+5. For each added or modified raw entry: read the blob with `gitPlain(repoDir, ['cat-file', 'blob', sha], { buffer: true })`, `POST /git/blobs` as base64, and compare the returned sha. Four at a time at most.
 6. `POST /git/trees` with `base_tree` (the tree of `base_sha`) and entries `{ path, mode, type: 'blob', sha }`, `sha: null` for a delete. The returned sha must equal the local `tree`, else `TREE_MISMATCH`.
 7. `POST /git/commits`. Parents: `[base_sha]` for a new branch; `[previousHead]` for a later round; `[prior.head_sha, base_sha]` for a continuation's round 0. Message: the result's `title` cut to 72 characters with control characters removed, a blank line, `Issue: #<n>`, `Factory-Run: <run id>`. No author or committer field, so GitHub signs it as the App.
 8. `POST /git/refs`, or `PATCH` with `force: false`. A 422 is `BRANCH_MOVED`.
@@ -445,18 +446,21 @@ export async function sweep({ gh, raw, policy, lane })     // -> [{ issue, code 
 
 - A missing `review.json` counts as `MODEL_FAILED`: `stopped`, never `ready`.
 - `finishRound` posts one pull request comment for the round: the verdict, the contract table, the findings as `path:line`, and the CI result with links. It then updates the status comment: `ready`, `stopped`, or `running` with the next round's number. Model text goes through `cleanText` from `status.mjs`.
-- `stopNote` is the CLI `node outcome.mjs stop ...`, used when the coder or the push stopped. For `MODEL_BLOCKED` it lists `blocked_reason` and `open_decisions`. For a gate stop it lists codes and paths. It ends with how to go on: fix the issue text, then remove and add `factory:build`.
+- `stopNote` is the CLI `node outcome.mjs stop ...`, used when the coder or the push stopped. `gh` is `codeClient(raw, 'outcome', { issue: brief.issue, statusId: brief.status_id, pr })`, with `pr` null when there is none. It makes two writes, in this order:
+  1. It edits the status comment `brief.status_id` to `state=stopped`: `renderStatus` with `issue`, `gen` = `brief.generation`, `run` = `brief.run_id`, `round`, `pr` or 0, the text `stopText(code)` and the run link. Without this the comment says "writing the change" until the sweep gives the wrong reason, `RUN_DIED`.
+  2. It posts the note as a new comment on the issue, through `cleanText` and with no marker.
+- The note: for `MODEL_BLOCKED` it lists `blocked_reason` and `open_decisions`. For a gate stop it lists codes and paths. It ends with how to go on: fix the issue text, then remove and add `factory:build`.
 - `sweep`: `laneRefusal`'s `LANE_DISABLED` ends it. For open issues with `lane.label` whose latest status is `running` and whose run is `completed` or 404, set the status to `stopped` with `RUN_DIED`. A run that cannot be read is left alone. It never starts anything and never removes a label.
 
 **Test**
 
 1. Every row of the table, plus a `pass` that carries a blocking comment (it is `changes`), plus a missing review.
 2. `finishRound` in each outcome: which comments are written, and the marker's fields.
-3. `stopNote` for `MODEL_BLOCKED` and `PROTECTED_PATH`.
+3. `stopNote` for `MODEL_BLOCKED` with no pull request and `PROTECTED_PATH` with one. Each makes exactly two writes: the `PATCH` of `brief.status_id`, whose body parses to `state=stopped` with the brief's `gen` and `run`, the round, and `pr` 0 or the number; then the note, for which `parseStatus` gives null.
 4. The feedback leaves out nits and keeps the end of the log.
 5. The sweep: dead run, live run, unreadable run, `ready` status, forged comment. Only the first is changed.
 
-**Fails on revert:** treat a missing review as a pass, and test 1 fails.
+**Fails on revert:** treat a missing review as a pass, and test 1 fails; drop `stopNote`'s first write, and test 3 fails.
 
 **Commands**
 

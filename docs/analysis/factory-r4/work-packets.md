@@ -7,11 +7,11 @@
 
 - **Waves 1 to 3 ship as one pull request each**, from an integration worktree. `mk-worktree.ps1` always branches from `origin/main`, so every packet worktree starts there. `ops` merges the finished packets into the integration branch with `merge-noff.ps1`, in number order. The wave review runs there. The next wave starts once that pull request has merged.
 - **Integration branches:** wave 1 uses this plan's own branch, `factory-wiring/r4-plan`, so its pull request ships the plan and wave 1 together. Waves 2 and 3 use `factory-r4/w2` and `factory-r4/w3`, made by `ops` with `mk-worktree.ps1`.
-- **A packet that needs a sibling that is not on `main` yet** (R4-09, 16b, 17, 18, 19): `ops` makes its worktree from `origin/main`, then merges the integration branch into it with `merge-noff.ps1` before the coder starts. Its review range starts at the integration branch, not at `origin/main`.
+- **A packet that needs a sibling that is not on `main` yet** (R4-08, 09, 16b, 17, 18, 19): `ops` makes its worktree from `origin/main`, then merges the integration branch into it with `merge-noff.ps1` before the coder starts. Its review range starts at the integration branch, not at `origin/main`.
 - **Wave 1:** all seven in parallel. No two share a file or import each other. Until wave 1 has merged, packet worktrees do not hold this file: give coders and reviewers its absolute path in the `r4-plan` worktree.
 - **What a coder reads:** `## Contract` and its own section, about 160 lines. Not the whole file.
 - **Where a coder reports:** the body of its commit. It writes no report file.
-- **Wave 2:** R4-07, 08, 10, 11, 12, 13 and 14 in parallel. R4-09 starts when R4-07 is merged into the integration branch.
+- **Wave 2:** R4-07, 10, 11, 12, 13 and 14 in parallel. R4-08 and R4-09 start when R4-07 is merged into the integration branch.
 - **Wave 3:** R4-15 beside R4-16, then 17, 18 and 19 one at a time (16, 17 and 18 edit the same test files).
 - Everything merges switched off: `enabled` is `false` in `lane.json` until R4-21, and `FACTORY_CODE` does not exist yet.
 - Reviews: one `packet-reviewer` per packet. R4-01b, R4-02, R4-06, R4-08, R4-11 and R4-16 also get a `network-security-auth` read-only pass, because they are the trust boundary.
@@ -33,7 +33,7 @@ Everything below lives in `factory/cimmeria/code/` unless a path says otherwise.
 | `model-env.mjs` | `codeEnv(env, agent)` |
 | `tree.mjs` | `buildTree({ repoDir, baseSha, patchFile })`, `gitPlain(repoDir, args, opts?)` |
 | `brief.mjs` | `makeBrief(input)`, `checkBrief(brief)`, `branchFor(issue, generation)` |
-| `prompt.mjs` | `implementerPrompt({ brief, feedback, rules, conflicts })`, `reviewerPrompt({ brief, patch, result, rules })` |
+| `prompt.mjs` | `implementerPrompt({ brief, feedback, rules, conflicts, caps, nonce })`, `reviewerPrompt({ brief, patch, result, rules, nonce })` |
 | `admit.mjs`, `code-run.mjs`, `workspace.mjs`, `push.mjs`, `pr.mjs`, `ci-wait.mjs`, `outcome.mjs`, `sweep.mjs` | one job program each, with a testable function and a small `main` block |
 
 ### `lane.json`
@@ -70,7 +70,7 @@ Everything below lives in `factory/cimmeria/code/` unless a path says otherwise.
 
 ### Status comment
 
-One comment by the factory App per `factory:build` generation, edited in place. Its first line is
+One comment by the factory App per admitted `factory:build` generation, edited in place. Only an admitted build has one: a refusal at admission and a stop note are plain comments with no marker, so they never hide the comment of a live build. Its first line is
 
 ```text
 <!-- cimmeria-factory:code v1 issue=2404 gen=900 run=456 state=running round=0 pr=0 -->
@@ -381,13 +381,13 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 - A disposable Linux runner. Use Bash. Search with `grep` and `find`.
 - Run `cargo` directly. The build lane (`lane.ps1`, `lane.sh`) is for shared machines, so skip it. When the issue says "through the build lane", run the same cargo command.
 - PostgreSQL is running with the schema and seeds loaded. `DATABASE_URL` is set.
-- These crates do not build here: `cimmeria-app`, `content-editor`, `scene-editor`, `client-telemetry`, `client-patches`, `lab`. If you change one, say in `tests_run` that you could not compile it. Windows CI checks it.
+- These crates do not build here: `cimmeria-app`, `cimmeria-content-editor`, `cimmeria-scene-editor`, `cimmeria-client-telemetry`, `cimmeria-client-patches`, `cimmeria-lab`. If you change one, say in `tests_run` that you could not compile it. Windows CI checks it.
 - There is no game client, no lab and no GitHub access. If the issue needs one, stop.
 
 ## What you may change
 
 - Anything the issue needs, except the files in the next list. One change to any of them throws the whole run away. If the issue needs one changed, leave it, and put the file and the change it needs in `remaining_criteria`. If nothing useful is left without it, stop.
-  - The factory and the agent setup: `factory/`, `plugins/`, `.github/`, any `.claude/` folder, any `CLAUDE.md` or `AGENTS.md`, `.agents/`, `.codex/`, `.opencode/`, any `.mcp.json`, `.templates/`, `.coderabbit.yaml`.
+  - The factory and the agent setup: `factory/`, `plugins/`, `.github/`, any `.claude/` folder, any `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `AGENTS.override.md`, `.agents/`, `.codex/`, `.opencode/`, any `.mcp.json`, `.mcp.*.json` or `.mcp.json.example`, `.templates/`, `.coderabbit.yaml`.
   - The written rules: `docs/agents/`, `TESTING.md`. Read them; do not edit them.
   - What CI runs and checks: `tools/ci-runners/`, `tools/docs-gen/`, `tools/build-lane/`, `tools/agent-skills/`, `tools/main-red/`, `tools/test-live-db.sh`, `tools/live-db-schema-load.sh`, `package.json`, `package-lock.json`, `.nvmrc`, `.config/`, `.cargo/`, `rust-toolchain.toml`, any `.gitattributes`, `.gitmodules`, `codecov.yml`, `clippy.toml`.
   - Kept out by the repo's rules: `db/scripts/`, `external/`, `game/`, `release/`, `releases/`.
@@ -566,7 +566,7 @@ export function buildTree({ repoDir, baseSha, patchFile })
 - `gitPlain` uses `execFileSync('git', [...])` with an argument array, never a shell. Leading arguments: `-c core.hooksPath=<an empty temp folder>`, `-c core.autocrlf=false`, `-c core.fsmonitor=false`, `-c core.symlinks=false`, `-c core.quotePath=false`. Environment: only `PATH`, `SystemRoot`, `HOME` (a temp folder), `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` (an empty temp file), `GIT_TERMINAL_PROMPT=0`, and `GIT_INDEX_FILE` when given. `maxBuffer` 256 MiB.
 - `buildTree`:
   1. `baseSha` must be 40 hex characters, or throw.
-  2. A patch over 20 MiB, or a zero-byte one: `{ ok: false, code: 'BAD_HANDOFF' }` and `{ ok: false, code: 'EMPTY_CHANGE' }`.
+  2. A patch over `LANE.caps.patchBytes`, or a zero-byte one: `{ ok: false, code: 'BAD_HANDOFF' }` and `{ ok: false, code: 'EMPTY_CHANGE' }`.
   3. A line that starts with `GIT binary patch` or `Binary files `: `BINARY_FILE`.
   4. With a private index file in a temp folder: `read-tree <baseSha>`; `apply --cached --whitespace=nowarn <patchFile>` (a failure is `PATCH_FAILED`, with the first line of stderr as `detail`, at most 200 characters); `write-tree`.
   5. `raw` is `diff-tree -r --raw -z --no-renames --no-abbrev <base tree> <tree>`; `numstat` is `diff-tree -r --numstat -z -M <base tree> <tree>`, both as text.

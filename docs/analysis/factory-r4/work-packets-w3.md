@@ -35,7 +35,7 @@ These come from tests in `factory/tests/cimmeria/` that scan every workflow.
 3. **Exhausted:** three rounds of `changes` end in `ROUNDS_EXHAUSTED`, with the pull request open.
 4. **Protected path:** the model edits `factory/x.mjs`. No ref, no pull request, and a stop note that names the path.
 5. **Continuation:** after case 3, `main` moves and the label is added again. Same pull request, a two-parent commit, no force.
-6. **Double label:** the label is added again while the run is live. `ALREADY_RUNNING`, and the first run still finishes.
+6. **Double label:** the label is added twice more while the run is live. `ALREADY_RUNNING` both times, and the first run still finishes.
 7. **Lost push:** the push works and the pull request step never runs. A new label picks up the branch.
 8. **Kill switches:** with `FACTORY_CODE` unset, and with the pause set before the push, no write follows.
 9. Across all cases, the set of `METHOD path` pairs per job is a subset of the table in R4-01b.

@@ -8,8 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { LANE } from './lane.mjs';
 
-const MAX_PATCH_BYTES = 20 * 1024 * 1024;
+const MAX_PATCH_BYTES = LANE.caps.patchBytes;
 const MAX_BUFFER = 256 * 1024 * 1024;
 const DETAIL_MAX = 200;
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -76,7 +77,7 @@ export function buildTree({ repoDir, baseSha, patchFile }) {
   }
   const patchPath = resolve(patchFile);
   const size = statSync(patchPath).size;
-  if (size > MAX_PATCH_BYTES) return { ok: false, code: 'BAD_HANDOFF', detail: 'patch over 20 MiB' };
+  if (size > MAX_PATCH_BYTES) return { ok: false, code: 'BAD_HANDOFF', detail: `patch over ${MAX_PATCH_BYTES} bytes` };
   if (size === 0) return { ok: false, code: 'EMPTY_CHANGE', detail: 'patch is empty' };
   if (BINARY_RE.test(readFileSync(patchPath, 'utf8'))) {
     return { ok: false, code: 'BINARY_FILE', detail: 'patch changes a binary file' };

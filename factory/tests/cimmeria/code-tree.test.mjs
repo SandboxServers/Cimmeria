@@ -8,6 +8,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { buildTree, gitPlain } from '../../cimmeria/code/tree.mjs';
+import { LANE } from '../../cimmeria/code/lane.mjs';
 
 const IDENT = ['-c', 'user.name=Factory Test', '-c', 'user.email=factory-test@example.invalid'];
 const NO_SHA = 'f'.repeat(40);
@@ -128,13 +129,14 @@ test('binary, empty, unapplicable and wrong-base patches give the right code wit
   assert.deepEqual([missingBase.ok, missingBase.code], [false, 'PATCH_FAILED']);
 });
 
-test('a patch over 20 MiB is BAD_HANDOFF, and a bad baseSha is refused', (t) => {
+test('a patch over caps.patchBytes is BAD_HANDOFF, and a bad baseSha is refused', (t) => {
   const root = newRoot(t);
   const dir = makeRepo(root);
   const base = git(dir, ['rev-parse', 'HEAD']);
-  const big = writePatch(root, Buffer.alloc(20 * 1024 * 1024 + 1, 0x20));
+  const big = writePatch(root, Buffer.alloc(LANE.caps.patchBytes + 1, 0x20));
   const over = buildTree({ repoDir: dir, baseSha: base, patchFile: big });
   assert.deepEqual([over.ok, over.code], [false, 'BAD_HANDOFF']);
+  assert.equal(over.detail, `patch over ${LANE.caps.patchBytes} bytes`);
   assert.throws(() => buildTree({ repoDir: dir, baseSha: 'HEAD', patchFile: big }), /baseSha/);
 });
 

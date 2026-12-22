@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [waves 3 and 4](work-packets-w3.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** design only. Nothing here is built, and nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
+> **Status:** wave 1 is built and switched off; waves 2 to 4 are not built; nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
 
 ## Purpose
 
@@ -278,17 +278,17 @@ Waves 1 to 3 each ship as **one pull request** from an integration branch, in or
 
 | Packet | Wave | What | Agent | Status | Depends on |
 |---|---|---|---|---|---|
-| [R4-01](work-packets.md#r4-01-the-lane-switch) | 1 | Lane switch, limits, stop texts | packet-coder | Ready | - |
-| [R4-01b](work-packets.md#r4-01b-the-per-job-client) | 1 | Per-job GitHub client | packet-coder | Ready | - |
-| [R4-02](work-packets.md#r4-02-the-path-and-size-gate) | 1 | Path and size gate | packet-coder | Ready | - |
-| [R4-03](work-packets.md#r4-03-the-status-comment) | 1 | Status comment | packet-coder | Ready | - |
-| [R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas) | 1 | Agents, rules file, schemas | packet-coder | Ready | - |
-| [R4-05](work-packets.md#r4-05-denials-and-the-coders-environment) | 1 | Denials, model environment | packet-coder | Ready | - |
-| [R4-06](work-packets.md#r4-06-from-patch-to-tree) | 1 | Patch to tree | packet-coder | Ready | - |
+| [R4-01](work-packets.md#r4-01-the-lane-switch) | 1 | Lane switch, limits, stop texts | packet-coder | Done | - |
+| [R4-01b](work-packets.md#r4-01b-the-per-job-client) | 1 | Per-job GitHub client | packet-coder | Done | - |
+| [R4-02](work-packets.md#r4-02-the-path-and-size-gate) | 1 | Path and size gate | packet-coder | Done | - |
+| [R4-03](work-packets.md#r4-03-the-status-comment) | 1 | Status comment | packet-coder | Done | - |
+| [R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas) | 1 | Agents, rules file, schemas | packet-coder | Done | - |
+| [R4-05](work-packets.md#r4-05-denials-and-the-coders-environment) | 1 | Denials, model environment | packet-coder | Done | - |
+| [R4-06](work-packets.md#r4-06-from-patch-to-tree) | 1 | Patch to tree | packet-coder | Done | - |
 | [R4-07](work-packets-w2.md#r4-07-the-brief-and-the-prompts) | 2 | Brief and prompts | packet-coder | BlockedDependency | R4-02, R4-04 |
-| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
+| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03, R4-07 |
 | [R4-09](work-packets-w2.md#r4-09-the-model-runner) | 2 | Model runner | packet-coder | BlockedDependency | R4-01, R4-04, R4-05, R4-07 |
-| [R4-10](work-packets-w2.md#r4-10-the-workspace) | 2 | Workspace: prepare and collect | packet-coder | BlockedDependency | R4-01 |
+| [R4-10](work-packets-w2.md#r4-10-the-workspace) | 2 | Workspace: prepare and collect | packet-coder | BlockedDependency | R4-01, R4-06 |
 | [R4-11](work-packets-w2.md#r4-11-the-push) | 2 | Push | packet-coder | BlockedDependency | R4-01, R4-01b, R4-02, R4-06 |
 | [R4-12](work-packets-w2.md#r4-12-the-pull-request) | 2 | Pull request | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
 | [R4-13](work-packets-w2.md#r4-13-waiting-for-ci) | 2 | CI wait | packet-coder | BlockedDependency | R4-01, R4-01b |
