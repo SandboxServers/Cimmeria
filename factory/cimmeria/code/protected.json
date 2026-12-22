@@ -1,0 +1,18 @@
+{
+  "owner": [
+    "^factory/", "^plugins/", "^\\.github/", "(^|/)\\.claude/",
+    "(^|/)CLAUDE(\\.local)?\\.md$", "(^|/)AGENTS(\\.override)?\\.md$"
+  ],
+  "extra": [
+    "^\\.agents/", "^\\.codex/", "^\\.opencode/", "(^|/)\\.mcp(\\.[^/]*)?\\.json(\\.example)?$", "^\\.templates/", "^\\.coderabbit\\.yaml$",
+    "^docs/agents/", "^TESTING\\.md$",
+    "^tools/(ci-runners|docs-gen)/",
+    "^tools/(build-lane|agent-skills|main-red)/", "^tools/(test-live-db|live-db-schema-load)\\.sh$", "^package(-lock)?\\.json$",
+    "^\\.nvmrc$", "^\\.config/", "^\\.cargo/", "^rust-toolchain\\.toml$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "^codecov\\.yml$", "^clippy\\.toml$",
+    "^db/scripts/", "^external/", "^game/", "^releases?/"
+  ],
+  "sensitive": [
+    "(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
+    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"
+  ]
+}
