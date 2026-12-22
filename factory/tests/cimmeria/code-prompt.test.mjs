@@ -100,6 +100,18 @@ test('the approvers comments go in their own block', () => {
   assert.match(blockText(prompt, NONCE, 'comments'), /Please keep it small\./);
 });
 
+test('a long comment block keeps its newest comment in both prompts', () => {
+  const comments = Array.from({ length: 30 }, (_, i) => ({
+    author: 'example-approver',
+    created_at: '2026-12-01T00:00:00Z',
+    body: i === 29 ? `${'c'.repeat(3990)}NEWEST` : 'c'.repeat(4000),
+  }));
+  const brief = makeBrief({ ...INPUT, prior: { pr: null, head_sha: SHA }, comments });
+  const impl = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  const rev = reviewerPrompt({ brief, patch: 'diff', result: RESULT, rules: RULES, nonce: NONCE });
+  for (const prompt of [impl, rev]) assert.match(blockText(prompt, NONCE, 'comments'), /NEWEST$/);
+});
+
 test('a first round has no review or CI block; a fix round has both and no nits', () => {
   const brief = makeBrief(INPUT);
   const first = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });

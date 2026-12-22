@@ -125,7 +125,7 @@ export function implementerPrompt({ brief, feedback = null, rules, conflicts = [
   parts.push(dataBlock(nonce, 'title', checked.title));
   parts.push(dataBlock(nonce, 'body', checked.body));
   parts.push(dataBlock(nonce, 'criteria', criteriaText(checked.criteria)));
-  if (checked.comments.length > 0) parts.push(dataBlock(nonce, 'comments', commentsText(checked.comments)));
+  if (checked.comments.length > 0) parts.push(dataBlock(nonce, 'comments', commentsText(checked.comments), { keep: 'tail', notice: 'the oldest comments were cut' }));
   if (feedback !== null) {
     const { review = null, ci, criteria = null } = feedback;
     if (!ci) throw new TypeError('feedback needs ci');
@@ -160,7 +160,7 @@ export function reviewerPrompt({ brief, patch, result, rules, nonce, feedback = 
   parts.push(dataBlock(nonce, 'title', checked.title));
   parts.push(dataBlock(nonce, 'body', checked.body));
   parts.push(dataBlock(nonce, 'criteria', criteriaText(checked.criteria)));
-  if (checked.comments.length > 0) parts.push(dataBlock(nonce, 'comments', commentsText(checked.comments)));
+  if (checked.comments.length > 0) parts.push(dataBlock(nonce, 'comments', commentsText(checked.comments), { keep: 'tail', notice: 'the oldest comments were cut' }));
   parts.push(dataBlock(nonce, 'coder-title', textOf(result.title ?? '', 'result.title')));
   parts.push(dataBlock(nonce, 'coder-body', textOf(result.body_markdown ?? '', 'result.body_markdown')));
   parts.push(dataBlock(nonce, 'coder-tests', textOf(result.tests_run ?? [], 'result.tests_run')));
