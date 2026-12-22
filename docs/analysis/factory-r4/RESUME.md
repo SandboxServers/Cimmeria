@@ -1,23 +1,22 @@
 # factory-r4: resume card
 
-> **Updated:** 2026-12-21 · **Companions:** [ledger](README.md), [packets](work-packets.md), [owner steps](worknotes/owner-steps.md)
+> **Updated:** 2026-12-21 · **Companions:** [ledger](README.md), [wave 5 and dispatch rules](work-packets-w5.md), [stage contract](work-packets-w6.md#stage-contract), [owner steps](worknotes/owner-steps.md)
 
-**State:** waves 1 to 3 (R4-01 to R4-19) are built and reviewed, switched off. Nothing has run on GitHub. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
+**State:** waves 1 to 3 (R4-01 to R4-19) are on `main` (#2421), switched off. Nothing has run on GitHub. On 2026-12-21 the owner approved turn-on, "stages first": numbered criteria, research, criteria and plan posted on the issue, and a person who approves the plan. Waves 5 to 8 (R4-24 to R4-49) are designed and not started.
 
-**Next action:** ship `factory-r4/wave3` as one pull request, then retire the `r4-*` worktrees. Wave 4 (live) waits for the owner: [owner steps](worknotes/owner-steps.md) 1 to 4 and the go.
+**Next action:** ship this plan (`factory-r4/golive`), then make `factory-r4/w5` and dispatch R4-24 and R4-26. One wave at a time, one pull request each: `w5`, `w6`, `w7`, `w8`. Then the live wave (wave 9): probes R4-20, turn-on R4-21, pilot R4-22, close-out R4-23.
 
-**Before turn-on, asked and unanswered:** number and enforce the acceptance criteria; tighten admission and settle the chore form (all five pilot issues are chores, `lane.json` allows packet and bug); pass dropped material on; post each stage's result on the issue.
-
-**In flight:** the wave 3 pull request.
+**In flight:** nothing.
 
 **Watch**
 
-- A coder that stops on context: a fresh one continues, at most three sessions for each packet. In wave 2, R4-08 and R4-11 needed two.
-- R4-19 waits for R3F-05 on `main` (merged in #2414). R3F-02 must be on `main` before R4-21 (also #2414).
-- After an issue-template or R3 merge, run the factory suite again on the integration branch.
-- No packet edits a donor file, `paths.json` or `policy.mjs`.
+- A coder that stops on context: a fresh one continues, at most three sessions for each packet. The biggest are R4-31, R4-40, R4-42 and R4-44.
+- Security review by `network-security-auth`: every packet with "security" in the ledger's packet table.
+- Packets that share a file are in order inside each wave. Do not start one early.
+- After an issue-template or R3 merge, run the factory suite again on the integration branch. R4-30 depends on `formGate`.
+- No packet edits a donor file, `paths.json`, `policy.mjs` or an issue-template file.
 - Merge only when every check except CodeRabbit has passed; the merge queue does not require all of them (#2415 merged with a failing `agent-skills` job).
 
-**Not proven:** the CLI's token scrub (UAT A1), the first App's permissions, coder run time and token use, a continuation over newer workflow files (UAT C4).
+**Not proven:** the CLI's token scrub (UAT A1); structured output from a model with only read tools, and whether it can read its own token (UAT A5, T21); the first App's permissions; run times and token use; a continuation over newer workflow files (UAT C4).
 
-**Owner calls:** answered: C1, C2, C3 and C6 (Environments stay open to any branch; accepted risk T10). Open: C4 and C5, needed before the lane is turned on; C7 to C11, later. [Ledger](README.md#owner-calls).
+**Owner calls:** answered: C1 to C6. Open, built to the recommendation: C13 to C16 (planning; cheapest to change before wave 7) and C7 to C11. C12 is best answered before R4-21. The owner also adds the label `factory:plan` (step 4). [Ledger](README.md#owner-calls).
