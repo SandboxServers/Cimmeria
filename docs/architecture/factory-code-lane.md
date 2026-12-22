@@ -151,7 +151,7 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 | Accepted forms | `packet`, `bug`, `chore` |
 | Oldest plan a first build takes | 14 days |
 
-The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
+The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. That job asks GitHub every 2 minutes, and at minute 3, the first time it accepts a result (D-R4-38). When GitHub limits its requests it waits as long as GitHub says. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
 
 ## Turning it off
 
