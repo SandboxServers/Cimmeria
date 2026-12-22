@@ -41,6 +41,9 @@ use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK
 use tokio::sync::mpsc;
 
 use super::reload::{start_reload_warmup, ABILITY_RELOAD_WEAPON};
+use crate::cell::cell_methods::inventory::bandolier::ammo_rules_kernel::{
+    clip_after_draw, reload_plan,
+};
 use crate::cell::messages::{AmmoReserveAnswer, AmmoReserveRequest, CellToBaseMsg, ReserveRefusal};
 use crate::cell::space_manager::SpaceManager;
 
@@ -105,38 +108,22 @@ pub fn request_in_flight(space_mgr: &SpaceManager, entity_id: u32, now: Instant)
         })
 }
 
-/// What a reload of the active slot has to do about the reserve.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReloadGate {
-    /// Refill for free (default ammo, the flag off, infinite ammo on).
-    Free,
-    /// Draw from the bags first.
-    Draw,
-    /// A reserve request is in flight; ignore this press.
-    Blocked,
-}
+/// What a reload of the active slot has to do about the reserve: refill for
+/// free (default ammo, the flag off, infinite ammo on), draw from the bags
+/// first, or ignore the press because a request is in flight.
+pub use crate::cell::cell_methods::inventory::bandolier::ammo_rules_kernel::ReloadGate;
 
 /// Decide [`ReloadGate`] for `entity_id`'s active slot.
 pub fn reload_gate(space_mgr: &SpaceManager, entity_id: u32, finite_special: bool) -> ReloadGate {
-    if request_in_flight(space_mgr, entity_id, Instant::now()) {
-        return ReloadGate::Blocked;
-    }
-    if !finite_special {
-        return ReloadGate::Free;
-    }
-    let Some(e) = space_mgr.get_entity(entity_id) else {
-        return ReloadGate::Free;
-    };
-    let Some(player_id) = e.player_id else {
-        return ReloadGate::Free;
-    };
-    if !is_special(e.active_ammo_type()) {
-        return ReloadGate::Free;
-    }
-    if cimmeria_entity::ammo_infinite::is_on(player_id) {
-        return ReloadGate::Free;
-    }
-    ReloadGate::Draw
+    let e = space_mgr.get_entity(entity_id);
+    let player_id = e.and_then(|e| e.player_id);
+    reload_plan(
+        request_in_flight(space_mgr, entity_id, Instant::now()),
+        finite_special,
+        player_id.is_some(),
+        e.is_some_and(|e| is_special(e.active_ammo_type())),
+        player_id.is_some_and(cimmeria_entity::ammo_infinite::is_on),
+    )
 }
 
 /// Ask the base to draw rounds for the active slot and mark the request in
@@ -307,9 +294,8 @@ pub async fn handle_reload_drawn(
             send_reload_error(entity_id, tx).await;
             send_feedback_line(entity_id, who.player_name, &text, tx).await;
         }
-        Ok(()) if drawn <= 0 => {
-            // The clip was already full when the base looked: nothing to do.
-        }
+        // The clip was already full when the base looked: nothing to do.
+        Ok(()) if drawn <= 0 => {}
         Ok(()) => {
             let loaded = space_mgr.get_entity_mut(entity_id).and_then(|e| {
                 let current = e
@@ -317,7 +303,7 @@ pub async fn handle_reload_drawn(
                     .get(&slot_id)
                     .filter(|i| i.instance_id == instance_id)
                     .map(|i| i.current_ammo)?;
-                e.set_slot_ammo(slot_id, current + drawn)
+                e.set_slot_ammo(slot_id, clip_after_draw(current, drawn)?)
             });
             let Some(clip_after) = loaded else {
                 // The weapon left the slot after the base committed; its

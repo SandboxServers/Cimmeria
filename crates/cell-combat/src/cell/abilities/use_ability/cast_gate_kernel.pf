@@ -1,0 +1,364 @@
+// Verified rules of a cast: whether the caster may launch it, whom it may be
+// aimed at, what holds or costs a weapon shot, and what is checked again when a
+// warmup ends. Lookups, distances and line of sight stay in Rust; these
+// functions put the answers in order.
+
+/// The first reason a caster may not launch, or `Clear`.
+pub enum CasterGate {
+    Clear,
+    Dead,
+    Incapacitated,
+    AlreadyWarming,
+    NotKnown,
+    UnknownId,
+    WrongWeapon,
+    OnCooldown,
+    NoMechanics,
+    ShieldFull,
+}
+
+/// What a target is to a caster's helpful cast.
+pub enum SupportTarget {
+    Ally,
+    Hostile,
+    Other,
+}
+
+/// Where a cast lands.
+pub enum CastLanding {
+    OnCaster,
+    OnAlly,
+    OnNamedTarget,
+    Nowhere,
+}
+
+/// Whether a cast may be aimed at a target. `Friendly` never arms auto-cycle.
+pub enum TargetGate {
+    Attack,
+    Friendly,
+    TargetDead,
+    SupportAtHostile,
+    BeneficialAtNonAlly,
+    NotAttackable,
+}
+
+/// Whether a shot has the rounds it needs.
+pub enum AmmoGate {
+    Ready,
+    Reloading,
+    TooFewRounds,
+}
+
+/// What a weapon attack waits for before it may launch.
+pub enum WeaponHold {
+    Proceed,
+    AlreadyQueued,
+    SwapInProgress,
+    DrawFirst,
+}
+
+/// What a launched cast does to the auto-cycle loop.
+pub enum AutoCycleStep {
+    Leave,
+    Stop,
+    Arm,
+}
+
+/// What the warmup tick does with a warming cast.
+pub enum WarmupStep {
+    Interrupt,
+    KeepWarming,
+    TryToFire,
+}
+
+/// The caster's side of the check made when a warmup ends.
+pub enum FireGate {
+    CasterReady,
+    CasterDied,
+    WeaponChanged,
+    AmmoUnavailable,
+}
+
+/// The caster checks, in the order the variants of `CasterGate` are declared.
+/// `knows` is trained or granted by the held weapon, `has_definition` whether
+/// the server has such an ability at all.
+pub pure fn caster_gate(
+    dead: bool,
+    incapacitated: bool,
+    warming: bool,
+    knows: bool,
+    has_definition: bool,
+    wrong_weapon: bool,
+    on_cooldown: bool,
+    no_mechanics: bool,
+    shield_full: bool
+) -> CasterGate
+    ensures (result matches Dead) == dead
+    ensures (result matches Incapacitated) == (!dead && incapacitated)
+    ensures (result matches AlreadyWarming) == (!dead && !incapacitated && warming)
+    ensures (result matches NotKnown) == (!dead && !incapacitated && !warming && !knows && has_definition)
+    ensures (result matches UnknownId) == (!dead && !incapacitated && !warming && !knows && !has_definition)
+    ensures (result matches WrongWeapon) == (!dead && !incapacitated && !warming && knows && wrong_weapon)
+    ensures (result matches OnCooldown) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && on_cooldown)
+    ensures (result matches NoMechanics) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && no_mechanics)
+    ensures (result matches ShieldFull) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && !no_mechanics && shield_full)
+    ensures (result matches Clear) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && !no_mechanics && !shield_full)
+{
+    if dead {
+        return Dead;
+    }
+    if incapacitated {
+        return Incapacitated;
+    }
+    if warming {
+        return AlreadyWarming;
+    }
+    if !knows {
+        return if has_definition { NotKnown } else { UnknownId };
+    }
+    if wrong_weapon {
+        return WrongWeapon;
+    }
+    if on_cooldown {
+        return OnCooldown;
+    }
+    if no_mechanics {
+        return NoMechanics;
+    }
+    if shield_full {
+        return ShieldFull;
+    }
+    Clear
+}
+
+/// What a target is to a helpful cast. Anything the caster may attack is
+/// hostile, except the caster itself. A player or a training dummy in the same
+/// space is an ally; every other friendly entity is neither.
+pub pure fn support_side(is_self: bool, may_attack: bool, is_player: bool, is_dummy: bool, same_space: bool) -> SupportTarget
+    ensures (result matches Ally) == (is_self || !may_attack && same_space && (is_player || is_dummy))
+    ensures (result matches Hostile) == (!is_self && may_attack)
+    ensures (result matches Other) == (!is_self && !may_attack && !(same_space && (is_player || is_dummy)))
+{
+    if is_self {
+        return Ally;
+    }
+    if may_attack {
+        return Hostile;
+    }
+    if same_space && (is_player || is_dummy) { Ally } else { Other }
+}
+
+/// Where a cast lands. `beneficial` is a player's helpful cast: it lands on its
+/// caster or a living ally and never on a target that is neither. `named` is
+/// whether the client named a target. `fall_back` sends a helpful cast with no
+/// ally to its caster instead of nowhere.
+pub pure fn cast_landing(beneficial: bool, self_only: bool, named: bool, living_ally: bool, fall_back: bool) -> CastLanding
+    ensures (result matches OnNamedTarget) == (!beneficial && named)
+    ensures (result matches OnAlly) == (beneficial && !self_only && named && living_ally)
+    ensures (result matches OnCaster) == (beneficial && (self_only || !(named && living_ally) && fall_back))
+    ensures (result matches Nowhere) == (!beneficial && !named || beneficial && !self_only && !(named && living_ally) && !fall_back)
+{
+    if !beneficial {
+        return if named { OnNamedTarget } else { Nowhere };
+    }
+    if self_only {
+        return OnCaster;
+    }
+    if named && living_ally {
+        return OnAlly;
+    }
+    if fall_back { OnCaster } else { Nowhere }
+}
+
+/// Whether a cast may be aimed at `side`. A player only ever attacks what they
+/// may attack. Beneficial ammo and helpful casts turn the rule around: an ally
+/// passes and a hostile never does.
+pub pure fn target_gate(
+    target_dead: bool,
+    caster_is_player: bool,
+    support_shot: bool,
+    beneficial: bool,
+    side: SupportTarget,
+    may_attack: bool
+) -> TargetGate
+    ensures (result matches TargetDead) == target_dead
+    ensures (result matches SupportAtHostile) == (!target_dead && support_shot && (side matches Hostile))
+    ensures (result matches Friendly) == (!target_dead && (support_shot || beneficial) && (side matches Ally))
+    ensures (result matches BeneficialAtNonAlly) == (!target_dead && beneficial && !(side matches Ally) && !(support_shot && (side matches Hostile)))
+    ensures (result matches NotAttackable) == (!target_dead && !beneficial && !(support_shot && !(side matches Other)) && caster_is_player && !may_attack)
+    ensures (result matches Attack) == (!target_dead && !beneficial && !(support_shot && !(side matches Other)) && (!caster_is_player || may_attack))
+{
+    if target_dead {
+        return TargetDead;
+    }
+    match side {
+        Hostile => {
+            if support_shot {
+                return SupportAtHostile;
+            }
+        },
+        Ally => {
+            if support_shot || beneficial {
+                return Friendly;
+            }
+        },
+        Other => {},
+    }
+    if beneficial {
+        return BeneficialAtNonAlly;
+    }
+    if caster_is_player && !may_attack { NotAttackable } else { Attack }
+}
+
+/// Whether a shot has its rounds. Only players spend ammo. A reload in flight
+/// blocks the shot even with rounds loaded, or it would refill what was fired.
+pub pure fn ammo_gate(is_player: bool, required: i32, reloading: bool, loaded: i32) -> AmmoGate
+    ensures (result matches Reloading) == (is_player && required > 0 && reloading)
+    ensures (result matches TooFewRounds) == (is_player && required > 0 && !reloading && loaded < required)
+    ensures (result matches Ready) == (!is_player || required <= 0 || !reloading && loaded >= required)
+{
+    if !is_player || required <= 0 {
+        return Ready;
+    }
+    if reloading {
+        return Reloading;
+    }
+    if loaded < required { TooFewRounds } else { Ready }
+}
+
+/// The rounds left after a shot, or `None` when it spends none. A shot takes
+/// exactly what it needs and never leaves a negative count.
+pub pure fn rounds_after_shot(is_player: bool, required: i32, loaded: i32) -> Option<i32>
+    ensures (result matches None) == (!is_player || required <= 0)
+    ensures result matches Some(left) ==> loaded >= required ==> left == loaded - required
+    ensures result matches Some(left) ==> loaded < required ==> left == 0
+{
+    if !is_player || required <= 0 {
+        return None;
+    }
+    if loaded < required { Some(0) } else { Some(loaded - required) }
+}
+
+/// What a weapon attack waits for. One shot can be queued at a time, none can
+/// launch during a slot swap, and a player out of combat with the weapon put
+/// away draws it first. An ability that needs no ammo is never held.
+pub pure fn weapon_hold(
+    required: i32,
+    shot_queued: bool,
+    swapping: bool,
+    is_player: bool,
+    holstered: bool,
+    in_combat: bool
+) -> WeaponHold
+    ensures (result matches AlreadyQueued) == (required > 0 && shot_queued)
+    ensures (result matches SwapInProgress) == (required > 0 && !shot_queued && swapping)
+    ensures (result matches DrawFirst) == (required > 0 && !shot_queued && !swapping && is_player && holstered && !in_combat)
+    ensures (result matches Proceed) == (required <= 0 || !shot_queued && !swapping && !(is_player && holstered && !in_combat))
+{
+    if required <= 0 {
+        return Proceed;
+    }
+    if shot_queued {
+        return AlreadyQueued;
+    }
+    if swapping {
+        return SwapInProgress;
+    }
+    if is_player && holstered && !in_combat { DrawFirst } else { Proceed }
+}
+
+/// What a launched cast does to the auto-cycle loop. Only a player's attack
+/// with the button lit touches it. `stops` wins over `never_arms`.
+pub pure fn auto_cycle_step(is_player: bool, button_lit: bool, friendly: bool, stops: bool, never_arms: bool) -> AutoCycleStep
+    ensures (result matches Stop) == (is_player && button_lit && !friendly && stops)
+    ensures (result matches Arm) == (is_player && button_lit && !friendly && !stops && !never_arms)
+    ensures (result matches Leave) == (!is_player || !button_lit || friendly || !stops && never_arms)
+{
+    if !is_player || !button_lit || friendly {
+        return Leave;
+    }
+    if stops {
+        return Stop;
+    }
+    if never_arms { Leave } else { Arm }
+}
+
+/// Whether a shot that emptied the clip starts a reload by itself: the player
+/// asked for it, the weapon has a clip, and no reload is running or queued.
+pub pure fn auto_reload_due(
+    spent_ammo: bool,
+    is_player: bool,
+    opted_in: bool,
+    clip_size: i32,
+    loaded: i32,
+    reloading: bool,
+    reload_queued: bool
+) -> bool
+    ensures result == (spent_ammo && is_player && opted_in && clip_size > 0 && loaded == 0 && !reloading && !reload_queued)
+{
+    spent_ammo && is_player && opted_in && clip_size > 0 && loaded == 0 && !reloading && !reload_queued
+}
+
+/// What the tick does with a warming cast. Leaving the space always interrupts;
+/// moving too far does unless the ability allows it. An interrupt wins over a
+/// warmup that ended in the same tick.
+pub pure fn warmup_step(left_space: bool, may_move: bool, moved_too_far: bool, warmup_over: bool) -> WarmupStep
+    ensures (result matches Interrupt) == (left_space || !may_move && moved_too_far)
+    ensures (result matches KeepWarming) == (!left_space && (may_move || !moved_too_far) && !warmup_over)
+    ensures (result matches TryToFire) == (!left_space && (may_move || !moved_too_far) && warmup_over)
+{
+    if left_space || (!may_move && moved_too_far) {
+        return Interrupt;
+    }
+    if warmup_over { TryToFire } else { KeepWarming }
+}
+
+/// The caster checks made again when a warmup ends. The ammo rule is
+/// `ammo_gate`'s, so a shot refused at launch is refused here too.
+pub pure fn fire_gate(
+    dead: bool,
+    is_player: bool,
+    same_weapon: bool,
+    required: i32,
+    reloading: bool,
+    loaded: i32
+) -> FireGate
+    ensures (result matches CasterDied) == dead
+    ensures (result matches WeaponChanged) == (!dead && is_player && !same_weapon)
+    ensures (result matches AmmoUnavailable) == (!dead && is_player && same_weapon && required > 0 && (reloading || loaded < required))
+    ensures (result matches CasterReady) == (!dead && (!is_player || same_weapon && (required <= 0 || !reloading && loaded >= required)))
+{
+    if dead {
+        return CasterDied;
+    }
+    if is_player && !same_weapon {
+        return WeaponChanged;
+    }
+    match ammo_gate(is_player, required, reloading, loaded) {
+        Ready => CasterReady,
+        Reloading => AmmoUnavailable,
+        TooFewRounds => AmmoUnavailable,
+    }
+}
+
+/// Whether the target a warmed cast was aimed at may still be hit. A player
+/// needs a helpful cast, a support shot at an ally or an attackable target; a
+/// pet needs its order to still stand.
+pub pure fn target_still_valid(
+    dead: bool,
+    same_space: bool,
+    caster_is_player: bool,
+    helpful: bool,
+    may_attack: bool,
+    pet_order_refused: bool
+) -> bool
+    ensures result == (!dead && same_space && (!caster_is_player || helpful || may_attack) && !pet_order_refused)
+{
+    if dead || !same_space {
+        return false;
+    }
+    if caster_is_player && !helpful && !may_attack {
+        return false;
+    }
+    !pet_order_refused
+}

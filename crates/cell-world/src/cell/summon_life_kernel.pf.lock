@@ -1,0 +1,316 @@
+{
+  "enums": {
+    "ArrivalVerdict": {
+      "hash": "d52eac3ac1865884b63fabdfa53086890cad319fce738c70f660410090f166f5",
+      "variants": [
+        {
+          "name": "ShowNow",
+          "payload": []
+        },
+        {
+          "name": "WaitForOwner",
+          "payload": []
+        },
+        {
+          "name": "PetGone",
+          "payload": []
+        },
+        {
+          "name": "OwnerMismatch",
+          "payload": []
+        },
+        {
+          "name": "SummonerMismatch",
+          "payload": []
+        },
+        {
+          "name": "NeverWitnessed",
+          "payload": []
+        }
+      ]
+    },
+    "SummonStep": {
+      "hash": "555b89269b1bb94c2b519cd22c4208533a562e8f34b2fd62f8448a83692d078b",
+      "variants": [
+        {
+          "name": "Keep",
+          "payload": []
+        },
+        {
+          "name": "Scrub",
+          "payload": []
+        },
+        {
+          "name": "OwnerGone",
+          "payload": []
+        },
+        {
+          "name": "OwnerLeftSpace",
+          "payload": []
+        },
+        {
+          "name": "OwnerDead",
+          "payload": []
+        },
+        {
+          "name": "TimeUp",
+          "payload": []
+        },
+        {
+          "name": "CorpseTimeUp",
+          "payload": []
+        },
+        {
+          "name": "StartCorpseTimer",
+          "payload": []
+        },
+        {
+          "name": "PulseDue",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "arrival_step": {
+      "ensures": [
+        "(result matches ArrivalVerdict::OwnerMismatch) == (registered_owner matches Some(o1) && o1 != queued_owner)",
+        "(result matches ArrivalVerdict::SummonerMismatch) == (registered_owner matches Some(o2) && (o2 == queued_owner && !summoner_matches))",
+        "(result matches ArrivalVerdict::PetGone) == (registered_owner matches None || registered_owner matches Some(o3) && (o3 == queued_owner && (summoner_matches && !in_world)))",
+        "(result matches ArrivalVerdict::ShowNow) == (registered_owner matches Some(o4) && (o4 == queued_owner && (summoner_matches && (in_world && owner_witnesses))))",
+        "(result matches ArrivalVerdict::NeverWitnessed) == (registered_owner matches Some(o5) && (o5 == queued_owner && (summoner_matches && (in_world && (!owner_witnesses && waited >= timeout)))))",
+        "(result matches ArrivalVerdict::WaitForOwner) == (registered_owner matches Some(o6) && (o6 == queued_owner && (summoner_matches && (in_world && (!owner_witnesses && waited < timeout)))))"
+      ],
+      "hash": "1292435028194ac552bbd8aa9d850d4462097e5787961c21e572fe9ba9c211c3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "registered_owner",
+            "type": "Option<u32>"
+          },
+          {
+            "mode": "value",
+            "name": "queued_owner",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "summoner_matches",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_world",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "owner_witnesses",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "waited",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "timeout",
+            "type": "u64"
+          }
+        ],
+        "returns": "ArrivalVerdict"
+      }
+    },
+    "count_pulse": {
+      "ensures": [
+        "pulses < 4294967295 ==> result == pulses + 1",
+        "pulses == 4294967295 ==> result == pulses"
+      ],
+      "hash": "3458812e0753293acb4b79c2c89e868dc9c06af454ebed24898e2694582d1132",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "pulses",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "deployable_step": {
+      "ensures": [
+        "(result matches SummonStep::Scrub) == !in_world",
+        "(result matches SummonStep::OwnerGone) == (in_world && !held_by_owner)",
+        "(result matches SummonStep::OwnerLeftSpace) == (in_world && held_by_owner && !owner_in_space)",
+        "(result matches SummonStep::OwnerDead) == (in_world && held_by_owner && owner_in_space && owner_dead)",
+        "(result matches SummonStep::TimeUp) == (in_world && held_by_owner && owner_in_space && !owner_dead && pulses >= pulses_total)",
+        "(result matches SummonStep::PulseDue) == (in_world && held_by_owner && owner_in_space && !owner_dead && pulses < pulses_total && until_pulse == 0)",
+        "(result matches SummonStep::Keep) == (in_world && held_by_owner && owner_in_space && !owner_dead && pulses < pulses_total && until_pulse > 0)",
+        "!(result matches SummonStep::CorpseTimeUp) && !(result matches SummonStep::StartCorpseTimer)"
+      ],
+      "hash": "4003ec26185a6b14cb2ada6d7056d153e75825140059921468d383f16e771a3f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "in_world",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "held_by_owner",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "owner_in_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "owner_dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "pulses",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "pulses_total",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "until_pulse",
+            "type": "u64"
+          }
+        ],
+        "returns": "SummonStep"
+      }
+    },
+    "is_spent": {
+      "ensures": [
+        "result == (pulses >= pulses_total)"
+      ],
+      "hash": "ed6352e60a44ef5b95b2ef1bc3e83c5d39bb6521b4dcc4b46d72cadbf9fbdb43",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "pulses",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "pulses_total",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "owner_holds": {
+      "ensures": [
+        "result == (present && is_player && (!identity_known || same_identity))"
+      ],
+      "hash": "92e4a70cbf164e85b1b52da6c455c85f2d778f97bc4b61c085fe48be4391370c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "present",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "identity_known",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_identity",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "pet_step": {
+      "ensures": [
+        "(result matches SummonStep::Scrub) == !in_world",
+        "(result matches SummonStep::OwnerGone) == (in_world && !held_by_summoner)",
+        "(result matches SummonStep::OwnerLeftSpace) == (in_world && held_by_summoner && !owner_in_space)",
+        "(result matches SummonStep::OwnerDead) == (in_world && held_by_summoner && owner_in_space && owner_dead)",
+        "(result matches SummonStep::TimeUp) == (in_world && held_by_summoner && owner_in_space && !owner_dead && !pet_dead && (time_left matches Some(t1) && t1 == 0))",
+        "(result matches SummonStep::CorpseTimeUp) == (in_world && held_by_summoner && owner_in_space && !owner_dead && pet_dead && (time_left matches Some(t2) && t2 == 0))",
+        "(result matches SummonStep::StartCorpseTimer) == (in_world && held_by_summoner && owner_in_space && !owner_dead && pet_dead && time_left matches None)",
+        "(result matches SummonStep::Keep) == (in_world && held_by_summoner && owner_in_space && !owner_dead && (time_left matches Some(t3) && t3 > 0 || !pet_dead && time_left matches None))",
+        "!(result matches SummonStep::PulseDue)"
+      ],
+      "hash": "2800afc9bed794f7aeb0467ac4339883e4ed599667d2470d53f8225393b0e085",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "in_world",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "held_by_summoner",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "owner_in_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "owner_dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "pet_dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "time_left",
+            "type": "Option<u64>"
+          }
+        ],
+        "returns": "SummonStep"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -29,8 +29,10 @@ use cimmeria_entity::cell_entity::PlayerIdentity;
 use cimmeria_wire::state_field::BSF_DEAD;
 use tokio::sync::mpsc;
 
+use super::super::duel::kernel_time::nanos_left;
 use super::super::messages::CellToBaseMsg;
 use super::super::space_manager::{DespawnOutcome, SpaceManager};
+use super::super::summon_life_kernel::{pet_step, SummonStep};
 
 /// Why a pet was despawned: the `reason` of the `pets.lifecycle`
 /// `event = "despawned"` line.
@@ -266,62 +268,55 @@ pub async fn forget_owner(
     despawned
 }
 
-/// What the sweep should do about one registered pet at `now`.
+/// What the sweep should do about one registered pet at `now`. The rule and its
+/// order are `summon_life_kernel`'s.
 fn sweep_verdict(
     space_mgr: &SpaceManager,
     pet_id: u32,
     owner: u32,
     now: Instant,
 ) -> Option<SweepAction> {
-    let Some(pet_space) = space_mgr.get_entity_space_id(pet_id) else {
-        return Some(SweepAction::Scrub);
-    };
-    let Some((pet_dead, despawn_at)) = space_mgr.get_entity(pet_id).and_then(|e| {
+    let pet_space = space_mgr.get_entity_space_id(pet_id);
+    let pet = space_mgr.get_entity(pet_id).and_then(|e| {
         Some((
             e.state_field & BSF_DEAD != 0,
             e.extensions.get::<PetState>()?.despawn_at,
         ))
-    }) else {
-        return Some(SweepAction::Scrub);
-    };
-    let Some(owner_entity) = space_mgr.get_entity(owner) else {
-        return Some(SweepAction::Despawn(PetDespawnReason::OwnerGone));
-    };
+    });
+    let (pet_dead, despawn_at) = pet.unwrap_or((false, None));
+    let owner_entity = space_mgr.get_entity(owner);
     // Entity ids are reused: after the owner is destroyed the id can come
     // back as an NPC, or as another player, in the same space. Only the
     // player who summoned THIS pet owns it; a pet the id's new holder
     // summoned since has its own capture and is kept.
-    if !owner_entity.is_player
-        || !space_mgr
-            .pets
-            .summoner_matches(pet_id, owner_entity.identity())
-    {
-        return Some(SweepAction::Despawn(PetDespawnReason::OwnerGone));
-    }
-    if space_mgr.get_entity_space_id(owner) != Some(pet_space) {
-        return Some(SweepAction::Despawn(PetDespawnReason::OwnerLeftSpace));
-    }
-    // The state bit, not HEALTH: a player corpse can be healed during the
-    // Defeat Window, and HEALTH alone is not a dead test.
-    if owner_entity.state_field & BSF_DEAD != 0 {
-        return Some(SweepAction::Despawn(PetDespawnReason::OwnerDead));
-    }
-    // The owner still holds the pet; the pet's own timer is next.
-    match despawn_at {
-        Some(at) if now >= at => Some(SweepAction::Despawn(if pet_dead {
-            PetDespawnReason::CorpseExpired
-        } else {
-            PetDespawnReason::Expired
-        })),
+    let held_by_summoner = owner_entity
+        .is_some_and(|o| o.is_player && space_mgr.pets.summoner_matches(pet_id, o.identity()));
+    match pet_step(
+        pet_space.is_some() && pet.is_some(),
+        held_by_summoner,
+        space_mgr.get_entity_space_id(owner) == pet_space,
+        // The state bit, not HEALTH: a player corpse can be healed during the
+        // Defeat Window, and HEALTH alone is not a dead test.
+        owner_entity.is_some_and(|o| o.state_field & BSF_DEAD != 0),
+        pet_dead,
+        despawn_at.map(|at| nanos_left(at, now)),
+    ) {
+        SummonStep::Keep | SummonStep::PulseDue => None,
+        SummonStep::Scrub => Some(SweepAction::Scrub),
+        SummonStep::OwnerGone => Some(SweepAction::Despawn(PetDespawnReason::OwnerGone)),
+        SummonStep::OwnerLeftSpace => Some(SweepAction::Despawn(PetDespawnReason::OwnerLeftSpace)),
+        SummonStep::OwnerDead => Some(SweepAction::Despawn(PetDespawnReason::OwnerDead)),
+        SummonStep::TimeUp => Some(SweepAction::Despawn(PetDespawnReason::Expired)),
+        SummonStep::CorpseTimeUp => Some(SweepAction::Despawn(PetDespawnReason::CorpseExpired)),
         // A fresh corpse: start its timer. The death itself happens in
         // `resolve_death`, which knows nothing about pets; stamping here
         // keeps every pet rule in this module, at the cost of up to one AoI
         // tick (100 ms) on a 10 s timer.
-        None if pet_dead => Some(SweepAction::StampCorpse),
-        _ => None,
+        SummonStep::StartCorpseTimer => Some(SweepAction::StampCorpse),
     }
 }
 
+/// What the sweep does about a pet that should not simply stay.
 enum SweepAction {
     /// The pet entity is already gone; only the registry entry is left.
     Scrub,

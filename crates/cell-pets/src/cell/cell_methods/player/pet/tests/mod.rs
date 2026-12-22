@@ -21,6 +21,7 @@ use crate::test_support::{
 
 mod guard;
 mod invoke;
+mod pet_order_kernel;
 mod stance;
 mod telemetry;
 mod toggle;

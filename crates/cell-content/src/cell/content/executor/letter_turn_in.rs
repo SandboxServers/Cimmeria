@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use cimmeria_content_engine::actions::Action;
 use cimmeria_entity::known_names;
+use cimmeria_entity::mission_rules_kernel::TrackerLock;
 use cimmeria_entity::missions::{MISSION_ACTIVE, STATUS_ACTIVE};
 use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK};
 use cimmeria_wire::cell::messages::{
@@ -73,7 +74,7 @@ fn eligible_mission(entity_id: u32, space_mgr: &SpaceManager) -> bool {
     let Some(player) = space_mgr.get_entity(entity_id) else {
         return false;
     };
-    if player.missions.is_state_unknown() || player.missions.is_load_pending() {
+    if player.missions.lock() != TrackerLock::Open {
         return false;
     }
     let Some(letter) = player.missions.get_mission(1360) else {

@@ -1,0 +1,77 @@
+{
+  "enums": {},
+  "functions": {
+    "add_hold": {
+      "ensures": [
+        "holds < 4294967295 ==> result.holds == holds + 1",
+        "holds == 4294967295 ==> result.holds == holds",
+        "result.holds >= 1",
+        "result.flip == !is_set"
+      ],
+      "hash": "b73017841ab98db616d3809715f5d8ad80512148c3cfeea1bed84814f768bfb7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "holds",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "is_set",
+            "type": "bool"
+          }
+        ],
+        "returns": "HoldChange"
+      }
+    },
+    "drop_hold": {
+      "ensures": [
+        "holds > 0 ==> result.holds == holds - 1",
+        "holds == 0 ==> result.holds == 0",
+        "result.flip == (holds == 1 && is_set)"
+      ],
+      "hash": "e67118e2d840df96486935a8cc913fc0d614968b4916b429f0b128231576b948",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "holds",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "is_set",
+            "type": "bool"
+          }
+        ],
+        "returns": "HoldChange"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "HoldChange": {
+      "fields": [
+        {
+          "name": "holds",
+          "type": "u32"
+        },
+        {
+          "name": "flip",
+          "type": "bool"
+        }
+      ],
+      "hash": "765ae9083a6f7a894992603c24b1eceb1c6576ca2e93b5e63ebd572ce015fd0a",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

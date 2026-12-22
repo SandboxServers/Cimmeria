@@ -1,4 +1,4 @@
-//! Clock values as the whole nanoseconds the duel and ownership kernels compare.
+//! Clock values as the whole nanoseconds the proven kernels compare.
 
 use std::time::{Duration, Instant};
 
@@ -9,7 +9,7 @@ pub(in crate::cell) fn nanos(d: Duration) -> u64 {
 }
 
 /// Nanoseconds from `now` to `deadline`: 0 once the deadline is here or past.
-pub(super) fn nanos_left(deadline: Instant, now: Instant) -> u64 {
+pub(in crate::cell) fn nanos_left(deadline: Instant, now: Instant) -> u64 {
     nanos(deadline.saturating_duration_since(now))
 }
 

@@ -39,6 +39,7 @@ use super::super::super::space_manager::{SpaceManager, TrainingDummy};
 use super::super::effect_plan::{PlanIds, PlannedEffect, REASON_SUPPORT_SHOT};
 use super::super::messaging::{flush_attacker_ammo_stat, WireRoute};
 use super::super::wire_ledger::{self, WireCtx};
+use super::cast_gate_kernel::support_side;
 
 /// `event` of a support shot that landed on an ally (DEBUG, target `ammo`).
 pub(crate) const EVENT_APPLIED: &str = "ammo_support_applied";
@@ -55,17 +56,11 @@ pub(crate) const REASON_NOT_AN_ALLY: &str = "not_an_ally";
 /// The feedback line for a support shot at a hostile target.
 pub(crate) const HOSTILE_FEEDBACK: &str = "Support rounds only affect allies.";
 
-/// Where a support shot is aimed, from [`classify`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SupportTarget {
-    /// Another player the shooter may not attack, the shooter, or a
-    /// training dummy the shooter may not attack.
-    Ally,
-    /// A target `combat::player_may_attack` admits.
-    Hostile,
-    /// Neither: left to the #444 gate.
-    Other,
-}
+/// Where a support shot is aimed, from [`classify`]: an ally (another player
+/// the shooter may not attack, the shooter, or a training dummy the shooter may
+/// not attack), a hostile (a target `combat::player_may_attack` admits), or
+/// other, left to the #444 gate.
+pub(crate) use super::cast_gate_kernel::SupportTarget;
 
 /// The beneficial shot `entity_id` fires with `ability`, or `None` when the
 /// shot is not a support shot (the flag is off, the caster is not a player,
@@ -90,23 +85,17 @@ pub(crate) fn classify(
     target: &CellEntity,
     duels: &cimmeria_cell_world::cell::duel::DuelRegistry,
 ) -> SupportTarget {
-    if caster.entity_id == target.entity_id {
-        return SupportTarget::Ally;
-    }
-    if combat::player_may_attack(caster, target, duels) {
-        return SupportTarget::Hostile;
-    }
-    if target.is_player && target.space_id == caster.space_id {
-        return SupportTarget::Ally;
-    }
     // A training dummy the caster may not attack (the friendly one in the
     // Debug Area's dummies range, or a `.dummy friendly`) is a heal and buff
     // target, D-DA7. Ordinary friendly NPCs stay `Other`: a heal aimed at a
     // vendor still falls back to the caster.
-    if target.extensions.contains::<TrainingDummy>() && target.space_id == caster.space_id {
-        return SupportTarget::Ally;
-    }
-    SupportTarget::Other
+    support_side(
+        caster.entity_id == target.entity_id,
+        combat::player_may_attack(caster, target, duels),
+        target.is_player,
+        target.extensions.contains::<TrainingDummy>(),
+        target.space_id == caster.space_id,
+    )
 }
 
 /// Whether `caster`'s cast of `ability` at `target` is a support shot at an

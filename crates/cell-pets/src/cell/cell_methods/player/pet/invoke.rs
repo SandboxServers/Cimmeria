@@ -25,11 +25,12 @@
 //! `onErrorCode` addressed to the caster, which for a pet reaches no client.
 
 use cimmeria_content_engine::chain::ChainEngine;
-use cimmeria_entity::abilities::ability_is_unimplemented;
-use cimmeria_entity::cell_entity::PetState;
+use cimmeria_entity::abilities::{ability_is_unimplemented, caster_range_bounds};
+use cimmeria_entity::cell_entity::{CellEntity, PetState};
 use cimmeria_entity::stats::HEALTH;
 use tokio::sync::mpsc;
 
+use super::pet_order_kernel::{order_target, pet_ready, OrderTarget, PetReady};
 use super::{
     owned_pet_or_refuse, pet_template_id, refuse, Caller, Refusal, FEEDBACK_INVALID_ENTITY,
     FEEDBACK_NOT_LIVING, FEEDBACK_NOT_READY, FEEDBACK_NO_LINE_OF_SIGHT,
@@ -202,135 +203,116 @@ pub(crate) fn check_invoke(
         ability_id,
     ))?;
 
-    if !state.ability_list.contains(&ability_id) {
-        return Err(not_in_list(space_mgr, ability_id));
-    }
-    if state.toggled_off.contains(&ability_id) {
-        return Err(Refusal::debug(
-            "ability_toggled_off",
-            FEEDBACK_NO_SUCH_PET_ABILITY,
-            ability_id,
-        ));
-    }
-    // An ability with no damage, no effect script and no event set resolves
-    // as an empty, silent hit: the owner's click would show nothing at all.
-    // Refuse it before casting so the press gets feedback (pets PT-11;
-    // 1654 and the Lo'taur kit). DEBUG: the pet bar offers it, so any owner
-    // can click it at will.
-    if space_mgr
-        .ability_defs
-        .get(&ability_id)
-        .is_some_and(|d| ability_is_unimplemented(d, &space_mgr.effect_defs))
-    {
-        return Err(Refusal::debug(
-            "ability_not_implemented",
-            FEEDBACK_NO_SUCH_PET_ABILITY,
-            ability_id,
-        ));
-    }
-    if is_dead(entity) {
-        return Err(Refusal::debug("pet_dead", FEEDBACK_NOT_LIVING, ability_id));
-    }
-    if entity.pending_cast.is_some() {
-        return Err(Refusal::debug(
-            "pet_casting",
-            FEEDBACK_NOT_READY,
-            ability_id,
-        ));
-    }
-    if entity.abilities.is_on_cooldown(ability_id) {
-        return Err(Refusal::debug(
-            "ability_on_cooldown",
-            FEEDBACK_NOT_READY,
-            ability_id,
-        ));
-    }
+    let ready = pet_ready(
+        state.ability_list.contains(&ability_id),
+        state.toggled_off.contains(&ability_id),
+        // An ability with no damage, no effect script and no event set
+        // resolves as an empty, silent hit: the owner's click would show
+        // nothing at all. Refuse it before casting so the press gets feedback
+        // (pets PT-11; 1654 and the Lo'taur kit).
+        space_mgr
+            .ability_defs
+            .get(&ability_id)
+            .is_some_and(|d| ability_is_unimplemented(d, &space_mgr.effect_defs)),
+        is_dead(entity),
+        entity.pending_cast.is_some(),
+        entity.abilities.is_on_cooldown(ability_id),
+    );
+    // DEBUG throughout: the pet bar offers the ability, so any owner can click
+    // it at will.
+    let (reason, code) = match ready {
+        PetReady::CanCast => return check_target(space_mgr, owner_id, pet, ability_id, target_id),
+        PetReady::NotInList => return Err(not_in_list(space_mgr, ability_id)),
+        PetReady::ToggledOff => ("ability_toggled_off", FEEDBACK_NO_SUCH_PET_ABILITY),
+        PetReady::NotImplemented => ("ability_not_implemented", FEEDBACK_NO_SUCH_PET_ABILITY),
+        PetReady::PetIsDead => ("pet_dead", FEEDBACK_NOT_LIVING),
+        PetReady::StillCasting => ("pet_casting", FEEDBACK_NOT_READY),
+        PetReady::OnCooldown => ("ability_on_cooldown", FEEDBACK_NOT_READY),
+    };
+    Err(Refusal::debug(reason, code, ability_id))
+}
 
-    // `targetId <= 0` is an untargeted cast: `fire_cast` resolves no damage
-    // for it, so there is nothing to gate.
-    if target_id <= 0 {
-        return Ok(());
-    }
-    let target_u = target_id as u32;
+/// The target half of [`check_invoke`]. `targetId <= 0` is an untargeted cast:
+/// `fire_cast` resolves no damage for it, so there is nothing to gate.
+fn check_target(
+    space_mgr: &SpaceManager,
+    owner_id: u32,
+    pet: u32,
+    ability_id: i32,
+    target_id: i32,
+) -> Result<(), Refusal> {
+    // A target of 0 or less names nobody, so the lookups below all miss.
+    let target_u = u32::try_from(target_id).unwrap_or(0);
     // `get_entity` searches every space; a target elsewhere is not "here".
+    let target = space_mgr.get_entity(target_u);
     let same_space = space_mgr.get_entity_space_id(target_u).is_some()
         && space_mgr.get_entity_space_id(target_u) == space_mgr.get_entity_space_id(pet);
-    let target = match space_mgr.get_entity(target_u) {
-        Some(t) if same_space => t,
-        // DEBUG: the id is real but elsewhere (another instance); only a
-        // forged packet names one, and a WARN would let it flood the log.
-        Some(_) => {
-            return Err(Refusal::debug(
-                "target_other_space",
-                FEEDBACK_INVALID_ENTITY,
-                ability_id,
-            ))
-        }
-        None => {
-            return Err(Refusal::debug(
-                "target_gone",
-                FEEDBACK_INVALID_ENTITY,
-                ability_id,
-            ))
-        }
-    };
     // The pet rule (PT-05's `fight_refusal`): a combatant SGWMob its owner
     // could attack itself, so never a player, a pet (whatever its faction)
     // or a being (`target_not_combatant`), and never what the #444 rule
     // spares (`target_not_hostile`). DEBUG, not WARN: the pet bar sends the
     // owner's current target (`Unit.Target`), so either is an ordinary
     // misclick. The guard already proved the owner is live.
-    let fight = space_mgr
-        .get_entity(owner_id)
-        .map_or(Some("target_not_hostile"), |owner| {
-            fight_refusal(owner, target)
-        });
-    if let Some(reason) = fight {
-        return Err(Refusal::debug(
-            reason,
-            FEEDBACK_RELATIONSHIP_FRIEND,
-            ability_id,
-        ));
-    }
+    let fight = target.and_then(|t| {
+        space_mgr
+            .get_entity(owner_id)
+            .map_or(Some("target_not_hostile"), |owner| fight_refusal(owner, t))
+    });
     // The engagement's state rule, checked before the cast so a refused
     // order casts nothing: dead, or walking home / leaving the world.
-    if let Some(reason) = target_state_refusal(target, PetEngagement::OwnerOrder) {
-        let code = if reason == "target_dead" {
-            FEEDBACK_NOT_LIVING
-        } else {
-            FEEDBACK_INVALID_ENTITY
-        };
-        return Err(Refusal::debug(reason, code, ability_id));
-    }
-    // The same resolution `handle_use_ability` makes, so this pre-check
-    // never passes a cast the launch then refuses. Metres (#919).
-    // The pet carries no weapon item, so a `UseWeaponRange` ability falls
-    // back to its own range (#1017).
-    let max_range = cimmeria_entity::abilities::caster_range_bounds(
+    let state = target.and_then(|t| target_state_refusal(t, PetEngagement::OwnerOrder));
+    let reachable = target.is_some_and(|t| in_range(space_mgr, pet, ability_id, t));
+    let check = order_target(
+        target_id,
+        target.is_some(),
+        same_space,
+        fight.is_none(),
+        state.is_none(),
+        reachable,
+        // Fire-time line of sight: `fire_los` skips every NPC shooter (the NPC
+        // fight tick checks sight before it attacks), and this order does not
+        // come from the fight tick. Without it the owner could have the pet
+        // hit through walls. Same test the fight tick uses, mobile shooter.
+        // Traced only when the target is near enough for it to matter.
+        same_space && reachable && space_mgr.attack_line_of_sight(pet, target_u, false),
+    );
+    let (reason, code) = match check {
+        OrderTarget::MayHit => return Ok(()),
+        // DEBUG: the id is real but elsewhere (another instance); only a
+        // forged packet names one, and a WARN would let it flood the log.
+        OrderTarget::OtherSpace => ("target_other_space", FEEDBACK_INVALID_ENTITY),
+        OrderTarget::TargetGone => ("target_gone", FEEDBACK_INVALID_ENTITY),
+        OrderTarget::MayNotFight => (
+            fight.unwrap_or("target_not_hostile"),
+            FEEDBACK_RELATIONSHIP_FRIEND,
+        ),
+        OrderTarget::WrongState => match state {
+            None | Some("target_dead") => ("target_dead", FEEDBACK_NOT_LIVING),
+            Some(reason) => (reason, FEEDBACK_INVALID_ENTITY),
+        },
+        OrderTarget::OutOfRange => ("out_of_range", FEEDBACK_OUTSIDE_WEAPON_RANGE),
+        OrderTarget::NoLineOfSight => ("no_line_of_sight", FEEDBACK_NO_LINE_OF_SIGHT),
+    };
+    Err(Refusal::debug(reason, code, ability_id))
+}
+
+/// Whether the pet reaches `target` with the ability: the same resolution
+/// `handle_use_ability` makes, so this pre-check never passes a cast the
+/// launch then refuses. Metres (#919). The pet carries no weapon item, so a
+/// `UseWeaponRange` ability falls back to its own range (#1017).
+fn in_range(space_mgr: &SpaceManager, pet: u32, ability_id: i32, target: &CellEntity) -> bool {
+    let Some(entity) = space_mgr.get_entity(pet) else {
+        return false;
+    };
+    let max_range = caster_range_bounds(
         space_mgr.ability_defs.get(&ability_id),
         entity,
         &space_mgr.weapon_ranges,
     )
     .max;
-    if entity.position.distance_to(&target.position) > max_range {
-        return Err(Refusal::debug(
-            "out_of_range",
-            FEEDBACK_OUTSIDE_WEAPON_RANGE,
-            ability_id,
-        ));
-    }
-    // Fire-time line of sight: `fire_los` skips every NPC shooter (the NPC
-    // fight tick checks sight before it attacks), and this order does not
-    // come from the fight tick. Without it the owner could have the pet hit
-    // through walls. Same test the fight tick uses, mobile shooter.
-    if !space_mgr.attack_line_of_sight(pet, target_u, false) {
-        return Err(Refusal::debug(
-            "no_line_of_sight",
-            FEEDBACK_NO_LINE_OF_SIGHT,
-            ability_id,
-        ));
-    }
-    Ok(())
+    // Refused only beyond the range, so a distance with no answer passes.
+    let beyond = entity.position.distance_to(&target.position) > max_range;
+    !beyond
 }
 
 /// `ability_not_in_list`: WARN for an ability the server knows (a stale bar
@@ -354,6 +336,6 @@ pub(crate) fn not_in_list(space_mgr: &SpaceManager, ability_id: i32) -> Refusal 
 }
 
 /// `BSF_DEAD` or no health left: the same two tests the fight tick uses.
-fn is_dead(entity: &cimmeria_entity::cell_entity::CellEntity) -> bool {
+fn is_dead(entity: &CellEntity) -> bool {
     is_dead_state(entity.state_field) || entity.stats.get(HEALTH).is_none_or(|s| s.cur <= 0)
 }

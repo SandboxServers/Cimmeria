@@ -22,6 +22,7 @@ use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::WeaponDef;
 
 use super::super::constants::{build_entity_property_args, GENERICPROPERTY_AMMO_TYPE_ID};
+use super::ammo_rules_kernel::{ammo_change, AmmoChangeVerdict};
 
 /// Why a `requestAmmoChange` was refused. `reason()` is the log field,
 /// `text()` the line the player is sent.
@@ -105,32 +106,41 @@ pub(crate) fn validate_ammo_change(
     instance_id: i32,
     ammo_type: i32,
 ) -> Result<AmmoChangeTarget, AmmoChangeRefusal> {
-    if ammo_type <= 0 {
-        return Err(AmmoChangeRefusal::NonPositiveAmmoType);
-    }
-    // Resolve the slot before the cache lookup: a forged id then lands on
-    // `item_not_in_bandolier`, and `weapon_def_cache_miss` stays an ops
-    // signal about weapons the player really holds.
     let mut matches = bandolier
         .iter()
         .filter(|(_, item)| item.instance_id == instance_id);
-    let (slot, item) = match (matches.next(), matches.next()) {
-        (Some((slot, item)), None) => (*slot, item),
-        (None, _) => return Err(AmmoChangeRefusal::ItemNotInBandolier),
-        (Some(_), Some(_)) => return Err(AmmoChangeRefusal::AmbiguousSlot),
-    };
-    let design_id = item.item_id;
-    let Some(def) = item_defs.get(&design_id) else {
-        return Err(AmmoChangeRefusal::WeaponDefCacheMiss { design_id });
-    };
-    if ammo_type != def.default_ammo_type && !def.allowed_ammo_types.contains(&ammo_type) {
-        return Err(AmmoChangeRefusal::NotInAllowedTypes { design_id });
+    let found = matches.next().map(|(slot, item)| (*slot, item));
+    let matching_slots = usize::from(found.is_some()) + matches.count();
+    let def = found.and_then(|(_, item)| item_defs.get(&item.item_id));
+    // The kernel checks the slot before the cache: a forged id then lands on
+    // `item_not_in_bandolier`, and `weapon_def_cache_miss` stays an ops
+    // signal about weapons the player really holds.
+    let verdict = ammo_change(
+        ammo_type,
+        matching_slots,
+        def.is_some(),
+        def.is_some_and(|d| ammo_type == d.default_ammo_type),
+        def.is_some_and(|d| d.allowed_ammo_types.contains(&ammo_type)),
+    );
+    let design_id = found.map_or(0, |(_, item)| item.item_id);
+    match (verdict, found) {
+        (AmmoChangeVerdict::Allowed, Some((slot, item))) => Ok(AmmoChangeTarget {
+            slot,
+            design_id,
+            prev_ammo_type: item.cur_ammo_type,
+        }),
+        (AmmoChangeVerdict::NonPositiveType, _) => Err(AmmoChangeRefusal::NonPositiveAmmoType),
+        (AmmoChangeVerdict::AmbiguousSlot, _) => Err(AmmoChangeRefusal::AmbiguousSlot),
+        (AmmoChangeVerdict::NoWeaponDef, _) => {
+            Err(AmmoChangeRefusal::WeaponDefCacheMiss { design_id })
+        }
+        (AmmoChangeVerdict::TypeNotAllowed, _) => {
+            Err(AmmoChangeRefusal::NotInAllowedTypes { design_id })
+        }
+        (AmmoChangeVerdict::NotInBandolier, _) | (AmmoChangeVerdict::Allowed, None) => {
+            Err(AmmoChangeRefusal::ItemNotInBandolier)
+        }
     }
-    Ok(AmmoChangeTarget {
-        slot,
-        design_id,
-        prev_ammo_type: item.cur_ammo_type,
-    })
 }
 
 #[tracing::instrument(

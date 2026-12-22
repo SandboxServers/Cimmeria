@@ -13,6 +13,9 @@ use crate::cell::abilities::WireRoute;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::{EntityNames, SpaceManager};
 
+use super::super::fight_rules_kernel::{phase_step, PhaseStep};
+use super::super::{nanos, nanos_since};
+
 /// Sequences 3035 (HeartD) and 3036 (IdleD), `straegis_titan_events.sql`.
 pub(super) const PHASE_EFFECT_SEQUENCES: [i32; 2] = [3035, 3036];
 /// How often the pair is re-sent while in `D`. The period is a whole number of
@@ -48,7 +51,9 @@ pub(super) fn sequence_args(sequence: i32, npc_id: u32) -> Vec<u8> {
 
 /// Whether the pair is due: never sent, or a full period has passed.
 pub(super) fn due(sent_at: Option<Instant>, now: Instant) -> bool {
-    sent_at.is_none_or(|t| now.saturating_duration_since(t) >= RESEND_PERIOD)
+    let sent_ago = sent_at.map(|at| nanos_since(at, now));
+    // Only phase `D` has effects to re-send, and health plays no part in it.
+    phase_step(true, 0, 0, true, sent_ago, nanos(RESEND_PERIOD)) == PhaseStep::SendEffects
 }
 
 /// Send both phase-D sequences to the Titan and its witnesses.

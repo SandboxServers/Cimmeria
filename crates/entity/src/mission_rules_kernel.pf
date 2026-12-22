@@ -1,0 +1,103 @@
+// Verified rules of a player's missions: when one may be accepted, abandoned or
+// changed at all, how its runs are counted, and when a step's objectives end it.
+
+/// Where a mission stands for a player.
+pub enum MissionPhase {
+    NotHeld,
+    Active,
+    Completed,
+    Failed,
+}
+
+/// Whether a mission may be accepted, or why not.
+pub enum AcceptCheck {
+    MayAccept,
+    AlreadyActive,
+    FailedForGood,
+    RepeatCapReached,
+}
+
+/// What abandoning a mission does to the player's record of it.
+pub enum AbandonStep {
+    NotActive,
+    RemoveRecord,
+    KeepRunCount,
+}
+
+/// Why a player's missions may not be changed yet, or `Open`.
+pub enum TrackerLock {
+    Open,
+    Unreadable,
+    StillLoading,
+}
+
+/// What the objectives of a step say after one was completed.
+pub enum StepOutcome {
+    Continue,
+    Finished,
+    FinishedNoneRequired,
+}
+
+/// Whether a mission may be accepted. A completed one may be taken again until
+/// its runs pass `num_repeats`, a failed one only when it says so.
+pub pure fn accept_check(phase: MissionPhase, repeats: i32, num_repeats: i32, can_repeat_on_fail: bool) -> AcceptCheck
+    ensures (result matches AlreadyActive) == (phase matches Active)
+    ensures (result matches FailedForGood) == ((phase matches Failed) && !can_repeat_on_fail)
+    ensures (result matches RepeatCapReached) == ((phase matches Completed) && repeats > num_repeats)
+    ensures (result matches MayAccept) == ((phase matches NotHeld) || (phase matches Failed) && can_repeat_on_fail || (phase matches Completed) && repeats <= num_repeats)
+{
+    match phase {
+        NotHeld => MayAccept,
+        Active => AlreadyActive,
+        Failed => if can_repeat_on_fail { MayAccept } else { FailedForGood },
+        Completed => if repeats > num_repeats { RepeatCapReached } else { MayAccept },
+    }
+}
+
+/// The run count after one more run ended. It stops at the largest `i32`: a
+/// count that wrapped would open a mission whose cap was reached.
+pub pure fn count_run(repeats: i32) -> i32
+    ensures repeats < 2147483647 ==> result == repeats + 1
+    ensures repeats == 2147483647 ==> result == repeats
+{
+    if repeats == 2147483647 { repeats } else { repeats + 1 }
+}
+
+/// What abandoning does. Only an active mission is abandoned, and one that was
+/// run before keeps its count, so abandoning never resets a repeat cap.
+pub pure fn abandon_step(phase: MissionPhase, repeats: i32) -> AbandonStep
+    ensures (result matches NotActive) == !(phase matches Active)
+    ensures (result matches KeepRunCount) == ((phase matches Active) && repeats > 0)
+    ensures (result matches RemoveRecord) == ((phase matches Active) && repeats <= 0)
+{
+    match phase {
+        Active => if repeats > 0 { KeepRunCount } else { RemoveRecord },
+        _ => NotActive,
+    }
+}
+
+/// Whether the missions may be changed. Until the saved ones are known, any
+/// change could overwrite them.
+pub pure fn tracker_lock(state_unknown: bool, load_pending: bool) -> TrackerLock
+    ensures (result matches Unreadable) == state_unknown
+    ensures (result matches StillLoading) == (!state_unknown && load_pending)
+    ensures (result matches Open) == (!state_unknown && !load_pending)
+{
+    if state_unknown {
+        return Unreadable;
+    }
+    if load_pending { StillLoading } else { Open }
+}
+
+/// Whether completing an objective finishes the mission: no required objective
+/// is left open. A step with no required ones at all finishes on its first.
+pub pure fn step_outcome(required: usize, required_open: usize) -> StepOutcome
+    ensures (result matches Continue) == (required_open > 0)
+    ensures (result matches Finished) == (required_open == 0 && required > 0)
+    ensures (result matches FinishedNoneRequired) == (required_open == 0 && required == 0)
+{
+    if required_open > 0 {
+        return Continue;
+    }
+    if required > 0 { Finished } else { FinishedNoneRequired }
+}

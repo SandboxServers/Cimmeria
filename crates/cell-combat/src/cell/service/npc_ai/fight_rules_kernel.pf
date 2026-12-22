@@ -1,0 +1,150 @@
+// Verified decisions of an NPC around a fight: whether it keeps its target, how
+// it gets home after one, when a pet may engage, and when the Titan changes
+// phase. Distances, routes and threat stay in Rust. Times are whole nanoseconds.
+
+/// What an NPC does about the target at the top of its threat list.
+pub enum TargetStep {
+    KeepTarget,
+    StartGrace,
+    EndGrace,
+    DropGone,
+    DropDead,
+    DropOutOfSight,
+}
+
+/// What an NPC on its way home does this turn.
+pub enum HomeStep {
+    StayInPlace,
+    Arrive,
+    SnapTimeout,
+    SnapPartialRoute,
+    KeepWalking,
+    PlanRoute,
+}
+
+/// Whether a pet may engage a target, or why its state rules it out.
+pub enum EngageCheck {
+    MayEngage,
+    TargetDead,
+    TargetLeaving,
+    TargetNotReady,
+}
+
+/// What the Titan's phase needs this turn.
+pub enum PhaseStep {
+    NothingDue,
+    SwitchPhase,
+    SendEffects,
+}
+
+/// What to do about the top target. A target out of perception is kept for
+/// `grace` before it is dropped: `lost_for` is how long it has been out, `None`
+/// when it was not. Coming back in time ends the grace.
+pub pure fn target_step(present: bool, dead: bool, out_of_perception: bool, lost_for: Option<u64>, grace: u64) -> TargetStep
+    ensures (result matches DropGone) == !present
+    ensures (result matches DropDead) == (present && dead)
+    ensures (result matches DropOutOfSight) == (present && !dead && out_of_perception && (lost_for matches Some(l1) && l1 >= grace))
+    ensures (result matches StartGrace) == (present && !dead && out_of_perception && (lost_for matches None))
+    ensures (result matches EndGrace) == (present && !dead && !out_of_perception && !(lost_for matches None))
+    ensures (result matches KeepTarget) == (present && !dead && (out_of_perception && (lost_for matches Some(l2) && l2 < grace) || !out_of_perception && (lost_for matches None)))
+{
+    if !present {
+        return DropGone;
+    }
+    if dead {
+        return DropDead;
+    }
+    match lost_for {
+        None => if out_of_perception { StartGrace } else { KeepTarget },
+        Some(lost) => {
+            if !out_of_perception {
+                return EndGrace;
+            }
+            if lost >= grace { DropOutOfSight } else { KeepTarget }
+        },
+    }
+}
+
+/// What a homebound NPC does. It never walks for longer than `timeout`: it has
+/// arrived by then or is put back at its home. `at_home` is whether it stands
+/// close enough, `partial` whether its route could not reach home, and
+/// `route_ends_home` whether the route it has does.
+pub pure fn home_step(
+    has_home: bool,
+    has_route: bool,
+    at_home: bool,
+    partial: bool,
+    route_ends_home: bool,
+    walked_for: u64,
+    timeout: u64
+) -> HomeStep
+    ensures (result matches StayInPlace) == !has_home
+    ensures (result matches Arrive) == (has_home && !has_route && at_home)
+    ensures (result matches SnapTimeout) == (has_home && (has_route || !at_home) && walked_for >= timeout)
+    ensures (result matches SnapPartialRoute) == (has_home && !has_route && !at_home && walked_for < timeout && partial)
+    ensures (result matches KeepWalking) == (has_home && has_route && walked_for < timeout && (partial || route_ends_home))
+    ensures (result matches PlanRoute) == (has_home && (has_route || !at_home) && walked_for < timeout && !partial && !(has_route && route_ends_home))
+{
+    if !has_home {
+        return StayInPlace;
+    }
+    if !has_route && at_home {
+        return Arrive;
+    }
+    if walked_for >= timeout {
+        return SnapTimeout;
+    }
+    if partial {
+        return if has_route { KeepWalking } else { SnapPartialRoute };
+    }
+    if has_route && route_ends_home { KeepWalking } else { PlanRoute }
+}
+
+/// Whether a target's state lets a pet engage it. No health left, or none known,
+/// is dead. A target that surrendered or is not in the world yet is left alone
+/// unless the owner ordered the attack.
+pub pure fn engage_check(dead_state: bool, health: Option<i32>, leaving: bool, not_ready: bool, ordered: bool) -> EngageCheck
+    ensures (result matches TargetDead) == (dead_state || !(health matches Some(h1) && h1 > 0))
+    ensures (result matches TargetLeaving) == (!dead_state && (health matches Some(h2) && h2 > 0) && leaving)
+    ensures (result matches TargetNotReady) == (!dead_state && (health matches Some(h3) && h3 > 0) && !leaving && not_ready && !ordered)
+    ensures (result matches MayEngage) == (!dead_state && (health matches Some(h4) && h4 > 0) && !leaving && (!not_ready || ordered))
+{
+    if dead_state {
+        return TargetDead;
+    }
+    match health {
+        None => {
+            return TargetDead;
+        },
+        Some(points) => {
+            if points <= 0 {
+                return TargetDead;
+            }
+        },
+    }
+    if leaving {
+        return TargetLeaving;
+    }
+    if not_ready && !ordered { TargetNotReady } else { MayEngage }
+}
+
+/// What the Titan's phase needs. It switches once, at half health or less, and
+/// from then on its effects go out again every `period`. `sent_ago` is how long
+/// ago they last went out, `None` when they have not yet.
+pub pure fn phase_step(second_phase: bool, health: i32, max_health: i32, effects_on: bool, sent_ago: Option<u64>, period: u64) -> PhaseStep
+    ensures (result matches SwitchPhase) == (!second_phase && max_health > 0 && health * 2 <= max_health)
+    ensures (result matches SendEffects) == (second_phase && effects_on && !(sent_ago matches Some(ago) && ago < period))
+    ensures (result matches NothingDue) == (second_phase && !(effects_on && !(sent_ago matches Some(a2) && a2 < period)) || !second_phase && !(max_health > 0 && health * 2 <= max_health))
+{
+    if !second_phase {
+        let twice: i64 = i64_from(health) * 2;
+        return if max_health > 0 && twice <= i64_from(max_health) { SwitchPhase } else { NothingDue };
+    }
+    if !effects_on {
+        return NothingDue;
+    }
+    match sent_ago {
+        None => SendEffects,
+        Some(since) => if since >= period { SendEffects } else { NothingDue },
+    }
+}

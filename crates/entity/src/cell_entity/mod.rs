@@ -94,6 +94,9 @@ mod stat_buff_kernel;
 #[cfg(test)]
 mod stat_buff_tests;
 mod state_flags;
+mod state_hold_kernel;
+#[cfg(test)]
+mod state_hold_kernel_tests;
 mod system_options;
 mod tree_progress;
 mod vault_session;

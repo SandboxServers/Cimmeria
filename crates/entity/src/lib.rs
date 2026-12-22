@@ -26,6 +26,9 @@ pub mod known_names;
 pub mod mailbox;
 pub mod manager;
 pub mod minigame_feature;
+pub mod mission_rules_kernel;
+#[cfg(test)]
+mod mission_rules_kernel_tests;
 pub mod missions;
 pub mod movement;
 pub mod movement_validation;

@@ -26,6 +26,7 @@ use super::super::timer_update::send_timer_update_ctx;
 use super::super::wire_ledger::WireCtx;
 
 use super::super::metrics::{self, FirePath, RefusalReason};
+use super::cast_gate_kernel::{ammo_gate, caster_gate, AmmoGate, CasterGate, TargetGate};
 use super::gate_rows::{LaunchRefusal, LaunchRow};
 
 /// Handle a `useAbility(abilityId, targetId)` cell method call.
@@ -162,18 +163,14 @@ pub async fn handle_use_ability(
 
     // Pre-checks with immutable borrows
     let mut out_of_range = None;
-    // A player pressed a server-known ability they do not know: answered
-    // with `onErrorCode` below, once the entity borrow ends.
-    let mut not_known = false;
-    // A known ability with no mechanic yet (AB-12): answered below, before
-    // any target or range check could refuse the press silently.
-    let mut no_mechanics = false;
-    let mut shield_full = false;
-    // Stunned or knocked down (AB-09a): answered below, before any cost.
-    let mut incapacitated = false;
+    // A refusal answered below, once the entity borrow ends and before any
+    // cost: a server-known ability the player does not know (`onErrorCode`),
+    // stunned or knocked down (AB-09a), a known ability with no mechanic yet
+    // (AB-12), or a full shield. `Clear` when there is none.
+    let mut refusal = CasterGate::Clear;
     // A player's active weapon misses the ability's required monikers
     // (CS-07, OD-CS11): answered below with WrongWeaponType, before any cost.
-    let mut wrong_weapon = None;
+    let wrong_weapon;
     // Beneficial ammo (AM-11d): a support shot may land on an ally or the
     // shooter and never on a hostile target. `None` for every other cast,
     // whose targeting is exactly the #444 rule below.
@@ -186,107 +183,105 @@ pub async fn handle_use_ability(
             row.refused(LaunchRefusal::CasterMissing);
             return false;
         };
-        if combat::is_dead_state(entity.state_field) {
-            row.refused(LaunchRefusal::CasterDead);
-            return false;
-        }
-        if super::incapacitated::is_incapacitated(entity) {
-            incapacitated = true;
-            break 'validate;
-        }
-        // One cast at a time: python `canUseAbility` refused a launch while
-        // `currentAbility` (an ability in its warmup) was set. The refusal
-        // is silent, like the cooldown refusal below (AT-10).
-        if let Some(pending) = entity.pending_cast.as_ref() {
-            row.refused(LaunchRefusal::AlreadyWarming {
-                ability_id: pending.ability_id,
-                cast_id: pending.cast_id(),
-            });
-            return false;
-        }
-        if !entity.abilities.has_ability(ability_id) {
-            // Weapon-granted abilities are resolved at fire time from
-            // `items_event_sets` (see `resolve.rs` and the hostile-NPC
-            // right-click path in `interaction.rs`). They are NOT
-            // injected into `entity.abilities` on equip — that field
-            // carries the player's trained / known / archetype-starter
-            // set, distinct from weapon-granted IDs. Without this
-            // fallback every weapon fire is rejected with "entity does
-            // not have ability".
-            let granted_by_weapon = super::super::resolve::is_ability_granted_by_active_weapon(
+        // Weapon-granted abilities are resolved at fire time from
+        // `items_event_sets` (see `resolve.rs` and the hostile-NPC
+        // right-click path in `interaction.rs`). They are NOT injected into
+        // `entity.abilities` on equip: that field carries the player's
+        // trained / known / archetype-starter set, distinct from
+        // weapon-granted IDs. Without this fallback every weapon fire is
+        // rejected with "entity does not have ability".
+        let knows = entity.abilities.has_ability(ability_id)
+            || super::super::resolve::is_ability_granted_by_active_weapon(
                 space_mgr, entity_id, ability_id,
             );
-            if !granted_by_weapon {
-                // Severity split keyed on "does the server know this
-                // ability id?" — `ability_def` is `Some` only when the
-                // id is in `space_mgr.ability_defs`:
-                //
-                // - server-known + not granted → WARN. Real wiring
-                //   issue: the player tried to fire an ability the
-                //   server understands but the active weapon doesn't
-                //   bind it. Operator-actionable.
-                // - server-unknown → DEBUG. Almost certainly a forged
-                //   or buggy client packet — the server has no def for
-                //   this id at all. WARN here would let any client
-                //   spam-burn the log index just by sending bogus
-                //   ability ids on this client-controlled path.
-                if ability_def.is_some() {
-                    row.refused(LaunchRefusal::NotKnown);
-                    // A stale action-bar button after a respec (AT-08)
-                    // lands here: the bar is client-side and keeps the
-                    // binding. The press gets feedback (project rule). A
-                    // forged id with no server def stays silent (below).
-                    if entity.is_player {
-                        not_known = true;
-                        break 'validate;
-                    }
-                } else {
-                    row.refused(LaunchRefusal::UnknownAbilityId);
+        // The weapon requirement, players only (OD-CS11). Ahead of the
+        // cooldown so a press with the wrong weapon always gets feedback.
+        wrong_weapon =
+            super::weapon_requirement::wrong_weapon(space_mgr, entity, ability_def.as_ref());
+        let gate = caster_gate(
+            combat::is_dead_state(entity.state_field),
+            super::incapacitated::is_incapacitated(entity),
+            entity.pending_cast.is_some(),
+            knows,
+            ability_def.is_some(),
+            wrong_weapon.is_some(),
+            entity.abilities.is_on_cooldown(ability_id),
+            super::no_mechanics::lacks_mechanics(
+                entity_id,
+                ability_id,
+                ability_def.as_ref(),
+                space_mgr,
+            ),
+            super::shield_full::shield_has_no_room(
+                entity_id,
+                ability_def.as_ref(),
+                target_id,
+                space_mgr,
+            ),
+        );
+        match gate {
+            CasterGate::Clear => {}
+            CasterGate::Dead => {
+                row.refused(LaunchRefusal::CasterDead);
+                return false;
+            }
+            // One cast at a time: python `canUseAbility` refused a launch
+            // while `currentAbility` (an ability in its warmup) was set. The
+            // refusal is silent, like the cooldown refusal below (AT-10).
+            CasterGate::AlreadyWarming => {
+                if let Some(pending) = entity.pending_cast.as_ref() {
+                    row.refused(LaunchRefusal::AlreadyWarming {
+                        ability_id: pending.ability_id,
+                        cast_id: pending.cast_id(),
+                    });
                 }
                 return false;
             }
-        }
-        // The weapon requirement, players only (OD-CS11). Ahead of the
-        // cooldown so a press with the wrong weapon always gets feedback.
-        if let Some(wrong) =
-            super::weapon_requirement::wrong_weapon(space_mgr, entity, ability_def.as_ref())
-        {
-            wrong_weapon = Some(wrong);
-            break 'validate;
-        }
-        if entity.abilities.is_on_cooldown(ability_id) {
-            row.refused(LaunchRefusal::OnCooldown);
-            return false;
-        }
-        if super::no_mechanics::lacks_mechanics(
-            entity_id,
-            ability_id,
-            ability_def.as_ref(),
-            space_mgr,
-        ) {
-            no_mechanics = true;
-            break 'validate;
-        }
-        if super::shield_full::shield_has_no_room(
-            entity_id,
-            ability_def.as_ref(),
-            target_id,
-            space_mgr,
-        ) {
-            shield_full = true;
-            break 'validate;
+            // Severity split keyed on "does the server know this ability
+            // id?":
+            //
+            // - server-known + not granted → WARN. Real wiring issue: the
+            //   player tried to fire an ability the server understands but
+            //   the active weapon doesn't bind it. Operator-actionable.
+            // - server-unknown → DEBUG. Almost certainly a forged or buggy
+            //   client packet: the server has no def for this id at all.
+            //   WARN here would let any client spam-burn the log index just
+            //   by sending bogus ability ids on this client-controlled path.
+            CasterGate::NotKnown => {
+                row.refused(LaunchRefusal::NotKnown);
+                // A stale action-bar button after a respec (AT-08) lands
+                // here: the bar is client-side and keeps the binding. The
+                // press gets feedback (project rule). A forged id with no
+                // server def stays silent (below).
+                if entity.is_player {
+                    refusal = gate;
+                    break 'validate;
+                }
+                return false;
+            }
+            CasterGate::UnknownId => {
+                row.refused(LaunchRefusal::UnknownAbilityId);
+                return false;
+            }
+            CasterGate::OnCooldown => {
+                row.refused(LaunchRefusal::OnCooldown);
+                return false;
+            }
+            // Answered below, once the entity borrow ends.
+            CasterGate::Incapacitated
+            | CasterGate::WrongWeapon
+            | CasterGate::NoMechanics
+            | CasterGate::ShieldFull => {
+                refusal = gate;
+                break 'validate;
+            }
         }
 
         // Range + target validation
         if target_id > 0 {
             if let Some(target) = space_mgr.get_entity(target_id as u32) {
-                // Don't attack dead targets
-                if combat::is_dead_state(target.state_field) {
-                    row.refused(LaunchRefusal::TargetDead);
-                    return false;
-                }
-                // The #444 gate and its two inversions (support shots,
-                // beneficial casts) live in `beneficial::target_gate`.
+                // Dead targets, the #444 gate and its two inversions (support
+                // shots, beneficial casts).
                 match super::beneficial::target_gate(
                     entity,
                     target,
@@ -295,14 +290,17 @@ pub async fn handle_use_ability(
                     beneficial,
                     space_mgr,
                 ) {
-                    super::beneficial::TargetGate::SupportHostile => {
+                    TargetGate::TargetDead => {
+                        row.refused(LaunchRefusal::TargetDead);
+                        return false;
+                    }
+                    TargetGate::SupportAtHostile => {
                         support_hostile = true;
                         break 'validate;
                     }
-                    super::beneficial::TargetGate::Refused => return false,
-                    super::beneficial::TargetGate::Admitted { friendly } => {
-                        friendly_cast = friendly
-                    }
+                    TargetGate::BeneficialAtNonAlly | TargetGate::NotAttackable => return false,
+                    TargetGate::Friendly => friendly_cast = true,
+                    TargetGate::Attack => {}
                 }
                 // Range check, in metres: the loader converted the
                 // ability's UE3-unit ranges (#919). A player is also held
@@ -340,14 +338,14 @@ pub async fn handle_use_ability(
         return false;
     }
 
-    if incapacitated {
+    if refusal == CasterGate::Incapacitated {
         super::incapacitated::refuse_while_incapacitated(entity_id, ability_id, tx, space_mgr)
             .await;
         row.count(RefusalReason::Incapacitated);
         return false;
     }
 
-    if not_known {
+    if refusal == CasterGate::NotKnown {
         // An untrained summon gets the summon refusal (onErrorCode, the
         // CHAN_FEEDBACK line and `summon_refused`), not the bare
         // onErrorCode every other unknown ability gets (pets PT-03).
@@ -370,7 +368,7 @@ pub async fn handle_use_ability(
     }
 
     // A shield whose every pool is already full: feedback, no cooldown.
-    if shield_full {
+    if refusal == CasterGate::ShieldFull {
         if let Some(def) = ability_def.as_ref() {
             super::shield_full::refuse_shield_full(entity_id, def, tx, space_mgr).await;
         }
@@ -379,7 +377,7 @@ pub async fn handle_use_ability(
     }
 
     // A known ability with no mechanic yet: feedback, no cooldown (AB-12).
-    if no_mechanics {
+    if refusal == CasterGate::NoMechanics {
         if let Some(def) = ability_def.as_ref() {
             super::no_mechanics::refuse_without_mechanics(entity_id, def, tx, space_mgr).await;
         }
@@ -476,18 +474,25 @@ pub async fn handle_use_ability(
     // against pre-refill ammo and then be silently overwritten by the tick,
     // effectively granting free ammo. The tick is the sole authority that
     // clears `reload_complete_at`, so we gate on its presence.
-    if required_ammo > 0 && entity.is_player && entity.reload_complete_at.is_some() {
-        row.refused(LaunchRefusal::Reloading);
-        return false;
-    }
-
     let current_ammo = entity.active_ammo();
-    if required_ammo > 0 && entity.is_player && current_ammo < required_ammo {
-        row.refused(LaunchRefusal::NoAmmo {
-            current: current_ammo,
-            required: required_ammo,
-        });
-        return false;
+    match ammo_gate(
+        entity.is_player,
+        required_ammo,
+        entity.reload_complete_at.is_some(),
+        current_ammo,
+    ) {
+        AmmoGate::Ready => {}
+        AmmoGate::Reloading => {
+            row.refused(LaunchRefusal::Reloading);
+            return false;
+        }
+        AmmoGate::TooFewRounds => {
+            row.refused(LaunchRefusal::NoAmmo {
+                current: current_ammo,
+                required: required_ammo,
+            });
+            return false;
+        }
     }
 
     // Warmup after the speed-stat modifiers (python `launch()`). Zero for

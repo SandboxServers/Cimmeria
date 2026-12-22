@@ -1,0 +1,176 @@
+// Verified rules of a ring trip: which destination may be picked, when a ring
+// starts, whether the other end is really holding a place for this trip, which
+// of a ring's deadlines runs next, and what an abort does to the other end.
+// Times are whole nanoseconds, read from the clock in Rust.
+
+/// What a ring is doing. The first ring of a trip goes from `Idle` through
+/// `SendWait` and `SendWarmup` back to `Idle`; the second goes through
+/// `RecvWait`, `RecvWarmup`, `RemoteLoadWait`, `RemoteWarmup` and `Cooldown`.
+pub enum State {
+    Idle,
+    SendWait,
+    SendWarmup,
+    RemoteLoadWait,
+    RemoteWarmup,
+    Cooldown,
+    RecvWait,
+    RecvWarmup,
+}
+
+/// Whether a destination may be picked, or the first reason it may not.
+pub enum DestinationChoice {
+    Allowed,
+    NotListed,
+    SameRing,
+    SourceBusy,
+}
+
+/// The deadline of a ring that runs next.
+pub enum DueDeadline {
+    NoneDue,
+    HideDue,
+    WarmupDue,
+    RemoteWarmupDue,
+    CooldownDue,
+    StallDue,
+}
+
+/// What aborting one end of a trip does to the ring at the other end.
+pub enum PeerStep {
+    ResetPeer,
+    LeavePeer,
+    PeerAlreadyIdle,
+}
+
+/// The destination checks, in the order the variants of `DestinationChoice` are
+/// declared. Only an idle ring starts a trip.
+pub pure fn destination_choice(is_listed: bool, ring: i32, destination: i32, state: State) -> DestinationChoice
+    ensures (result matches NotListed) == !is_listed
+    ensures (result matches SameRing) == (is_listed && destination == ring)
+    ensures (result matches SourceBusy) == (is_listed && destination != ring && !(state matches Idle))
+    ensures (result matches Allowed) == (is_listed && destination != ring && (state matches Idle))
+{
+    if !is_listed {
+        return NotListed;
+    }
+    if destination == ring {
+        return SameRing;
+    }
+    match state {
+        Idle => Allowed,
+        _ => SourceBusy,
+    }
+}
+
+/// Whether a ring with a picked destination starts: someone is on its pad.
+pub pure fn should_start(state: State, on_pad: usize) -> bool
+    ensures result == ((state matches SendWait) && on_pad > 0)
+{
+    match state {
+        SendWait => on_pad > 0,
+        _ => false,
+    }
+}
+
+/// Whether the ring at the other end is holding a place for the trip from
+/// `source`. A ring held by another source's trip is not.
+pub pure fn holds_place_for(peer_state: State, peer_points_at: Option<i32>, source: i32) -> bool
+    ensures result == ((peer_state matches RecvWait) && (peer_points_at matches Some(back) && back == source))
+{
+    match peer_state {
+        RecvWait => {
+            match peer_points_at {
+                Some(other) => other == source,
+                None => false,
+            }
+        },
+        _ => false,
+    }
+}
+
+/// Whether every passenger a ring waits for has finished loading.
+pub pure fn everyone_loaded(state: State, loaded: usize, expected: usize) -> bool
+    ensures result == ((state matches RemoteLoadWait) && loaded == expected)
+{
+    match state {
+        RemoteLoadWait => loaded == expected,
+        _ => false,
+    }
+}
+
+/// Whether the ring takes a player who finished loading. Anyone else is late,
+/// and is released directly.
+pub pure fn takes_arrival(state: State, is_expected: bool) -> bool
+    ensures result == ((state matches RemoteLoadWait) && is_expected)
+{
+    match state {
+        RemoteLoadWait => is_expected,
+        _ => false,
+    }
+}
+
+/// Whether a deadline with `left` to go has come. An unset one never does.
+pub pure fn is_due(left: Option<u64>) -> bool
+    ensures result == (left matches Some(l) && l == 0)
+{
+    match left {
+        Some(ns) => ns == 0,
+        None => false,
+    }
+}
+
+/// The deadline that runs next. Hiding the players comes before moving them,
+/// and a trip that can still go on is never ended by its stall timeout.
+pub pure fn due_deadline(hide: bool, warmup: bool, remote_warmup: bool, cooldown: bool, stall: bool) -> DueDeadline
+    ensures (result matches HideDue) == hide
+    ensures (result matches WarmupDue) == (!hide && warmup)
+    ensures (result matches RemoteWarmupDue) == (!hide && !warmup && remote_warmup)
+    ensures (result matches CooldownDue) == (!hide && !warmup && !remote_warmup && cooldown)
+    ensures (result matches StallDue) == (!hide && !warmup && !remote_warmup && !cooldown && stall)
+    ensures (result matches NoneDue) == (!hide && !warmup && !remote_warmup && !cooldown && !stall)
+{
+    if hide {
+        return HideDue;
+    }
+    if warmup {
+        return WarmupDue;
+    }
+    if remote_warmup {
+        return RemoteWarmupDue;
+    }
+    if cooldown {
+        return CooldownDue;
+    }
+    if stall { StallDue } else { NoneDue }
+}
+
+/// What aborting `ring` does to the ring at the other end. A busy ring that does
+/// not point back at `ring` belongs to another trip and is left alone.
+pub pure fn peer_step(ring: i32, peer_points_at: Option<i32>, peer_state: State) -> PeerStep
+    ensures (result matches PeerAlreadyIdle) == (peer_state matches Idle)
+    ensures (result matches ResetPeer) == (!(peer_state matches Idle) && (peer_points_at matches Some(b1) && b1 == ring))
+    ensures (result matches LeavePeer) == (!(peer_state matches Idle) && !(peer_points_at matches Some(b2) && b2 == ring))
+{
+    match peer_state {
+        Idle => PeerAlreadyIdle,
+        _ => {
+            match peer_points_at {
+                Some(back) => if back == ring { ResetPeer } else { LeavePeer },
+                None => LeavePeer,
+            }
+        },
+    }
+}
+
+/// Whether a departure leaves the first ring of a trip with nobody to carry, so
+/// the trip is ended. `was_part` is whether the player who left was on the pad,
+/// had picked the destination or was being sent.
+pub pure fn is_abandoned(state: State, was_part: bool, sending: usize, reserved: usize, on_pad: usize) -> bool
+    ensures result == (((state matches SendWait) || (state matches SendWarmup)) && was_part && sending == 0 && reserved == 0 && on_pad == 0)
+{
+    match state {
+        SendWait => was_part && sending == 0 && reserved == 0 && on_pad == 0,
+        SendWarmup => was_part && sending == 0 && reserved == 0 && on_pad == 0,
+        _ => false,
+    }
+}

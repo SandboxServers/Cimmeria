@@ -17,6 +17,7 @@
 
 use cimmeria_entity::abilities::{AbilityDef, EffectDef, EF_DONT_USE_QR, RC_HIT, RC_MISS};
 
+use super::super::effect_rules_kernel;
 use super::cover_roll::HitCover;
 use super::HitIds;
 use crate::cell::combat::{self, QrResult};
@@ -38,7 +39,7 @@ pub(super) fn unrolled_qr() -> QrResult {
 
 /// Whether `effect` lands on a hit whose roll came out `result_code`.
 pub(super) fn effect_lands(effect: &EffectDef, result_code: u8) -> bool {
-    effect.flags & EF_DONT_USE_QR != 0 || result_code != RC_MISS
+    effect_rules_kernel::effect_lands(effect.flags & EF_DONT_USE_QR != 0, result_code == RC_MISS)
 }
 
 /// Whether every effect of the ability carries `EF_DontUseQR`, so the hit
@@ -47,12 +48,18 @@ pub(super) fn hit_skips_qr(ability_def: Option<&AbilityDef>, space_mgr: &SpaceMa
     let Some(def) = ability_def else {
         return false;
     };
-    let mut effects = def
+    let (mut known, mut rolled) = (0usize, 0usize);
+    for effect in def
         .effect_ids
         .iter()
         .filter_map(|id| space_mgr.effect_defs.get(id))
-        .peekable();
-    effects.peek().is_some() && effects.all(|e| e.flags & EF_DONT_USE_QR != 0)
+    {
+        known += 1;
+        if effect.flags & EF_DONT_USE_QR == 0 {
+            rolled += 1;
+        }
+    }
+    effect_rules_kernel::hit_skips_roll(known, rolled)
 }
 
 /// The hit's QR result: the beta roll, or no roll when [`hit_skips_qr`].

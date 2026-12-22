@@ -15,7 +15,8 @@ use std::time::Instant;
 use cimmeria_mercury::clock::{system_clock, Clock};
 
 use super::super::regions::RingRegion;
-use super::{AbortReason, DeadlineKind, Effect, RingTransporter, State};
+use super::ring_rules_kernel::{is_abandoned, peer_step, PeerStep};
+use super::{AbortReason, DueDeadline, Effect, RingTransporter, State};
 
 pub struct RingTransporterManager {
     pub regions: HashMap<i32, RingTransporter>,
@@ -219,10 +220,11 @@ impl RingTransporterManager {
                 .regions
                 .get(&peer_id)
                 .map(|p| (p.remote_region_id, p.state));
-            match peer_points_back {
-                Some((Some(back), peer_state))
-                    if back == region_id && peer_state != State::Idle =>
-                {
+            let step = peer_points_back.map(|(back, peer_state)| {
+                (peer_step(region_id, back, peer_state), back, peer_state)
+            });
+            match step {
+                Some((PeerStep::ResetPeer, _, peer_state)) => {
                     if let Some(p) = self.regions.get_mut(&peer_id) {
                         effects.extend(p.abort_to_idle(skip));
                     }
@@ -236,7 +238,7 @@ impl RingTransporterManager {
                         "ring transport aborted: peer end torn down alongside its partner"
                     );
                 }
-                Some((back, peer_state)) if peer_state != State::Idle => {
+                Some((PeerStep::LeavePeer, back, peer_state)) => {
                     tracing::warn!(
                         region_id,
                         region_name = self.region_name(region_id),
@@ -249,7 +251,7 @@ impl RingTransporterManager {
                          leaving it alone; it belongs to another trip and its own stall timeout will bound it"
                     );
                 }
-                _ => {}
+                Some((PeerStep::PeerAlreadyIdle, ..)) | None => {}
             }
         }
 
@@ -319,12 +321,13 @@ impl RingTransporterManager {
             t.send_players.retain(|&e| e != entity_id);
             t.reserved_by.retain(|&e| e != entity_id);
             let was_tracked = before != (t.send_players.len(), t.reserved_by.len());
-            if (was_tracked || was_on_pad)
-                && t.send_players.is_empty()
-                && t.reserved_by.is_empty()
-                && t.players.is_empty()
-                && matches!(t.state, State::SendWait | State::SendWarmup)
-            {
+            if is_abandoned(
+                t.state,
+                was_tracked || was_on_pad,
+                t.send_players.len(),
+                t.reserved_by.len(),
+                t.players.len(),
+            ) {
                 emptied.push(*id);
             }
         }
@@ -380,24 +383,24 @@ impl RingTransporter {
 }
 
 /// Opaque deadline-kind handle returned by `ready_regions`. Wrapping it
-/// keeps `DeadlineKind` private while still letting the tick code dispatch.
+/// keeps `DueDeadline` private while still letting the tick code dispatch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RawDeadline(DeadlineKind);
+pub struct RawDeadline(DueDeadline);
 
 impl RawDeadline {
     pub fn is_hide(self) -> bool {
-        self.0 == DeadlineKind::Hide
+        self.0 == DueDeadline::HideDue
     }
     pub fn is_warmup(self) -> bool {
-        self.0 == DeadlineKind::Warmup
+        self.0 == DueDeadline::WarmupDue
     }
     pub fn is_remote_warmup(self) -> bool {
-        self.0 == DeadlineKind::RemoteWarmup
+        self.0 == DueDeadline::RemoteWarmupDue
     }
     pub fn is_cooldown(self) -> bool {
-        self.0 == DeadlineKind::Cooldown
+        self.0 == DueDeadline::CooldownDue
     }
     pub fn is_stall(self) -> bool {
-        self.0 == DeadlineKind::Stall
+        self.0 == DueDeadline::StallDue
     }
 }

@@ -26,6 +26,7 @@
 //! migrate ALL its writers in the same change, and force-reset via
 //! `clear_all_state_flags` on any hard-reset path (respawn, world entry).
 
+use super::state_hold_kernel::{add_hold, drop_hold};
 use super::CellEntity;
 
 impl CellEntity {
@@ -39,13 +40,12 @@ impl CellEntity {
             "state_flag helpers require single-bit masks (got {mask:#x}) — multi-bit masks would conflate counts across independent flags"
         );
         let count = self.state_flag_counts.entry(mask).or_insert(0);
-        *count += 1;
-        if self.state_field & mask == 0 {
+        let change = add_hold(*count, self.state_field & mask != 0);
+        *count = change.holds;
+        if change.flip {
             self.state_field |= mask;
-            true
-        } else {
-            false
         }
+        change.flip
     }
 
     /// Decrement the per-flag counter and clear the bit on a 1->0 transition.
@@ -72,21 +72,15 @@ impl CellEntity {
         let Some(count) = self.state_flag_counts.get_mut(&mask) else {
             return false;
         };
-        if *count == 0 {
-            return false;
-        }
-        *count -= 1;
-        if *count == 0 {
-            // Drained the last ref — drop the entry rather than leaving a
-            // 0-count straggler so the map stays bounded by the set of
-            // flags currently held, not the set ever touched.
+        let change = drop_hold(*count, self.state_field & mask != 0);
+        *count = change.holds;
+        if change.holds == 0 {
             self.state_flag_counts.remove(&mask);
-            if self.state_field & mask != 0 {
-                self.state_field &= !mask;
-                return true;
-            }
         }
-        false
+        if change.flip {
+            self.state_field &= !mask;
+        }
+        change.flip
     }
 
     /// Force-clear all state flags and counters. Used by respawn paths
