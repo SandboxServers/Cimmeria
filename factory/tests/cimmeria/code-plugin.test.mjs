@@ -36,6 +36,9 @@ const goodResult = () => ({
   body_markdown: 'The cooldown was read twice.',
   tests_run: ['cargo nextest run -p server'],
   remaining_criteria: [],
+  criteria: [],
+  revert_proof: [],
+  docs_checked: [],
   open_decisions: [],
   facts: ['the cooldown lives in the ability table'],
   blocked_reason: '',
@@ -44,7 +47,7 @@ const goodResult = () => ({
 const goodReview = () => ({
   verdict: 'pass',
   summary_markdown: 'The change does what the issue asks.',
-  contract: [{ criterion: 'the cooldown is read once', met: true, evidence: 'one read in ability.rs' }],
+  contract: [{ id: 'AC1', status: 'met', evidence: 'one read in ability.rs' }],
   comments: [{ path: 'crates/server/src/ability.rs', line: 12, severity: 'nit', body: 'Name the variable.' }],
 });
 
@@ -54,6 +57,12 @@ test('result.json accepts one good value and refuses a missing field, an extra f
   const missing = goodResult();
   delete missing.title;
   assert.ok(validate(schema, missing).some((e) => e.includes('title: required')));
+  for (const field of ['criteria', 'revert_proof', 'docs_checked']) {
+    const without = goodResult();
+    delete without[field];
+    assert.ok(validate(schema, without).some((e) => e.includes(`${field}: required`)), `${field} is required`);
+  }
+  assert.ok(validate(schema, { ...goodResult(), criteria: [{ id: 'AC1' }] }).length > 0, 'a criterion needs its how');
   assert.ok(validate(schema, { ...goodResult(), extra: 'x' }).some((e) => e.includes('extra: not allowed')));
   assert.ok(validate(schema, { ...goodResult(), status: 'done' }).some((e) => e.includes('not one of')));
 });
@@ -66,6 +75,21 @@ test('review.json accepts one good value and refuses a missing field, an extra f
   assert.ok(validate(schema, missing).some((e) => e.includes('summary_markdown: required')));
   assert.ok(validate(schema, { ...goodReview(), extra: 'x' }).some((e) => e.includes('extra: not allowed')));
   assert.ok(validate(schema, { ...goodReview(), verdict: 'fail' }).some((e) => e.includes('not one of')));
+});
+
+test('review.json takes one status per numbered criterion and refuses a met flag, a missing id and an unknown status', () => {
+  const schema = readSchema('review.json');
+  const withRow = (row) => ({ ...goodReview(), contract: [row] });
+  assert.deepEqual(validate(schema, withRow({ id: 'AC1', status: 'met', evidence: 'x' })), []);
+  assert.ok(validate(schema, withRow({ id: 'AC1', met: true, evidence: 'x' })).some((e) => e.includes('met: not allowed')));
+  assert.ok(validate(schema, withRow({ status: 'met', evidence: 'x' })).some((e) => e.includes('contract[0].id: required')));
+  assert.ok(validate(schema, withRow({ id: 'AC1', status: 'maybe', evidence: 'x' })).some((e) => e.includes('not one of')));
+});
+
+test('the change-reviewer agent names the three status words and says a number left out counts as not met', () => {
+  const text = readPlugin('agents', 'change-reviewer.md');
+  for (const word of ['met', 'not_met', 'cannot_check']) assert.ok(text.includes(`\`${word}\``), `${word} is named`);
+  assert.match(text, /leave out counts as not met/);
 });
 
 test('the rules file names only repository paths that exist', () => {

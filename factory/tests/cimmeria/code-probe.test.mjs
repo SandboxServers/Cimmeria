@@ -209,6 +209,7 @@ test('the push probe fails when the workflow commit hits a server error that nam
 const PROBE_ENV = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1', PATH: process.env.PATH ?? '' };
 const RESULT = {
   status: 'ready', title: 'Probe', body_markdown: 'Done.', tests_run: [], remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+  criteria: [], revert_proof: [], docs_checked: [],
 };
 
 /** A `claude -p` stdout carrying one structured answer. */
@@ -294,7 +295,7 @@ test('the review probe makes one reviewer run and passes on a blocking finding o
   try {
     execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
     const answer = {
-      verdict: 'changes', summary_markdown: 'Zero is accepted.', contract: [{ criterion: 'refuses zero', met: false, evidence: 'line 1' }],
+      verdict: 'changes', summary_markdown: 'Zero is accepted.', contract: [{ id: 'AC1', status: 'not_met', evidence: 'line 1' }],
       comments: [{ severity: 'blocking', path: fixture.expect_path, line: 1, body: 'Zero must be refused.' }],
     };
     const { calls, exec } = stubModel(answer);

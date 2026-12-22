@@ -84,13 +84,11 @@ function topBranch(refs, issue) {
 }
 
 /**
- * The approver comments since the last build label before this one, newest PRIOR_LIMIT, bodies cut.
- * `comments` are the issue's comments; `pr` adds the pull request's own comments.
+ * The approver comments on the issue and on its open pull request, oldest first, newest PRIOR_LIMIT, bodies cut.
+ * Every build reads them, from the start of the issue, so a continuation sees the comments of the earlier builds too.
+ * `comments` are the issue's comments; `pr` adds the pull request's own comments. The bot's comments are left out.
  */
-async function priorComments({ gh, raw, issue, pr, events, buildMs, lane, policy, comments }) {
-  const labels = events.filter((e) => e.event === 'labeled' && e.label?.name === lane.label)
-    .map((e) => millis(e.created_at)).filter((ms) => ms < buildMs);
-  const from = labels.length ? Math.max(...labels) : 0;
+async function approverComments({ gh, raw, pr, policy, comments }) {
   const prComments = pr ? await raw.paged(`/repos/{repo}/issues/${pr}/comments`) : [];
   const seen = new Map();
   const isApprover = async (login) => {
@@ -100,9 +98,8 @@ async function priorComments({ gh, raw, issue, pr, events, buildMs, lane, policy
   const picked = [];
   const all = [...comments, ...prComments].sort((a, b) => millis(a.created_at) - millis(b.created_at));
   for (const c of all) {
-    if (millis(c.created_at) <= from) continue;
     const login = c.user?.login;
-    if (typeof login !== 'string' || !(await isApprover(login))) continue;
+    if (typeof login !== 'string' || login.toLowerCase() === policy.botLogin.trim().toLowerCase() || !(await isApprover(login))) continue;
     picked.push({ author: login, created_at: c.created_at, body: String(c.body ?? '').slice(0, TEXT_LIMIT) });
   }
   return picked.slice(-PRIOR_LIMIT);
@@ -204,26 +201,22 @@ export async function admitCode({ gh, raw, event, env, policy, lane, baseSha }) 
   if (openMine.length === 1) {
     const pr = openMine[0];
     branch = pr.head.ref;
-    prior = { pr: pr.number, head_sha: pr.head.sha, comments: null };
+    prior = { pr: pr.number, head_sha: pr.head.sha };
   } else {
     const top = topBranch(await raw.req('GET', `/repos/{repo}/git/matching-refs/heads/factory/${issue}-`), issue);
     if (top && !mine.some((p) => p.head.ref === top.branch)) {
       branch = top.branch;
-      prior = { pr: null, head_sha: top.sha, comments: null };
+      prior = { pr: null, head_sha: top.sha };
     }
   }
-  if (prior) {
-    prior.comments = await priorComments({
-      gh, raw, issue, pr: prior.pr, events: events ?? [], buildMs: labelMs, lane, policy, comments,
-    });
-  }
+  const approved = await approverComments({ gh, raw, pr: prior?.pr ?? null, policy, comments });
 
   // 11 and 12. The brief waits for the status id, so the status comment is posted first. A brief that cannot be
   // made stops before that post, so no status comment is left with no build behind it.
   const input = {
     issue, generation: generation.id, title: live.title, body: live.body ?? '', form: gate.form.form,
     kind: gate.form.kind, base_sha: baseSha, branch: branch ?? branchFor(issue, generation.id),
-    run_id: Number(env.GITHUB_RUN_ID), prior,
+    run_id: Number(env.GITHUB_RUN_ID), prior, comments: approved,
   };
   makeBrief({ ...input, status_id: 1 });
   const posted = await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, {

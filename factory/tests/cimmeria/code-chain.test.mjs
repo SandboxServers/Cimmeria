@@ -48,12 +48,13 @@ const bodyOf = (rows) => rows.map(([label, value]) => `### ${label}\n\n${value}\
 const RESULT = {
   status: 'ready', title: 'Write the note', body_markdown: 'Done.', tests_run: ['npm run test:factory'],
   remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+  criteria: [], revert_proof: [], docs_checked: [],
 };
 const REVIEW_PASS = {
-  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ criterion: 'The note exists', met: true, evidence: 'notes.md' }], comments: [],
+  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ id: 'AC1', status: 'met', evidence: 'notes.md' }], comments: [],
 };
 const REVIEW_CHANGES = {
-  verdict: 'changes', summary_markdown: 'One fix.', contract: [{ criterion: 'The note exists', met: false, evidence: 'none' }],
+  verdict: 'changes', summary_markdown: 'One fix.', contract: [{ id: 'AC1', status: 'not_met', evidence: 'none' }],
   comments: [{ path: 'fixture/cimmeria/notes.md', line: 1, severity: 'blocking', body: 'Add the line.' }],
 };
 

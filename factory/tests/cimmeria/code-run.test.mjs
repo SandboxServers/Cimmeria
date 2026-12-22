@@ -24,9 +24,10 @@ const RULES = readFileSync(fileURLToPath(new URL('../../../plugins/cimmeria-fact
 const RESULT = {
   status: 'ready', title: 'Add a status line', body_markdown: 'Done.', tests_run: ['npm run test:factory'],
   remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+  criteria: [], revert_proof: [], docs_checked: [],
 };
 const REVIEW = {
-  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ criterion: 'It shows a line', met: true, evidence: 'line 3' }], comments: [],
+  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ id: 'AC1', status: 'met', evidence: 'line 3' }], comments: [],
 };
 
 /** A `claude -p` stdout: one result event carrying the structured answer. */
