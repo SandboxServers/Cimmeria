@@ -4,8 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
@@ -176,6 +178,22 @@ test('an export with no run.json gives MODEL_FAILED and a stop file', () => {
     const got = exportStage({ stage: 'research', from, to });
     assert.deepEqual(got, { state: 'stop', code: 'MODEL_FAILED' });
     assert.equal(readJson(join(to, 'stop.json')).code, 'MODEL_FAILED');
+  });
+});
+
+test('the export CLI writes state and code to GITHUB_OUTPUT and both files to the handoff', () => {
+  withScratch(({ dir }) => {
+    const from = join(dir, 'from');
+    mkdirSync(from, { recursive: true });
+    writeFileSync(join(from, 'run.json'), JSON.stringify({ role: 'research', state: 'done', code: null, inputs: [] }));
+    writeFileSync(join(from, 'research.model.json'), JSON.stringify(RESEARCH_DATA));
+    const to = join(dir, 'to');
+    const file = join(dir, 'github-output');
+    const cli = fileURLToPath(new URL('../../cimmeria/plan/stage-run.mjs', import.meta.url));
+    const r = spawnSync(process.execPath, [cli, 'export', 'research', '--from', from, '--to', to], { env: { ...process.env, GITHUB_OUTPUT: file }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(readFileSync(file, 'utf8'), 'state=done\ncode=\n');
+    assert.deepEqual(readdirSync(to).sort(), ['research.model.json', 'run.json']);
   });
 });
 

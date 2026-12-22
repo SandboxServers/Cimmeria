@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { runArgs, extractStructured } from '../../commands/run.mjs';
+import { setOutput } from '../../commands/shared.mjs';
 import { validate } from '../../lib/validate.mjs';
 import { grantModelRun, modelKey, spawnModel } from '../executor.mjs';
 import { loadPolicy } from '../policy.mjs';
@@ -244,8 +245,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else {
       throw new TypeError('the command must be run or export');
     }
-    console.log(`state=${outcome.state}`);
-    console.log(`code=${outcome.code ?? ''}`);
+    setOutput('state', outcome.state);
+    setOutput('code', outcome.code ?? '');
   } catch (e) {
     console.error(`factory: plan-run: ${firstLine(e.message)}`);
     process.exit(1);
