@@ -15,6 +15,7 @@ import { fixedMarker } from './nits.mjs';
 import { closingLine, neutraliseClosing, setClosingLine } from './closing.mjs';
 import { playtestFindingMarker, reportKey } from './playtest-findings.mjs';
 import { IMPLEMENTER_FOR, allowedLabels, isFactoryBranch, loreRecord, nextSteps, pushPlan, signed } from './effects-common.mjs';
+import { stopNext, triageNext } from '../cimmeria/next-steps.mjs';
 
 export { IMPLEMENTERS, allowedLabels, isFactoryBranch, nextSteps, pushMode, pushPlan, pushTarget } from './effects-common.mjs';
 
@@ -329,7 +330,7 @@ function stopEffectsRaw(agent, stop, ctx) {
   const n = ctx.subject?.number;
   if (!Number.isInteger(n)) return [];
   return [
-    { op: 'comment', issue: n, body: signed(`**Stopped before starting:** ${stop.reason}${nextSteps([human(`fix what stopped the run; \`${LABELS.blocker}\` is set. Remove it when resolved, then act on the thread again to retry.`)], ctx.hop)}`, ctx.hop, agent) },
+    { op: 'comment', issue: n, body: signed(`**Stopped before starting:** ${stop.reason}${nextSteps([stopNext(ctx.mode) ?? human(`fix what stopped the run; \`${LABELS.blocker}\` is set. Remove it when resolved, then act on the thread again to retry.`)], ctx.hop)}`, ctx.hop, agent) },
     { op: 'addLabels', issue: n, labels: [LABELS.blocker] },
   ];
 }
@@ -367,7 +368,7 @@ function planEffectsRaw(agent, out, ctx) {
         fx.push({ op: 'close', issue: n, reason: 'not_planned' });
         break;
       }
-      fx.push({ op: 'comment', issue: n, body: say(`**Triage:** ${out.kind}\n\n${out.summary}`, out.needs_spec ? auto('spec-writer writes the design brief next (`needs-spec`).') : human(`no brief was requested. Add \`${LABELS.needsSpec}\` if you want the factory to write one.`)) });
+      fx.push({ op: 'comment', issue: n, body: say(`**Triage:** ${out.kind}\n\n${out.summary}`, triageNext(out.needs_spec, ctx.mode) ?? (out.needs_spec ? auto('spec-writer writes the design brief next (`needs-spec`).') : human(`no brief was requested. Add \`${LABELS.needsSpec}\` if you want the factory to write one.`))) });
       const labels = allowedLabels([`kind:${out.kind}`, ...out.labels.filter((l) => !String(l).trim().startsWith('kind:'))]);
       if (out.needs_spec) labels.push(LABELS.needsSpec);
       fx.push(...replaceKind(n, out.kind));

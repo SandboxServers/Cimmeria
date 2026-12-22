@@ -34,12 +34,14 @@
       "local": [
         "L2",
         "L8",
-        "L11"
+        "L11",
+        "L17"
       ],
       "localWhy": {
         "L2": "split over the 700-line cap",
         "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)",
-        "L11": "the stop notice says how to resume (FR-61)"
+        "L11": "the stop notice says how to resume (FR-61)",
+        "L17": "next-step text outside pilot comes from cimmeria/next-steps.mjs (D-FW66)"
       }
     },
     "factory/lib/effects-common.mjs": {
@@ -185,10 +187,12 @@
     },
     "factory/lib/github.mjs": {
       "local": [
-        "L6"
+        "L6",
+        "L18"
       ],
       "localWhy": {
-        "L6": "exact API origin before credentials (FR-32); a paged or thread read past its page cap throws instead of returning a cut list (D-FW53)"
+        "L6": "exact API origin before credentials (FR-32); a paged or thread read past its page cap throws instead of returning a cut list (D-FW53)",
+        "L18": "bounded retry of reads only, the status of a non-JSON error, and status checks that ignore the path (D-FW67)"
       }
     },
     "factory/lib/prompts.mjs": {
@@ -224,12 +228,12 @@
     },
     "factory/lib/effects.mjs": {
       "source": "be372cbfdd01d6b675840bc47d0327f6af21bced43e79ac3acf415710685e473",
-      "dest": "432c6394f6b3875063bce0efe9ce796d55214d421552e40562fceadde7369767",
+      "dest": "5e828ced3f79885fbd8b109c08ec6e3f78c2aaaf2f31281409144fdc4bc3c7cc",
       "base": "22ca445b80c0b206f2f3f801ded65a02d5916ced1cc3968be68dbdd02b38680d"
     },
     "factory/lib/github.mjs": {
       "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
-      "dest": "a276cd561dcf862cf3ef284e3eee1738881ccd3199c16c4479e2e8b96d8cbe01",
+      "dest": "e51ea449345adb68afc7f4cc3198ea8888b63354ce3571b61b8b7c922ea2e1b3",
       "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
     },
     "factory/lib/prompts.mjs": {
