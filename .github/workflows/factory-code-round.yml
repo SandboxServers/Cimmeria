@@ -76,7 +76,7 @@ jobs:
       PREVIOUS_ROUND: ${{ inputs.previous_round }}
       BASE_SHA: ${{ inputs.base_sha }}
       PRIOR_HEAD: ${{ inputs.prior_head }}
-      DATABASE_URL: postgres://factory:factory@localhost:5432/sgw
+      DATABASE_URL: postgres://factory@localhost:5432/sgw
       WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor --exclude cimmeria-client-telemetry --exclude cimmeria-client-patches --exclude cimmeria-lab
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -89,7 +89,7 @@ jobs:
         image: postgres:17.9
         env:
           POSTGRES_USER: factory
-          POSTGRES_PASSWORD: factory
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sgw
         ports:
           - 5432:5432
@@ -126,7 +126,7 @@ jobs:
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
-          database-url: postgres://factory:factory@localhost:5432/sgw
+          database-url: postgres://factory@localhost:5432/sgw
 
       - name: prepare the workspace
         env:

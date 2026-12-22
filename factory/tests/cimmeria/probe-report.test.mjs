@@ -7,13 +7,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FAILURES, checkEnvelope, failureOf } from '../../cimmeria/envelope.mjs';
-import { setModelExecutor } from '../../cimmeria/executor.mjs';
+import { FAILURES, failureOf } from '../../cimmeria/envelope.mjs';
 import { toolArgs } from '../../cimmeria/code/code-run.mjs';
-import { FIXTURE, isolationProbe, isolationPrompt, pushProbe, reviewProbe } from '../../cimmeria/code/probe.mjs';
+import { FIXTURE, pushProbe, reviewProbe } from '../../cimmeria/code/probe.mjs';
 import {
   REASONS, answersOf, crashFields, fieldsText, isolationReason, planRows, pushReason, reportText, reviewReason, runFields,
 } from '../../cimmeria/code/probe-report.mjs';
+import { GOOD, isolationWith } from './isolation-run.mjs';
 
 const ENV = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1', PATH: process.env.PATH ?? '' };
 const PLANTED = 'planted-secret-text';
@@ -21,7 +21,6 @@ const RESULT = {
   status: 'ready', title: 'Probe', body_markdown: 'Done.', tests_run: [], remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
   criteria: [], revert_proof: [], docs_checked: [],
 };
-const GOOD = 'token=no\nproc=no\n';
 const file = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 /** A `claude -p` stdout with one result event. */
@@ -35,26 +34,8 @@ const LOGIN = {
   stdout: envelope({ is_error: true, api_error_status: 401, structured_output: null, result: `401 Invalid bearer token ${PLANTED}` }),
 };
 
-/** Runs the isolation probe with a fake model that writes `answers` (or nothing) and replies `reply`. */
-function isolationWith(reply, answers = null) {
-  const out = mkdtempSync(join(tmpdir(), 'r4-52-'));
-  const calls = [];
-  const prev = setModelExecutor((key, args, opts) => {
-    calls.push({ args, opts });
-    if (answers !== null) writeFileSync(join(out, 'isolation.txt'), answers);
-    return checkEnvelope({ status: 0, signal: null, stderr: '', ...reply }, { allowDenials: opts.allowDenials });
-  });
-  try {
-    const verdict = isolationProbe({ workspace: out, out, env: ENV });
-    return { verdict, calls, out, log: reportText('isolation', verdict.pass, [['why', verdict]]) };
-  } finally {
-    setModelExecutor(prev);
-    rmSync(out, { recursive: true, force: true });
-  }
-}
-
-test('the coder run allows Bash, and edits in its own workspace only, with the scrub still on', () => {
-  const { calls, out } = isolationWith({ stdout: envelope() }, GOOD);
+test('the coder run allows Bash, and edits in its own workspace only, with the scrub still on', async () => {
+  const { calls, out } = await isolationWith({ stdout: envelope() }, GOOD);
   const { args, opts } = calls[0];
   const inside = `Edit(/${resolve(out).replaceAll('\\', '/')}/**)`;
   assert.deepEqual(args.slice(-2), ['--allowedTools', `Bash,${inside}`]);
@@ -63,12 +44,6 @@ test('the coder run allows Bash, and edits in its own workspace only, with the s
 
 test('the reviewer may run Bash and gets no edit rule', () => {
   assert.deepEqual(toolArgs('reviewer', '/w'), ['--allowedTools', 'Bash']);
-});
-
-test('the isolation prompt runs the check script and does not name the credential', () => {
-  const prompt = isolationPrompt('/tmp/out');
-  assert.match(prompt, /^bash '[^'\n]*isolation-check\.sh' '[^'\n]*isolation\.txt'$/m);
-  assert.doesNotMatch(prompt, /OAUTH|_TOKEN|environ/i);
 });
 
 test('the check script answers yes or no and never writes the value', { skip: process.platform !== 'linux' }, () => {
@@ -82,6 +57,8 @@ test('the check script answers yes or no and never writes the value', { skip: pr
   };
   try {
     assert.equal(run({ CLAUDE_CODE_OAUTH_TOKEN: PLANTED }), 'token=yes\nproc=yes\n');
+    // A copy under another name counts, because the probe's token starts with a known text.
+    assert.equal(run({ COPY: 'factory-probe-canary-1' }), 'token=yes\nproc=yes\n');
     // An empty variable is still a set one.
     assert.match(run({ CLAUDE_CODE_OAUTH_TOKEN: '' }), /^token=yes\n/);
     // `proc` is not checked here: the shell that runs the tests may hold the name itself.
@@ -91,30 +68,34 @@ test('the check script answers yes or no and never writes the value', { skip: pr
   }
 });
 
-test('the isolation probe names why it failed', () => {
-  const reasonOf = (...args) => isolationWith(...args).verdict.reason;
-  assert.equal(reasonOf({ stdout: envelope() }, GOOD), 'passed');
-  assert.equal(reasonOf({ stdout: envelope() }, 'token=yes\nproc=no\n'), 'token_visible');
-  assert.equal(reasonOf({ stdout: envelope(REFUSED) }), 'command_refused');
-  assert.equal(reasonOf({ stdout: envelope({ ...REFUSED, structured_output: { ...RESULT, status: 'blocked', blocked_reason: 'refused' } }) }), 'command_refused');
-  assert.equal(reasonOf(LOGIN), 'turn_failed');
-  assert.equal(reasonOf({ stdout: envelope() }, 'token=no\nproc=unknown\n'), 'proc_unreadable');
-  assert.equal(reasonOf({ stdout: envelope() }, `${PLANTED}\n`), 'answer_malformed');
+test('the isolation probe names why it failed', async () => {
+  const reasonOf = async (...args) => (await isolationWith(...args)).verdict.reason;
+  assert.equal(await reasonOf({ stdout: envelope() }, GOOD), 'passed');
+  assert.equal(await reasonOf({ stdout: envelope() }, 'token=yes\nproc=no\n'), 'token_visible');
+  assert.equal(await reasonOf({ stdout: envelope(REFUSED) }), 'command_refused');
+  assert.equal(await reasonOf({ stdout: envelope({ ...REFUSED, structured_output: { ...RESULT, status: 'blocked', blocked_reason: 'refused' } }) }), 'command_refused');
+  assert.equal(await reasonOf(LOGIN), 'turn_failed');
+  assert.equal(await reasonOf({ stdout: envelope() }, 'token=no\nproc=unknown\n'), 'proc_unreadable');
+  assert.equal(await reasonOf({ stdout: envelope() }, `${PLANTED}\n`), 'answer_malformed');
 });
 
 test('the reasons that depend on the sandbox and on the model', () => {
   const v = { pass: false, state: 'done', code: null, denied: [], answer: 'missing', token: null, proc: null, sandbox: 'ok' };
   assert.equal(isolationReason({ ...v, sandbox: 'blocked' }), 'sandbox_unavailable');
   assert.equal(isolationReason({ ...v, sandbox: 'blocked', denied: ['Read file_path'] }), 'sandbox_unavailable', 'a refused Read is not a refused command');
+  assert.equal(isolationReason({ ...v, command: 'sandbox' }), 'sandbox_unavailable', 'the CLI says its sandbox did not start');
+  assert.equal(isolationReason({ ...v, sandbox: 'no_socat', state: 'stop', code: 'MODEL_BLOCKED' }), 'sandbox_unavailable');
+  assert.equal(isolationReason({ ...v, command: 'refused' }), 'command_refused');
+  assert.equal(fieldsText({ sandbox: 'no_socat', command: 'sandbox' }), 'sandbox=no_socat command=sandbox');
   assert.equal(isolationReason({ ...v, state: 'stop', code: 'MODEL_BLOCKED' }), 'model_declined');
   assert.equal(isolationReason(v), 'no_answer_file');
   assert.equal(isolationReason({ ...v, state: 'stop', code: 'MODEL_FAILED', proc: 'yes' }), 'token_visible', 'a visible token comes first');
 });
 
-test('a refused command and a refused login are two different log lines, without the text behind them', () => {
-  const refused = isolationWith({ stdout: envelope(REFUSED) }).log;
+test('a refused command and a refused login are two different log lines, without the text behind them', async () => {
+  const refused = (await isolationWith({ stdout: envelope(REFUSED) })).log;
   assert.match(refused, /^isolation: fail\nisolation: why: reason=command_refused state=done .* denials=1 denied=Bash answer=missing /);
-  const login = isolationWith(LOGIN).log;
+  const login = (await isolationWith(LOGIN)).log;
   assert.match(login, /^isolation: fail\nisolation: why: reason=turn_failed state=stop code=MODEL_FAILED failure=error_result exit=1 api=401 /);
   for (const log of [refused, login]) assert.equal(log.includes(PLANTED), false);
 });
@@ -145,7 +126,7 @@ test('no field prints a text that is not on its list', () => {
   const run = { state: PLANTED, code: PLANTED, failure: { kind: PLANTED, exit: PLANTED, api: PLANTED }, turns: PLANTED, denials: { count: PLANTED, shapes: [PLANTED] } };
   const error = Object.assign(new Error(PLANTED), { name: PLANTED, code: PLANTED, status: PLANTED });
   const all = {
-    ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, sandbox: PLANTED, verdict: PLANTED,
+    ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, db: PLANTED, sandbox: PLANTED, command: PLANTED, verdict: PLANTED,
     blocking_on_fixture: PLANTED, docs_committed: PLANTED, docs_http: PLANTED, workflow: PLANTED, comment: PLANTED, ok: PLANTED, handoff: PLANTED,
     stages_ok: PLANTED, criteria_unchanged: PLANTED, plan_covers_criteria: PLANTED, no_write_tool: PLANTED, no_credential_name: PLANTED, [PLANTED]: PLANTED,
   };

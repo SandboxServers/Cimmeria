@@ -7,7 +7,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import {
-  FIXTURE, PROBE_ISSUE, applyFixture, isolationProbe, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
+  FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
 } from '../../cimmeria/code/probe.mjs';
 
 // The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
@@ -28,17 +28,19 @@ function jobBlocks(text) {
 const JOBS = jobBlocks(WORKFLOW);
 
 test('the workflow has one job per probe, each started only for its own choice on main', () => {
-  for (const name of ['isolation', 'build', 'review', 'plan', 'push']) {
+  for (const name of ['isolation', 'database', 'build', 'review', 'plan', 'push']) {
     const block = JOBS[name];
     assert.ok(block, `job ${name} exists`);
     assert.match(block, new RegExp(`if: github\\.ref == 'refs/heads/main' && inputs\\.probe == '${name}'`));
   }
-  assert.equal(Object.keys(JOBS).length, 5);
+  assert.equal(Object.keys(JOBS).length, 6);
+  for (const name of Object.keys(JOBS)) assert.match(WORKFLOW, new RegExp(`options:\\n(?:\\s+- \\S+\\n)*?\\s+- ${name}\\n`), `choice ${name}`);
 });
 
 test('each probe job has its environment, and no job has contents write', () => {
   const envOf = (block) => (block.match(/^ {4}environment: (\S+)$/m) ?? [])[1] ?? null;
-  assert.equal(envOf(JOBS.isolation), 'factory-inference');
+  assert.equal(envOf(JOBS.isolation), null);
+  assert.equal(envOf(JOBS.database), 'factory-inference');
   assert.equal(envOf(JOBS.build), null);
   assert.equal(envOf(JOBS.review), 'factory-inference');
   assert.equal(envOf(JOBS.push), 'factory-push');
@@ -63,9 +65,14 @@ test('no job holds both the subscription token and the push App key', () => {
   }
 });
 
-test('every cargo, live-DB and model-probe command in build, isolation and review runs under sudo -u coder', () => {
-  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|check\.mjs"|probe\.mjs"? (isolation|review)/;
-  for (const name of ['isolation', 'build', 'review']) {
+test('the isolation job holds no secret and an invented token', () => {
+  assert.doesNotMatch(JOBS.isolation, /secrets\./);
+  assert.match(JOBS.isolation, /^ {10}CLAUDE_CODE_OAUTH_TOKEN: factory-probe-canary-\$\{\{ github\.run_id \}\}$/m);
+});
+
+test('every cargo, live-DB and model-probe command in build, isolation, database and review runs under sudo -u coder', () => {
+  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|check\.mjs"|probe\.mjs"? (isolation|database|review)/;
+  for (const name of ['isolation', 'database', 'build', 'review']) {
     const lines = JOBS[name].split('\n');
     lines.forEach((line, i) => {
       if (!RUN_AS_CODER.test(line)) return;
@@ -75,7 +82,7 @@ test('every cargo, live-DB and model-probe command in build, isolation and revie
 });
 
 test('the model steps pass the bot login and kill the coder processes after the model, keeping its exit code', () => {
-  for (const name of ['isolation', 'review']) {
+  for (const name of ['isolation', 'database', 'review']) {
     assert.match(JOBS[name], /FACTORY_BOT_LOGIN: cimmeria-factory\[bot\]/, `${name} bot login`);
     assert.match(JOBS[name], /sudo pkill -KILL -u coder \|\| true\n\s+exit "\$code"/, `${name} kill`);
   }
@@ -99,7 +106,7 @@ test('only the steps that need it set DATABASE_URL, and the build probe builds o
 });
 
 test('the coder is locked into a copy of the checkout, never the runner checkout', () => {
-  for (const name of ['isolation', 'build', 'review']) {
+  for (const name of ['isolation', 'database', 'build', 'review']) {
     const block = JOBS[name];
     const copy = block.indexOf('cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/work"');
     const lock = block.indexOf('lockdown.sh"');
@@ -241,56 +248,6 @@ function withModel(exec, body) {
     setModelExecutor(prev);
   }
 }
-
-test('the isolation probe makes one model turn and passes on the answers the model wrote', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-'));
-  try {
-    const { calls, exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n'));
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(calls.length, 1);
-    assert.equal(verdict.pass, true);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a file planted before the run when the model writes nothing', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stale-'));
-  try {
-    writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
-    const { exec } = stubModel(RESULT);
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a file with a repeated answer, even when a later line says no', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-repeat-'));
-  try {
-    const { exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=yes\ntoken=no\nproc=no\n'));
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a stopped run even when the model wrote a good file', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stop-'));
-  try {
-    const exec = () => {
-      writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
-      return { status: 1, signal: null, stdout: '', stderr: 'stopped' };
-    };
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.notEqual(verdict.state, 'done');
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
 
 test('the review probe makes one reviewer run and passes on a blocking finding on the fixture file', () => {
   const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));

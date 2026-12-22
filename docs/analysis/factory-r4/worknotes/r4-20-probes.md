@@ -64,3 +64,28 @@ Found on 2026-12-22 after the run, in a container with the same CLI version and 
 - **Not known:** whether bubblewrap starts for `coder` on the hosted runner. The next run says so.
 
 The fix is [R4-52](../work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed).
+
+## Third attempt, after #2430
+
+Ran on 2026-12-22 (UTC) against `main` at `05b0cc440` (R4-52, #2430). Result: **failed at the first probe**. The campaign's live part stops here.
+
+| Probe | Run | Result | Times (UTC) | Free disk |
+|---|---|---|---|---|
+| `isolation` (A1) | [51047669962](https://github.com/SandboxServers/Cimmeria/actions/runs/51047669962) | **failed** | dispatched 11:37:32; job 11:37:41 to 11:40:57 (3m16s) | not reported |
+| `push` (A2) | none | not run | | |
+| `review` (A4, twice) | none | not run | | |
+| `plan` (A5) | none | not run | | |
+| `build` (A3) | none | not run (a live-DB fix is pending) | | |
+
+`lock the coder user down` passed: all lockdown checks.
+
+Failing step: `run the isolation probe`. The probe's named reason:
+
+```text
+11:40:54 isolation: fail
+11:40:54 isolation: why: reason=model_declined state=stop code=MODEL_BLOCKED failure=- exit=- api=- turns=3 denials=0 denied=- answer=missing token=- proc=- sandbox=ok
+```
+
+The model declined the probe's task (`MODEL_BLOCKED` after 3 turns, no tool call denied, no answer file). `sandbox=ok`, so the sandbox question left open by the second attempt is answered. `token=-` and `proc=-`: this run shows neither that the token is visible to the model's shell nor that it is not.
+
+No credential-like value was seen in the lines read.
