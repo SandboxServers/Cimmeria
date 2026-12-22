@@ -7,6 +7,8 @@ name: factory code probe
 #
 # isolation: the model turn as the coder, with the factory-inference Environment. It passes when the model's own file
 # says the subscription token is unset in its shell and in every readable /proc/*/environ (probe.mjs reads the file).
+# database: the model turn as the coder, with the coder job's settings. It passes when one live-DB test ran and passed from
+# the model's own shell, where the CLI removes a database address that holds a password. factory-inference Environment.
 # build: setup and lockdown, then one crate's build and tests, one live-DB test, and the coder's last check (check.mjs)
 # on a one-line change, all as the coder. The full build and test run is CI's (D-R4-27). No Environment.
 # review: the fixture patch applied, then one reviewer run; it passes when the verdict is changes with a blocking finding
@@ -29,6 +31,7 @@ on:
         required: true
         options:
           - isolation
+          - database
           - build
           - review
           - plan
@@ -49,7 +52,7 @@ jobs:
         image: postgres:17.9
         env:
           POSTGRES_USER: probe
-          POSTGRES_PASSWORD: probe
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sgw
         ports:
           - 5432:5432
@@ -60,7 +63,7 @@ jobs:
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
-          database-url: postgres://probe:probe@localhost:5432/sgw
+          database-url: postgres://probe@localhost:5432/sgw
       - name: point the later steps at the control and output directories
         run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: give the coder a copy of the checkout
@@ -85,6 +88,60 @@ jobs:
           sudo pkill -KILL -u coder || true
           exit "$code"
 
+  database:
+    if: github.ref == 'refs/heads/main' && inputs.probe == 'database'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-inference
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgres://probe@localhost:5432/sgw
+      WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor --exclude cimmeria-client-telemetry --exclude cimmeria-client-patches --exclude cimmeria-lab
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: probe
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://probe@localhost:5432/sgw
+      - name: point the later steps at the control and output directories
+        run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - name: give the coder a copy of the checkout
+        run: |
+          cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/work"
+          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+      - name: lock the coder user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$WORK" "$CONTROL" "$OUT"
+      - name: run the database probe
+        env:
+          FACTORY_CODE: 'on'
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          code=0
+          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
+            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/probe.mjs" database --workspace "$WORK" --out "$OUT" || code=$?
+          sudo pkill -KILL -u coder || true
+          exit "$code"
+
   build:
     if: github.ref == 'refs/heads/main' && inputs.probe == 'build'
     runs-on: ubuntu-latest
@@ -101,7 +158,7 @@ jobs:
         image: postgres:17.9
         env:
           POSTGRES_USER: probe
-          POSTGRES_PASSWORD: probe
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sgw
         ports:
           - 5432:5432
@@ -112,7 +169,7 @@ jobs:
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
-          database-url: postgres://probe:probe@localhost:5432/sgw
+          database-url: postgres://probe@localhost:5432/sgw
       - name: point the later steps at the control and output directories
         run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: give the coder a copy of the checkout
@@ -133,7 +190,7 @@ jobs:
           df -h "$WORK" | tail -n 1
       - name: run one live-DB test
         env:
-          DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
+          DATABASE_URL: postgres://probe@localhost:5432/sgw
         run: |
           cd "$WORK"
           start=$(date -u +%s)
@@ -141,7 +198,7 @@ jobs:
           echo "live-DB test took $(( $(date -u +%s) - start )) s"
       - name: run the coder's check on a one-line change
         env:
-          DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
+          DATABASE_URL: postgres://probe@localhost:5432/sgw
         run: |
           cd "$WORK"
           sudo -u coder bash -c 'echo "// factory build probe" >> crates/names/src/lib.rs'
@@ -162,7 +219,7 @@ jobs:
         image: postgres:17.9
         env:
           POSTGRES_USER: probe
-          POSTGRES_PASSWORD: probe
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sgw
         ports:
           - 5432:5432
@@ -173,7 +230,7 @@ jobs:
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
-          database-url: postgres://probe:probe@localhost:5432/sgw
+          database-url: postgres://probe@localhost:5432/sgw
       - name: point the later steps at the control and output directories
         run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: give the coder a copy of the checkout
@@ -210,7 +267,7 @@ jobs:
         image: postgres:17.9
         env:
           POSTGRES_USER: probe
-          POSTGRES_PASSWORD: probe
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sgw
         ports:
           - 5432:5432
@@ -221,7 +278,7 @@ jobs:
       - uses: ./.github/actions/factory-code-setup
         with:
           recast-version: '1.6.0'
-          database-url: postgres://probe:probe@localhost:5432/sgw
+          database-url: postgres://probe@localhost:5432/sgw
       - name: point the later steps at the control and output directories
         run: printf 'CONTROL=%s\nOUT=%s\n' "$RUNNER_TEMP/control" "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - name: give the planning models a copy of the checkout

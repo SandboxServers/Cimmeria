@@ -145,7 +145,7 @@ test('no field prints a text that is not on its list', () => {
   const run = { state: PLANTED, code: PLANTED, failure: { kind: PLANTED, exit: PLANTED, api: PLANTED }, turns: PLANTED, denials: { count: PLANTED, shapes: [PLANTED] } };
   const error = Object.assign(new Error(PLANTED), { name: PLANTED, code: PLANTED, status: PLANTED });
   const all = {
-    ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, sandbox: PLANTED, verdict: PLANTED,
+    ...runFields(run), ...crashFields(error), reason: PLANTED, answer: PLANTED, token: PLANTED, proc: PLANTED, db: PLANTED, sandbox: PLANTED, verdict: PLANTED,
     blocking_on_fixture: PLANTED, docs_committed: PLANTED, docs_http: PLANTED, workflow: PLANTED, comment: PLANTED, ok: PLANTED, handoff: PLANTED,
     stages_ok: PLANTED, criteria_unchanged: PLANTED, plan_covers_criteria: PLANTED, no_write_tool: PLANTED, no_credential_name: PLANTED, [PLANTED]: PLANTED,
   };

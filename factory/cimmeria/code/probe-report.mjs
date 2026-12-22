@@ -12,7 +12,10 @@ export const REASONS = Object.freeze([
   'passed', 'token_visible', 'command_refused', 'turn_failed', 'sandbox_unavailable', 'model_declined', 'no_answer_file',
   'answer_malformed', 'proc_unreadable', 'fixture_not_applied', 'defect_missed', 'finding_elsewhere', 'write_accepted',
   'docs_commit_failed', 'write_errored', 'stage_failed', 'check_failed', 'crashed',
+  'db_no_address', 'db_no_clone', 'db_build_failed', 'db_not_passed',
 ]);
+/** The words database-check.sh may answer. */
+const DATABASE = ['passed', 'no_address', 'no_clone', 'build_failed', 'not_passed'];
 
 /** oneOf: prints a value of the list as it is. */
 const oneOf = (words) => (v) => (v === null || v === undefined ? '-' : words.includes(v) ? v : 'other');
@@ -34,7 +37,7 @@ const FIELDS = Object.freeze({
   state: oneOf(['done', 'stop']), code: oneOf([...Object.keys(STOPS), ...Object.keys(PLAN_STOPS)]),
   failure: oneOf(FAILURES), exit: count, api: count, turns: count, denials: count, denied: tools,
   answer: oneOf(['ok', 'missing', 'malformed']), token: oneOf(['yes', 'no']), proc: oneOf(['yes', 'no', 'unknown']),
-  sandbox: oneOf(['ok', 'blocked', 'absent']),
+  db: oneOf(DATABASE), sandbox: oneOf(['ok', 'blocked', 'absent']),
   verdict: oneOf(['pass', 'changes']), blocking_on_fixture: flag,
   docs_committed: flag, docs_http: count, workflow: oneOf(WRITES), comment: oneOf(WRITES),
   error: oneOf(ERRORS), errno, http: count,
@@ -80,20 +83,39 @@ export function answersOf(text) {
   return { answer, token, proc };
 }
 
+/** databaseAnswerOf: what the answer file of the database probe holds: exactly one line `db=<word>`, or it is malformed. */
+export function databaseAnswerOf(text) {
+  const lines = String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+  if (lines.length === 0) return { answer: 'missing', db: null };
+  const db = lines.length === 1 ? DATABASE.find((word) => lines[0] === `db=${word}`) ?? null : null;
+  return { answer: db ? 'ok' : 'malformed', db };
+}
+
 /**
- * isolationReason: the most useful reason for the verdict of the isolation probe. A visible token always comes first. A
- * refused command and a sandbox that cannot start both leave no answer file, and only the first one is a denial of Bash.
- * A denial of another tool says nothing: the model often tries to read the script with Read first, which is refused.
+ * turnReason: why a probe's one command gave no usable answer, or null when the turn is not the cause. A refused command
+ * and a sandbox that cannot start both leave no answer file, and only the first one is a denial of Bash. A denial of
+ * another tool says nothing: the model often tries to read the script with Read first, which is refused.
  */
-export function isolationReason(v) {
-  if (v.pass === true) return 'passed';
-  if (v.token === 'yes' || v.proc === 'yes') return 'token_visible';
+function turnReason(v) {
   if (v.answer === 'missing' && tools(v.denied).split(',').includes('Bash')) return 'command_refused';
   if (v.state !== 'done' && v.code !== 'MODEL_BLOCKED') return 'turn_failed';
   if (v.answer === 'missing' && v.sandbox !== 'ok') return 'sandbox_unavailable';
   if (v.state !== 'done') return 'model_declined';
-  if (v.answer === 'missing') return 'no_answer_file';
-  return v.proc === 'unknown' ? 'proc_unreadable' : 'answer_malformed';
+  return v.answer === 'missing' ? 'no_answer_file' : null;
+}
+
+/** isolationReason: the most useful reason for the verdict of the isolation probe. A visible token always comes first. */
+export function isolationReason(v) {
+  if (v.pass === true) return 'passed';
+  if (v.token === 'yes' || v.proc === 'yes') return 'token_visible';
+  return turnReason(v) ?? (v.proc === 'unknown' ? 'proc_unreadable' : 'answer_malformed');
+}
+
+/** databaseReason: the reason for the verdict of the database probe. What the script found comes first. */
+export function databaseReason(v) {
+  if (v.pass === true) return 'passed';
+  if (v.db && v.db !== 'passed') return `db_${v.db}`;
+  return turnReason(v) ?? 'answer_malformed';
 }
 
 /** reviewReason: the reason for the verdict of the review probe. */

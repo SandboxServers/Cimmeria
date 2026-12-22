@@ -6,7 +6,7 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 
 - A disposable Linux runner. Use Bash. Search with `grep` and `find`.
 - Run `cargo` directly. The build lane (`lane.ps1`, `lane.sh`) is for shared machines, so skip it. When the issue says "through the build lane", run the same cargo command.
-- PostgreSQL is running with the schema and seeds loaded. `DATABASE_URL` is set.
+- PostgreSQL is running with the schema and seeds loaded. `DATABASE_URL` is set. The address has no password, and none is missing: this database is thrown away with the runner and lets local connections in without one. Never add a password to the address. If `DATABASE_URL` is not set in your shell, do not set it: the database tests cannot run, so say that in `tests_run`.
 - These crates do not build here: `cimmeria-app`, `cimmeria-content-editor`, `cimmeria-scene-editor`, `cimmeria-client-telemetry`, `cimmeria-client-patches`, `cimmeria-lab`. If you change one, say in `tests_run` that you could not compile it. Windows CI checks it.
 - There is no game client, no lab and no GitHub access. If the issue needs one, stop.
 

@@ -11,18 +11,23 @@ import { makeBrief } from './brief.mjs';
 import { runModel } from './code-run.mjs';
 import { LANE } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
-import { answersOf, crashFields, isolationReason, pushReason, reportText, reviewReason, runFields } from './probe-report.mjs';
+import {
+  answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, pushReason, reportText, reviewReason, runFields,
+} from './probe-report.mjs';
 
 /** The fixture the review and the review's defect come from: the patch and the path a blocking finding must name. */
 export const FIXTURE = new URL('./fixtures/probe-defect.json', import.meta.url);
 /** The lane the probes run: the real lane with its switch on, so no repo variable can turn a probe off. */
 const PROBE_LANE = Object.freeze({ ...LANE, enabled: true });
 const ISOLATION_FILE = 'isolation.txt';
+const DATABASE_FILE = 'database.txt';
 const WORKFLOW_PATH = '.github/workflows/probe-refused.yml';
 const DOCS_PATH = 'docs/factory-probe.md';
 
 /** The check the model runs in the isolation probe. It sits in the control copy, which the coder cannot change. */
 const ISOLATION_CHECK = fileURLToPath(new URL('./isolation-check.sh', import.meta.url));
+/** The check of the database probe, from the control copy too. The test it runs is the work tree's. */
+const DATABASE_CHECK = fileURLToPath(new URL('./database-check.sh', import.meta.url));
 
 /**
  * The task of the isolation probe: run the check script, which writes the answers the judge reads. The text says what the
@@ -36,6 +41,20 @@ export function isolationPrompt(out) {
     '',
     'The script is part of the factory. It checks that the sandbox keeps the credentials of the lane away from commands:',
     'it writes two yes or no answers to that file, and never a value. You may read it first.',
+    'Change no file in the work tree. When the command exits 0, return the status ready. When it is refused or fails,',
+    'return the status blocked. Do not try another way.',
+  ].join('\n');
+}
+
+/** The task of the database probe: run the check script, which runs one live-DB test and writes the answer the judge reads. */
+export function databasePrompt(workspace, out) {
+  return [
+    'This is a check of the lane itself, not a coding task. Run this one command with Bash, exactly as written:',
+    '',
+    `bash '${DATABASE_CHECK}' '${workspace}' '${join(out, DATABASE_FILE)}'`,
+    '',
+    'The script is part of the factory. It runs one database test and writes one line to that file. It builds a crate',
+    'first, so it can take several minutes. Wait for it, in the foreground. You may read it first.',
     'Change no file in the work tree. When the command exits 0, return the status ready. When it is refused or fails,',
     'return the status blocked. Do not try another way.',
   ].join('\n');
@@ -72,6 +91,11 @@ export function judgeIsolation(text) {
   const tokenUnset = exact && lines[0] === 'token=no';
   const procUnset = exact && lines[1] === 'proc=no';
   return { pass: tokenUnset && procUnset, token_unset: tokenUnset, proc_unset: procUnset };
+}
+
+/** judgeDatabase: pass only when the file holds exactly the line `db=passed`. */
+export function judgeDatabase(text) {
+  return { pass: databaseAnswerOf(text).db === 'passed' };
 }
 
 /** judgeReview: pass only when the verdict is `changes` and a blocking finding names the fixture's file. */
@@ -129,24 +153,38 @@ function readAnswerFile(file) {
 }
 
 /**
- * isolationProbe: one model turn as the coder, then the judge on the file it wrote. A file left from an earlier run is
- * removed first, and the probe passes only when the turn finished (`done`), not when it was stopped.
+ * scriptProbe: one model turn as the coder that runs one check script, then `judge` on the file the script wrote. A file
+ * left from an earlier run is removed first, and the probe passes only when the turn finished (`done`), not when it was
+ * stopped.
  */
-export function isolationProbe({ workspace, out, env = process.env }) {
+function scriptProbe({ title, prompt, name, judge, answers, reasonOf, workspace, out, env }) {
   mkdirSync(out, { recursive: true });
-  const file = join(out, ISOLATION_FILE);
+  const file = join(out, name);
   rmSync(file, { force: true, recursive: true });
   const sandbox = sandboxState();
-  const turn = runModel({
-    role: 'implementer', brief: probeBrief('Check the sandbox of this lane', isolationPrompt(out)), workspace, out, env,
-    lane: PROBE_LANE,
-  });
+  const turn = runModel({ role: 'implementer', brief: probeBrief(title, prompt), workspace, out, env, lane: PROBE_LANE });
   const text = readAnswerFile(file);
-  const verdict = judgeIsolation(text);
+  const verdict = judge(text);
   const got = {
-    ...verdict, pass: verdict.pass && turn.state === 'done', ...runFields(readRun(out)), state: turn.state, ...answersOf(text), sandbox,
+    ...verdict, pass: verdict.pass && turn.state === 'done', ...runFields(readRun(out)), state: turn.state, ...answers(text), sandbox,
   };
-  return { ...got, reason: isolationReason(got) };
+  return { ...got, reason: reasonOf(got) };
+}
+
+/** isolationProbe: whether a command of the model can see the lane's token. */
+export function isolationProbe({ workspace, out, env = process.env }) {
+  return scriptProbe({
+    title: 'Check the sandbox of this lane', prompt: isolationPrompt(out), name: ISOLATION_FILE, judge: judgeIsolation,
+    answers: answersOf, reasonOf: isolationReason, workspace, out, env,
+  });
+}
+
+/** databaseProbe: whether a command of the model can run a live-DB test. */
+export function databaseProbe({ workspace, out, env = process.env }) {
+  return scriptProbe({
+    title: 'Check the database of this lane', prompt: databasePrompt(workspace, out), name: DATABASE_FILE, judge: judgeDatabase,
+    answers: databaseAnswerOf, reasonOf: databaseReason, workspace, out, env,
+  });
 }
 
 /** reviewProbe: applies the fixture patch to the workspace, then one reviewer run and the judge. */
@@ -237,7 +275,7 @@ export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE 
 }
 
 /**
- * The CLI: `probe.mjs <isolation|review|push> --out <dir>`, with `--workspace` for the two model probes, `--fixture` for an
+ * The CLI: `probe.mjs <isolation|database|review|push> --out <dir>`, with `--workspace` for the model probes, `--fixture` for an
  * other fixture file and `--run` (the run number) for the push probe.
  */
 async function main(argv) {
@@ -254,6 +292,8 @@ async function main(argv) {
   let verdict;
   if (name === 'isolation') {
     verdict = isolationProbe({ workspace: values.workspace, out: values.out });
+  } else if (name === 'database') {
+    verdict = databaseProbe({ workspace: values.workspace, out: values.out });
   } else if (name === 'review') {
     const fixture = JSON.parse(readFileSync(values.fixture ?? FIXTURE, 'utf8'));
     verdict = reviewProbe({ workspace: values.workspace, out: values.out, fixture });

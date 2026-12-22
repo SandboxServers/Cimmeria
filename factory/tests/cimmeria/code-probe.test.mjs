@@ -28,17 +28,18 @@ function jobBlocks(text) {
 const JOBS = jobBlocks(WORKFLOW);
 
 test('the workflow has one job per probe, each started only for its own choice on main', () => {
-  for (const name of ['isolation', 'build', 'review', 'plan', 'push']) {
+  for (const name of ['isolation', 'database', 'build', 'review', 'plan', 'push']) {
     const block = JOBS[name];
     assert.ok(block, `job ${name} exists`);
     assert.match(block, new RegExp(`if: github\\.ref == 'refs/heads/main' && inputs\\.probe == '${name}'`));
   }
-  assert.equal(Object.keys(JOBS).length, 5);
+  assert.equal(Object.keys(JOBS).length, 6);
 });
 
 test('each probe job has its environment, and no job has contents write', () => {
   const envOf = (block) => (block.match(/^ {4}environment: (\S+)$/m) ?? [])[1] ?? null;
   assert.equal(envOf(JOBS.isolation), 'factory-inference');
+  assert.equal(envOf(JOBS.database), 'factory-inference');
   assert.equal(envOf(JOBS.build), null);
   assert.equal(envOf(JOBS.review), 'factory-inference');
   assert.equal(envOf(JOBS.push), 'factory-push');
@@ -63,9 +64,9 @@ test('no job holds both the subscription token and the push App key', () => {
   }
 });
 
-test('every cargo, live-DB and model-probe command in build, isolation and review runs under sudo -u coder', () => {
-  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|check\.mjs"|probe\.mjs"? (isolation|review)/;
-  for (const name of ['isolation', 'build', 'review']) {
+test('every cargo, live-DB and model-probe command in build, isolation, database and review runs under sudo -u coder', () => {
+  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|check\.mjs"|probe\.mjs"? (isolation|database|review)/;
+  for (const name of ['isolation', 'database', 'build', 'review']) {
     const lines = JOBS[name].split('\n');
     lines.forEach((line, i) => {
       if (!RUN_AS_CODER.test(line)) return;
@@ -75,7 +76,7 @@ test('every cargo, live-DB and model-probe command in build, isolation and revie
 });
 
 test('the model steps pass the bot login and kill the coder processes after the model, keeping its exit code', () => {
-  for (const name of ['isolation', 'review']) {
+  for (const name of ['isolation', 'database', 'review']) {
     assert.match(JOBS[name], /FACTORY_BOT_LOGIN: cimmeria-factory\[bot\]/, `${name} bot login`);
     assert.match(JOBS[name], /sudo pkill -KILL -u coder \|\| true\n\s+exit "\$code"/, `${name} kill`);
   }
@@ -99,7 +100,7 @@ test('only the steps that need it set DATABASE_URL, and the build probe builds o
 });
 
 test('the coder is locked into a copy of the checkout, never the runner checkout', () => {
-  for (const name of ['isolation', 'build', 'review']) {
+  for (const name of ['isolation', 'database', 'build', 'review']) {
     const block = JOBS[name];
     const copy = block.indexOf('cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/work"');
     const lock = block.indexOf('lockdown.sh"');
