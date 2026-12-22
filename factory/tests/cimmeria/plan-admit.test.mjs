@@ -157,6 +157,9 @@ test('a good issue posts one status comment and returns a valid intake record', 
   assert.equal(record.data.title, ISSUE.title);
   assert.equal(record.data.body, ISSUE.body);
   assert.ok(record.data.criteria.length > 0);
+  assert.deepEqual(record.data.criteria.map((c) => c.id), record.data.criteria.map((_, i) => `AC${i + 1}`));
+  assert.deepEqual([record.issue, record.gen, record.run, record.base_sha, record.from], [5, 12, 456, BASE, []]);
+  assert.deepEqual([status.issue, status.gen, status.run], [5, 12, 456]);
   assert.deepEqual(record.data.comments.map((c) => [c.author, c.body]), [['ann', 'Keep the lab out of scope.']]);
   assert.equal(record.data.triage, '');
 });
