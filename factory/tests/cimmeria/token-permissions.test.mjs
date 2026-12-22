@@ -57,6 +57,9 @@ function permissionProblems(file, text) {
     allowed.add('permission-contents: write');
     allowed.add('permission-pull-requests: write');
   }
+  if (basename(file) === 'factory-code.yml' || basename(file) === 'factory-code-sweep.yml') {
+    for (const perm of ['permission-actions: read', 'permission-contents: read', 'permission-pull-requests: read']) allowed.add(perm);
+  }
   const problems = [];
   for (const perms of tokenSteps(text)) {
     if (perms.length === 0) {
