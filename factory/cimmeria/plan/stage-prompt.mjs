@@ -112,7 +112,10 @@ function stageBlocks(stage, { intake, research, refine }, nonce) {
   add('title', String(data.title ?? ''));
   add('body', String(data.body ?? ''));
   if (stage !== 'plan') parts.push(dataBlock(nonce, 'criteria', criteriaText(data.criteria)));
-  add('comments', commentsText(data.comments ?? []));
+  const comments = commentsText(data.comments ?? []);
+  if (comments !== '') {
+    parts.push(dataBlock(nonce, 'comments', comments, { keep: 'tail', notice: 'the oldest comments were cut' }));
+  }
   add('triage', String(data.triage ?? ''));
   if (stage !== 'research') parts.push(dataBlock(nonce, 'research', researchText(research.data)));
   if (stage === 'plan') {

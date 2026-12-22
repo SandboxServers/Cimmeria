@@ -151,3 +151,17 @@ test('an approver comment is in all three prompts', () => {
     assert.ok(promptFor(stage).includes(`${AUTHOR} on 2026-12-01T10:00:00Z:\n${APPROVER_NOTE}`), stage);
   }
 });
+
+test('when the comments are too long, the oldest are cut and the newest is kept', () => {
+  const comments = Array.from({ length: 30 }, (_, i) => ({
+    author: AUTHOR,
+    created_at: '2026-12-01T10:00:00Z',
+    body: i === 29 ? 'THE NEWEST ANSWER.' : 'x'.repeat(4000),
+  }));
+  const intake = record('intake', { ...intakeFor().data, comments });
+  for (const stage of ['research', 'refine', 'plan']) {
+    const text = blocks(promptFor(stage, { intake })).find((b) => b.name === 'comments').text;
+    assert.ok(text.startsWith('[the oldest comments were cut]\n'), stage);
+    assert.ok(text.includes('THE NEWEST ANSWER.'), stage);
+  }
+});
