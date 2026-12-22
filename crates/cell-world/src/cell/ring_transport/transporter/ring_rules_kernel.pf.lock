@@ -1,0 +1,383 @@
+{
+  "enums": {
+    "DestinationChoice": {
+      "hash": "53f171855146bee23c50f50db83ac7bf83693bd67dc6ea38a720babdcae32279",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NotListed",
+          "payload": []
+        },
+        {
+          "name": "SameRing",
+          "payload": []
+        },
+        {
+          "name": "SourceBusy",
+          "payload": []
+        }
+      ]
+    },
+    "DueDeadline": {
+      "hash": "a66ac022da8edb69811fb6f2dd8ad583cd89f53ced3c1ee3d2526bf92986f550",
+      "variants": [
+        {
+          "name": "NoneDue",
+          "payload": []
+        },
+        {
+          "name": "HideDue",
+          "payload": []
+        },
+        {
+          "name": "WarmupDue",
+          "payload": []
+        },
+        {
+          "name": "RemoteWarmupDue",
+          "payload": []
+        },
+        {
+          "name": "CooldownDue",
+          "payload": []
+        },
+        {
+          "name": "StallDue",
+          "payload": []
+        }
+      ]
+    },
+    "PeerStep": {
+      "hash": "32431c0b73c80246fd8c8a96e13e7f0d4fcf1b35be19eb1523c65767daa18765",
+      "variants": [
+        {
+          "name": "ResetPeer",
+          "payload": []
+        },
+        {
+          "name": "LeavePeer",
+          "payload": []
+        },
+        {
+          "name": "PeerAlreadyIdle",
+          "payload": []
+        }
+      ]
+    },
+    "State": {
+      "hash": "279a69a19c633446fa710d725ccb603dd581d9e1a084947860966f9457374c80",
+      "variants": [
+        {
+          "name": "Idle",
+          "payload": []
+        },
+        {
+          "name": "SendWait",
+          "payload": []
+        },
+        {
+          "name": "SendWarmup",
+          "payload": []
+        },
+        {
+          "name": "RemoteLoadWait",
+          "payload": []
+        },
+        {
+          "name": "RemoteWarmup",
+          "payload": []
+        },
+        {
+          "name": "Cooldown",
+          "payload": []
+        },
+        {
+          "name": "RecvWait",
+          "payload": []
+        },
+        {
+          "name": "RecvWarmup",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "destination_choice": {
+      "ensures": [
+        "(result matches DestinationChoice::NotListed) == !is_listed",
+        "(result matches DestinationChoice::SameRing) == (is_listed && destination == ring)",
+        "(result matches DestinationChoice::SourceBusy) == (is_listed && destination != ring && !(state matches State::Idle))",
+        "(result matches DestinationChoice::Allowed) == (is_listed && destination != ring && state matches State::Idle)"
+      ],
+      "hash": "c744ad1c2c96df82338252c6e258cfb6ae5d12c59dd3181e2af37bc68b6e6d7a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_listed",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "ring",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "destination",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "state",
+            "type": "State"
+          }
+        ],
+        "returns": "DestinationChoice"
+      }
+    },
+    "due_deadline": {
+      "ensures": [
+        "(result matches DueDeadline::HideDue) == hide",
+        "(result matches DueDeadline::WarmupDue) == (!hide && warmup)",
+        "(result matches DueDeadline::RemoteWarmupDue) == (!hide && !warmup && remote_warmup)",
+        "(result matches DueDeadline::CooldownDue) == (!hide && !warmup && !remote_warmup && cooldown)",
+        "(result matches DueDeadline::StallDue) == (!hide && !warmup && !remote_warmup && !cooldown && stall)",
+        "(result matches DueDeadline::NoneDue) == (!hide && !warmup && !remote_warmup && !cooldown && !stall)"
+      ],
+      "hash": "d54b6cf5ea3be4274c008eb832d1dc552689843cfeedb9c082c3c950ee77c2e2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "hide",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "warmup",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "remote_warmup",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cooldown",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "stall",
+            "type": "bool"
+          }
+        ],
+        "returns": "DueDeadline"
+      }
+    },
+    "everyone_loaded": {
+      "ensures": [
+        "result == (state matches State::RemoteLoadWait && loaded == expected)"
+      ],
+      "hash": "352c738dfcc394c6bed5c23dd83e2b0aee743b078387b260404aae63139cbe34",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "state",
+            "type": "State"
+          },
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "expected",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "holds_place_for": {
+      "ensures": [
+        "result == (peer_state matches State::RecvWait && (peer_points_at matches Some(back) && back == source))"
+      ],
+      "hash": "291f1b20a29b7c39134f4f82ba48909730090a36b710f9bfaed3175d59e0d869",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "peer_state",
+            "type": "State"
+          },
+          {
+            "mode": "value",
+            "name": "peer_points_at",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "source",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_abandoned": {
+      "ensures": [
+        "result == ((state matches State::SendWait || state matches State::SendWarmup) && was_part && sending == 0 && reserved == 0 && on_pad == 0)"
+      ],
+      "hash": "9dda9d5710b812705c0d4bc153a1ac2e84a771496cf9ac6de9ae94007adb6f7c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "state",
+            "type": "State"
+          },
+          {
+            "mode": "value",
+            "name": "was_part",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "sending",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "reserved",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "on_pad",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_due": {
+      "ensures": [
+        "result == (left matches Some(l) && l == 0)"
+      ],
+      "hash": "fbb8749fac8980fc730bd3f436b842f93e454929a3f3396ab305c57c4c4e93c3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "left",
+            "type": "Option<u64>"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "peer_step": {
+      "ensures": [
+        "(result matches PeerStep::PeerAlreadyIdle) == (peer_state matches State::Idle)",
+        "(result matches PeerStep::ResetPeer) == (!(peer_state matches State::Idle) && (peer_points_at matches Some(b1) && b1 == ring))",
+        "(result matches PeerStep::LeavePeer) == (!(peer_state matches State::Idle) && !(peer_points_at matches Some(b2) && b2 == ring))"
+      ],
+      "hash": "6b8583603d3a639458442a6069c79ff5ec594ad91b2b3fde06d74cd7e2544657",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ring",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "peer_points_at",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "peer_state",
+            "type": "State"
+          }
+        ],
+        "returns": "PeerStep"
+      }
+    },
+    "should_start": {
+      "ensures": [
+        "result == (state matches State::SendWait && on_pad > 0)"
+      ],
+      "hash": "a23aa7394d2091b136c7d213afedddbe9c80b7fc5a616c27d1226d8d46952479",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "state",
+            "type": "State"
+          },
+          {
+            "mode": "value",
+            "name": "on_pad",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "takes_arrival": {
+      "ensures": [
+        "result == (state matches State::RemoteLoadWait && is_expected)"
+      ],
+      "hash": "f3b6b9288f3cc90e92c4e36aeef64f8393d0b2759e4303fd6daed934620e8315",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "state",
+            "type": "State"
+          },
+          {
+            "mode": "value",
+            "name": "is_expected",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

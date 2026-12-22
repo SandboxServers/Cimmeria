@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 
 use cimmeria_content_engine::chain::ChainEngine;
 
-use super::transporter::{Effect, State};
+use super::transporter::Effect;
 use super::wire_helpers::{
     send_destination_list, send_play_sequence, send_visible, update_state_flag, BSF_MOVEMENT_LOCK,
 };
@@ -328,8 +328,7 @@ pub(super) async fn try_advance_after_load(
     let now = space_mgr.ring_transporters.now();
     let (do_fire, do_fast_path) = match space_mgr.ring_transporters.get(dst_region_id) {
         Some(t) => {
-            let ready = t.state == State::RemoteLoadWait
-                && t.players_loaded.len() as u32 == t.num_remote_players();
+            let ready = t.everyone_loaded();
             let empty = ready && t.players_loaded.is_empty();
             (ready, empty)
         }

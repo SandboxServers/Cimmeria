@@ -48,17 +48,22 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use super::regions::RingRegion;
+use crate::cell::duel::kernel_time::nanos_left;
 
 mod destination;
 mod effects;
 mod manager;
+mod ring_rules_kernel;
 mod source;
 
+#[cfg(test)]
+mod ring_rules_kernel_tests;
 #[cfg(test)]
 mod tests;
 
 pub use effects::{Effect, RegionEvent};
 pub use manager::{RawDeadline, RingTransporterManager};
+use ring_rules_kernel::{destination_choice, due_deadline, DestinationChoice, DueDeadline};
 
 /// Hide-everyone delay after warmup begins (Python: 3.5s).
 pub const HIDE_DELAY: Duration = Duration::from_millis(3_500);
@@ -118,19 +123,9 @@ pub fn stall_timeout_for(state: State) -> Option<Duration> {
         .map(|(_, d)| *d)
 }
 
-/// FSM state. Numeric values match the Python class constants so logs line up.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum State {
-    Idle = 0,
-    SendWait = 1,
-    SendWarmup = 2,
-    RemoteLoadWait = 3,
-    RemoteWarmup = 4,
-    Cooldown = 5,
-    RecvWait = 6,
-    RecvWarmup = 7,
-}
+/// FSM state. The variants are declared in the order of the Python class
+/// constants (`Idle` = 0 to `RecvWarmup` = 7).
+pub use ring_rules_kernel::State;
 
 /// Why a trip was torn down. Carried into the warn log so ops can tell a
 /// stalled player apart from a dropped one.
@@ -382,7 +377,7 @@ impl RingTransporter {
 
     /// Returns true if [`Self::start_sending`] should be called immediately.
     pub fn should_auto_start(&self) -> bool {
-        self.state == State::SendWait && !self.players.is_empty()
+        ring_rules_kernel::should_start(self.state, self.players.len())
     }
 
     /// `interact()` from Python — generates the destination-list effect.
@@ -399,16 +394,13 @@ impl RingTransporter {
     /// Validate that `destination_id` is permissible. Mirrors the three guards
     /// at the top of `selectDestination`.
     pub fn validate_destination(&self, destination_id: i32) -> Result<(), &'static str> {
-        if !self.destination_ids.contains(&destination_id) {
-            return Err("destination not in region's destination list");
+        let listed = self.destination_ids.contains(&destination_id);
+        match destination_choice(listed, self.region_id, destination_id, self.state) {
+            DestinationChoice::Allowed => Ok(()),
+            DestinationChoice::NotListed => Err("destination not in region's destination list"),
+            DestinationChoice::SameRing => Err("source and destination cannot be the same"),
+            DestinationChoice::SourceBusy => Err("source ring is busy"),
         }
-        if destination_id == self.region_id {
-            return Err("source and destination cannot be the same");
-        }
-        if self.state != State::Idle {
-            return Err("source ring is busy");
-        }
-        Ok(())
     }
 
     /// Returns the next deadline that has elapsed at `now`, if any. Probed
@@ -418,41 +410,36 @@ impl RingTransporter {
     /// `Stall` is checked **last** on purpose: if the exclusivity invariant
     /// on [`Timers::stall_at`] is ever violated by a future change, the real
     /// transition should win over the abort, not the other way round.
-    fn elapsed_deadline(&self, now: Instant) -> Option<DeadlineKind> {
-        if let Some(t) = self.timers.hide_at {
-            if now >= t {
-                return Some(DeadlineKind::Hide);
-            }
-        }
-        if let Some(t) = self.timers.warmup_at {
-            if now >= t {
-                return Some(DeadlineKind::Warmup);
-            }
-        }
-        if let Some(t) = self.timers.remote_warmup_at {
-            if now >= t {
-                return Some(DeadlineKind::RemoteWarmup);
-            }
-        }
-        if let Some(t) = self.timers.cooldown_at {
-            if now >= t {
-                return Some(DeadlineKind::Cooldown);
-            }
-        }
-        if let Some(t) = self.timers.stall_at {
-            if now >= t {
-                return Some(DeadlineKind::Stall);
-            }
-        }
-        None
+    fn elapsed_deadline(&self, now: Instant) -> Option<DueDeadline> {
+        let due = |at: Option<Instant>| ring_rules_kernel::is_due(at.map(|t| nanos_left(t, now)));
+        let next = due_deadline(
+            due(self.timers.hide_at),
+            due(self.timers.warmup_at),
+            due(self.timers.remote_warmup_at),
+            due(self.timers.cooldown_at),
+            due(self.timers.stall_at),
+        );
+        (next != DueDeadline::NoneDue).then_some(next)
     }
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DeadlineKind {
-    Hide,
-    Warmup,
-    RemoteWarmup,
-    Cooldown,
-    Stall,
+    /// Whether this ring, in `RecvWait`, holds a place for the trip from
+    /// `source_region_id`.
+    pub fn holds_place_for(&self, source_region_id: i32) -> bool {
+        ring_rules_kernel::holds_place_for(self.state, self.remote_region_id, source_region_id)
+    }
+
+    /// Whether every passenger this ring waits for has finished loading.
+    pub fn everyone_loaded(&self) -> bool {
+        ring_rules_kernel::everyone_loaded(
+            self.state,
+            self.players_loaded.len(),
+            self.expected_players.len(),
+        )
+    }
+
+    /// Whether this ring takes `entity_id`, who finished loading, as one of its
+    /// passengers.
+    pub fn takes_arrival(&self, entity_id: u32) -> bool {
+        ring_rules_kernel::takes_arrival(self.state, self.expects_player(entity_id))
+    }
 }
