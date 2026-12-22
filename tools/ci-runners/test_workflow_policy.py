@@ -195,6 +195,15 @@ class WorkflowPolicy(unittest.TestCase):
     def test_ci_workflow_stays_under_the_hard_cap(self):
         self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
 
+    def test_python_steps_that_hold_a_credential_run_isolated(self):
+        # `-m`, `-c` and `-` put the working directory first on sys.path, so a new
+        # `re.py` in the checkout root would run beside the deploy key or App token.
+        for name, job in [("regen-docs.yml", "regen"), ("senpai-review.yml", "review")]:
+            with self.subTest(workflow=name):
+                text = commands(workflow(name)["jobs"][job])
+                self.assertRegex(text, r"python3 -I ")
+                self.assertNotRegex(text, r"python3? +-(?!I )")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,4 +11,4 @@ if jq -e 'any(.[][]; .tag_name == "launcher-current")' <<<"$LISTING" >/dev/null;
   mkdir -p stamp-current
   gh release download launcher-current --pattern latest.json --dir stamp-current --clobber
 fi
-python "$HERE/release_identity.py" stamp <<<"$LISTING"
+python -I "$HERE/release_identity.py" stamp <<<"$LISTING"

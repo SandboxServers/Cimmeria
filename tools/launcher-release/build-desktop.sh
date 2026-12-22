@@ -141,7 +141,7 @@ winpath() {
 
 # PE machine field: 0x14c = i386, 0x8664 = x86-64, 0xaa64 = Arm64.
 pe_machine() {
-  python - "$(winpath "$1")" <<'PY'
+  python -I - "$(winpath "$1")" <<'PY'
 import struct, sys
 d = open(sys.argv[1], "rb").read()
 pe = struct.unpack_from("<I", d, 0x3C)[0]
@@ -156,7 +156,7 @@ PY
 has_text() {
   [ -n "$2" ] || die "has_text: empty search text for $1"
   local rc=0
-  python -c '
+  python -I -c '
 import sys
 try:
     data = open(sys.argv[1], "rb").read()
@@ -187,7 +187,7 @@ stage_stage() {
   local kind file
   for pair in "launch $WORKER" "client-patches $PATCHES_DLL" "client-telemetry $TELEMETRY_DLL"; do
     read -r kind file <<<"$pair"
-    python "$DESKTOP/tools/stage-helper.py" "$(winpath "$file")" \
+    python -I "$DESKTOP/tools/stage-helper.py" "$(winpath "$file")" \
       --kind "$kind" --sha256 "$(sha "$file")" --revision "$revision"
   done
 }
@@ -263,7 +263,7 @@ stage_verify() {
   fi
   # Copy only the EXE to an empty folder: no nearby windows/ or graphics/.
   # Exercise cold extraction, reuse and repair without WebView2 or a game.
-  python - "$(winpath "$LAUNCHER")" "$(winpath "$STAGED")" <<'PY'
+  python -I - "$(winpath "$LAUNCHER")" "$(winpath "$STAGED")" <<'PY'
 import hashlib, pathlib, shutil, subprocess, sys, tempfile
 names = ["cimmeria-launch-worker.exe", "cimmeria_client_patches.dll", "cimmeria_client_telemetry.dll"]
 expected = {name: hashlib.sha256((pathlib.Path(sys.argv[2]) / name).read_bytes()).hexdigest() for name in names}
@@ -298,7 +298,7 @@ stage_package() {
   # The executable sits at the zip's root, not in a folder: the self-update
   # swap (engine updater/apply/zip_swap.rs) refuses a zip without exactly one
   # root .exe. Files only, sorted, `/` separators.
-  python - "$(winpath "$root")" "$(winpath "$ZIP")" <<'PY'
+  python -I - "$(winpath "$root")" "$(winpath "$ZIP")" <<'PY'
 import os, sys, zipfile
 root, out = sys.argv[1], sys.argv[2]
 names = os.listdir(root)

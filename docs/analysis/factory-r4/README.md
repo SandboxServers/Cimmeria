@@ -11,7 +11,7 @@ An approver puts `factory:plan` on an issue that already carries `factory:opt-in
 The owner's decisions of 2026-12-21 are the fixed points:
 
 - R3 is closed.
-- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21), and the five extra groups under [Protected paths](#protected-paths) (R4-C2).
+- The factory may change anything except itself: `factory/`, `plugins/`, `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md` (D-FW21), and the six extra groups under [Protected paths](#protected-paths) (R4-C2, R4-C12).
 - A second GitHub App, used only by the push job.
 - R4 runs on GitHub Actions. The colo controller stays post-v1.
 - "We will be using this for all future Cimmeria development", so the design covers Rust, tests, seeds and live-DB work.
@@ -156,7 +156,7 @@ The gate refuses both lists below.
 (^|/)AGENTS(\.override)?\.md$
 ```
 
-**Five extra groups.** The owner added all of them on 2026-12-21 (R4-C2). A person can still change these files.
+**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files.
 
 | Group | Pattern | Why it matters |
 |---|---|---|
@@ -165,12 +165,13 @@ The gate refuses both lists below.
 | Tools that CI runs with a secret | `^tools/(ci-runners\|docs-gen)/` | `ci-runners` runs beside a runner token; `docs-gen` runs with a deploy key that can write to `main` |
 | Files that decide what CI checks | `^tools/(build-lane\|agent-skills\|main-red)/`, `^tools/(test-live-db\|live-db-schema-load)\.sh$`, `^package(-lock)?\.json$`, `^\.nvmrc$`, `^\.config/`, `(^\|/)\.cargo/`, `(^\|/)rust-toolchain(\.toml)?$`, `(^\|/)\.gitattributes$`, `^\.gitmodules$`, `(^\|/)\.?codecov\.ya?ml$`, `(^\|/)\.?clippy\.toml$` | A change here can make a red check green, or run at build time |
 | Kept out by existing repo rules | `^db/scripts/`, `^external/`, `^game/`, `^releases?/` | No migrations; `external/` and `game/` are not in Git |
+| Release and image-scan files | `^tools/launcher-release/`, `^docker/`, `^tools/container-smoke\.sh$`, `^\.trivyignore$`, `^crates/launcher[^/]*/desktop/tools/stage-helper\.py$`, `^crates/launcher[^/]*/(.+/)?examples/release_feed\.rs$` | They run in jobs that hold the launcher signing key or can publish, or they hide scan findings |
 
 Four patterns also cover the other names and places from which the same tool reads the same file (`rust-toolchain`, `.clippy.toml`, `.codecov.yml`, a nested `.cargo/`). That is the architect's reading of the group, like the nested forms above (R4-02 ruling, 2026-12-21).
 
 The list is in three places: here, in `protected.json` ([R4-02](work-packets.md#r4-02-the-path-and-size-gate)) and in the coder's rules ([R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas)). A test in R4-07 compares the last two.
 
-Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). So do the rest of `tools/`, `docker/`, and the Trivy and markdownlint settings, until the owner answers R4-C12. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
+Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates, apart from the two launcher files in the sixth group. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). So do the rest of `tools/`, a Trivy configuration file and the markdownlint settings (R4-C12). Launcher source, its Cargo manifests and its build scripts still run in the release build, and the launcher engine is linked into the tool that receives the update signing key, so a merged launcher change can still affect a release. The review of the pull request is the control there. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
 
 The gate also refuses: a binary file, a symlink, a submodule, a mode change, a new executable, an empty change, a change over the size cap, and a path that is not plain ASCII or that Windows would read as another name.
 
@@ -300,7 +301,7 @@ The owner answered these on 2026-12-21:
 | R4-C4 | Full CI on every factory pull request? | **Yes** |
 | R4-C5 | Keep a coding run that had a permission denial? | **Yes, and report it** |
 
-The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts. R4-C12 is best answered before the lane is turned on.
+The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

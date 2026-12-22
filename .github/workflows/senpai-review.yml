@@ -541,7 +541,7 @@ jobs:
           set -euo pipefail
           review="$RUNNER_TEMP/senpai-review.md"
           jq -r '.result // ""' "$RUNNER_TEMP/senpai-result.json" > "$RUNNER_TEMP/senpai-reply.md"
-          python3 - .senpai/review.md "$RUNNER_TEMP/senpai-reply.md" > "$review" <<'PY'
+          python3 -I - .senpai/review.md "$RUNNER_TEMP/senpai-reply.md" > "$review" <<'PY'
           import os, re, sys
           marker = "<!-- senpai-reviewer -->"
           HONORIFICS = "kun|chan|sama|san|senpai|sensei|dono|tan|chin|kouhai"
