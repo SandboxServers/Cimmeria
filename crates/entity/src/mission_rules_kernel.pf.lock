@@ -1,0 +1,235 @@
+{
+  "enums": {
+    "AbandonStep": {
+      "hash": "1cb5b739de0018d00d927d0d60302a6fcc9babfb4bf3a8fad247d19ae19ee100",
+      "variants": [
+        {
+          "name": "NotActive",
+          "payload": []
+        },
+        {
+          "name": "RemoveRecord",
+          "payload": []
+        },
+        {
+          "name": "KeepRunCount",
+          "payload": []
+        }
+      ]
+    },
+    "AcceptCheck": {
+      "hash": "e8e9c617a3f582a0f8c677216a8ac7300160cb11ecde8dc4560cd456ce1104c1",
+      "variants": [
+        {
+          "name": "MayAccept",
+          "payload": []
+        },
+        {
+          "name": "AlreadyActive",
+          "payload": []
+        },
+        {
+          "name": "FailedForGood",
+          "payload": []
+        },
+        {
+          "name": "RepeatCapReached",
+          "payload": []
+        }
+      ]
+    },
+    "MissionPhase": {
+      "hash": "3950e7c7565de92f15dd4703d981b0a073838f921bb7c7b1c516f3584acf414b",
+      "variants": [
+        {
+          "name": "NotHeld",
+          "payload": []
+        },
+        {
+          "name": "Active",
+          "payload": []
+        },
+        {
+          "name": "Completed",
+          "payload": []
+        },
+        {
+          "name": "Failed",
+          "payload": []
+        }
+      ]
+    },
+    "StepOutcome": {
+      "hash": "d3fa21cb429d92d3960737f31cf0a19821778f3a699cf1b76a908c502627cc60",
+      "variants": [
+        {
+          "name": "Continue",
+          "payload": []
+        },
+        {
+          "name": "Finished",
+          "payload": []
+        },
+        {
+          "name": "FinishedNoneRequired",
+          "payload": []
+        }
+      ]
+    },
+    "TrackerLock": {
+      "hash": "a47f1701d19fa790ff0f32f5d80492c00f04b6446528fef9bb4ab84c7cff9a9c",
+      "variants": [
+        {
+          "name": "Open",
+          "payload": []
+        },
+        {
+          "name": "Unreadable",
+          "payload": []
+        },
+        {
+          "name": "StillLoading",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "abandon_step": {
+      "ensures": [
+        "(result matches AbandonStep::NotActive) == !(phase matches MissionPhase::Active)",
+        "(result matches AbandonStep::KeepRunCount) == (phase matches MissionPhase::Active && repeats > 0)",
+        "(result matches AbandonStep::RemoveRecord) == (phase matches MissionPhase::Active && repeats <= 0)"
+      ],
+      "hash": "75eadbf5462e1e72fae4af7dd198ee4e9a2bc813bbe4cd8b05228f2cf83ce187",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "MissionPhase"
+          },
+          {
+            "mode": "value",
+            "name": "repeats",
+            "type": "i32"
+          }
+        ],
+        "returns": "AbandonStep"
+      }
+    },
+    "accept_check": {
+      "ensures": [
+        "(result matches AcceptCheck::AlreadyActive) == (phase matches MissionPhase::Active)",
+        "(result matches AcceptCheck::FailedForGood) == (phase matches MissionPhase::Failed && !can_repeat_on_fail)",
+        "(result matches AcceptCheck::RepeatCapReached) == (phase matches MissionPhase::Completed && repeats > num_repeats)",
+        "(result matches AcceptCheck::MayAccept) == (phase matches MissionPhase::NotHeld || phase matches MissionPhase::Failed && can_repeat_on_fail || phase matches MissionPhase::Completed && repeats <= num_repeats)"
+      ],
+      "hash": "a5a17009518f0d284fb2e17ebb7737908a96aed283f406e0928188738d15d2a2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "MissionPhase"
+          },
+          {
+            "mode": "value",
+            "name": "repeats",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "num_repeats",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "can_repeat_on_fail",
+            "type": "bool"
+          }
+        ],
+        "returns": "AcceptCheck"
+      }
+    },
+    "count_run": {
+      "ensures": [
+        "repeats < 2147483647 ==> result == repeats + 1",
+        "repeats == 2147483647 ==> result == repeats"
+      ],
+      "hash": "5b1cb93e952e35ab37e0e7cf2b3da5235f9aecff95cf3ec6e0188c1bcf588db4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "repeats",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "step_outcome": {
+      "ensures": [
+        "(result matches StepOutcome::Continue) == (required_open > 0)",
+        "(result matches StepOutcome::Finished) == (required_open == 0 && required > 0)",
+        "(result matches StepOutcome::FinishedNoneRequired) == (required_open == 0 && required == 0)"
+      ],
+      "hash": "c7a46645a72a30a1eab8e6fc51aa7baaa0e79a5b17f89ca6f614b9d34e32f21d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "required",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "required_open",
+            "type": "usize"
+          }
+        ],
+        "returns": "StepOutcome"
+      }
+    },
+    "tracker_lock": {
+      "ensures": [
+        "(result matches TrackerLock::Unreadable) == state_unknown",
+        "(result matches TrackerLock::StillLoading) == (!state_unknown && load_pending)",
+        "(result matches TrackerLock::Open) == (!state_unknown && !load_pending)"
+      ],
+      "hash": "8cf6ca2dd4d21fe9996b99b9e8bdedd90082e76ec2d8468dcd631322ef8b5465",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "state_unknown",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "load_pending",
+            "type": "bool"
+          }
+        ],
+        "returns": "TrackerLock"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}
