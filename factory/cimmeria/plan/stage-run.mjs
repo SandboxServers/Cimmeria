@@ -52,7 +52,7 @@ function refuseToken(env) {
  * the stage it is, has the intake's issue, generation, base and issue hash, the run's id and the verdict go, and its
  * `from` hashes are the hashes of the records given. The intake is checked first, as every other record is compared to it.
  */
-function handoffDetail(stage, records, env) {
+export function handoffDetail(stage, records, env) {
   const names = READS[stage];
   const given = records !== null && typeof records === 'object' ? Object.keys(records) : [];
   if (given.length !== names.length || names.some((name) => !Object.hasOwn(records, name))) {

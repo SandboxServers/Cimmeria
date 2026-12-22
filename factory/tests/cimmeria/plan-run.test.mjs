@@ -10,7 +10,7 @@ import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { makeRecord, recordSha } from '../../cimmeria/plan/record.mjs';
-import { exportStage, runStage } from '../../cimmeria/plan/stage-run.mjs';
+import { exportStage, handoffDetail, runStage } from '../../cimmeria/plan/stage-run.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const HASH = '0123456789abcdef';
@@ -166,6 +166,10 @@ test('a made-up token shape in the model file is refused by export, and nothing 
     assert.deepEqual(got, { state: 'stop', code: 'BAD_HANDOFF' });
     assert.equal(existsSync(to), false, 'the handoff folder is not written');
   });
+});
+
+test('handoffDetail accepts the intake alone for research', () => {
+  assert.equal(handoffDetail('research', { intake: chain().intake }, ENV), null);
 });
 
 test('the committed lane.json starts no process', () => {
