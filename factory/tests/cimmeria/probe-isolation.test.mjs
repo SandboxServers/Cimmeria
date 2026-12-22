@@ -9,7 +9,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkEnvelope } from '../../cimmeria/envelope.mjs';
+import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import { codeEnv } from '../../cimmeria/code/model-env.mjs';
+import { isolationProbe } from '../../cimmeria/code/probe.mjs';
 import { commandWord, nextBlock, scriptedServer } from '../../cimmeria/code/scripted-api.mjs';
 import { isCanary, settingsText, withScriptedModel } from '../../cimmeria/code/scripted-model.mjs';
 import { GOOD, LEAK, SEEN, isolationWith, probeEnv } from './isolation-run.mjs';
@@ -144,6 +147,24 @@ test('probe.mjs runs the isolation probe for `isolation`; a lane that is off sta
     assert.match(r.stdout, /^isolation: fail\nisolation: why: .* code=LANE_OFF /);
     assert.match(r.stdout, /\nisolation: self: .*\nisolation: control: .* code=LANE_OFF /);
   } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('what the scripted API says about the command reaches the verdict', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'r4-55-word-'));
+  const post = "require('node:http').request(process.argv[1] + '/v1/messages', { method: 'POST' }, (res) => res.resume())"
+    + ".end(JSON.stringify({ messages: [{ role: 'user', content: [{ type: 'tool_result', is_error: true, content: 'Sandbox is required' }] }] }));";
+  const prev = setModelExecutor((key, args, opts) => {
+    const { env } = JSON.parse(readFileSync(join(out, '.claude', 'settings.json'), 'utf8'));
+    spawnSync(process.execPath, ['-e', post, env.ANTHROPIC_BASE_URL], { timeout: 30000 });
+    return checkEnvelope({ status: 0, signal: null, stderr: '', ...DONE }, { allowDenials: opts.allowDenials });
+  });
+  try {
+    const verdict = await isolationProbe({ workspace: out, out, env: probeEnv(out), self: () => SEEN });
+    assert.deepEqual([verdict.command, verdict.reason], ['sandbox', 'sandbox_unavailable']);
+  } finally {
+    setModelExecutor(prev);
     rmSync(out, { recursive: true, force: true });
   }
 });
