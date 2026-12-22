@@ -8,11 +8,12 @@
     "^docs/agents/", "^TESTING\\.md$",
     "^tools/(ci-runners|docs-gen)/",
     "^tools/(build-lane|agent-skills|main-red)/", "^tools/(test-live-db|live-db-schema-load)\\.sh$", "^package(-lock)?\\.json$",
-    "^\\.nvmrc$", "^\\.config/", "^\\.cargo/", "^rust-toolchain\\.toml$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "^codecov\\.yml$", "^clippy\\.toml$",
+    "^\\.nvmrc$", "^\\.config/", "(^|/)\\.cargo/", "(^|/)rust-toolchain(\\.toml)?$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "(^|/)\\.?codecov\\.ya?ml$", "(^|/)\\.?clippy\\.toml$",
     "^db/scripts/", "^external/", "^game/", "^releases?/"
   ],
   "sensitive": [
     "(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
-    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"
+    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/",
+    "^tools/", "^docker/", "^\\.?trivy[^/]*$", "(^|/)\\.markdownlint[^/]*$"
   ]
 }

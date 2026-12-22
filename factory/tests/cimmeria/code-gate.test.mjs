@@ -13,7 +13,8 @@ const SHA = 'a'.repeat(40);
 const ZERO = '0'.repeat(40);
 const rawRec = (path, over = {}) => ({ status: 'M', path, oldMode: '100644', newMode: '100644', sha: SHA, ...over });
 const numRec = (path, added = 1, deleted = 0) => ({ added, deleted, binary: false, paths: [path] });
-const run = (raw, numstat = raw.map((r) => numRec(r.path)), caps) => gateChange({ raw, numstat }, caps ? { caps } : {});
+const CAPS = { files: 10, lines: 300 };
+const run = (raw, numstat = raw.map((r) => numRec(r.path)), caps = CAPS) => gateChange({ raw, numstat }, { caps });
 const codes = (res) => res.stops.map((s) => s.code);
 
 // One sample path per pattern. A pattern without a sample fails the test below, so an added pattern cannot pass unchecked.
@@ -40,12 +41,12 @@ const EXTRA_SAMPLES = {
   '^package(-lock)?\\.json$': 'package.json',
   '^\\.nvmrc$': '.nvmrc',
   '^\\.config/': '.config/nextest.toml',
-  '^\\.cargo/': '.cargo/config.toml',
-  '^rust-toolchain\\.toml$': 'rust-toolchain.toml',
+  '(^|/)\\.cargo/': '.cargo/config.toml',
+  '(^|/)rust-toolchain(\\.toml)?$': 'rust-toolchain.toml',
   '(^|/)\\.gitattributes$': '.gitattributes',
   '^\\.gitmodules$': '.gitmodules',
-  '^codecov\\.yml$': 'codecov.yml',
-  '^clippy\\.toml$': 'clippy.toml',
+  '(^|/)\\.?codecov\\.ya?ml$': 'codecov.yml',
+  '(^|/)\\.?clippy\\.toml$': 'clippy.toml',
   '^db/scripts/': 'db/scripts/x.sql',
   '^external/': 'external/lib/a.c',
   '^game/': 'game/a.txt',
@@ -78,6 +79,12 @@ test('the mixed-case and nested forms of the protected names are refused', () =>
   assert.deepEqual(codes(run([rawRec('crates/x/.claude/a.json')])), ['PROTECTED_PATH']);
 });
 
+test('the other names and places of the toolchain, lint and coverage files are refused', () => {
+  for (const p of ['rust-toolchain', '.clippy.toml', 'crates/x/clippy.toml', '.codecov.yml', 'crates/x/.cargo/config.toml']) {
+    assert.deepEqual(codes(run([rawRec(p)])), ['PROTECTED_PATH'], p);
+  }
+});
+
 test('near misses pass', () => {
   const near = ['crates/factory_x/a.rs', 'docs/CLAUDE-notes.md', 'tools/README.md', 'crates/x/package.json'];
   const res = run(near.map((p) => rawRec(p)));
@@ -108,6 +115,11 @@ test('each file mode case is refused, and an unchanged 100755 file passes', () =
   assert.deepEqual(codes(run([rawRec('docs/a.md', { oldMode: '100644', newMode: '100755' })])), ['FILE_MODE']);
   assert.deepEqual(codes(run([rawRec('scripts/new.sh', { status: 'A', oldMode: '000000', newMode: '100755' })])), ['FILE_MODE']);
   assert.equal(run([rawRec('scripts/run.sh', { oldMode: '100755', newMode: '100755' })]).ok, true);
+  const gone = { status: 'D', newMode: '000000', sha: ZERO };
+  assert.deepEqual(codes(run([rawRec('docs/link', { ...gone, oldMode: '120000' })])), ['FILE_MODE']);
+  assert.deepEqual(codes(run([rawRec('docs/sub', { ...gone, oldMode: '160000' })])), ['FILE_MODE']);
+  assert.deepEqual(codes(run([rawRec('docs/a.md', { oldMode: '100664' })])), ['FILE_MODE']);
+  assert.deepEqual(codes(run([rawRec('docs/a.md', { newMode: '100664' })])), ['FILE_MODE']);
 });
 
 test('the bad path rules refuse each shape, and a protected bad path gives both stops', () => {
@@ -117,12 +129,56 @@ test('the bad path rules refuse each shape, and a protected bad path gives both 
   assert.deepEqual(codes(run([rawRec('factory/a:b.mjs')])), ['BAD_PATH', 'PROTECTED_PATH']);
 });
 
+test('Windows short names, non-ASCII, reserved characters and device names are bad paths', () => {
+  const bad = [
+    'CLAUDE~1/settings.json', 'GITHUB~1/workflows/a.yml', '.cla\u200cude/settings.json', 'doc\u017f/agents/x',
+    'docs/\u202ea.md', '\ufeffa.md', 'docs/\ufffd.md', 'docs/a\nb.md', 'docs/what?.md', 'docs/NUL', 'docs/con.txt',
+    'docs//agents/x',
+  ];
+  for (const p of bad) assert.deepEqual(codes(run([rawRec(p)])), ['BAD_PATH'], JSON.stringify(p));
+  const good = ['docs/console.md', 'docs/auxiliary/a.md', 'docs/a b.md', 'docs/a~.md'];
+  const res = run(good.map((p) => rawRec(p)));
+  assert.equal(res.ok, true, JSON.stringify(res.stops));
+});
+
+test('caps are required, whole and complete', () => {
+  const change = { raw: [rawRec('docs/a.md')], numstat: [numRec('docs/a.md')] };
+  assert.throws(() => gateChange(change), /caps/);
+  for (const options of [{}, { caps: {} }, { caps: { files: 10 } }, { caps: { lines: 300 } }]) {
+    assert.throws(() => gateChange(change, options), /caps/, JSON.stringify(options));
+  }
+});
+
+test('a numstat that does not name the raw paths throws', () => {
+  const raw = [rawRec('docs/a.md')];
+  assert.throws(() => run(raw, []), /same paths/);
+  assert.throws(() => run(raw, [numRec('docs/b.md')]), /same paths/);
+  assert.throws(() => run(raw, [numRec('docs/a.md'), numRec('docs/b.md')]), /same paths/);
+});
+
+test('both parsers refuse cut-off output and accept empty output', () => {
+  assert.throws(() => parseRaw(`:100644 100644 ${SHA} ${SHA} M\0a.md`), /end in NUL/);
+  assert.throws(() => parseNumstat('1\t0\ta.md'), /end in NUL/);
+  assert.deepEqual(parseRaw(''), []);
+  assert.deepEqual(parseNumstat(''), []);
+});
+
+test('a numstat path keeps a newline or a line separator, and binary means - in both columns', () => {
+  for (const path of ['docs/a\nb.md', 'docs/a\u2028b.md']) {
+    assert.deepEqual(parseNumstat(`1\t0\t${path}\0`)[0].paths, [path]);
+  }
+  assert.throws(() => parseNumstat('5\t-\ta\0'), /unreadable/);
+  assert.throws(() => parseNumstat('-\t5\ta\0'), /unreadable/);
+  assert.deepEqual(parseNumstat('-\t-\ta\0'), [{ added: 0, deleted: 0, binary: true, paths: ['a'] }]);
+});
+
 test('binary, empty, too many files and too many lines are refused', () => {
   const logo = rawRec('docs/logo.png', { status: 'A' });
   assert.deepEqual(codes(run([logo], [{ added: 0, deleted: 0, binary: true, paths: ['docs/logo.png'] }])), ['BINARY_FILE']);
   assert.deepEqual(codes(run([])), ['EMPTY_CHANGE']);
   const many = Array.from({ length: 11 }, (_, i) => rawRec(`docs/f${i}.md`, { status: 'A' }));
   assert.deepEqual(codes(run(many)), ['TOO_LARGE']);
+  assert.equal(run(many.slice(0, 10)).ok, true);
   assert.equal(run([rawRec('docs/a.md')], [numRec('docs/a.md', 300, 0)]).ok, true);
   assert.deepEqual(codes(run([rawRec('docs/a.md')], [numRec('docs/a.md', 301, 0)])), ['TOO_LARGE']);
 });
@@ -141,6 +197,10 @@ test('sensitive paths are allowed and listed, sorted', () => {
   const res = run([rawRec('db/resources/x.sql'), rawRec('crates/auth/src/lib.rs'), rawRec('Cargo.lock')]);
   assert.equal(res.ok, true, JSON.stringify(res.stops));
   assert.deepEqual(res.sensitive, ['Cargo.lock', 'crates/auth/src/lib.rs', 'db/resources/x.sql']);
+  const release = ['.markdownlint-cli2.yaml', '.trivyignore', 'docker/Dockerfile', 'tools/launcher-release/publish.sh'];
+  const listed = run(release.map((p) => rawRec(p)));
+  assert.equal(listed.ok, true, JSON.stringify(listed.stops));
+  assert.deepEqual(listed.sensitive, release);
 });
 
 test('parseRaw refuses an unreadable record, another status and a short sha', () => {
@@ -198,7 +258,7 @@ test('parseRaw and parseNumstat read real git output', () => {
       numstat.find((n) => n.paths[0] === 'drop.txt'),
       { added: 0, deleted: 1, binary: false, paths: ['drop.txt'] },
     );
-    assert.deepEqual(codes(gateChange({ raw, numstat })), ['BINARY_FILE']);
+    assert.deepEqual(codes(gateChange({ raw, numstat }, { caps: CAPS })), ['BINARY_FILE']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
