@@ -86,12 +86,35 @@ function runLines({ run, runUrl, round }) {
   ].join('\n');
 }
 
-/** The whole body with `markdown` as its first section. Empty sections are left out, except the checks. */
+/**
+ * The acceptance criteria of the brief, one bullet each, with the coder's `how` under it. An `id` the coder did not number is ignored.
+ * Returns no lines when the brief has no criteria.
+ */
+function criteriaLines(criteria, coder) {
+  const hows = new Map();
+  for (const entry of Array.isArray(coder) ? coder : []) {
+    if (typeof entry?.id === 'string' && typeof entry.how === 'string') hows.set(entry.id, entry.how);
+  }
+  return (Array.isArray(criteria) ? criteria : []).map((criterion) => {
+    const how = hows.get(criterion.id)?.trim();
+    const said = how ? bodyText(how.replace(/\s+/g, ' '), ITEM_LIMIT) : 'the coder did not say how';
+    const text = bodyText(String(criterion.text ?? '').replace(/\s+/g, ' '), ITEM_LIMIT);
+    return `- ${bodyText(String(criterion.id ?? ''), ITEM_LIMIT)}: ${text}\n  - ${said}`;
+  });
+}
+
+/** The whole body with `markdown` as its first section. Empty sections are left out, except the checks and the proof. */
 function render({ brief, result, run, pushed, runUrl, round }, markdown) {
   const tests = items(result.tests_run);
   const remaining = items(result.remaining_criteria);
   const blocks = [NOTICE];
   if (markdown.trim()) blocks.push(section('What changed', markdown.trim()));
+  const criteria = criteriaLines(brief.criteria, result.criteria);
+  if (criteria.length) blocks.push(section('Acceptance criteria', criteria.join('\n')));
+  const reverts = items(result.revert_proof);
+  blocks.push(section('Shown to fail without the fix', reverts.length ? bullets(reverts) : 'None reported'));
+  const docs = items(result.docs_checked);
+  blocks.push(section('Docs checked', docs.length ? bullets(docs) : 'None reported'));
   blocks.push(section('Checks the coder ran', tests.length ? bullets(tests) : 'None reported'));
   if (remaining.length) blocks.push(section('Not done', bullets(remaining)));
   const decisions = items(result.open_decisions);
@@ -101,7 +124,8 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
   const facts = items(result.facts);
   if (facts.length) blocks.push(section('Facts worth keeping', bullets(facts)));
   blocks.push(section('Run', runLines({ run, runUrl, round })));
-  blocks.push(remaining.length ? `Refs #${brief.issue}` : `Closes #${brief.issue}`);
+  // Always a reference, never a closing keyword: a person closes the issue after checking it (D-R4-23).
+  blocks.push(`Refs #${brief.issue}`);
   return blocks.join('\n\n');
 }
 
@@ -111,7 +135,8 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
  * @returns {string}
  */
 export function prBody(input) {
-  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT).trim();
+  // A "Refs #n" line in the coder's text would be read as the linked issue before the factory's own last line.
+  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT).trim().replace(/^([ \t]*Refs )#/gim, '$1#\u200B');
   let body = render(input, closeFences(markdown));
   let kept = markdown;
   while (body.length > BODY_LIMIT && kept.length > 0) {
@@ -120,7 +145,7 @@ export function prBody(input) {
     body = render(input, closeFences(kept) + CUT_NOTE);
   }
   if (body.length <= BODY_LIMIT) return body;
-  // The other sections can pass the cap too: cut before "Run", so it and the Closes or Refs line stay.
+  // The other sections can pass the cap too: cut before "Run", so it and the Refs line stay.
   const tail = `${CUT_NOTE}\n\n${body.slice(body.lastIndexOf('\n\n## Run\n\n') + 2)}`;
   return body.slice(0, BODY_LIMIT - tail.length).replace(/[\uD800-\uDBFF]$/, '') + tail;
 }

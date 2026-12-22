@@ -36,6 +36,9 @@ const goodResult = () => ({
   body_markdown: 'The cooldown was read twice.',
   tests_run: ['cargo nextest run -p server'],
   remaining_criteria: [],
+  criteria: [],
+  revert_proof: [],
+  docs_checked: [],
   open_decisions: [],
   facts: ['the cooldown lives in the ability table'],
   blocked_reason: '',
@@ -54,6 +57,12 @@ test('result.json accepts one good value and refuses a missing field, an extra f
   const missing = goodResult();
   delete missing.title;
   assert.ok(validate(schema, missing).some((e) => e.includes('title: required')));
+  for (const field of ['criteria', 'revert_proof', 'docs_checked']) {
+    const without = goodResult();
+    delete without[field];
+    assert.ok(validate(schema, without).some((e) => e.includes(`${field}: required`)), `${field} is required`);
+  }
+  assert.ok(validate(schema, { ...goodResult(), criteria: [{ id: 'AC1' }] }).length > 0, 'a criterion needs its how');
   assert.ok(validate(schema, { ...goodResult(), extra: 'x' }).some((e) => e.includes('extra: not allowed')));
   assert.ok(validate(schema, { ...goodResult(), status: 'done' }).some((e) => e.includes('not one of')));
 });

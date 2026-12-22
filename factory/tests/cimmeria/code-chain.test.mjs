@@ -48,6 +48,7 @@ const bodyOf = (rows) => rows.map(([label, value]) => `### ${label}\n\n${value}\
 const RESULT = {
   status: 'ready', title: 'Write the note', body_markdown: 'Done.', tests_run: ['npm run test:factory'],
   remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+  criteria: [], revert_proof: [], docs_checked: [],
 };
 const REVIEW_PASS = {
   verdict: 'pass', summary_markdown: 'Fine.', contract: [{ id: 'AC1', status: 'met', evidence: 'notes.md' }], comments: [],

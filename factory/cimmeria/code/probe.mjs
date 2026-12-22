@@ -121,6 +121,7 @@ export function reviewProbe({ workspace, out, fixture, env = process.env }) {
     role: 'reviewer', brief: probeBrief(fixture.issue_title, fixture.issue_body), patch: fixture.patch, workspace,
     coderResult: {
       title: fixture.issue_title, body_markdown: 'Added add_quantity and a test.', tests_run: [], remaining_criteria: [],
+      criteria: [], revert_proof: [], docs_checked: [],
     },
     out, env, lane: PROBE_LANE,
   });

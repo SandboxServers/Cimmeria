@@ -20,8 +20,13 @@ Return one result with these fields:
 - `body_markdown`: what changed and why, in plain words, for someone who has not read the issue.
 - `tests_run`: each check you ran, with its command and its result.
 - `remaining_criteria`: each acceptance criterion of the issue that the change does not meet yet.
+- `criteria`: for each numbered criterion, `{ id, how }` with the test or file that shows it is met.
+- `revert_proof`: each check you saw fail with the fix taken out, with its command; empty for a change with no behaviour, and `body_markdown` says why.
+- `docs_checked`: each doc page you checked against the change, and whether you changed it.
 - `open_decisions`: each question the issue leaves open for a person to answer.
 - `facts`: facts about the code worth remembering for later runs.
 - `blocked_reason`: why the run is blocked; empty when `status` is `ready`.
+
+Work through the acceptance criteria by number, and put any you did not meet in `remaining_criteria`, starting with its number.
 
 `title` is a conventional commit subject of at most 72 characters. `body_markdown` says what changed and why, in plain words, for someone who has not read the issue.
