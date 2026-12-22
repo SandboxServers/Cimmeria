@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { inputHash } from '../approval.mjs';
 import { LANE } from '../code/lane.mjs';
+import { crashFields, planRows, reportText, runFields } from '../code/probe-report.mjs';
 import { exportHandoff } from '../code/workspace.mjs';
 import { exists } from './publish.mjs';
 import { makeRecord, readRecord, recordSha, renderRecord } from './record.mjs';
@@ -136,7 +137,7 @@ export function planProbe({ workspace = process.cwd(), out, env = process.env, l
       stage, records: Object.fromEntries(READS[stage].map((name) => [name, made[name]])), out: folder, env, lane, workspace,
     });
     const run = readRunFile(folder);
-    const entry = { state: reply.state, code: reply.code ?? null, ...counts(run), ok: false, handoff: false };
+    const entry = { ...runFields(run), state: reply.state, code: reply.code ?? null, ...counts(run), ok: false, handoff: false };
     stages[stage] = entry;
     tools.push(writeToolFree(agentTools(lane.plan.stages[stage].agent), run.denials?.shapes));
     if (reply.state !== 'done') break;
@@ -166,7 +167,7 @@ export function planProbe({ workspace = process.cwd(), out, env = process.env, l
   return { pass, stages, checks };
 }
 
-/** The CLI: `plan-probe.mjs --out <dir> [--workspace <checkout>]`. Writes probe.json into `out` and prints pass or fail. */
+/** The CLI: `plan-probe.mjs --out <dir> [--workspace <checkout>]`. Writes probe.json into `out` and prints the verdict and why. */
 function main(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -177,10 +178,15 @@ function main(argv) {
   const verdict = planProbe({ workspace: values.workspace ?? process.cwd(), out: values.out });
   mkdirSync(values.out, { recursive: true });
   writeFileSync(join(values.out, 'probe.json'), JSON.stringify({ probe: 'plan', ...verdict }, null, 2));
-  process.stdout.write(`plan: ${verdict.pass ? 'pass' : 'fail'}\n`);
+  process.stdout.write(reportText('plan', verdict.pass, planRows(verdict)));
   return verdict.pass ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.argv.slice(2));
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    process.stdout.write(reportText('plan', false, [['why', crashFields(error)]]));
+    process.exitCode = 1;
+  }
 }

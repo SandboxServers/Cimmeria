@@ -3,11 +3,12 @@
 // a later step reads run.json. The prompt and the transcript never reach a file or the log, nor does a denial's text.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runArgs, extractStructured } from '../../commands/run.mjs';
 import { validate } from '../../lib/validate.mjs';
+import { failureOf } from '../envelope.mjs';
 import { grantModelRun, modelKey, spawnModel } from '../executor.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { startupRefusal } from '../startup.mjs';
@@ -40,6 +41,18 @@ const hashOf = (path) => {
   }
 };
 
+/**
+ * toolArgs: the tools a role may use without a prompt. codeEnv turns the CLI's scrub on, and then the CLI ignores
+ * --dangerously-skip-permissions: a tool that is not named here is refused, because nobody can answer a prompt. Both
+ * roles get Bash, which the scrub runs in a sandbox without the token. The implementer may also edit, in its own workspace
+ * only. Never name Read, Edit or Write without a path: that opens every file of the user.
+ */
+export function toolArgs(role, workspace) {
+  if (role !== 'implementer') return ['--allowedTools', 'Bash'];
+  // Two slashes at the start mean an absolute path in a permission rule. Edit covers the Write tool too.
+  return ['--allowedTools', `Bash,Edit(/${resolve(workspace).replaceAll('\\', '/')}/**)`];
+}
+
 /** The input hashes of a run whose role was given none. */
 const NO_INPUTS = Object.freeze({ brief: null, patch: null, result: null, feedback: null });
 
@@ -70,7 +83,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
   clearOutputs(role, out);
   const run = {
     role, model: stage.model, effort: stage.effort, duration_ms: null, turns: null, usage: null,
-    denials: { count: 0, shapes: [] }, state: 'stop', code: null, detail: null, inputs: { ...NO_INPUTS, ...inputs },
+    denials: { count: 0, shapes: [] }, failure: null, state: 'stop', code: null, detail: null, inputs: { ...NO_INPUTS, ...inputs },
   };
   const finish = (state, code = null, detail = null, result = null) => {
     Object.assign(run, { state, code, detail: detail === null ? null : firstLine(detail) });
@@ -82,7 +95,10 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
 
   if (handoffError) return finish('stop', 'BAD_HANDOFF', handoffError);
   const startup = startupRefusal('run', env);
-  if (startup) return finish('stop', 'MODEL_FAILED', startup);
+  if (startup) {
+    run.failure = { kind: 'startup', exit: null, api: null };
+    return finish('stop', 'MODEL_FAILED', startup);
+  }
   const refused = laneRefusal(env, lane);
   if (refused) return finish('stop', refused.code, refused.reason);
 
@@ -99,7 +115,10 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     return finish('stop', 'BAD_HANDOFF', e.message);
   }
 
-  const args = runArgs(stage.agent, {}, { model: stage.model, effort: stage.effort, 'max-turns': stage.maxTurns }, schemaText);
+  const args = [
+    ...runArgs(stage.agent, {}, { model: stage.model, effort: stage.effort, 'max-turns': stage.maxTurns }, schemaText),
+    ...toolArgs(role, workspace),
+  ];
   const key = modelKey(stage.agent, { type: 'issue', number: brief.issue, generation: { id: brief.generation } });
   grantModelRun(key);
   const r = spawnModel(key, args, {
@@ -122,6 +141,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     denials: { count: denials.length, shapes: denials.slice(0, 5).map(denialShape) },
   });
 
+  if (r.refused || r.error || r.status !== 0) run.failure = failureOf(r, final);
   if (r.refused || r.error) return finish('stop', 'MODEL_FAILED', r.refused?.reason ?? 'the model did not start');
   if (r.status !== 0) return finish('stop', 'MODEL_FAILED', `the model run exited with status ${r.status}`);
 
@@ -129,6 +149,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
   try {
     result = extractStructured(output);
   } catch (e) {
+    run.failure = failureOf(r, final);
     return finish('stop', 'MODEL_FAILED', e.message);
   }
   const errors = validate(JSON.parse(schemaText), result);

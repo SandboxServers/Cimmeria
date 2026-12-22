@@ -26,3 +26,29 @@ export function checkEnvelope(r, options) {
   if (!why) return r;
   return { ...r, status: 1, stderr: `${r.stderr ?? ''}\nfactory: refused: result envelope: ${why}` };
 }
+
+/** Every kind failureOf can return. A log may print these words; it never prints the text behind them. */
+export const FAILURES = Object.freeze([
+  'startup', 'launch_refused', 'not_started', 'no_answer', 'turn_limit', 'error_result', 'error_subtype', 'no_structured_output', 'exit',
+]);
+
+/**
+ * failureOf: why a model launch gave no usable result, as { kind, exit, api }: a word from FAILURES, the exit status and
+ * the HTTP status of an API error (or null). It holds no text from the model, the API or stderr.
+ * `r` is the spawnSync result and `final` the envelope's result message, or {} when there is none.
+ */
+export function failureOf(r, final) {
+  let kind = 'exit';
+  if (r.refused) kind = 'launch_refused';
+  else if (r.error) kind = 'not_started';
+  else if (final.type !== 'result') kind = 'no_answer';
+  else if (final.subtype === 'error_max_turns') kind = 'turn_limit';
+  else if (final.is_error === true) kind = 'error_result';
+  else if (final.subtype !== 'success') kind = 'error_subtype';
+  else if (final.structured_output === null || typeof final.structured_output !== 'object') kind = 'no_structured_output';
+  return {
+    kind,
+    exit: Number.isInteger(r.status) ? r.status : null,
+    api: Number.isInteger(final.api_error_status) ? final.api_error_status : null,
+  };
+}
