@@ -63,6 +63,19 @@ test('every text that is shown on the issue ends with a full stop and has no cod
   }
 });
 
+test('the texts name the label removal, the three forms, builds and the posted changes', () => {
+  assert.match(planStopText('ISSUE_NOT_READY'), /remove the label/);
+  assert.match(planStopText('FORM_INCOMPLETE'), /packet, bug or chore form/);
+  assert.match(planStopText('ALREADY_RUNNING'), /or a build/);
+  assert.match(planStopText('RUN_UNREADABLE'), /or build/);
+  assert.match(planStopText('ISSUE_CHANGED'), /nothing more was posted/);
+});
+
+test('planRefusal says planning is switched off when only plan.enabled is false', () => {
+  assert.match(planRefusal(PASSING_ENV).reason, /planning switched off/);
+  assert.equal(planRefusal(PASSING_ENV, { ...LANE, enabled: true, plan: { enabled: false } }).reason, 'lane.json has planning switched off');
+});
+
 test('the fixed texts for PLAN_INVALID and PLAN_QUESTIONS match the packet', () => {
   assert.equal(
     planStopText('PLAN_INVALID'),

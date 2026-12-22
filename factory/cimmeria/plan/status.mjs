@@ -1,7 +1,7 @@
 // The planning status comment: one comment per factory:plan generation, edited in place.
 // The first line is a marker that carries the run state; the rest is text for a person.
-// Model and issue text goes through cleanText before it reaches a comment.
-import { cleanText } from '../code/status.mjs';
+// Model and issue text goes through safeText before it reaches a comment.
+import { safeText } from '../code/status.mjs';
 
 export const PLAN_STATES = ['running', 'done', 'stopped'];
 export const PLAN_STAGES = ['research', 'refine', 'plan'];
@@ -90,7 +90,7 @@ function heading(fields) {
 export function renderPlanStatus(fields, { text, runUrl, planUrl } = {}) {
   const lines = [formatPlanStatus(fields), '', heading(fields)];
   if (text !== undefined && text !== null && text !== '') {
-    lines.push('', cleanText(text, TEXT_LIMIT));
+    lines.push('', safeText(text, TEXT_LIMIT));
   }
   const links = [];
   if (runUrl) links.push(`Run log: ${runUrl}`);

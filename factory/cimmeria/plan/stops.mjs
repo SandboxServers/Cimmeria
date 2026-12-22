@@ -10,7 +10,8 @@ import { LANE, laneRefusal } from '../code/lane.mjs';
  * @returns {{ code: string, reason: string } | null}
  */
 export function planRefusal(env, lane = LANE) {
-  return laneRefusal(env, { ...lane, enabled: lane.plan?.enabled === true });
+  const refusal = laneRefusal(env, { ...lane, enabled: lane.plan?.enabled === true });
+  return refusal?.code === 'LANE_DISABLED' ? { code: refusal.code, reason: 'lane.json has planning switched off' } : refusal;
 }
 
 /**
@@ -25,16 +26,16 @@ export const PLAN_STOPS = Object.freeze({
   NOT_APPROVED: { silent: true, text: 'The label was not added by an approver, so this run did nothing. Ask an approver to add the label.' },
   NOT_OPTED_IN: { silent: false, text: 'This issue is not opted in to automated planning. Opt it in, then add `factory:plan` again.' },
   ISSUE_CLOSED: { silent: false, text: 'The issue is closed, so no planning was started. Reopen the issue, then add `factory:plan` again.' },
-  ISSUE_NOT_READY: { silent: false, text: 'The issue is not ready for planning, so nothing was planned. Finish the issue text and the work form, then add `factory:plan` again.' },
-  FORM_INCOMPLETE: { silent: false, text: 'The issue does not use a complete packet or bug form, so no planning was started. Use one of those two forms and fill in every required section, then add `factory:plan` again.' },
+  ISSUE_NOT_READY: { silent: false, text: 'The issue is marked as not ready, so no planning was started. Settle that and remove the label, then add `factory:plan` again.' },
+  FORM_INCOMPLETE: { silent: false, text: 'The issue does not use a complete packet, bug or chore form, so no planning was started. Use one of those three forms and fill in every required section, then add `factory:plan` again.' },
   DEPENDENCY_OPEN: { silent: false, text: 'An issue this one depends on is still open, so no planning was started. Close that issue or remove the dependency, then add `factory:plan` again.' },
   EDITED_AFTER_LABEL: { silent: false, text: 'The issue changed after the label was added. Read it again, then remove and re-add `factory:plan`.' },
-  ALREADY_RUNNING: { silent: false, text: 'Planning for this issue is already running. Wait for it to finish, then add `factory:plan` again.' },
-  RUN_UNREADABLE: { silent: false, text: 'The saved state of an earlier planning run could not be read, so this planning stopped. Remove and re-add `factory:plan` to start again.' },
+  ALREADY_RUNNING: { silent: false, text: 'A planning run or a build for this issue is already running. Wait for it to finish, then add `factory:plan` again.' },
+  RUN_UNREADABLE: { silent: false, text: 'The saved state of an earlier planning run or build could not be read, so this planning stopped. Remove and re-add `factory:plan` to start again.' },
   MODEL_FAILED: { silent: false, text: 'A model run did not finish, so planning stopped. Add `factory:plan` again to retry.' },
   BAD_RESULT: { silent: false, text: 'A model run returned a result the factory could not read, so planning stopped. Add `factory:plan` again to retry.' },
   BAD_HANDOFF: { silent: false, text: 'A planning step handed over data the next step could not read, so planning stopped. Add `factory:plan` again to retry.' },
-  ISSUE_CHANGED: { silent: false, text: 'The issue changed while planning ran, so nothing was posted. Read it again, then remove and re-add `factory:plan`.' },
+  ISSUE_CHANGED: { silent: false, text: 'The issue changed while planning ran, so planning stopped and nothing more was posted. Read it again, then remove and re-add `factory:plan`.' },
   PLAN_INVALID: { silent: false, text: 'The plan did not cover the issue correctly, so it was not posted. Add factory:plan again to retry.' },
   PLAN_QUESTIONS: { silent: false, text: 'Planning stopped because a person must answer a question first. Answer in the issue text or a comment, then add factory:plan again.' },
   RUN_DIED: { silent: false, text: 'Planning stopped unexpectedly before it finished. Add `factory:plan` again to start a new planning run.' },

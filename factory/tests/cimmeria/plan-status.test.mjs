@@ -1,7 +1,7 @@
 // Offline tests for the planning status comment: marker round trip, bot filter and rendering.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatStatus } from '../../cimmeria/code/status.mjs';
+import { formatStatus, parseStatus } from '../../cimmeria/code/status.mjs';
 import {
   formatPlanStatus,
   latestPlanStatus,
@@ -34,8 +34,7 @@ test('a code-lane marker is not read as a planning one, and the other way round'
   const codeMarker = formatStatus({ issue: 12, gen: 345, run: 678, state: 'running', round: 0, pr: 0 });
   assert.equal(parsePlanStatus(`${codeMarker}\n\nbody`), null);
   const planMarker = formatPlanStatus(FIELDS);
-  const codeBody = `${planMarker}`.replace('cimmeria-factory:plan', 'cimmeria-factory:code');
-  assert.equal(parsePlanStatus(codeBody), null);
+  assert.equal(parseStatus(`${planMarker}\n\nbody`), null);
 });
 
 test('a marker on the second line is ignored', () => {
@@ -47,9 +46,9 @@ test('a marker on the second line is ignored', () => {
 
 test('latestPlanStatus takes the highest id from the bot only', () => {
   const comments = [
+    { id: 7, user: { login: BOT }, body: `${formatPlanStatus({ ...FIELDS, state: 'done', stage: 'plan' })}\n\nnew` },
     { id: 5, user: { login: BOT }, body: `${formatPlanStatus({ ...FIELDS, state: 'running', stage: 'refine' })}\n\nold` },
     { id: 9, user: { login: 'someone-else' }, body: `${formatPlanStatus({ ...FIELDS, state: 'stopped' })}\n\nfake` },
-    { id: 7, user: { login: BOT }, body: `${formatPlanStatus({ ...FIELDS, state: 'done', stage: 'plan' })}\n\nnew` },
     { id: 11, user: { login: BOT }, body: 'no marker here' },
   ];
   const latest = latestPlanStatus(comments, BOT);
@@ -81,4 +80,7 @@ test('renderPlanStatus writes the marker, the heading for the stage, the text an
   assert.ok(stopped.includes('Factory planning: stopped.'));
   assert.ok(stopped.includes('Ask @\u200Bsomeone about it.'));
   assert.equal(stopped.includes('@someone'), false);
+  const loose = renderPlanStatus({ ...FIELDS, state: 'stopped' }, { text: 'Closes **#12** &#64;someone' });
+  assert.equal(loose.includes('**#12'), false);
+  assert.equal(loose.includes('&#64;'), false);
 });
