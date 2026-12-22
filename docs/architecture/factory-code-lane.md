@@ -9,8 +9,6 @@ The code lane lets you hand an issue to the factory and get a pull request back.
 
 It is **off**, and **nothing described here has run on GitHub**. The code is tested only offline, with a fake GitHub and no model. Two keys keep it off: `enabled: false` in [lane.json](../../factory/cimmeria/code/lane.json), and the repository variable `FACTORY_CODE`, which must be `on`. It also needs `FACTORY_MODE=triage` and a factory that is not paused. Turning it on is the owner's decision, after the probes in [UAT phase A](../analysis/factory-r4/worknotes/uat.md#phase-a-probes).
 
-One thing to fix before any probe or enable: `factory-code-probe.yml` still locks down the runner's own checkout and hands it to the unprivileged user. The build workflows work on a copy instead. Reviews flagged the probe for the same change.
-
 ## How to use it
 
 1. **Write the issue with a work form.** Use the **Packet** or **Bug report** form and fill in every required section. The issue text is the specification.

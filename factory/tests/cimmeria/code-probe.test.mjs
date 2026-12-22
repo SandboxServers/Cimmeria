@@ -95,6 +95,16 @@ test('only the live-DB step sets DATABASE_URL, and the workspace run uses the ci
   assert.match(JOBS.build, /cargo nextest run --profile=ci --workspace/, 'workspace nextest profile');
 });
 
+test('the coder is locked into a copy of the checkout, never the runner checkout', () => {
+  for (const name of ['isolation', 'build', 'review']) {
+    const block = JOBS[name];
+    const copy = block.indexOf('cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/work"');
+    const lock = block.indexOf('lockdown.sh"');
+    assert.ok(copy > -1 && copy < lock, `${name}: the copy comes before the lockdown`);
+    assert.doesNotMatch(block.slice(lock), /\$GITHUB_WORKSPACE/, name);
+  }
+});
+
 test('the live-DB step names a real live-DB test in the repo', () => {
   const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
   assert.ok(m, 'the build job filters the live-DB run by a live_db name');
