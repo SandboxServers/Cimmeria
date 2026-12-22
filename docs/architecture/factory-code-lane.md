@@ -18,7 +18,7 @@ It is **off**, and **nothing described here has run on GitHub**. The code is tes
    - "writing the change (round N of 3)"
    - "the pull request is ready for a person to review"
    - "stopped", with one of the reasons below
-5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, how each acceptance criterion is met, what was shown to fail without the fix, the docs checked, the checks the coder ran, what is not done, decisions needed and sensitive files. It always says "Refs", never "Closes", so close the issue by hand after the merge. The round comment gives the review verdict, the findings and the CI result. A person queues the pull request.
+5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, how each acceptance criterion is met, what was shown to fail without the fix, the docs checked, the checks the coder ran, what is not done, decisions needed and sensitive files. It always says "Refs", never "Closes", so close the issue by hand after the merge. The round comment gives the review verdict, a table with one row for each acceptance criterion, the findings and the CI result. A build is not ready while a criterion is not met or has no answer. When it is ready, the comment lists the criteria a person must still check before merging. A person queues the pull request.
 
 **To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request and brings in the current `main`. Every build, the first one too, reads all approvers' comments on the issue and on its open factory pull request (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
 
@@ -37,7 +37,7 @@ flowchart LR
   R --> O["outcome<br/>first App"]
   CI --> O
   O -->|"changes needed, at most twice"| C
-  O -->|"review passed and CI green"| H["Person reviews and queues"]
+  O -->|"review passed, no criterion unmet, CI green"| H["Person reviews and queues"]
 ```
 
 | Job | Environment | Credential it holds | Runs changed code? |
