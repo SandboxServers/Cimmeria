@@ -186,8 +186,12 @@ test('a gate stop note lists the codes and paths from push.mjs stop.json', async
 test('a long round comment keeps its CI lines and run link', async () => {
   const { calls, raw } = stubRaw();
   const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
-  const contract = Array.from({ length: 20 }, (_, i) => ({ criterion: `c${i} ${'x'.repeat(500)}`, met: true, evidence: 'e'.repeat(500) }));
-  const review = { verdict: 'pass', summary_markdown: 's'.repeat(5000), contract, comments: [] };
+  const review = {
+    verdict: 'pass',
+    summary_markdown: 's'.repeat(5000),
+    contract: MET_ROWS,
+    comments: Array.from({ length: 20 }, () => ({ path: 'a.rs', line: 1, severity: 'blocking', body: 'f'.repeat(1000) })),
+  };
   const outDir = join(mkdtempSync(join(tmpdir(), 'r4-14-long-')), 'round');
   const ci = { state: 'green', runs: [{ id: 5, conclusion: 'success' }] };
   await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review, ci, log: '', outDir, fixRounds: 2, runUrl: 'run-link' });
@@ -212,7 +216,7 @@ test('model text is cleaned before it is posted', async () => {
   const review = {
     verdict: bad,
     summary_markdown: bad,
-    contract: [{ criterion: bad, met: false, evidence: bad }],
+    contract: [{ id: 'AC1', status: 'not_met', evidence: bad }],
     comments: [{ path: bad, line: 1, severity: 'blocking', body: bad }],
   };
   await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review, ci: { state: 'red', failed: [] }, log: '', outDir: dir, fixRounds: 2, runUrl: 'run-link' });
