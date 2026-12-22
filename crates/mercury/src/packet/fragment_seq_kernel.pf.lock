@@ -1,0 +1,133 @@
+{
+  "enums": {
+    "FragmentRangeError": {
+      "hash": "4e418f17cb35c4529d5e1dcd06e217e6badb15554492fdf347fdbd82f5767fbd",
+      "variants": [
+        {
+          "name": "TooMany",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Outside",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "bundles_overlap": {
+      "ensures": [
+        "count_a >= 1 && first_a % 268435456 == first_b % 268435456 ==> result",
+        "1 <= count_a && count_a <= 64 && 1 <= count_b && count_b <= 64 ==> result == (exists k in 0..64 => k < count_a && (first_b % 268435456 <= first_a % 268435456 + k && first_a % 268435456 + k < first_b % 268435456 + count_b || first_b % 268435456 + 268435456 <= first_a % 268435456 + k && first_a % 268435456 + k < first_b % 268435456 + 268435456 + count_b || first_a % 268435456 + k + 268435456 < first_b % 268435456 + count_b))"
+      ],
+      "hash": "eabd40b8ff42dc8df8f2c0abd683953de714dd37e8c725fbb31c663f8d5951c3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "first_a",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "count_a",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "first_b",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "count_b",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "fragment_slot": {
+      "ensures": [
+        "result matches Ok(s) ==> (begin % 268435456 + s.index) % 268435456 == seq % 268435456",
+        "result matches Ok(s) ==> (begin % 268435456 + s.total - 1) % 268435456 == end % 268435456",
+        "result matches Err(FragmentRangeError::TooMany(n)) ==> n > 64 && n <= 268435456 && (begin % 268435456 + n - 1) % 268435456 == end % 268435456",
+        "result matches Err(FragmentRangeError::Outside) ==> (forall j in 0..64 => begin % 268435456 + j == seq % 268435456 || begin % 268435456 + j == seq % 268435456 + 268435456 ==> end % 268435456 >= begin % 268435456 && end % 268435456 - begin % 268435456 < j || end % 268435456 < begin % 268435456 && end % 268435456 - begin % 268435456 + 268435456 < j)",
+        "begin % 268435456 == end % 268435456 && seq % 268435456 == begin % 268435456 ==> result matches Ok(_)"
+      ],
+      "hash": "d7b4cff4f0c287df34f3575fb5bd03402f0aa70985fe72425ba26df952fd2508",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "begin",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "end",
+            "type": "u32"
+          }
+        ],
+        "returns": "Result<FragmentSlot, FragmentRangeError>"
+      }
+    },
+    "is_strictly_newer": {
+      "ensures": [
+        "later % 268435456 > earlier % 268435456 ==> result == (later % 268435456 - earlier % 268435456 < 134217728)",
+        "later % 268435456 < earlier % 268435456 ==> result == (earlier % 268435456 - later % 268435456 > 134217728)",
+        "later % 268435456 == earlier % 268435456 ==> !result"
+      ],
+      "hash": "a9416450af3df3ec78770ff01862e0ec8d2c9316f5ffe4388a8e2042f94144c4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "later",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "earlier",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "FragmentSlot": {
+      "fields": [
+        {
+          "name": "index",
+          "type": "u32"
+        },
+        {
+          "name": "total",
+          "type": "u32"
+        }
+      ],
+      "hash": "9f1d5c3eb404e7a291cea7ea7331aeea02fe3ef5a478cd00097341d8e43ecb65",
+      "invariant": "index < total && total <= 64"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

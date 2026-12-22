@@ -1,0 +1,207 @@
+// Verified footer layout of an incoming packet: where the body ends and where
+// each footer starts, worked out from the end of the datagram. Every read is
+// proven to stay inside the datagram, whatever its bytes and length.
+
+/// Where the parts of one packet sit. Each position is a byte offset into the
+/// datagram. A footer that is absent takes up no bytes.
+pub struct FooterLayout {
+    body_end: usize,
+    frag_at: usize,
+    seq_at: usize,
+    acks_at: usize,
+    ack_count: u8,
+    first_req_offset: Option<u16>,
+    frag_begin: Option<u32>,
+    frag_end: Option<u32>,
+    seq_id: Option<u32>,
+}
+
+/// Why a datagram is not a packet.
+pub enum FooterError {
+    // Bytes needed by the next footer, and bytes left to read it from.
+    Short(usize, usize),
+    // The ACK flag is set and the ACK count is zero.
+    NoAcks,
+    // An ACK names a sequence outside the 28-bit space.
+    BadAck(u32),
+    // The packet's own sequence is outside the 28-bit space.
+    BadSeq(u32),
+}
+
+/// The little-endian `u16` at `at`.
+pure fn read_u16(raw: &[u8], at: usize) -> u16
+    requires at + 2 <= raw.len()
+    ensures result == u16_from_le_bytes([raw[at], raw[at + 1]])
+{
+    u16_from_le_bytes([raw[at], raw[at + 1]])
+}
+
+/// The little-endian `u32` at `at`.
+pure fn read_u32(raw: &[u8], at: usize) -> u32
+    requires at + 4 <= raw.len()
+    ensures result == u32_from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]])
+{
+    u32_from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]])
+}
+
+/// The ACK footer: where it starts, and how many ACKs it holds.
+struct AckFooter {
+    at: usize,
+    count: u8,
+}
+
+/// Reads the ACK count off the end of `raw` and walks back over the ACKs.
+pure fn ack_footer(raw: &[u8]) -> Result<AckFooter, FooterError>
+    requires raw.len() >= 1
+    ensures result matches Err(Short(needed, left)) ==> left < needed
+    ensures result matches Err(NoAcks) ==> raw[raw.len() - 1] == 0
+    ensures result matches Err(BadAck(ack)) ==> ack >= 268435456
+    ensures !(result matches Err(BadSeq(_)))
+    ensures result matches Ok(a) ==> a.count >= 1 && a.count == raw[raw.len() - 1]
+    ensures result matches Ok(a) ==> a.at + 4 * a.count + 1 == raw.len()
+{
+    let mut end: usize = raw.len() - 1;
+    let count: u8 = raw[end];
+    if count == 0 {
+        return Err(NoAcks);
+    }
+    let mut left: u8 = count;
+    while left > 0
+        invariant left <= count
+        invariant end + 4 * (count - left) + 1 == raw.len()
+        decreases left
+    {
+        if end < 4 {
+            return Err(Short(4, end));
+        }
+        end = end - 4;
+        let ack: u32 = read_u32(raw, end);
+        if ack >= 268435456 {
+            return Err(BadAck(ack));
+        }
+        left = left - 1;
+    }
+    Ok(AckFooter { at: end, count: count })
+}
+
+/// One optional 4-byte footer: where it starts, and its value.
+struct WordFooter {
+    at: usize,
+    value: Option<u32>,
+}
+
+/// Reads the 4-byte footer that ends at `end`, if the packet has one.
+pure fn word_footer(raw: &[u8], end: usize, present: bool) -> Result<WordFooter, FooterError>
+    requires end <= raw.len()
+    ensures end >= 4 ==> result matches Ok(_)
+    ensures result matches Err(e) ==> e matches Short(needed, left) && needed == 4 && left == end && end < 4
+    ensures !present ==> result matches Ok(w) && w.at == end && w.value matches None
+    ensures result matches Ok(w) && present ==> w.at + 4 == end && w.value matches Some(_)
+    ensures result matches Ok(w) && w.value matches Some(v) ==> w.at + 4 == end && v == u32_from_le_bytes([raw[w.at], raw[w.at + 1], raw[w.at + 2], raw[w.at + 3]])
+{
+    if !present {
+        return Ok(WordFooter { at: end, value: None });
+    }
+    if end < 4 {
+        return Err(Short(4, end));
+    }
+    let at: usize = end - 4;
+    Ok(WordFooter { at: at, value: Some(read_u32(raw, at)) })
+}
+
+/// Finds the footers of `raw`, whose first byte holds the flags.
+///
+/// From the front: flags, body, request offset (flag 0x01, 2 bytes), fragment
+/// range (0x20, 8 bytes), sequence (0x40, 4 bytes), then ACKs (0x04, 4 bytes
+/// each and a count byte). A layout accounts for every byte after the body.
+pub pure fn footer_layout(raw: &[u8]) -> Result<FooterLayout, FooterError>
+    ensures raw.len() == 0 ==> result matches Err(_)
+    ensures result matches Err(Short(needed, left)) ==> left < needed
+    ensures result matches Err(Short(_, _)) && raw.len() >= 15 ==> (raw[0] & 4) != 0
+    ensures result matches Err(NoAcks) ==> raw.len() >= 1 && (raw[0] & 4) != 0 && raw[raw.len() - 1] == 0
+    ensures result matches Err(BadAck(ack)) ==> ack >= 268435456 && (raw[0] & 4) != 0
+    ensures result matches Err(BadSeq(seq)) ==> seq >= 268435456 && (raw[0] & 64) != 0
+    ensures result matches Ok(p) ==> 1 <= p.body_end && p.body_end <= p.frag_at && p.frag_at <= p.seq_at && p.seq_at <= p.acks_at && p.acks_at <= raw.len()
+    ensures result matches Ok(p) && (raw[0] & 4) != 0 ==> p.ack_count >= 1 && p.ack_count == raw[raw.len() - 1] && p.acks_at + 4 * p.ack_count + 1 == raw.len()
+    ensures result matches Ok(p) && (raw[0] & 4) == 0 ==> p.ack_count == 0 && p.acks_at == raw.len()
+    ensures result matches Ok(p) && (raw[0] & 64) != 0 ==> p.seq_at + 4 == p.acks_at && p.seq_id matches Some(_)
+    ensures result matches Ok(p) && p.seq_id matches Some(seq) ==> p.seq_at + 4 == p.acks_at && seq == u32_from_le_bytes([raw[p.seq_at], raw[p.seq_at + 1], raw[p.seq_at + 2], raw[p.seq_at + 3]])
+    ensures result matches Ok(p) && p.seq_id matches Some(seq) ==> seq < 268435456
+    ensures result matches Ok(p) && (raw[0] & 64) == 0 ==> p.seq_at == p.acks_at && p.seq_id matches None
+    ensures result matches Ok(p) && (raw[0] & 32) != 0 ==> p.frag_at + 8 == p.seq_at && p.frag_begin matches Some(_) && p.frag_end matches Some(_)
+    ensures result matches Ok(p) && p.frag_begin matches Some(first) ==> p.frag_at + 8 == p.seq_at && first == u32_from_le_bytes([raw[p.frag_at], raw[p.frag_at + 1], raw[p.frag_at + 2], raw[p.frag_at + 3]])
+    ensures result matches Ok(p) && p.frag_end matches Some(last) ==> p.frag_at + 8 == p.seq_at && last == u32_from_le_bytes([raw[p.frag_at + 4], raw[p.frag_at + 5], raw[p.frag_at + 6], raw[p.frag_at + 7]])
+    ensures result matches Ok(p) && (raw[0] & 32) == 0 ==> p.frag_at == p.seq_at && p.frag_begin matches None && p.frag_end matches None
+    ensures result matches Ok(p) && (raw[0] & 1) != 0 ==> p.body_end + 2 == p.frag_at && p.first_req_offset matches Some(_)
+    ensures result matches Ok(p) && p.first_req_offset matches Some(at) ==> p.body_end + 2 == p.frag_at && at == u16_from_le_bytes([raw[p.body_end], raw[p.body_end + 1]])
+    ensures result matches Ok(p) && (raw[0] & 1) == 0 ==> p.body_end == p.frag_at && p.first_req_offset matches None
+{
+    let len: usize = raw.len();
+    if len < 1 {
+        return Err(Short(1, 0));
+    }
+    let flags: u8 = raw[0];
+    let mut acks_at: usize = len;
+    let mut ack_count: u8 = 0;
+    if (flags & 4) != 0 {
+        match ack_footer(raw) {
+            Ok(a) => {
+                acks_at = a.at;
+                ack_count = a.count;
+            },
+            Err(ack_error) => {
+                return Err(ack_error);
+            },
+        }
+    }
+    let seq: WordFooter = match word_footer(raw, acks_at, (flags & 64) != 0) {
+        Ok(with_seq) => with_seq,
+        Err(seq_error) => {
+            return Err(seq_error);
+        },
+    };
+    match seq.value {
+        Some(number) => {
+            if number >= 268435456 {
+                return Err(BadSeq(number));
+            }
+        },
+        None => {},
+    }
+    let fragmented: bool = (flags & 32) != 0;
+    let last: WordFooter = match word_footer(raw, seq.at, fragmented) {
+        Ok(with_last) => with_last,
+        Err(last_error) => {
+            return Err(last_error);
+        },
+    };
+    let first: WordFooter = match word_footer(raw, last.at, fragmented) {
+        Ok(with_first) => with_first,
+        Err(first_error) => {
+            return Err(first_error);
+        },
+    };
+    let mut end: usize = first.at;
+    let mut first_req_offset: Option<u16> = None;
+    if (flags & 1) != 0 {
+        if end < 2 {
+            return Err(Short(2, end));
+        }
+        end = end - 2;
+        first_req_offset = Some(read_u16(raw, end));
+    }
+    if end < 1 {
+        return Err(Short(1, end));
+    }
+    Ok(FooterLayout {
+        body_end: end,
+        frag_at: first.at,
+        seq_at: seq.at,
+        acks_at: acks_at,
+        ack_count: ack_count,
+        first_req_offset: first_req_offset,
+        frag_begin: first.value,
+        frag_end: last.value,
+        seq_id: seq.value,
+    })
+}

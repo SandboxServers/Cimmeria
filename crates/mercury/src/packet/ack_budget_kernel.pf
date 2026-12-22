@@ -1,0 +1,37 @@
+// Verified size of an encrypted datagram, and how many ACKs fit in one. The
+// client reads at most 1472 bytes per datagram. A longer one is lost, and so
+// is every retransmit of it.
+
+/// Encrypted size of a `len`-byte packet. Padding adds 1 to 16 bytes, up to a
+/// multiple of 16, and `overhead` counts the bytes around the ciphertext. Sizes
+/// past a billion bytes stop at the largest `usize` instead of wrapping.
+pub pure fn encrypted_size(len: usize, overhead: usize) -> usize
+    ensures len <= 1000000000 && overhead <= 1000000000 ==> result == (len / 16 + 1) * 16 + overhead
+    ensures len <= 1000000000 && overhead <= 1000000000 ==> len + overhead < result && result <= len + overhead + 16
+{
+    (len / 16).saturating_add(1).saturating_mul(16).saturating_add(overhead)
+}
+
+/// Most ACKs that fit after `plain` bytes in a 1472-byte datagram. ACKs take
+/// 4 bytes each and a count byte, and the count can't exceed 255.
+/// The answer is the largest that fits, and 0 when not even one does.
+pub pure fn acks_that_fit(plain: usize, overhead: usize) -> usize
+    ensures result <= 255
+    ensures result > 0 ==> ((plain + 1 + 4 * result) / 16 + 1) * 16 + overhead <= 1472
+    ensures result < 255 ==> ((plain + 1 + 4 * (result + 1)) / 16 + 1) * 16 + overhead > 1472
+{
+    if overhead > 1472 || plain > 1472 {
+        return 0;
+    }
+    let blocks: usize = (1472 - overhead) / 16;
+    let room: usize = blocks * 16;
+    if plain + 2 > room {
+        return 0;
+    }
+    let fit: usize = (room - plain - 2) / 4;
+    if fit > 255 {
+        255
+    } else {
+        fit
+    }
+}

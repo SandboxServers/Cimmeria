@@ -1,0 +1,76 @@
+// Verified fragment arithmetic on the 28-bit sequence ring. Bits above the
+// 28th are ignored everywhere.
+
+/// How far forward `to` is from `from` on the ring.
+pure fn seq_forward(from: u32, to: u32) -> u32
+    ensures result < 268435456
+    ensures to % 268435456 >= from % 268435456 ==> result == to % 268435456 - from % 268435456
+    ensures to % 268435456 < from % 268435456 ==> result == to % 268435456 - from % 268435456 + 268435456
+{
+    let a: u32 = from % 268435456;
+    let b: u32 = to % 268435456;
+    if b >= a {
+        b - a
+    } else {
+        268435456 - a + b
+    }
+}
+
+/// Whether `later` is ahead of `earlier` by less than half the ring.
+/// It never holds both ways round, and never for equal sequences.
+pub pure fn is_strictly_newer(later: u32, earlier: u32) -> bool
+    ensures later % 268435456 > earlier % 268435456 ==> result == (later % 268435456 - earlier % 268435456 < 134217728)
+    ensures later % 268435456 < earlier % 268435456 ==> result == (earlier % 268435456 - later % 268435456 > 134217728)
+    ensures later % 268435456 == earlier % 268435456 ==> !result
+{
+    let distance: u32 = seq_forward(earlier, later);
+    distance != 0 && distance < 134217728
+}
+
+/// Whether two bundles share a sequence number. Each runs forward from
+/// `first` for `count` sequences and may wrap past the top of the ring. The
+/// last clause says exactly that: member `k` of the first bundle is a member
+/// of the second, on the same lap, one lap on or one lap back.
+/// A bundle has 1 to 64 members.
+pub pure fn bundles_overlap(first_a: u32, count_a: u32, first_b: u32, count_b: u32) -> bool
+    ensures count_a >= 1 && first_a % 268435456 == first_b % 268435456 ==> result
+    ensures 1 <= count_a && count_a <= 64 && 1 <= count_b && count_b <= 64 ==> result == (exists k in 0..64 => k < count_a && ((first_b % 268435456 <= first_a % 268435456 + k && first_a % 268435456 + k < first_b % 268435456 + count_b) || first_b % 268435456 + 268435456 <= first_a % 268435456 + k && first_a % 268435456 + k < first_b % 268435456 + 268435456 + count_b || first_a % 268435456 + k + 268435456 < first_b % 268435456 + count_b))
+{
+    let b_after_a: u32 = seq_forward(first_a, first_b);
+    let a_after_b: u32 = seq_forward(first_b, first_a);
+    b_after_a < count_a || a_after_b < count_b
+}
+
+/// A fragment's place in its bundle.
+pub struct FragmentSlot {
+    index: u32,
+    total: u32,
+} invariant index < total && total <= 64
+
+/// Why a fragment has no place in the bundle it names.
+pub enum FragmentRangeError {
+    // The bundle claims this many fragments, more than 64.
+    TooMany(u32),
+    // The packet's sequence is not one of the bundle's.
+    Outside,
+}
+
+/// The place of packet `seq` in the bundle that runs from `begin` to `end`,
+/// wrapping past the top of the ring if need be.
+pub pure fn fragment_slot(seq: u32, begin: u32, end: u32) -> Result<FragmentSlot, FragmentRangeError>
+    ensures result matches Ok(s) ==> (begin % 268435456 + s.index) % 268435456 == seq % 268435456
+    ensures result matches Ok(s) ==> (begin % 268435456 + s.total - 1) % 268435456 == end % 268435456
+    ensures result matches Err(TooMany(n)) ==> n > 64 && n <= 268435456 && (begin % 268435456 + n - 1) % 268435456 == end % 268435456
+    ensures result matches Err(Outside) ==> (forall j in 0..64 => begin % 268435456 + j == seq % 268435456 || begin % 268435456 + j == seq % 268435456 + 268435456 ==> (end % 268435456 >= begin % 268435456 && end % 268435456 - begin % 268435456 < j) || (end % 268435456 < begin % 268435456 && end % 268435456 - begin % 268435456 + 268435456 < j))
+    ensures begin % 268435456 == end % 268435456 && seq % 268435456 == begin % 268435456 ==> result matches Ok(_)
+{
+    let total: u32 = seq_forward(begin, end) + 1;
+    if total > 64 {
+        return Err(TooMany(total));
+    }
+    let index: u32 = seq_forward(begin, seq);
+    if index >= total {
+        return Err(Outside);
+    }
+    Ok(FragmentSlot { index: index, total: total })
+}

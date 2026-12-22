@@ -8,6 +8,7 @@ use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha20Rng;
 
 use super::*;
+use crate::packet::footer_kernel_tests::{is_strictly_newer_mod28, ranges_overlap_mod28};
 
 const COUNT_CAP: usize = MAX_PENDING_FRAGMENTED_BUNDLES;
 const BYTE_CAP: usize = MAX_PENDING_FRAGMENT_BYTES;
