@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LANE, laneRefusal, stopText } from './lane.mjs';
+import { gradeContract } from './criteria.mjs';
 import { cleanText, renderStatus } from './status.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { args, readJson, runUrlOf, setOutput } from '../../commands/shared.mjs';
@@ -13,33 +14,51 @@ const LOG_LIMIT = 60000;
 const TEXT_LIMIT = 4000;
 const FINDING_LIMIT = 1000;
 const CELL_LIMIT = 500;
+/** The evidence of a criterion the review left out. */
+const MISSING_EVIDENCE = 'The reviewer gave no answer for this one. Check it yourself and say how.';
+/** The word for each graded status in the contract table. */
+const RESULT_WORD = { met: 'met', not_met: 'not met', cannot_check: 'a person must check', missing: 'no answer' };
 
 const stop = (code) => ({ outcome: 'stopped', code });
 const hasBlocking = (review) => Array.isArray(review.comments) && review.comments.some((c) => c?.severity === 'blocking');
 
 /**
+ * The graded row of each criterion, in order. A criterion the review left out gets the missing-answer evidence.
+ * @returns {{ id: string, text: string, status: string, evidence: string }[]}
+ */
+function gradeRows(criteria, contract) {
+  return gradeContract(criteria ?? [], contract).rows.map((row) => (
+    row.status === 'missing' ? { ...row, evidence: MISSING_EVIDENCE } : row
+  ));
+}
+
+/**
  * Decides a round's outcome. The first matching row wins: a CI timeout or a partial CI run stops
- * the build; a missing review is a model failure; a passing review with no blocking finding and
- * green CI is ready; anything else goes back for another round until the rounds run out.
- * @param {{ review?: object | null, ci?: object | null, round: number, fixRounds: number }} input
+ * the build; a missing review is a model failure; a brief with no criteria is a bad handoff; a passing
+ * review with no blocking finding, green CI and every criterion graded met or left for a person to check
+ * is ready; anything else goes back for another round until the rounds run out.
+ * @param {{ review?: object | null, ci?: object | null, round: number, fixRounds: number, criteria?: object[] }} input
  * @returns {{ outcome: 'ready' | 'changes' | 'stopped', code?: string }}
  */
-export function decide({ review, ci, round, fixRounds }) {
+export function decide({ review, ci, round, fixRounds, criteria }) {
   const state = ci?.state;
   if (state === 'timeout') return stop('CI_TIMEOUT');
   if (state === 'not_full') return stop('CI_NOT_FULL');
   if (!review) return stop('MODEL_FAILED');
-  if (review.verdict === 'pass' && !hasBlocking(review) && state === 'green') return { outcome: 'ready' };
+  if (!Array.isArray(criteria) || criteria.length === 0) return stop('BAD_HANDOFF');
+  const grade = gradeContract(criteria, review.contract);
+  if (review.verdict === 'pass' && !hasBlocking(review) && state === 'green' && grade.ok) return { outcome: 'ready' };
   if (round < fixRounds) return { outcome: 'changes' };
   return stop('ROUNDS_EXHAUSTED');
 }
 
 /**
- * The feedback for the next round. Nits are left out; the CI log keeps its last characters.
- * @param {{ round: number, review?: object | null, ci?: object | null, log?: unknown }} input
- * @returns {{ round: number, review: object | null, ci: { state: string | null, failed_jobs: unknown[], log: string } }}
+ * The feedback for the next round. Nits are left out; the CI log keeps its last characters; `criteria` holds
+ * only the criteria the review did not meet (or did not answer).
+ * @param {{ round: number, review?: object | null, ci?: object | null, log?: unknown, criteria?: object[] }} input
+ * @returns {{ round: number, review: object | null, ci: { state: string | null, failed_jobs: unknown[], log: string }, criteria: object[] }}
  */
-export function makeFeedback({ round, review, ci, log }) {
+export function makeFeedback({ round, review, ci, log, criteria }) {
   const text = String(log ?? '');
   const tail = text.length > LOG_LIMIT ? text.slice(-LOG_LIMIT).replace(/^[\uDC00-\uDFFF]/, '') : text;
   const runs = Array.isArray(ci?.runs) ? ci.runs : [];
@@ -57,6 +76,7 @@ export function makeFeedback({ round, review, ci, log }) {
       }
       : null,
     ci: { state: ci?.state ?? null, failed_jobs: Array.isArray(ci?.failed) ? ci.failed.map(name) : [], log: tail },
+    criteria: gradeRows(criteria, review?.contract).filter((row) => row.status === 'not_met' || row.status === 'missing'),
   };
 }
 
@@ -69,7 +89,7 @@ export function readOptional(path, fallback, read = readJson) {
 const inline = (text, max) => cleanText(text, max).replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|').replace(/`/g, "'");
 
 /** The pull request comment for one round: verdict, contract table, findings, and the CI result. */
-function roundComment({ gh, round, decision, review, ci, runUrl }) {
+function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
   const lines = [`**Factory build, round ${round + 1}**`, ''];
   if (decision.outcome === 'ready') lines.push('The review passes and the checks are green.');
   else if (decision.outcome === 'changes') lines.push('Changes are needed. The next round will fix the findings and the failed checks.');
@@ -77,13 +97,19 @@ function roundComment({ gh, round, decision, review, ci, runUrl }) {
   if (review) {
     lines.push('', `Review: ${inline(review.verdict, 20)}`);
     if (review.summary_markdown) lines.push('', cleanText(review.summary_markdown, TEXT_LIMIT));
-    const contract = Array.isArray(review.contract) ? review.contract : [];
-    if (contract.length) {
-      lines.push('', '| Criterion | Met | Evidence |', '|---|---|---|');
-      for (const row of contract) {
-        lines.push(`| ${inline(row?.criterion, CELL_LIMIT)} | ${row?.met === true ? 'yes' : 'no'} | ${inline(row?.evidence, CELL_LIMIT)} |`);
+    const rows = gradeRows(criteria, review.contract);
+    if (rows.length) {
+      lines.push('', '| No. | Criterion | Result | Evidence |', '|---|---|---|---|');
+      for (const row of rows) {
+        lines.push(`| ${inline(row.id, 20)} | ${inline(row.text, CELL_LIMIT)} | ${RESULT_WORD[row.status]} | ${inline(row.evidence, CELL_LIMIT)} |`);
       }
     }
+    const toCheck = rows.filter((row) => row.status === 'cannot_check');
+    if (decision.outcome === 'ready' && toCheck.length) {
+      lines.push('', '**A person must check before merging:**');
+      for (const row of toCheck) lines.push(`- ${inline(row.id, 20)}: ${inline(row.text, CELL_LIMIT)}`);
+    }
+    if (decision.outcome === 'ready') lines.push('', 'When this is merged and every item is checked, close this issue by hand.');
     const findings = Array.isArray(review.comments) ? review.comments : [];
     for (const f of findings) {
       const at = `${inline(f?.path, 200).replace(/\s/g, '')}:${Number.isSafeInteger(f?.line) ? f.line : 0}`;
@@ -106,12 +132,14 @@ function roundComment({ gh, round, decision, review, ci, runUrl }) {
 /**
  * Closes one round: posts the pull request comment, edits the status comment to ready, stopped, or
  * running with the next round, and writes feedback.json into `outDir`. Returns the decision.
+ * The criteria are `brief.criteria`.
  * @param {{ gh: object, brief: object, round: number, pr: number, review?: object | null, ci?: object | null, log?: unknown, outDir: string, fixRounds?: number, runUrl?: string }} input
  */
 export async function finishRound({ gh, brief, round, pr, review, ci, log, outDir, fixRounds = LANE.fixRounds, runUrl = runUrlOf() }) {
-  const decision = decide({ review, ci, round, fixRounds });
+  const criteria = brief.criteria;
+  const decision = decide({ review, ci, round, fixRounds, criteria });
   await gh.req('POST', `/repos/{repo}/issues/${pr}/comments`, {
-    body: roundComment({ gh, round, decision, review, ci, runUrl }),
+    body: roundComment({ gh, round, decision, review, ci, runUrl, criteria }),
   });
   const next = decision.outcome === 'changes' ? round + 1 : round;
   const state = decision.outcome === 'changes' ? 'running' : decision.outcome;
@@ -121,7 +149,7 @@ export async function finishRound({ gh, brief, round, pr, review, ci, log, outDi
     body: renderStatus(fields, { text, runUrl }),
   });
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'feedback.json'), `${JSON.stringify(makeFeedback({ round, review, ci, log }), null, 2)}\n`);
+  writeFileSync(join(outDir, 'feedback.json'), `${JSON.stringify(makeFeedback({ round, review, ci, log, criteria }), null, 2)}\n`);
   return decision;
 }
 

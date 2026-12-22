@@ -9,8 +9,16 @@ import { decide, finishRound, makeFeedback, readOptional, stopNote } from '../..
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
 
-const BRIEF = { issue: 2404, generation: 900, run_id: 456, status_id: 777 };
-const PASS = { verdict: 'pass', summary_markdown: 'Looks right.', contract: [], comments: [] };
+const CRITERIA = [
+  { id: 'AC1', text: 'Keep the old path.', origin: 'author' },
+  { id: 'AC2', text: 'Add the new check.', origin: 'author' },
+];
+const BRIEF = { issue: 2404, generation: 900, run_id: 456, status_id: 777, criteria: CRITERIA };
+const MET_ROWS = [
+  { id: 'AC1', status: 'met', evidence: 'The old path is kept.' },
+  { id: 'AC2', status: 'met', evidence: 'The check is added.' },
+];
+const PASS = { verdict: 'pass', summary_markdown: 'Looks right.', contract: MET_ROWS, comments: [] };
 const NIT = { path: 'a.rs', line: 3, severity: 'nit', body: 'Rename it.' };
 const BLOCK = { path: 'a.rs', line: 9, severity: 'blocking', body: 'Wrong behaviour.' };
 const GREEN = { state: 'green', runs: [], failed: [] };
@@ -37,20 +45,40 @@ const writes = (calls) => calls.filter((c) => c.method && c.method !== 'GET');
 
 test('decide follows the table, first match wins', () => {
   const fix = 2;
-  assert.deepEqual(decide({ review: PASS, ci: { state: 'timeout' }, round: 0, fixRounds: fix }), { outcome: 'stopped', code: 'CI_TIMEOUT' });
-  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: { state: 'timeout' }, round: 2, fixRounds: fix }), { outcome: 'stopped', code: 'CI_TIMEOUT' });
-  assert.deepEqual(decide({ review: PASS, ci: { state: 'not_full' }, round: 0, fixRounds: fix }), { outcome: 'stopped', code: 'CI_NOT_FULL' });
-  assert.deepEqual(decide({ review: PASS, ci: GREEN, round: 0, fixRounds: fix }), { outcome: 'ready' });
-  assert.deepEqual(decide({ review: { ...PASS, comments: [NIT] }, ci: GREEN, round: 1, fixRounds: fix }), { outcome: 'ready' });
-  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: GREEN, round: 0, fixRounds: fix }), { outcome: 'changes' });
-  assert.deepEqual(decide({ review: PASS, ci: { state: 'red' }, round: 1, fixRounds: fix }), { outcome: 'changes' });
-  assert.deepEqual(decide({ review: PASS, ci: { state: 'red' }, round: 2, fixRounds: fix }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
-  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: GREEN, round: 2, fixRounds: fix }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
+  const criteria = CRITERIA;
+  assert.deepEqual(decide({ review: PASS, ci: { state: 'timeout' }, round: 0, fixRounds: fix, criteria }), { outcome: 'stopped', code: 'CI_TIMEOUT' });
+  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: { state: 'timeout' }, round: 2, fixRounds: fix, criteria }), { outcome: 'stopped', code: 'CI_TIMEOUT' });
+  assert.deepEqual(decide({ review: PASS, ci: { state: 'not_full' }, round: 0, fixRounds: fix, criteria }), { outcome: 'stopped', code: 'CI_NOT_FULL' });
+  assert.deepEqual(decide({ review: PASS, ci: GREEN, round: 0, fixRounds: fix, criteria }), { outcome: 'ready' });
+  assert.deepEqual(decide({ review: { ...PASS, comments: [NIT] }, ci: GREEN, round: 1, fixRounds: fix, criteria }), { outcome: 'ready' });
+  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: GREEN, round: 0, fixRounds: fix, criteria }), { outcome: 'changes' });
+  assert.deepEqual(decide({ review: PASS, ci: { state: 'red' }, round: 1, fixRounds: fix, criteria }), { outcome: 'changes' });
+  assert.deepEqual(decide({ review: PASS, ci: { state: 'red' }, round: 2, fixRounds: fix, criteria }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
+  assert.deepEqual(decide({ review: { ...PASS, comments: [BLOCK] }, ci: GREEN, round: 2, fixRounds: fix, criteria }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
 });
 
 test('a missing review is a model failure, never ready', () => {
-  assert.deepEqual(decide({ review: null, ci: GREEN, round: 0, fixRounds: 2 }), { outcome: 'stopped', code: 'MODEL_FAILED' });
-  assert.deepEqual(decide({ review: undefined, ci: GREEN, round: 2, fixRounds: 2 }), { outcome: 'stopped', code: 'MODEL_FAILED' });
+  assert.deepEqual(decide({ review: null, ci: GREEN, round: 0, fixRounds: 2, criteria: CRITERIA }), { outcome: 'stopped', code: 'MODEL_FAILED' });
+  assert.deepEqual(decide({ review: undefined, ci: GREEN, round: 2, fixRounds: 2, criteria: CRITERIA }), { outcome: 'stopped', code: 'MODEL_FAILED' });
+});
+
+test('an unmet criterion is never ready', () => {
+  const fix = 2;
+  const notMet = { ...PASS, contract: [MET_ROWS[0], { id: 'AC2', status: 'not_met', evidence: 'Missing.' }] };
+  assert.deepEqual(decide({ review: notMet, ci: GREEN, round: 0, fixRounds: fix, criteria: CRITERIA }), { outcome: 'changes' });
+  assert.deepEqual(decide({ review: notMet, ci: GREEN, round: 2, fixRounds: fix, criteria: CRITERIA }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
+  const left = { ...PASS, contract: [MET_ROWS[0]] };
+  assert.deepEqual(decide({ review: left, ci: GREEN, round: 0, fixRounds: fix, criteria: CRITERIA }), { outcome: 'changes' });
+  assert.deepEqual(decide({ review: { ...PASS, contract: [] }, ci: GREEN, round: 2, fixRounds: fix, criteria: CRITERIA }), { outcome: 'stopped', code: 'ROUNDS_EXHAUSTED' });
+  const toCheck = { ...PASS, contract: [MET_ROWS[0], { id: 'AC2', status: 'cannot_check', evidence: 'Needs a live client.' }] };
+  assert.deepEqual(decide({ review: toCheck, ci: GREEN, round: 0, fixRounds: fix, criteria: CRITERIA }), { outcome: 'ready' });
+});
+
+test('empty or missing criteria stop the build as a bad handoff', () => {
+  for (const criteria of [undefined, null, []]) {
+    assert.deepEqual(decide({ review: PASS, ci: GREEN, round: 0, fixRounds: 2, criteria }), { outcome: 'stopped', code: 'BAD_HANDOFF' });
+  }
+  assert.deepEqual(decide({ review: null, ci: GREEN, round: 0, fixRounds: 2, criteria: [] }), { outcome: 'stopped', code: 'MODEL_FAILED' });
 });
 
 test('finishRound posts one pull request comment and sets the status for each outcome', async () => {
@@ -203,4 +231,60 @@ test('model text is cleaned before it is posted', async () => {
 test('the feedback names the failed workflow', () => {
   const ci = { state: 'red', failed: [7], runs: [{ id: 7, path: '.github/workflows/test.yml' }] };
   assert.deepEqual(makeFeedback({ round: 0, ci }).ci.failed_jobs, ['.github/workflows/test.yml (run 7)']);
+});
+
+test('the feedback holds only the unmet criteria, with their text', () => {
+  const contract = [
+    { id: 'AC1', status: 'met', evidence: 'Kept.' },
+    { id: 'AC2', status: 'not_met', evidence: 'Not added.' },
+  ];
+  const fb = makeFeedback({ round: 0, review: { verdict: 'changes', contract, comments: [] }, ci: GREEN, criteria: CRITERIA });
+  assert.deepEqual(fb.criteria, [{ id: 'AC2', text: 'Add the new check.', status: 'not_met', evidence: 'Not added.' }]);
+  const none = makeFeedback({ round: 0, review: null, ci: null, log: '', criteria: CRITERIA });
+  assert.deepEqual(none.criteria.map((row) => [row.id, row.status]), [['AC1', 'missing'], ['AC2', 'missing']]);
+  assert.equal(none.criteria[0].evidence, 'The reviewer gave no answer for this one. Check it yourself and say how.');
+});
+
+test('the round comment grades each criterion and lists the ones a person must check', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const contract = [MET_ROWS[0], { id: 'AC2', status: 'cannot_check', evidence: 'Needs a live client.' }];
+  const outDir = join(mkdtempSync(join(tmpdir(), 'r4-27-check-')), 'round');
+  const decision = await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review: { ...PASS, contract }, ci: GREEN, log: '', outDir, fixRounds: 2 });
+  assert.equal(decision.outcome, 'ready');
+  const body = writes(calls)[0].body.body;
+  assert.match(body, /\| No\. \| Criterion \| Result \| Evidence \|/);
+  assert.match(body, /\| AC1 \| Keep the old path\. \| met \| The old path is kept\. \|/);
+  assert.match(body, /\| AC2 \| Add the new check\. \| a person must check \| Needs a live client\. \|/);
+  assert.match(body, /\*\*A person must check before merging:\*\*\n- AC2: Add the new check\./);
+  assert.match(body, /When this is merged and every item is checked, close this issue by hand\./);
+});
+
+test('the round comment words an unmet and an unanswered criterion', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const contract = [{ id: 'AC1', status: 'not_met', evidence: 'Gone.' }];
+  const outDir = join(mkdtempSync(join(tmpdir(), 'r4-27-words-')), 'round');
+  const decision = await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review: { ...PASS, contract }, ci: GREEN, log: '', outDir, fixRounds: 2 });
+  assert.equal(decision.outcome, 'changes');
+  const body = writes(calls)[0].body.body;
+  assert.match(body, /\| AC1 \| Keep the old path\. \| not met \| Gone\. \|/);
+  assert.match(body, /\| AC2 \| Add the new check\. \| no answer \| The reviewer gave no answer for this one\. Check it yourself and say how\. \|/);
+  assert.doesNotMatch(body, /close this issue by hand/);
+  assert.doesNotMatch(body, /must check before merging/);
+});
+
+test('hostile evidence is defused in the round comment table', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const evil = 'a | b @someone <!-- x --> Fixes #1 `code`';
+  const contract = [MET_ROWS[0], { id: 'AC2', status: 'cannot_check', evidence: evil }];
+  const outDir = join(mkdtempSync(join(tmpdir(), 'r4-27-hostile-')), 'round');
+  await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review: { ...PASS, contract }, ci: GREEN, log: '', outDir, fixRounds: 2 });
+  const body = writes(calls)[0].body.body;
+  assert.match(body, /\| AC2 \| Add the new check\. \| a person must check \| a \\\| b /);
+  assert.doesNotMatch(body, /@someone/);
+  assert.doesNotMatch(body, /<!--/);
+  assert.doesNotMatch(body, /Fixes #1/);
+  assert.doesNotMatch(body, /`code`/);
 });
