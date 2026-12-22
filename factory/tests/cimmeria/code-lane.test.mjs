@@ -1,6 +1,7 @@
 // Offline tests for the code lane switch: refusal order, stop codes and silent codes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { LANE, STOPS, laneRefusal, stopText } from '../../cimmeria/code/lane.mjs';
 
 // Every stop code named in the factory contract, grouped as the contract groups them.
@@ -72,6 +73,15 @@ test('stopText returns the plain sentence for ALREADY_RUNNING', () => {
     stopText('ALREADY_RUNNING'),
     'A build for this issue is already running. Wait for it to finish, then add the label again.',
   );
+});
+
+test('the code lane page has a table row, with the STOPS text, for every code that is not silent', () => {
+  const page = readFileSync(new URL('../../../docs/architecture/factory-code-lane.md', import.meta.url), 'utf8');
+  const rows = new Set(page.split(/\r?\n/));
+  for (const [code, stop] of Object.entries(STOPS)) {
+    if (stop.silent) continue;
+    assert.ok(rows.has(`| \`${code}\` | ${stop.text} |`), `no row for ${code} in factory-code-lane.md`);
+  }
 });
 
 test('the silent codes are exactly the five silent codes of the contract', () => {
