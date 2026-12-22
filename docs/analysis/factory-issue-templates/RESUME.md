@@ -1,6 +1,6 @@
 # Resume: factory-issue-templates
 
-**State (2026-12-21):** waves 1 (#2400), 2 (#2412) and 3 (#2417) are merged. Wave 4 is sliced, nothing is dispatched. The fit-13*, 15, 16, 17, 23 and `fit-wave3` worktrees are retired. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`. `factory-rollup.yml` is active on `main` with no runs yet (2026-12-22T01:46Z); `FACTORY_ROLLUP` is unset, so it will dry-run.
+**State (2026-12-21):** waves 1 (#2400), 2 (#2412) and 3 (#2417) are merged. Wave 4 (IT-24, 18a, 18b, 19a, 19b, 20) has a wave review of `ship` at 88bfb8a48 and is being shipped as one PR from `factory-issue-templates/wave4`. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`. `FACTORY_ROLLUP` is unset, so the rollup will dry-run.
 
 **Ownership:** this campaign's orchestrator owns the IT packets. W5-04 belongs to the factory-wiring session; do not dispatch it or edit its files.
 
@@ -11,14 +11,12 @@
 
 **Next action (orchestrator):**
 
-1. Through `ops`, commit the ledger in `fit-wave4` (branch `factory-issue-templates/wave4`).
-2. Create `fit-24`, `fit-18a`, `fit-19a`, `fit-19b` and `fit-20` from `origin/main`, and dispatch those five packets together. Brief the packet section by its absolute path in `fit-wave4`: packet worktrees do not have the file.
-3. Once IT-24 and IT-18a are merged into `fit-wave4`, bring in `origin/main`, then cut `fit-18b` from the tip and dispatch IT-18b.
-4. Merge order: IT-24, IT-18a, IT-18b, IT-19a, IT-19b, IT-20. Then the wave review, one PR, the campaign review, and IT-21 as its own PR.
+1. Through `ops`, ship the wave-4 PR, merge it on green CI through the merge queue, and retire `fit-24`, `fit-18a`, `fit-18b`, `fit-19a`, `fit-19b`, `fit-20` and `fit-wave4`.
+2. Campaign review, then IT-21 close-out as its own PR.
 
 **Hard rules:**
 
-- Cut from `origin/main` or the wave-4 tip; the main checkout is stale for `factory/`.
+- Cut from `origin/main`; the main checkout is stale for `factory/`.
 - Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. No GitHub label, variable, secret or setting changes.
 - `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.
 - Claim no lab gate and no live rollup run.
