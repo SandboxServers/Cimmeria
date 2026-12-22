@@ -221,7 +221,7 @@ async function seedClaim(fake, gen, approval) {
 }
 
 // claim: the own claim on the wake; by default the test seeds it (FR-33.3). An explicit null wakes a claim-less run.
-async function runApply({ recorder, fake, result, stop, errs, claim = undefined, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
+async function runApply({ recorder, fake, result, stop, errs, claim = undefined, form = undefined, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
   const st = await approvalState(fake, 12, policy);
   const gen = st.generation;
@@ -230,7 +230,7 @@ async function runApply({ recorder, fake, result, stop, errs, claim = undefined,
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
   const approval = approvalRecord(st.issue, 'triage', policy);
   const own = claim === undefined ? await seedClaim(fake, gen, approval) : claim;
-  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval, ...(own ? { claim: own } : {}) } });
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval, ...(own ? { claim: own } : {}), ...(form ? { form } : {}) } });
   return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env), errs);
 }
 
@@ -377,4 +377,12 @@ test('FR-33.2: a second operation reads the approval again, so the first one\'s 
   fake.state.issues[12].labels = [];
   assert.equal(await operationCheck(first, fake, subject, policy)({ op: 'comment' }), null, 'same operation: memoised');
   assert.equal((await operationCheck(second, fake, subject, policy)({ op: 'comment' })).code, 'NOT_OPTED_IN');
+});
+
+test('cmdApply applies the form overlay: a bug form gap adds needs-spec', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const form = { form: 'bug', mode: 'soft', kind: 'bug', gaps: [{ key: 'repro', why: 'absent' }] };
+  await runApply({ recorder, fake, result: { ...f.result, needs_spec: false }, form });
+  const add = writes.find(([, p]) => p.endsWith('/issues/12/labels'));
+  assert.ok(add?.[2].labels.includes('needs-spec'), JSON.stringify(writes.map(([m, p, b]) => [m, p, b?.labels])));
 });

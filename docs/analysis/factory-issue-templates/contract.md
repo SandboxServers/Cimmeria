@@ -338,7 +338,7 @@ export async function formGate({ issue, gh, repo = gh?.repo, map = loadMap() })
 2. A human form returns `{ ok: false, code: 'UNSUPPORTED_KIND', reason: 'campaign, wave and decision issues are rolled up, not worked', missing: [] }`.
 3. Otherwise `ref = decisionRef(...)`. When a ref is found, `decision = await checkDecision(...)`; otherwise no read is made.
 4. Run `validateForm`. When it is not ok, return `{ ok: false, code, reason: `${form} form: ${n} missing (${missing.map(m => `${m.key}: ${m.why}`).join('; ')})`, missing }`.
-5. When it is ok, return `{ ok: true, form: { form, mode, kind, fields, gaps } }`, where `kind` is `fields['work-kind'] ?? null` for the packet form and `map.forms[form].kind` for the rest. Freeform uses `kind: null`.
+5. When it is ok, return `{ ok: true, form: { form, mode, kind, fields, gaps } }`, where `kind` is `fields['work-kind'] ?? null` for the packet form and `map.forms[form].kind` for the rest, and `null` for a strict form that fails `headShowsKind` (the body does not start with the form's own fields down to the one that decides the kind). Freeform uses `kind: null`.
 
 ## C4. Form YAML conventions (`.github/ISSUE_TEMPLATE/*.yml`)
 
