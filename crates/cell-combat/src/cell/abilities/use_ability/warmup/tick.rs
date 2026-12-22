@@ -17,6 +17,9 @@ use crate::cell::effects::pulsing::CHANNEL_INTERRUPT_DISTANCE;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+use super::super::cast_gate_kernel::{
+    fire_gate, target_still_valid, warmup_step, FireGate, WarmupStep,
+};
 use super::interrupt::{interrupt_pending_cast, InterruptReason};
 
 /// Per-tick entry point, wired into the cell message loop.
@@ -75,11 +78,12 @@ pub(crate) async fn resolve_warmups(
         };
         let ability_def = space_mgr.ability_defs.get(&pc.ability_id).cloned();
 
-        if moved_off_anchor(space_mgr, entity_id, &pc, ability_def.as_ref()) {
+        let step = warmup_step_of(space_mgr, entity_id, &pc, ability_def.as_ref(), now);
+        if step == WarmupStep::Interrupt {
             interrupt_pending_cast(entity_id, InterruptReason::CasterMoved, tx, space_mgr).await;
             continue;
         }
-        if now < pc.fire_at {
+        if step == WarmupStep::KeepWarming {
             // Still warming: not a refusal, so TRACE (one row per 100 ms
             // tick per warming caster). The interrupt and fire rows carry
             // the outcome. Per tick, so one identity copy names the caster
@@ -131,32 +135,39 @@ fn record_warmup_fire(pc: &PendingCast, now: Instant, entity_id: u32, space_mgr:
     );
 }
 
-/// The caster has moved more than [`CHANNEL_INTERRUPT_DISTANCE`] (planar)
-/// from where the warmup started, and the ability does not allow movement;
-/// or it is in another space, whatever the flag says.
+/// What this tick does with the cast. It is interrupted when the caster has
+/// moved more than [`CHANNEL_INTERRUPT_DISTANCE`] (planar) from where the
+/// warmup started and the ability does not allow movement, or is in another
+/// space, whatever the flag says.
 ///
 /// Uses the channel rule and its exemption flag, because
 /// `SGWAbilityManager.def` gives the warmup the same periodic interrupt
 /// check it gives channels (`lastWarmUpInterruptTime` beside
 /// `lastChannelInterruptTime`). The python server had no movement interrupt.
-fn moved_off_anchor(
+fn warmup_step_of(
     space_mgr: &SpaceManager,
     entity_id: u32,
     pc: &PendingCast,
     ability_def: Option<&AbilityDef>,
-) -> bool {
-    let Some(caster) = space_mgr.get_entity(entity_id) else {
-        return false;
-    };
-    if caster.space_id != pc.space_id {
-        return true;
-    }
-    if ability_def.is_some_and(|d| d.flags & AF_CHANNEL_ALLOWS_MOVEMENT != 0) {
-        return false;
-    }
-    let dx = caster.position.x - pc.anchor.x;
-    let dz = caster.position.z - pc.anchor.z;
-    (dx * dx + dz * dz).sqrt() >= CHANNEL_INTERRUPT_DISTANCE
+    now: Instant,
+) -> WarmupStep {
+    let (left_space, moved_too_far) =
+        space_mgr
+            .get_entity(entity_id)
+            .map_or((false, false), |caster| {
+                let dx = caster.position.x - pc.anchor.x;
+                let dz = caster.position.z - pc.anchor.z;
+                (
+                    caster.space_id != pc.space_id,
+                    (dx * dx + dz * dz).sqrt() >= CHANNEL_INTERRUPT_DISTANCE,
+                )
+            });
+    warmup_step(
+        left_space,
+        ability_def.is_some_and(|d| d.flags & AF_CHANNEL_ALLOWS_MOVEMENT != 0),
+        moved_too_far,
+        now >= pc.fire_at,
+    )
 }
 
 /// Re-validate a cast whose warmup expired. `None` means fire it.
@@ -179,25 +190,24 @@ async fn fire_time_refusal(
         return Some(InterruptReason::CasterDied);
     };
     // Death interrupts from the death transition; this is the backstop.
-    if combat::is_dead_state(caster.state_field) {
-        return Some(InterruptReason::CasterDied);
-    }
-
+    //
     // The weapon the cast was launched with must still be in the active
     // slot. A slot change interrupts at request time; this catches a weapon
     // swapped into the slot through the inventory, which would otherwise
     // pay for the old weapon's shot (python `onBandolierSlotChange` fired
     // for "the active item was swapped/removed" too).
-    if caster.is_player && super::active_weapon_instance(caster) != pc.weapon_instance {
-        return Some(InterruptReason::BandolierSlotChange);
-    }
-
-    let required_ammo = ability_def.map_or(0, |d| d.required_ammo);
-    if required_ammo > 0
-        && caster.is_player
-        && (caster.reload_complete_at.is_some() || caster.active_ammo() < required_ammo)
-    {
-        return Some(InterruptReason::AmmoUnavailable);
+    match fire_gate(
+        combat::is_dead_state(caster.state_field),
+        caster.is_player,
+        super::active_weapon_instance(caster) == pc.weapon_instance,
+        ability_def.map_or(0, |d| d.required_ammo),
+        caster.reload_complete_at.is_some(),
+        caster.active_ammo(),
+    ) {
+        FireGate::CasterReady => {}
+        FireGate::CasterDied => return Some(InterruptReason::CasterDied),
+        FireGate::WeaponChanged => return Some(InterruptReason::BandolierSlotChange),
+        FireGate::AmmoUnavailable => return Some(InterruptReason::AmmoUnavailable),
     }
 
     // A beneficial cast (AB-01) re-resolves from the client's target through
@@ -223,29 +233,25 @@ async fn fire_time_refusal(
     let Some(target) = space_mgr.get_entity(target_eid) else {
         return Some(InterruptReason::TargetLost);
     };
-    if combat::is_dead_state(target.state_field)
-        || space_mgr.get_entity_space_id(entity_id) != space_mgr.get_entity_space_id(target_eid)
-    {
-        return Some(InterruptReason::TargetLost);
-    }
     // The launch's #444 target-validity rule, again (`player_may_attack`: a
     // hostile NPC or the engaged duel partner). Content can turn an NPC
     // friendly, and a duel can end, during the warmup.
     // A support shot at an ally (beneficial ammo, AM-11d) is the one
     // exception; `fire_support` re-classifies the target when it fires.
-    if caster.is_player
-        && !beneficial
-        && !super::super::support_shot::is_support_ally(space_mgr, caster, target, ability_def)
-        && !combat::player_may_attack(caster, target, space_mgr.resources.duels())
-    {
-        return Some(InterruptReason::TargetLost);
-    }
+    //
     // A pet casts on its owner's order (`petInvokeAbility`, pets PT-04),
     // which applied the pet rule at launch; re-check it here. An AI-driven
     // mob is not (its fight tick picks targets).
-    if caster.extensions.contains::<PetState>()
-        && super::pet_order::pet_fire_refusal(space_mgr, caster, target).is_some()
-    {
+    if !target_still_valid(
+        combat::is_dead_state(target.state_field),
+        space_mgr.get_entity_space_id(entity_id) == space_mgr.get_entity_space_id(target_eid),
+        caster.is_player,
+        beneficial
+            || super::super::support_shot::is_support_ally(space_mgr, caster, target, ability_def),
+        combat::player_may_attack(caster, target, space_mgr.resources.duels()),
+        caster.extensions.contains::<PetState>()
+            && super::pet_order::pet_fire_refusal(space_mgr, caster, target).is_some(),
+    ) {
         return Some(InterruptReason::TargetLost);
     }
 

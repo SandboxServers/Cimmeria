@@ -13,6 +13,10 @@
 //!   the D-AB02 fallback) and the damage-free `fire_beneficial`.
 //! - `gate_rows` — the launch's refusal rows (AB-T2): one `abilities` row
 //!   for every early return that has no answer of its own.
+//! - `cast_gate_kernel` — the proven rules of a cast (generated from
+//!   `cast_gate_kernel.pf`): the order of the caster checks, whom a cast may
+//!   be aimed at, the ammo and weapon gates, auto-cycle, and the warmup
+//!   re-check.
 //! - `cast_range` — the range gate shared by the launch and the warmup
 //!   fire: the maximum for every caster, the `min_range` for players
 //!   (#1016), and the `onErrorCode` 42 refusal.
@@ -49,6 +53,7 @@
 mod auto_cycle_commit;
 mod auto_reload;
 mod beneficial;
+mod cast_gate_kernel;
 mod cast_range;
 mod fire;
 mod fire_los;

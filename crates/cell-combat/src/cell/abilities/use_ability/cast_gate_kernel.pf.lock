@@ -1,0 +1,736 @@
+{
+  "enums": {
+    "AmmoGate": {
+      "hash": "14ceded503a1f06fc748abc3abbd47b28e77886a1140048703f0c3c24f79e54d",
+      "variants": [
+        {
+          "name": "Ready",
+          "payload": []
+        },
+        {
+          "name": "Reloading",
+          "payload": []
+        },
+        {
+          "name": "TooFewRounds",
+          "payload": []
+        }
+      ]
+    },
+    "AutoCycleStep": {
+      "hash": "a43a2142f9a46ef96282cf72909f634cf2e783b3d5ec241eacc337f67a1c2b8d",
+      "variants": [
+        {
+          "name": "Leave",
+          "payload": []
+        },
+        {
+          "name": "Stop",
+          "payload": []
+        },
+        {
+          "name": "Arm",
+          "payload": []
+        }
+      ]
+    },
+    "CastLanding": {
+      "hash": "91ff1d94977cd6ccd09a1a35be96795ddd6b3d137931e06ab0e81078bcb0127e",
+      "variants": [
+        {
+          "name": "OnCaster",
+          "payload": []
+        },
+        {
+          "name": "OnAlly",
+          "payload": []
+        },
+        {
+          "name": "OnNamedTarget",
+          "payload": []
+        },
+        {
+          "name": "Nowhere",
+          "payload": []
+        }
+      ]
+    },
+    "CasterGate": {
+      "hash": "cf1bd2ac4bf14b8e45601cd4a9d24a80351600d397f3ffe98e2d97a4cdd1b548",
+      "variants": [
+        {
+          "name": "Clear",
+          "payload": []
+        },
+        {
+          "name": "Dead",
+          "payload": []
+        },
+        {
+          "name": "Incapacitated",
+          "payload": []
+        },
+        {
+          "name": "AlreadyWarming",
+          "payload": []
+        },
+        {
+          "name": "NotKnown",
+          "payload": []
+        },
+        {
+          "name": "UnknownId",
+          "payload": []
+        },
+        {
+          "name": "WrongWeapon",
+          "payload": []
+        },
+        {
+          "name": "OnCooldown",
+          "payload": []
+        },
+        {
+          "name": "NoMechanics",
+          "payload": []
+        },
+        {
+          "name": "ShieldFull",
+          "payload": []
+        }
+      ]
+    },
+    "FireGate": {
+      "hash": "0120f362b98521c98a27a403a29c6290ce90cf4f8f1eeabab1d5c0c2a4fdfc41",
+      "variants": [
+        {
+          "name": "CasterReady",
+          "payload": []
+        },
+        {
+          "name": "CasterDied",
+          "payload": []
+        },
+        {
+          "name": "WeaponChanged",
+          "payload": []
+        },
+        {
+          "name": "AmmoUnavailable",
+          "payload": []
+        }
+      ]
+    },
+    "SupportTarget": {
+      "hash": "6141738b5df39b56098de3d119e0661cb74439c62ba1a395ce2c59cd1274be38",
+      "variants": [
+        {
+          "name": "Ally",
+          "payload": []
+        },
+        {
+          "name": "Hostile",
+          "payload": []
+        },
+        {
+          "name": "Other",
+          "payload": []
+        }
+      ]
+    },
+    "TargetGate": {
+      "hash": "5c6e7540a4f44aff70b80dfc8fa246db3cb24acf36500b45586533f6202178ca",
+      "variants": [
+        {
+          "name": "Attack",
+          "payload": []
+        },
+        {
+          "name": "Friendly",
+          "payload": []
+        },
+        {
+          "name": "TargetDead",
+          "payload": []
+        },
+        {
+          "name": "SupportAtHostile",
+          "payload": []
+        },
+        {
+          "name": "BeneficialAtNonAlly",
+          "payload": []
+        },
+        {
+          "name": "NotAttackable",
+          "payload": []
+        }
+      ]
+    },
+    "WarmupStep": {
+      "hash": "296dfce83aaf948a6db52e1db2da50181de83f3dc6f9588819dbebd697b10904",
+      "variants": [
+        {
+          "name": "Interrupt",
+          "payload": []
+        },
+        {
+          "name": "KeepWarming",
+          "payload": []
+        },
+        {
+          "name": "TryToFire",
+          "payload": []
+        }
+      ]
+    },
+    "WeaponHold": {
+      "hash": "d32221536519bf39fd20287b03b75fd740a9b530e407cba2ba1d8a3f9b576f8a",
+      "variants": [
+        {
+          "name": "Proceed",
+          "payload": []
+        },
+        {
+          "name": "AlreadyQueued",
+          "payload": []
+        },
+        {
+          "name": "SwapInProgress",
+          "payload": []
+        },
+        {
+          "name": "DrawFirst",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "ammo_gate": {
+      "ensures": [
+        "(result matches AmmoGate::Reloading) == (is_player && required > 0 && reloading)",
+        "(result matches AmmoGate::TooFewRounds) == (is_player && required > 0 && !reloading && loaded < required)",
+        "(result matches AmmoGate::Ready) == (!is_player || required <= 0 || !reloading && loaded >= required)"
+      ],
+      "hash": "b3ff972e45e30cbb12ad3b6094c288fec17a362e99b3c95624a932a90bcc4614",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "required",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "reloading",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "i32"
+          }
+        ],
+        "returns": "AmmoGate"
+      }
+    },
+    "auto_cycle_step": {
+      "ensures": [
+        "(result matches AutoCycleStep::Stop) == (is_player && button_lit && !friendly && stops)",
+        "(result matches AutoCycleStep::Arm) == (is_player && button_lit && !friendly && !stops && !never_arms)",
+        "(result matches AutoCycleStep::Leave) == (!is_player || !button_lit || friendly || !stops && never_arms)"
+      ],
+      "hash": "d4b8109af81db0626aff434f6eb3bb662e60207094a9aa83073edd18f6e6e9f3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "button_lit",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "friendly",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "stops",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "never_arms",
+            "type": "bool"
+          }
+        ],
+        "returns": "AutoCycleStep"
+      }
+    },
+    "auto_reload_due": {
+      "ensures": [
+        "result == (spent_ammo && is_player && opted_in && clip_size > 0 && loaded == 0 && !reloading && !reload_queued)"
+      ],
+      "hash": "e56ab312272cc99387db345346d3a34e071f4f1dd4950d04be6a0567818a926e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "spent_ammo",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "opted_in",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clip_size",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "reloading",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "reload_queued",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "cast_landing": {
+      "ensures": [
+        "(result matches CastLanding::OnNamedTarget) == (!beneficial && named)",
+        "(result matches CastLanding::OnAlly) == (beneficial && !self_only && named && living_ally)",
+        "(result matches CastLanding::OnCaster) == (beneficial && (self_only || !(named && living_ally) && fall_back))",
+        "(result matches CastLanding::Nowhere) == (!beneficial && !named || beneficial && !self_only && !(named && living_ally) && !fall_back)"
+      ],
+      "hash": "9b4850ae11ea1b9dc49bceb0833374dd4b854b7fa277beb6152788235be5a33d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "beneficial",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "self_only",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "named",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "living_ally",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "fall_back",
+            "type": "bool"
+          }
+        ],
+        "returns": "CastLanding"
+      }
+    },
+    "caster_gate": {
+      "ensures": [
+        "(result matches CasterGate::Dead) == dead",
+        "(result matches CasterGate::Incapacitated) == (!dead && incapacitated)",
+        "(result matches CasterGate::AlreadyWarming) == (!dead && !incapacitated && warming)",
+        "(result matches CasterGate::NotKnown) == (!dead && !incapacitated && !warming && !knows && has_definition)",
+        "(result matches CasterGate::UnknownId) == (!dead && !incapacitated && !warming && !knows && !has_definition)",
+        "(result matches CasterGate::WrongWeapon) == (!dead && !incapacitated && !warming && knows && wrong_weapon)",
+        "(result matches CasterGate::OnCooldown) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && on_cooldown)",
+        "(result matches CasterGate::NoMechanics) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && no_mechanics)",
+        "(result matches CasterGate::ShieldFull) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && !no_mechanics && shield_full)",
+        "(result matches CasterGate::Clear) == (!dead && !incapacitated && !warming && knows && !wrong_weapon && !on_cooldown && !no_mechanics && !shield_full)"
+      ],
+      "hash": "8242d638a523065c1eb8be528df9e2a598f13bb04782c0649627c6bba7227d62",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "incapacitated",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "warming",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "knows",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_definition",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "wrong_weapon",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "on_cooldown",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "no_mechanics",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "shield_full",
+            "type": "bool"
+          }
+        ],
+        "returns": "CasterGate"
+      }
+    },
+    "fire_gate": {
+      "ensures": [
+        "(result matches FireGate::CasterDied) == dead",
+        "(result matches FireGate::WeaponChanged) == (!dead && is_player && !same_weapon)",
+        "(result matches FireGate::AmmoUnavailable) == (!dead && is_player && same_weapon && required > 0 && (reloading || loaded < required))",
+        "(result matches FireGate::CasterReady) == (!dead && (!is_player || same_weapon && (required <= 0 || !reloading && loaded >= required)))"
+      ],
+      "hash": "a0b81597ed4ae7ef703a878d01ba80c9495c1f01aeb186bea641201d614ab19b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_weapon",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "required",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "reloading",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "i32"
+          }
+        ],
+        "returns": "FireGate"
+      }
+    },
+    "rounds_after_shot": {
+      "ensures": [
+        "(result matches None) == (!is_player || required <= 0)",
+        "result matches Some(left) ==> loaded >= required ==> left == loaded - required",
+        "result matches Some(left) ==> loaded < required ==> left == 0"
+      ],
+      "hash": "b98408fa105b877b67307d6bcc668c7c3628362f2acf3711c9054df7415c6810",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "required",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "support_side": {
+      "ensures": [
+        "(result matches SupportTarget::Ally) == (is_self || !may_attack && same_space && (is_player || is_dummy))",
+        "(result matches SupportTarget::Hostile) == (!is_self && may_attack)",
+        "(result matches SupportTarget::Other) == (!is_self && !may_attack && !(same_space && (is_player || is_dummy)))"
+      ],
+      "hash": "bd83cc01e4114baac795cf6396e19e7d32cd0b76f3fd39003c8426dc81f7541e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_self",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "may_attack",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_dummy",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_space",
+            "type": "bool"
+          }
+        ],
+        "returns": "SupportTarget"
+      }
+    },
+    "target_gate": {
+      "ensures": [
+        "(result matches TargetGate::TargetDead) == target_dead",
+        "(result matches TargetGate::SupportAtHostile) == (!target_dead && support_shot && side matches SupportTarget::Hostile)",
+        "(result matches TargetGate::Friendly) == (!target_dead && (support_shot || beneficial) && side matches SupportTarget::Ally)",
+        "(result matches TargetGate::BeneficialAtNonAlly) == (!target_dead && beneficial && !(side matches SupportTarget::Ally) && !(support_shot && side matches SupportTarget::Hostile))",
+        "(result matches TargetGate::NotAttackable) == (!target_dead && !beneficial && !(support_shot && !(side matches SupportTarget::Other)) && caster_is_player && !may_attack)",
+        "(result matches TargetGate::Attack) == (!target_dead && !beneficial && !(support_shot && !(side matches SupportTarget::Other)) && (!caster_is_player || may_attack))"
+      ],
+      "hash": "f3e49cd3db8ed86a67a38249e659de04b10d48d2d792af635520b21381d81571",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "target_dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "caster_is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "support_shot",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "beneficial",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "side",
+            "type": "SupportTarget"
+          },
+          {
+            "mode": "value",
+            "name": "may_attack",
+            "type": "bool"
+          }
+        ],
+        "returns": "TargetGate"
+      }
+    },
+    "target_still_valid": {
+      "ensures": [
+        "result == (!dead && same_space && (!caster_is_player || helpful || may_attack) && !pet_order_refused)"
+      ],
+      "hash": "a36f298e64eb1b6e156517ce088bb008088565fd95ab526fc81692d6fb6bad71",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "caster_is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "helpful",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "may_attack",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "pet_order_refused",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "warmup_step": {
+      "ensures": [
+        "(result matches WarmupStep::Interrupt) == (left_space || !may_move && moved_too_far)",
+        "(result matches WarmupStep::KeepWarming) == (!left_space && (may_move || !moved_too_far) && !warmup_over)",
+        "(result matches WarmupStep::TryToFire) == (!left_space && (may_move || !moved_too_far) && warmup_over)"
+      ],
+      "hash": "9259d579d3f6447f40bc5ce6c98ff5acf65d905f24a6f04335db2651394a0d16",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "left_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "may_move",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "moved_too_far",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "warmup_over",
+            "type": "bool"
+          }
+        ],
+        "returns": "WarmupStep"
+      }
+    },
+    "weapon_hold": {
+      "ensures": [
+        "(result matches WeaponHold::AlreadyQueued) == (required > 0 && shot_queued)",
+        "(result matches WeaponHold::SwapInProgress) == (required > 0 && !shot_queued && swapping)",
+        "(result matches WeaponHold::DrawFirst) == (required > 0 && !shot_queued && !swapping && is_player && holstered && !in_combat)",
+        "(result matches WeaponHold::Proceed) == (required <= 0 || !shot_queued && !swapping && !(is_player && holstered && !in_combat))"
+      ],
+      "hash": "c155616aefefca73ad2e645fd3916a02018a23c0d7983a7dadd85e79d5b7f15c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "required",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "shot_queued",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "swapping",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "holstered",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_combat",
+            "type": "bool"
+          }
+        ],
+        "returns": "WeaponHold"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

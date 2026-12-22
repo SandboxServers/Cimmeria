@@ -12,6 +12,7 @@ use super::super::super::combat;
 use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
 use super::super::auto_cycle_state::send_auto_cycle_state;
+use super::cast_gate_kernel::{auto_cycle_step, AutoCycleStep};
 
 /// The committed cast the loop is classified for.
 #[derive(Debug, Clone, Copy)]
@@ -23,7 +24,7 @@ pub(super) struct CommitCast {
     pub friendly_cast: bool,
 }
 
-/// Three cases after the cooldown has started:
+/// Three cases after the cooldown has started (`cast_gate_kernel` decides):
 ///
 /// 1. `AF_DEACTIVATE_AUTO_CYCLE` flag (mask `0x400`) on the firing ability:
 ///    break the loop. One-shot specials that mustn't auto-repeat.
@@ -59,10 +60,17 @@ pub(super) async fn commit_auto_cycle(
             d.flags & AF_DO_NOT_ACTIVATE_AUTO_CYCLE != 0,
         )
     });
-    if !(is_player && auto_cycle_armed && !friendly_cast && (has_deactivate_flag || !never_arms)) {
+    let step = auto_cycle_step(
+        is_player,
+        auto_cycle_armed,
+        friendly_cast,
+        has_deactivate_flag,
+        never_arms,
+    );
+    if step == AutoCycleStep::Leave {
         return;
     }
-    if has_deactivate_flag {
+    if step == AutoCycleStep::Stop {
         if let Some(new_state) = combat::clear_auto_cycle(space_mgr, entity_id) {
             tracing::info!(
                 target: "abilities",

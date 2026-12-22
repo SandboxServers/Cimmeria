@@ -19,6 +19,7 @@ mod beneficial_cast_rows;
 mod beneficial_live_db;
 mod beneficial_training_dummy;
 mod cast_correlation;
+mod cast_gate_kernel;
 mod cast_trace_order;
 mod combat_debug;
 mod content_events;
