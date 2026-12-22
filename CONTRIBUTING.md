@@ -50,7 +50,7 @@ If you'd like to propose something not yet in an issue, please open one first an
 Pick a form on the [new issue page](https://github.com/SandboxServers/Cimmeria/issues/new/choose). Blank issues are off.
 
 - **Bug**: something behaves wrongly. Only `What happened` is required; steps, build and logs help a lot.
-- **Research**: a question about the 2009 client or server that needs an answer before anyone can build.
+- **Research**: a question to answer from the docs, the code or the game client before anyone can build. It changes nothing in the game.
 - **Docs**: a doc is wrong, missing or out of date.
 - **Chore**: tooling, CI, dependencies or cleanup.
 - **Decision**: a choice a maintainer has to make. Give the options and your recommendation.
@@ -58,7 +58,7 @@ Pick a form on the [new issue page](https://github.com/SandboxServers/Cimmeria/i
 
 Report a security problem through [SECURITY.md](SECURITY.md), not an issue.
 
-If you edit the issue later, or file it with `gh`, keep the `###` headings the form wrote. Our automation reads them. It may comment with a list of fields that are missing from a research, docs, chore or packet issue. Edit the issue to fill them in; a maintainer then re-runs the check, because the comment does not update by itself. A maintainer decides whether the automation works on an issue, and you never need to add a label.
+If you edit the issue later, keep the `###` headings the form wrote. If you file it with `gh`, use the same headings: `node factory/cimmeria/form-skeleton.mjs <form>` prints them, where `<form>` is `bug`, `research`, `docs`, `chore` or `decision`. Our automation reads the headings. It may comment with a list of fields that are missing from a research, docs, chore or packet issue. Edit the issue to fill them in; a maintainer then re-runs the check, because the comment does not update by itself. A maintainer decides whether the automation works on an issue, and you never need to add a label.
 
 How the forms are read is in [`docs/architecture/factory-issue-forms.md`](docs/architecture/factory-issue-forms.md).
 
