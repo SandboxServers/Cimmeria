@@ -1,0 +1,403 @@
+{
+  "enums": {
+    "CashTake": {
+      "hash": "ef7e5f26bf2e0666d11d201439019711905daecaf8849f339bce81f73746ee25",
+      "variants": [
+        {
+          "name": "CodUnpaid",
+          "payload": []
+        },
+        {
+          "name": "NoCash",
+          "payload": []
+        },
+        {
+          "name": "TooLarge",
+          "payload": []
+        },
+        {
+          "name": "Take",
+          "payload": [
+            "i32"
+          ]
+        }
+      ]
+    },
+    "CodSettlement": {
+      "hash": "5195b8b5adf18ebc13e8c5c897005e7e7c4f546aebcf4b333eee4adb34219ab6",
+      "variants": [
+        {
+          "name": "NotCod",
+          "payload": []
+        },
+        {
+          "name": "CancelSenderGone",
+          "payload": []
+        },
+        {
+          "name": "NoItem",
+          "payload": []
+        },
+        {
+          "name": "NoCarriedBag",
+          "payload": []
+        },
+        {
+          "name": "TooExpensive",
+          "payload": []
+        },
+        {
+          "name": "Charge",
+          "payload": [
+            "i32"
+          ]
+        }
+      ]
+    },
+    "DueVerdict": {
+      "hash": "246f6b2391aa7f9b09df1d36941a7dd4bff8c2f283f5c38c2e0cd7ddc5a5d23d",
+      "variants": [
+        {
+          "name": "Due",
+          "payload": []
+        },
+        {
+          "name": "NeverExpires",
+          "payload": []
+        },
+        {
+          "name": "NotDue",
+          "payload": []
+        }
+      ]
+    },
+    "ExpiryPlan": {
+      "hash": "c42175534742fdeedc55a4197e6736dbafed0714d73d928f491a4afa282b0691",
+      "variants": [
+        {
+          "name": "Delete",
+          "payload": []
+        },
+        {
+          "name": "SendBack",
+          "payload": []
+        },
+        {
+          "name": "KeepReturned",
+          "payload": []
+        },
+        {
+          "name": "KeepCodPaid",
+          "payload": []
+        },
+        {
+          "name": "KeepNoSender",
+          "payload": []
+        }
+      ]
+    },
+    "ReturnVerdict": {
+      "hash": "38d97a68c1daca0f168e5a55427112042e3ab42deb589b0245048456f85a9b23",
+      "variants": [
+        {
+          "name": "Returnable",
+          "payload": []
+        },
+        {
+          "name": "Archived",
+          "payload": []
+        },
+        {
+          "name": "AlreadyReturned",
+          "payload": []
+        },
+        {
+          "name": "CodPaid",
+          "payload": []
+        },
+        {
+          "name": "NoSender",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "cash_take": {
+      "ensures": [
+        "(result matches CashTake::CodUnpaid) == cod",
+        "(result matches CashTake::NoCash) == (!cod && cash <= 0)",
+        "(result matches CashTake::TooLarge) == (!cod && cash > 2147483647)",
+        "(result matches CashTake::Take(_)) == (!cod && cash > 0 && cash <= 2147483647)",
+        "result matches CashTake::Take(amount) ==> amount == cash"
+      ],
+      "hash": "d152d04c6f97080ea2a446b1afa6ba5824d4c870e1744628f7427a0ca81fd9ce",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i64"
+          }
+        ],
+        "returns": "CashTake"
+      }
+    },
+    "cod_is_payable": {
+      "ensures": [
+        "result == (cod && price > 0)"
+      ],
+      "hash": "96378c0f699279f14f0ecae5eba13c89d52aa6e87088eb9e6994d4d334760afb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "price",
+            "type": "i64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "cod_settlement": {
+      "ensures": [
+        "(result matches CodSettlement::NotCod) == !(cod && price > 0)",
+        "(result matches CodSettlement::CancelSenderGone) == (cod && price > 0 && !sender_exists)",
+        "(result matches CodSettlement::NoItem) == (cod && price > 0 && sender_exists && !has_item)",
+        "(result matches CodSettlement::NoCarriedBag) == (cod && price > 0 && sender_exists && has_item && !item_has_bag)",
+        "(result matches CodSettlement::TooExpensive) == (cod && price > 0 && sender_exists && has_item && item_has_bag && price > 2147483647)",
+        "(result matches CodSettlement::Charge(_)) == (cod && price > 0 && sender_exists && has_item && item_has_bag && price <= 2147483647)",
+        "result matches CodSettlement::Charge(amount) ==> amount == price && amount > 0"
+      ],
+      "hash": "672dc8acaeea8f7b3bfcdd91b94d12a103ce384cddecf34465b859ff69244caa",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "sender_exists",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_item",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "item_has_bag",
+            "type": "bool"
+          }
+        ],
+        "returns": "CodSettlement"
+      }
+    },
+    "due_verdict": {
+      "ensures": [
+        "(result matches DueVerdict::NeverExpires) == archived",
+        "!archived && expires_at matches None ==> result matches DueVerdict::NotDue",
+        "!archived ==> expires_at matches Some(at) ==> at <= now ==> result matches DueVerdict::Due",
+        "!archived ==> expires_at matches Some(at) ==> at > now ==> result matches DueVerdict::NotDue"
+      ],
+      "hash": "eebc059894de3def30b0fdfefd882f25ab569d1b018213f4fbce2a38ee4b49ee",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "archived",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "expires_at",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "now",
+            "type": "i32"
+          }
+        ],
+        "returns": "DueVerdict"
+      }
+    },
+    "expiry_plan": {
+      "ensures": [
+        "result matches ExpiryPlan::Delete ==> !has_item && (cod || cash == 0)",
+        "(result matches ExpiryPlan::Delete) == (!has_item && (cod || cash == 0) && !(cod && !returned && !cod_paid && has_sender))",
+        "result matches ExpiryPlan::SendBack ==> !returned && !cod_paid && has_sender",
+        "(result matches ExpiryPlan::SendBack) == (!returned && !cod_paid && has_sender && (has_item || cod || cash != 0))",
+        "(result matches ExpiryPlan::KeepReturned) == (returned && (has_item || !cod && cash != 0))",
+        "(result matches ExpiryPlan::KeepCodPaid) == (!returned && cod_paid && (has_item || !cod && cash != 0))",
+        "(result matches ExpiryPlan::KeepNoSender) == (!returned && !cod_paid && !has_sender && (has_item || !cod && cash != 0))"
+      ],
+      "hash": "93cf1e88f8721e64860a153a1b679774a920241ebf20e9dc91ad82c2fd35d52f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_item",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "returned",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cod_paid",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_sender",
+            "type": "bool"
+          }
+        ],
+        "returns": "ExpiryPlan"
+      }
+    },
+    "mail_cash": {
+      "ensures": [
+        "result.gift + result.cod_price == cash",
+        "cod ==> result.gift == 0",
+        "!cod ==> result.cod_price == 0"
+      ],
+      "hash": "027517dbdfb5df4e53575e766390516f5b3f2cd36e87358b297d987d552c03a7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i64"
+          }
+        ],
+        "returns": "MailCash"
+      }
+    },
+    "mail_expires_at": {
+      "ensures": [
+        "sent_time + 2592000 <= 2147483647 ==> result == sent_time + 2592000",
+        "sent_time + 2592000 > 2147483647 ==> result == 2147483647"
+      ],
+      "hash": "a7d971548097b6a48c7d385c24e0d783486d03ce3501407a66a4f65b64c8ce32",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "sent_time",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "return_verdict": {
+      "ensures": [
+        "(result matches ReturnVerdict::Archived) == archived",
+        "(result matches ReturnVerdict::AlreadyReturned) == (!archived && returned)",
+        "(result matches ReturnVerdict::CodPaid) == (!archived && !returned && cod_paid)",
+        "(result matches ReturnVerdict::NoSender) == (!archived && !returned && !cod_paid && !has_sender)",
+        "(result matches ReturnVerdict::Returnable) == (!archived && !returned && !cod_paid && has_sender)"
+      ],
+      "hash": "f40d172985865198322c9f0cf5b3306dda5b6bbb42b3a6d3657749151c8379d2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "archived",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "returned",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cod_paid",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_sender",
+            "type": "bool"
+          }
+        ],
+        "returns": "ReturnVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "MailCash": {
+      "fields": [
+        {
+          "name": "gift",
+          "type": "i64"
+        },
+        {
+          "name": "cod_price",
+          "type": "i64"
+        }
+      ],
+      "hash": "eb64e3b6004935ea76a6740a33f30b65037c9391e62cb2b2330ae5d2a7de87f4",
+      "invariant": "gift == 0 || cod_price == 0"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

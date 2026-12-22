@@ -1,0 +1,125 @@
+{
+  "enums": {},
+  "functions": {
+    "is_loose_bag": {
+      "ensures": [
+        "result == (container_id == 1 || container_id == 15)"
+      ],
+      "hash": "932e8b512f9223810a758289b0c9b1f7da162f4f7dd4c83c58165e0c9ff3b892",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "loose_bag": {
+      "ensures": [
+        "unrestricted ==> result matches Some(bag) && bag == 1",
+        "!unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed",
+        "!unrestricted ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> result matches None",
+        "!unrestricted && first_loose matches None ==> result matches None"
+      ],
+      "hash": "9e11fc2b73f7ae6b12b17ee58f9e147e0c5a7e05c2632d848854c5b38aa219e9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "unrestricted",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "first_loose",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "never_granted": {
+      "ensures": [
+        "result == (container_id >= 16 && container_id <= 20)"
+      ],
+      "hash": "5c94ab2034ee676fb51138916e42fffc76d49c3eb369dcc16d1adcad4be7f9cb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "place_grant": {
+      "ensures": [
+        "result matches Some(bag) ==> bag < 16 || bag > 20",
+        "requested >= 16 && requested <= 20 ==> result matches Some(bag) ==> bag == 1 || bag == 15",
+        "result matches None ==> requested >= 16 && requested <= 20",
+        "requested >= 16 && requested <= 20 && unrestricted ==> result matches Some(bag) && bag == 1",
+        "requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed",
+        "requested >= 16 && requested <= 20 && !unrestricted && first_loose matches None ==> result matches None",
+        "requested >= 16 && requested <= 20 && !unrestricted ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> result matches None",
+        "(requested < 16 || requested > 20) && requested != 1 && requested != 15 ==> result matches Some(bag) && bag == requested",
+        "(requested == 1 || requested == 15) && !unrestricted && lists_requested ==> result matches Some(bag) && bag == requested",
+        "(requested == 1 || requested == 15) && unrestricted ==> result matches Some(bag) && bag == 1",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed == 1 || listed == 15 ==> result matches Some(bag) && bag == listed",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested && first_loose matches None && lists_mission ==> result matches Some(bag) && bag == 2",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested && first_loose matches None && !lists_mission ==> result matches Some(bag) && bag == requested",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> lists_mission ==> result matches Some(bag) && bag == 2",
+        "(requested == 1 || requested == 15) && !unrestricted && !lists_requested ==> first_loose matches Some(listed) ==> listed != 1 && listed != 15 ==> !lists_mission ==> result matches Some(bag) && bag == requested"
+      ],
+      "hash": "a2cf27c717b8967b968e57d94e28e2bec3aee7a741fe4ae48e6467711b0afda1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "unrestricted",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "lists_requested",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "first_loose",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "lists_mission",
+            "type": "bool"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

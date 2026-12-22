@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use sqlx::{PgPool, Postgres, Transaction};
 
+use super::super::inventory::stack_kernel::take_from_stack;
 use super::store::VendorTemplateLists;
 use super::vendor_kernel;
 
@@ -334,25 +335,26 @@ pub async fn consume_design_quantity(
             break;
         }
 
-        if remaining >= stack.stack_size {
+        // The price leaves one stack at a time, and never more than is owed.
+        let take = take_from_stack(stack.stack_size, remaining);
+        if take.left == 0 {
             sqlx::query("DELETE FROM sgw_inventory WHERE character_id = $1 AND item_id = $2")
                 .bind(player_id)
                 .bind(stack.item_id)
                 .execute(&mut **tx)
                 .await?;
-            remaining -= stack.stack_size;
         } else {
             sqlx::query(
                 "UPDATE sgw_inventory SET stack_size = stack_size - $1 \
                  WHERE character_id = $2 AND item_id = $3",
             )
-            .bind(remaining)
+            .bind(take.removed)
             .bind(player_id)
             .bind(stack.item_id)
             .execute(&mut **tx)
             .await?;
-            remaining = 0;
         }
+        remaining -= take.removed;
     }
 
     Ok(true)

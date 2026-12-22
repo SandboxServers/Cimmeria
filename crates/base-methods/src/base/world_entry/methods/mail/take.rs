@@ -14,6 +14,7 @@ use super::claim::{
     answer_failure, credit, lock_escrow, lock_mail, lock_players, Balance, EscrowItem, Op, OpError,
     Refusal, NOT_FOUND,
 };
+use super::claim_kernel::{cash_take, CashTake};
 use super::headers::refresh_one;
 use super::MailCtx;
 use crate::cell::mail::codes::flags::MAIL_COD;
@@ -82,14 +83,13 @@ pub(super) async fn take_cash_tx(
     let mail = lock_mail(&mut tx, player_id, mail_id)
         .await?
         .ok_or(NOT_FOUND)?;
-    if mail.cod() {
-        return Err(COD_UNPAID_CASH.into());
-    }
-    if mail.cash <= 0 {
-        return Err(NO_CASH.into());
-    }
     // `cash` is bigint; the balance it lands in is integer.
-    let amount = i32::try_from(mail.cash).map_err(|_| BALANCE_OVERFLOW)?;
+    let amount = match cash_take(mail.cod(), mail.cash) {
+        CashTake::Take(amount) => amount,
+        CashTake::CodUnpaid => return Err(COD_UNPAID_CASH.into()),
+        CashTake::NoCash => return Err(NO_CASH.into()),
+        CashTake::TooLarge => return Err(BALANCE_OVERFLOW.into()),
+    };
     let zeroed = sqlx::query(
         "UPDATE sgw_gate_mail SET cash = 0 \
          WHERE mail_id = $1 AND character_id = $2 AND cash > 0 AND (flags & $3) = 0",

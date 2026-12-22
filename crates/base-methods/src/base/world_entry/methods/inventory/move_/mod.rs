@@ -25,6 +25,7 @@ use tracing::Instrument;
 
 use super::super::super::super::resources::{bag_max_slots, bag_min_slot};
 use super::super::super::super::ConnectedClientState;
+use super::stack_kernel::{resolve_quantity, slot_in_bag, ItemStack, MoveQuantity};
 use crate::base::session_identity::identity_for_entity;
 use crate::cell::messages::BaseToCellMsg;
 use container_policy::{container_refusal, refuse_move, MoveEnd};
@@ -58,6 +59,30 @@ struct Occupant {
     bound: bool,
     durability: i32,
     charges: i32,
+}
+
+impl From<&InventoryInstanceRow> for ItemStack {
+    fn from(row: &InventoryInstanceRow) -> Self {
+        Self {
+            type_id: row.type_id,
+            count: row.stack_size,
+            bound: row.bound,
+            durability: row.durability,
+            charges: row.charges,
+        }
+    }
+}
+
+impl From<&Occupant> for ItemStack {
+    fn from(row: &Occupant) -> Self {
+        Self {
+            type_id: row.type_id,
+            count: row.stack_size,
+            bound: row.bound,
+            durability: row.durability,
+            charges: row.charges,
+        }
+    }
 }
 
 /// One `moveItem` request, as the cell forwarded it.
@@ -274,8 +299,7 @@ async fn move_item(req: MoveRequest, vault: &VaultAccess, ctx: &MoveCtx<'_>) {
     // once we've read the row inside the tx.
     // The vault's upper bound is the player's own `bank_slots` (at most the
     // ceiling), checked in the transaction so the refusal is visible.
-    let over_ceiling = target_slot_id >= max_slots && target_container_id != INV_BANK;
-    if target_container_id <= 0 || target_slot_id < min_slot || over_ceiling {
+    if !slot_in_bag(target_container_id, target_slot_id, min_slot, max_slots) {
         let who = identity_for_entity(ctx.connected, ctx.entity_to_addr, req.entity_id);
         tracing::warn!(
             target: "inventory",
@@ -450,13 +474,7 @@ async fn locked_move(
     // for drag-to-equip / drag-to-bag — see the deferred-validation
     // note in `move_item`). Any non-positive value is treated as
     // "move the whole stack."
-    let quantity = if req.quantity <= 0 {
-        source.stack_size
-    } else {
-        req.quantity
-    };
-
-    if quantity > source.stack_size {
+    let MoveQuantity::Take(quantity) = resolve_quantity(req.quantity, source.stack_size) else {
         let _ = tx.rollback().await;
         let who = identity_for_entity(ctx.connected, ctx.entity_to_addr, req.entity_id);
         tracing::warn!(
@@ -471,12 +489,12 @@ async fn locked_move(
             item_name = cimmeria_names::book().item(source.type_id),
             source_container_id = source.container_id,
             source_container_name = cimmeria_names::book().container(source.container_id),
-            quantity,
+            quantity = req.quantity,
             stack_size = source.stack_size,
             "MoveInventoryItem: requested quantity exceeds stack — rejecting"
         );
         return;
-    }
+    };
 
     if source.container_id == target_container_id && source.slot_id == target_slot_id {
         let _ = tx.rollback().await;

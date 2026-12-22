@@ -21,13 +21,14 @@
 //! is no cell state. If that handler ever grows behaviour, this path needs
 //! the payload too.
 
-use cimmeria_entity::inventory::{INV_BANK, INV_BUYBACK, INV_COMMAND_BANK, INV_CRAFTING, INV_MAIN};
+use cimmeria_entity::inventory::{INV_CRAFTING, INV_MAIN};
 use sqlx::PgConnection;
 
 use super::attachment::{
     AttachmentRefusal, ItemRequest, ITEM_BOUND, ITEM_IN_BUYBACK, ITEM_IN_VAULT, ITEM_NOT_FOUND,
     ITEM_NOT_IN_MAIN_BAG, ITEM_QUANTITY_EXCEEDS_STACK, NOT_ENOUGH_CASH,
 };
+use super::escrow_kernel::{self, SourceVerdict};
 use crate::base::inventory_locks::take_inventory_locks;
 
 /// The sender's item row, locked `FOR UPDATE`.
@@ -78,19 +79,20 @@ pub(super) fn check_source(
     quantity: i32,
 ) -> Result<&SourceItem, AttachmentRefusal> {
     let source = source.ok_or(ITEM_NOT_FOUND)?;
-    match source.container_id {
-        c if MAILABLE_CONTAINERS.contains(&c) => {}
-        INV_BANK..=INV_COMMAND_BANK => return Err(ITEM_IN_VAULT),
-        INV_BUYBACK => return Err(ITEM_IN_BUYBACK),
-        _ => return Err(ITEM_NOT_IN_MAIN_BAG),
+    let verdict = escrow_kernel::source_verdict(
+        source.container_id,
+        source.bound,
+        source.stack_size,
+        quantity,
+    );
+    match verdict {
+        SourceVerdict::Mailable => Ok(source),
+        SourceVerdict::InVault => Err(ITEM_IN_VAULT),
+        SourceVerdict::InBuyback => Err(ITEM_IN_BUYBACK),
+        SourceVerdict::NotInCarriedBag => Err(ITEM_NOT_IN_MAIN_BAG),
+        SourceVerdict::Bound => Err(ITEM_BOUND),
+        SourceVerdict::ExceedsStack => Err(ITEM_QUANTITY_EXCEEDS_STACK),
     }
-    if source.bound {
-        return Err(ITEM_BOUND);
-    }
-    if quantity > source.stack_size {
-        return Err(ITEM_QUANTITY_EXCEEDS_STACK);
-    }
-    Ok(source)
 }
 
 /// The sender's balance before and after a debit.
@@ -182,8 +184,11 @@ pub(in super::super) async fn escrow_item(
     quantity: i32,
     now: i32,
 ) -> Result<EscrowedItem, sqlx::Error> {
-    let whole = quantity == source.stack_size;
-    let escrow_item_id: i32 = if whole {
+    let Some(split) = escrow_kernel::split_for_escrow(source.stack_size, quantity) else {
+        // `check_source` and the validation refuse these before the move.
+        return Err(sqlx::Error::RowNotFound);
+    };
+    let escrow_item_id: i32 = if split.kept() == 0 {
         let id: i32 = sqlx::query_scalar(ESCROW_WHOLE_ROW_SQL)
             .bind(mail_id)
             .bind(sender_id)
@@ -209,7 +214,7 @@ pub(in super::super) async fn escrow_item(
             "UPDATE sgw_inventory SET stack_size = stack_size - $1 \
              WHERE character_id = $2 AND item_id = $3 AND stack_size > $1",
         )
-        .bind(quantity)
+        .bind(split.escrowed())
         .bind(sender_id)
         .bind(source.item_id)
         .execute(&mut *conn)
@@ -223,7 +228,7 @@ pub(in super::super) async fn escrow_item(
             .bind(sender_id)
             .bind(source.item_id)
             .bind(now)
-            .bind(quantity)
+            .bind(split.escrowed())
             .fetch_one(&mut *conn)
             .await?
     };
@@ -231,8 +236,8 @@ pub(in super::super) async fn escrow_item(
         escrow_item_id,
         source_item_id: source.item_id,
         type_id: source.type_id,
-        quantity,
+        quantity: split.escrowed(),
         stack_before: source.stack_size,
-        stack_after: source.stack_size - quantity,
+        stack_after: split.kept(),
     })
 }

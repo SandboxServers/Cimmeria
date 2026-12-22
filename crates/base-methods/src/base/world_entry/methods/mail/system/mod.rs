@@ -54,6 +54,7 @@ use cimmeria_entity::organization::org_text::{self, TextField};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::notify::{notify_delivered, Delivery};
+use super::send::escrow_kernel::{system_cash_verdict, SystemCashVerdict};
 use crate::base::feedback::FeedbackCtx;
 
 pub(super) use write::{write_mail, MailHeader};
@@ -66,7 +67,8 @@ pub const SYSTEM_SOURCE_CHARACTER_ID: i32 = 0;
 /// Containers whose rows the server holds on a player's behalf, so a system
 /// mail may move them without the player's allowlist. Only the auction
 /// container today: an item listed on the Black Market sits there, and no
-/// player move reaches it.
+/// player move reaches it. `escrow_kernel.pf` applies the rule; a test holds
+/// the two equal.
 pub const SERVER_HELD_CONTAINERS: &[i32] = &[INV_AUCTION];
 
 /// One system mail.
@@ -374,11 +376,10 @@ pub(super) fn validate(mail: &SystemMail) -> Result<(), SystemMailError> {
             reason: e.reason(),
         })?;
     }
-    if mail.cash < 0 {
-        return Err(SystemMailError::NegativeCash);
-    }
-    if mail.cash > i64::from(i32::MAX) {
-        return Err(SystemMailError::CashTooLarge);
+    match system_cash_verdict(mail.cash) {
+        SystemCashVerdict::Payable => {}
+        SystemCashVerdict::Negative => return Err(SystemMailError::NegativeCash),
+        SystemCashVerdict::TooLarge => return Err(SystemMailError::CashTooLarge),
     }
     if let SystemItem::Minted { qty, .. } = mail.item {
         if qty < 1 {

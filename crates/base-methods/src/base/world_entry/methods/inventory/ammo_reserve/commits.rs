@@ -13,6 +13,7 @@ use cimmeria_entity::inventory::{INV_BANDOLIER, INV_CRAFTING, INV_MAIN};
 use cimmeria_entity::known_names;
 use sqlx::{PgPool, Postgres, Transaction};
 
+use super::reserve_kernel::{clip_room, settle_switch, ClipRoom, ClipSwitch};
 use super::{draw, return_rounds, AmmoDraw, AmmoReturn};
 use crate::base::inventory_locks::take_inventory_locks;
 use crate::cell::messages::ReserveRefusal;
@@ -130,8 +131,10 @@ pub async fn commit_reload_draw(
             "reload draw: the cell's clip differs from the weapon row; the row wins"
         );
     }
-    let clip_before = row_ammo.clamp(0, clip_size.max(0));
-    let requested = clip_size - clip_before;
+    let ClipRoom {
+        loaded: clip_before,
+        room: requested,
+    } = clip_room(clip_size, row_ammo);
     if requested <= 0 {
         tx.rollback().await?;
         return Ok(Ok(DrawCommit {
@@ -195,12 +198,11 @@ pub async fn commit_switch_return(
     }
     let rounds = row.ammo.max(0);
     let ret = return_rounds(&mut tx, player_id, from_ammo_type, rounds).await?;
-    let switched = ret.remainder == 0;
-    let (ammo, cur_type) = if switched {
-        (0, to_ammo_type)
-    } else {
-        (ret.remainder, from_ammo_type)
-    };
+    let ClipSwitch {
+        switched,
+        rounds: ammo,
+        ammo_type: cur_type,
+    } = settle_switch(ret.remainder, from_ammo_type, to_ammo_type);
     if write_weapon(&mut tx, instance_id, ammo, cur_type).await? != 1 {
         tx.rollback().await?;
         return Ok(Err(ReserveRefusal::WeaponChanged));

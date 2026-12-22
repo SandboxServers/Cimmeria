@@ -1,0 +1,388 @@
+{
+  "enums": {
+    "AttachmentVerdict": {
+      "hash": "cf70c829ab64f7b804df30eaecf8a79ae934e1a028a2c956d86b3d4f9e60ba84",
+      "variants": [
+        {
+          "name": "TextOnly",
+          "payload": []
+        },
+        {
+          "name": "NegativeCash",
+          "payload": []
+        },
+        {
+          "name": "QuantityWithoutItem",
+          "payload": []
+        },
+        {
+          "name": "InvalidQuantity",
+          "payload": []
+        },
+        {
+          "name": "CodWithoutItem",
+          "payload": []
+        },
+        {
+          "name": "CodWithoutPrice",
+          "payload": []
+        },
+        {
+          "name": "Attached",
+          "payload": []
+        }
+      ]
+    },
+    "RecipientVerdict": {
+      "hash": "fcb81a74ac2a0b5831074d3b741dad52f8e3b2b04c1088e044561af671e6bc7e",
+      "variants": [
+        {
+          "name": "Deliver",
+          "payload": []
+        },
+        {
+          "name": "Gone",
+          "payload": []
+        },
+        {
+          "name": "Ignoring",
+          "payload": []
+        },
+        {
+          "name": "MailboxFull",
+          "payload": []
+        }
+      ]
+    },
+    "ServerHeldVerdict": {
+      "hash": "340ee219d842f96f5b4c2f59735e8f0c32aff9715a85f7b5ba5441e5d409d57b",
+      "variants": [
+        {
+          "name": "Movable",
+          "payload": []
+        },
+        {
+          "name": "WrongOwner",
+          "payload": []
+        },
+        {
+          "name": "NotServerHeld",
+          "payload": []
+        },
+        {
+          "name": "BoundToOwner",
+          "payload": []
+        }
+      ]
+    },
+    "SourceVerdict": {
+      "hash": "6956e46df78114ee2097784a0bed2976233b7beba09eef41f3f33d459977c18d",
+      "variants": [
+        {
+          "name": "Mailable",
+          "payload": []
+        },
+        {
+          "name": "InVault",
+          "payload": []
+        },
+        {
+          "name": "InBuyback",
+          "payload": []
+        },
+        {
+          "name": "NotInCarriedBag",
+          "payload": []
+        },
+        {
+          "name": "Bound",
+          "payload": []
+        },
+        {
+          "name": "ExceedsStack",
+          "payload": []
+        }
+      ]
+    },
+    "SystemCashVerdict": {
+      "hash": "b63e25fe06a75653efb7f8471ecb31e033e9127b6ecebb835aafb25679301ba5",
+      "variants": [
+        {
+          "name": "Payable",
+          "payload": []
+        },
+        {
+          "name": "Negative",
+          "payload": []
+        },
+        {
+          "name": "TooLarge",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "attachment_verdict": {
+      "ensures": [
+        "(result matches AttachmentVerdict::TextOnly) == (cash == 0 && !cod && item_id == 0 && quantity == 0)",
+        "(result matches AttachmentVerdict::NegativeCash) == (cash < 0)",
+        "(result matches AttachmentVerdict::QuantityWithoutItem) == (cash >= 0 && item_id == 0 && quantity != 0)",
+        "(result matches AttachmentVerdict::InvalidQuantity) == (cash >= 0 && item_id != 0 && quantity <= 0)",
+        "(result matches AttachmentVerdict::CodWithoutItem) == (cash >= 0 && cod && item_id == 0 && quantity == 0)",
+        "(result matches AttachmentVerdict::CodWithoutPrice) == (cash == 0 && cod && item_id != 0 && quantity > 0)",
+        "result matches AttachmentVerdict::Attached ==> cash >= 0 && (item_id != 0 ==> quantity > 0) && (item_id == 0 ==> quantity == 0)",
+        "result matches AttachmentVerdict::Attached ==> cod ==> item_id != 0 && cash > 0",
+        "result matches AttachmentVerdict::Attached ==> cash > 0 || item_id != 0"
+      ],
+      "hash": "7d5c462a38f40bf954f0418acac6fa704f28ccc8b37c101af67e9545d81b967b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "item_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "quantity",
+            "type": "i32"
+          }
+        ],
+        "returns": "AttachmentVerdict"
+      }
+    },
+    "mint_stack_limit": {
+      "ensures": [
+        "result >= 1",
+        "max_stack_size >= 1 ==> result == max_stack_size",
+        "max_stack_size < 1 ==> result == 1"
+      ],
+      "hash": "56277aeb6e0c2b7d449887cffc5c8cade3ae39fb57a14b99d8c4bd8f3c54352c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "max_stack_size",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "recipient_verdict": {
+      "ensures": [
+        "(result matches RecipientVerdict::Gone) == !exists_now",
+        "(result matches RecipientVerdict::Ignoring) == (exists_now && ignores_sender)",
+        "(result matches RecipientVerdict::MailboxFull) == (exists_now && !ignores_sender && open_mail >= 100)",
+        "(result matches RecipientVerdict::Deliver) == (exists_now && !ignores_sender && open_mail < 100)"
+      ],
+      "hash": "ea0f7985cb54ad28545facb66658646af648219f78a295ad57c9709aed0c54ef",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "exists_now",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "ignores_sender",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "open_mail",
+            "type": "i64"
+          }
+        ],
+        "returns": "RecipientVerdict"
+      }
+    },
+    "sender_cost": {
+      "ensures": [
+        "result >= 25",
+        "cod || cash <= 0 ==> result == 25",
+        "!cod && cash > 0 ==> result == 25 + cash"
+      ],
+      "hash": "27f67176f9fa148790a8ae9168b80f423bd15f963f8d58c18bb7470e089ac5a1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cod",
+            "type": "bool"
+          }
+        ],
+        "returns": "i64"
+      }
+    },
+    "server_held_verdict": {
+      "ensures": [
+        "(result matches ServerHeldVerdict::WrongOwner) == (owner != expected_owner)",
+        "(result matches ServerHeldVerdict::NotServerHeld) == (owner == expected_owner && container_id != 18)",
+        "(result matches ServerHeldVerdict::BoundToOwner) == (owner == expected_owner && container_id == 18 && bound && recipient != owner)",
+        "(result matches ServerHeldVerdict::Movable) == (owner == expected_owner && container_id == 18 && (!bound || recipient == owner))"
+      ],
+      "hash": "64311f971c14154957e9415b6ea2bb8c580300c341ca89ee7a46eb811e200e9a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "owner",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "expected_owner",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "bound",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "recipient",
+            "type": "i32"
+          }
+        ],
+        "returns": "ServerHeldVerdict"
+      }
+    },
+    "source_verdict": {
+      "ensures": [
+        "(result matches SourceVerdict::InVault) == (container_id >= 17 && container_id <= 20)",
+        "(result matches SourceVerdict::InBuyback) == (container_id == 16)",
+        "(result matches SourceVerdict::NotInCarriedBag) == (container_id != 1 && (container_id < 15 || container_id > 20))",
+        "(result matches SourceVerdict::Bound) == ((container_id == 1 || container_id == 15) && bound)",
+        "(result matches SourceVerdict::ExceedsStack) == ((container_id == 1 || container_id == 15) && !bound && quantity > stack)",
+        "(result matches SourceVerdict::Mailable) == ((container_id == 1 || container_id == 15) && !bound && quantity <= stack)"
+      ],
+      "hash": "8f9140b6f51a841d44c847d62f5fa89567365df14c0d3ad33f4b275aa37c756d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "bound",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "quantity",
+            "type": "i32"
+          }
+        ],
+        "returns": "SourceVerdict"
+      }
+    },
+    "split_for_escrow": {
+      "ensures": [
+        "(result matches Some(_)) == (quantity > 0 && quantity <= stack)",
+        "result matches Some(split) ==> split.escrowed == quantity && split.escrowed + split.kept == stack"
+      ],
+      "hash": "d852ba6cd2815081945bd1ced3a418989de20282793e064f0476894853dd1f85",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "quantity",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<EscrowSplit>"
+      }
+    },
+    "system_cash_verdict": {
+      "ensures": [
+        "(result matches SystemCashVerdict::Negative) == (cash < 0)",
+        "(result matches SystemCashVerdict::TooLarge) == (cash > 2147483647)",
+        "(result matches SystemCashVerdict::Payable) == (cash >= 0 && cash <= 2147483647)"
+      ],
+      "hash": "797f2e87590538b9af66e965486b8c8ecc1c5e4659020d8d2e6785c155418956",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cash",
+            "type": "i64"
+          }
+        ],
+        "returns": "SystemCashVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "EscrowSplit": {
+      "fields": [
+        {
+          "name": "escrowed",
+          "type": "i32"
+        },
+        {
+          "name": "kept",
+          "type": "i32"
+        }
+      ],
+      "hash": "10e9251efc7ee0182ef61e12e1e9175e716f80241a7d8e2e97f0272226badcf6",
+      "invariant": "escrowed > 0 && kept >= 0"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

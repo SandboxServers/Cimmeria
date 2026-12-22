@@ -2,6 +2,7 @@
 //! `lootItem(index)` cell method — and, in [`restore`], putting an item back
 //! on its corpse when the base refuses the grant.
 
+use cimmeria_cell_world::cell::ownership::loot_kernel::{after_take, AfterTake};
 use tokio::sync::mpsc;
 
 use crate::cell::messages::{CellToBaseMsg, LootGrantSource};
@@ -346,13 +347,18 @@ pub async fn handle_loot_item(
         }
     }
 
-    // Check if loot is now empty
-    let loot_empty = space_mgr.loot_view(target_eid, Some(player_id)).is_empty();
+    // What is left, for this looter and for anyone.
+    let sees_items = !space_mgr.loot_view(target_eid, Some(player_id)).is_empty();
     let is_container = space_mgr
         .get_entity(target_eid)
         .is_some_and(|e| e.is_loot_container);
 
-    if loot_empty && is_container {
+    let next = after_take(
+        sees_items,
+        is_container,
+        space_mgr.corpse_loot_remaining(target_eid),
+    );
+    if next == AfterTake::SpendRoll {
         // A live container keeps its interaction flags: its cursor is the
         // template's, not a death-time loot bit. Only this looter's roll is
         // spent; other players' rolls stay where they are.
@@ -367,14 +373,14 @@ pub async fn handle_loot_item(
             player_name = space_mgr.player_identity(entity_id).player_name,
             "container loot taken -- roll spent"
         );
-    } else if loot_empty && space_mgr.corpse_loot_remaining(target_eid) {
+    } else if next == AfterTake::CloseWindow {
         // Items remain for others (NM-O03g): close this looter's window and keep
         // the loot bit, so the others can still open the corpse.
         send_loot_display(entity_id, target_eid as i32, 0, tx, space_mgr).await;
         if let Some(player) = space_mgr.get_entity_mut(entity_id) {
             player.looting_entity = None;
         }
-    } else if loot_empty {
+    } else if next == AfterTake::CorpseEmpty {
         // Clear ONLY the loot bit; preserve other interaction flags (quest tags,
         // mission interactions, etc.) so the corpse retains any content state set
         // pre-death. Mirrors python `Lootable.py:204`:

@@ -9,6 +9,7 @@ use tokio::sync::mpsc;
 
 use super::super::super::super::ConnectedClientState;
 use super::super::inventory::core::send_full_inventory_update;
+use super::super::inventory::stack_kernel::take_from_stack;
 use super::helpers::send_cash_changed_to_client;
 use super::purchase_helpers::normalize_item_quantities;
 use super::serializers::reserve_free_inventory_slots;
@@ -280,7 +281,7 @@ pub async fn handle_buyback_vendor_items(
         // price. Full-move clears it to 0 (item is back in main inventory). Partial-move
         // inserts the moved portion with flags=0 but leaves the remaining buyback row's
         // flags untouched so the remainder can still be bought back at the original price.
-        let result = if *quantity >= row.stack_size {
+        let result = if take_from_stack(row.stack_size, *quantity).left == 0 {
             sqlx::query(
                 "UPDATE sgw_inventory \
                  SET container_id = $1, slot_id = $2, flags = 0 \

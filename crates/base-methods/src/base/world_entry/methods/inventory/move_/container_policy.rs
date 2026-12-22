@@ -10,55 +10,24 @@
 //! `Yes`: 1 (main), 2 (mission), 3 (bandolier), 4-14 (equipment) and 15
 //! (crafting, which the crafting flow needs in both directions with 1).
 //! Everything else is refused, and unknown ids are refused by default, so a
-//! future container never becomes movable by accident.
+//! future container never becomes movable by accident. The list itself is
+//! `player_movable` in `inventory/stack_kernel.pf`.
 
 use cimmeria_entity::known_names;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
-use cimmeria_entity::inventory::{
-    INV_ARTIFACT2, INV_AUCTION, INV_BANK, INV_BUYBACK, INV_COMMAND_BANK, INV_CRAFTING, INV_MAIN,
-    INV_TEAM_BANK,
-};
 use cimmeria_mercury::transport::Transport;
 use sqlx::PgPool;
 
 use cimmeria_wire::cell::vault::VaultAccess;
 
 use super::super::core::send_inventory_item_update_via;
+use super::super::stack_kernel::{player_movable, Movable};
 use super::bank_rules::{vault_session_refusal, MoveRefusal};
 use crate::base::feedback::{send_feedback_line, FeedbackCtx};
 use crate::base::ConnectedClientState;
-
-/// Whether a player may move an item into or out of a container.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Movable {
-    /// Always movable.
-    Yes,
-    /// Never movable by the player. The container is owned by a service
-    /// (vendor buyback, auction escrow, org vaults) that moves items itself.
-    No,
-    /// Movable only while the player has a vault session open and, at a
-    /// Banker, stands within the interact distance of it: the cell's
-    /// [`VaultAccess`] verdict on the move (BV-03).
-    VaultSession,
-}
-
-/// The allowlist. See the module docs.
-pub(crate) fn player_movable(container_id: i32) -> Movable {
-    match container_id {
-        // 1 main, 2 mission, 3 bandolier, 4-14 equipment, 15 crafting.
-        INV_MAIN..=INV_ARTIFACT2 | INV_CRAFTING => Movable::Yes,
-        // Buyback leaves only through `buybackItems`, which charges.
-        INV_BUYBACK => Movable::No,
-        INV_BANK => Movable::VaultSession,
-        // Auction escrow and the Team and Command vaults: refused until
-        // their own waves.
-        INV_AUCTION | INV_TEAM_BANK | INV_COMMAND_BANK => Movable::No,
-        _ => Movable::No,
-    }
-}
 
 /// May the player use or remove an item sitting in `container_id`
 /// (`useItem`, `removeItem`, content `RemoveItem`, `gmRemoveItem`)? The
@@ -508,6 +477,7 @@ where
 mod tests {
     use super::*;
     use cimmeria_entity::cell_entity::VaultScope;
+    use cimmeria_entity::inventory::{INV_BANK, INV_BUYBACK, INV_CRAFTING, INV_MAIN};
 
     /// Pins the allowlist per container. A change here changes what a
     /// player can drag where, so it must be deliberate.

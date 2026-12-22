@@ -10,8 +10,8 @@ use cimmeria_base_session::base::organization::handlers::{broadcast_to_org_excep
 use super::super::super::core::{
     org_vault_update_args, send_on_remove_item, send_org_vault_items_via, OrgVaultSend,
 };
+use super::super::super::stack_kernel::MoveShape;
 use super::super::after_commit::{after_commit, AppliedMove};
-use super::super::bank_rules::MoveShape;
 use super::super::MoveCtx;
 use super::apply::{Applied, Plan};
 use super::{Direction, Side};
@@ -34,7 +34,7 @@ impl Accepted {
     /// slot; otherwise the write (`split`, `merge`, `swap`). The same labels
     /// as the personal vault's `move_accepted`.
     pub(super) fn kind(&self) -> &'static str {
-        match self.plan.shape {
+        match self.plan.write.shape {
             MoveShape::Split => "split",
             MoveShape::Merge => "merge",
             MoveShape::Swap => "swap",
@@ -45,15 +45,9 @@ impl Accepted {
     /// `(source_before, source_after, target_before, target_after)`.
     fn stacks(&self) -> (i32, i32, i32, i32) {
         let src = self.plan.source.stack_size;
-        let q = self.plan.quantity;
         let occ = self.plan.occupant.map_or(0, |o| o.stack_size);
-        let (src_after, dst_after) = match self.plan.shape {
-            MoveShape::Whole => (0, src),
-            MoveShape::Split => (src - q, q),
-            MoveShape::Merge => (src - q, occ + q),
-            MoveShape::Swap => (occ, src),
-        };
-        (src, src_after, occ, dst_after)
+        let write = self.plan.write;
+        (src, write.source_after, occ, write.target_after)
     }
 
     /// The vault rows the client must be sent after the commit.
@@ -62,14 +56,14 @@ impl Accepted {
         let occ = p.occupant.map(|o| o.item_id);
         let mut ids = Vec::new();
         if p.target_side == Side::Vault {
-            match p.shape {
+            match p.write.shape {
                 MoveShape::Whole | MoveShape::Swap => ids.push(p.item_id),
                 MoveShape::Split => ids.extend(self.applied.new_item_id),
                 MoveShape::Merge => ids.extend(occ),
             }
         }
         if p.source_side == Side::Vault {
-            match p.shape {
+            match p.write.shape {
                 MoveShape::Split => ids.push(p.item_id),
                 MoveShape::Merge if !self.applied.source_deleted => ids.push(p.item_id),
                 MoveShape::Swap => ids.extend(occ),
@@ -86,7 +80,7 @@ impl Accepted {
     fn left_vault(&self) -> Vec<i32> {
         let p = &self.plan;
         let occ = p.occupant.map(|o| o.item_id);
-        match (p.source_side, p.target_side, p.shape) {
+        match (p.source_side, p.target_side, p.write.shape) {
             (Side::Vault, Side::Carried, MoveShape::Whole | MoveShape::Swap) => vec![p.item_id],
             (Side::Vault, _, MoveShape::Merge) if self.applied.source_deleted => vec![p.item_id],
             (Side::Carried, Side::Vault, MoveShape::Swap) => occ.into_iter().collect(),
@@ -233,7 +227,7 @@ pub(super) async fn after_org_commit(
     }
     // The carried end changed: the player's own resync, the cell's
     // notification, the bandolier and the appearance, as for any move.
-    let applied_item_id = match (p.target_side, p.shape) {
+    let applied_item_id = match (p.target_side, p.write.shape) {
         (Side::Carried, MoveShape::Split) => a.applied.new_item_id.unwrap_or(p.item_id),
         _ => p.item_id,
     };
@@ -246,7 +240,7 @@ pub(super) async fn after_org_commit(
             type_id: p.source.type_id,
             source_container_id: p.source.container_id,
             target_container_id: p.target_container_id,
-            swapped_item_id: match p.shape {
+            swapped_item_id: match p.write.shape {
                 MoveShape::Swap => p.occupant.map(|o| o.item_id),
                 _ => None,
             },

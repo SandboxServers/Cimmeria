@@ -9,6 +9,7 @@ use super::claim::{
     answer_failure, debit, lock_escrow, lock_mail, lock_players, unix_now, Balance, Op, OpError,
     Refusal, NOT_FOUND,
 };
+use super::claim_kernel::{cod_is_payable, cod_settlement, CodSettlement};
 use super::expiry::expires_at;
 use super::headers::refresh_one;
 use super::notify::{notify_delivered, Delivery};
@@ -112,7 +113,7 @@ pub(super) async fn pay_cod_tx(
     let mail = lock_mail(&mut tx, player_id, mail_id)
         .await?
         .ok_or(NOT_FOUND)?;
-    if !mail.cod() || mail.cash <= 0 {
+    if !cod_is_payable(mail.cod(), mail.cash) {
         return Err(NOT_COD.into());
     }
     // Escrow before player rows (the lock order in `claim`).
@@ -129,7 +130,23 @@ pub(super) async fn pay_cod_tx(
             live = Some((sender_id, payer.player_name));
         }
     }
-    let Some((sender_id, payer_name)) = live else {
+    // A paid COD can no longer be returned, so paying for an item no take
+    // can deliver would leave the payer with neither item nor naquadah. Only
+    // read when there is a sender to pay for it.
+    let item_has_bag = match (&live, item) {
+        (Some(_), Some(item)) => carried_bag(&mut tx, item.type_id).await?.is_some(),
+        _ => false,
+    };
+    let settlement = cod_settlement(
+        mail.cod(),
+        mail.cash,
+        live.is_some(),
+        item.is_some(),
+        item_has_bag,
+    );
+    let (Some((sender_id, payer_name)), false) =
+        (live, settlement == CodSettlement::CancelSenderGone)
+    else {
         clear_cod(&mut tx, player_id, mail_id, mail.cash, false, now).await?;
         tx.commit().await?;
         return Ok(CodOutcome::CancelledSenderGone {
@@ -137,13 +154,15 @@ pub(super) async fn pay_cod_tx(
             sender_name: mail.sender_name,
         });
     };
-    let item = item.ok_or(COD_WITHOUT_ITEM)?;
-    // A paid COD can no longer be returned, so paying for an item no take
-    // can deliver would leave the payer with neither item nor naquadah.
-    if carried_bag(&mut tx, item.type_id).await?.is_none() {
-        return Err(COD_NO_CARRIED_BAG.into());
-    }
-    let price = i32::try_from(mail.cash).map_err(|_| NOT_ENOUGH_CASH)?;
+    let price = match settlement {
+        CodSettlement::Charge(price) => price,
+        // The first is the check above, the second the branch above.
+        CodSettlement::NotCod | CodSettlement::CancelSenderGone => return Err(NOT_COD.into()),
+        CodSettlement::NoItem => return Err(COD_WITHOUT_ITEM.into()),
+        CodSettlement::NoCarriedBag => return Err(COD_NO_CARRIED_BAG.into()),
+        // More than any balance can hold.
+        CodSettlement::TooExpensive => return Err(NOT_ENOUGH_CASH.into()),
+    };
     let balance = debit(&mut tx, player_id, price)
         .await?
         .ok_or(NOT_ENOUGH_CASH)?;

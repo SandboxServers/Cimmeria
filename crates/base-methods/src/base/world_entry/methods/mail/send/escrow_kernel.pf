@@ -1,0 +1,215 @@
+// Verified rules for what goes into a gate-mail: which attachments are valid,
+// what the sender pays, which bags an item may leave, how a stack splits
+// between the sender and the mail, and what a server mail may carry.
+// Container ids and the postage are written here and tested against the Rust
+// constants.
+
+/// What the attachment fields of a send ask for, or the first reason they are
+/// refused. The refusals are checked in the order declared.
+pub enum AttachmentVerdict {
+    TextOnly,
+    NegativeCash,
+    QuantityWithoutItem,
+    InvalidQuantity,
+    CodWithoutItem,
+    CodWithoutPrice,
+    Attached,
+}
+
+/// Checks the attachment fields. An accepted attachment never carries negative
+/// cash, an item always has a positive quantity, and a COD always has both an
+/// item and a price above zero.
+pub pure fn attachment_verdict(cash: i32, cod: bool, item_id: i32, quantity: i32) -> AttachmentVerdict
+    ensures (result matches TextOnly) == (cash == 0 && !cod && item_id == 0 && quantity == 0)
+    ensures (result matches NegativeCash) == (cash < 0)
+    ensures (result matches QuantityWithoutItem) == (cash >= 0 && item_id == 0 && quantity != 0)
+    ensures (result matches InvalidQuantity) == (cash >= 0 && item_id != 0 && quantity <= 0)
+    ensures (result matches CodWithoutItem) == (cash >= 0 && cod && item_id == 0 && quantity == 0)
+    ensures (result matches CodWithoutPrice) == (cash == 0 && cod && item_id != 0 && quantity > 0)
+    ensures result matches Attached ==> cash >= 0 && (item_id != 0 ==> quantity > 0) && (item_id == 0 ==> quantity == 0)
+    ensures result matches Attached ==> cod ==> item_id != 0 && cash > 0
+    ensures result matches Attached ==> cash > 0 || item_id != 0
+{
+    if cash == 0 && !cod && item_id == 0 && quantity == 0 {
+        return TextOnly;
+    }
+    if cash < 0 {
+        return NegativeCash;
+    }
+    if item_id == 0 && quantity != 0 {
+        return QuantityWithoutItem;
+    }
+    if item_id != 0 && quantity <= 0 {
+        return InvalidQuantity;
+    }
+    if cod && item_id == 0 {
+        return CodWithoutItem;
+    }
+    if cod && cash <= 0 {
+        return CodWithoutPrice;
+    }
+    Attached
+}
+
+/// What the sender pays now: 25 postage, plus the cash when it is a gift. A
+/// COD price is the recipient's to pay, so it is not charged here. Negative
+/// cash never lowers the cost.
+pub pure fn sender_cost(cash: i32, cod: bool) -> i64
+    ensures result >= 25
+    ensures cod || cash <= 0 ==> result == 25
+    ensures !cod && cash > 0 ==> result == 25 + cash
+{
+    if cod || cash <= 0 {
+        25
+    } else {
+        25 + i64_from(cash)
+    }
+}
+
+/// Whether an item row may be mailed, or the first reason it may not. The
+/// container is judged before the binding, and the binding before the stack.
+pub enum SourceVerdict {
+    Mailable,
+    InVault,
+    InBuyback,
+    NotInCarriedBag,
+    Bound,
+    ExceedsStack,
+}
+
+/// Only an unbound item in the main bag (1) or the crafting bag (15) leaves by
+/// mail, and never more of it than its stack holds. The vaults and the auction
+/// escrow are 17 to 20; vendor buyback is 16.
+pub pure fn source_verdict(container_id: i32, bound: bool, stack: i32, quantity: i32) -> SourceVerdict
+    ensures (result matches InVault) == (container_id >= 17 && container_id <= 20)
+    ensures (result matches InBuyback) == (container_id == 16)
+    ensures (result matches NotInCarriedBag) == (container_id != 1 && (container_id < 15 || container_id > 20))
+    ensures (result matches Bound) == ((container_id == 1 || container_id == 15) && bound)
+    ensures (result matches ExceedsStack) == ((container_id == 1 || container_id == 15) && !bound && quantity > stack)
+    ensures (result matches Mailable) == ((container_id == 1 || container_id == 15) && !bound && quantity <= stack)
+{
+    if container_id != 1 && container_id != 15 {
+        if container_id >= 17 && container_id <= 20 {
+            return InVault;
+        }
+        if container_id == 16 {
+            return InBuyback;
+        }
+        return NotInCarriedBag;
+    }
+    if bound {
+        return Bound;
+    }
+    if quantity > stack {
+        return ExceedsStack;
+    }
+    Mailable
+}
+
+/// How a stack divides between the mail and the sender. Every unit is in
+/// exactly one of the two, and the mail always gets at least one.
+pub struct EscrowSplit {
+    escrowed: i32,
+    kept: i32,
+} invariant escrowed > 0 && kept >= 0
+
+/// Splits `quantity` off a stack. Nothing when the quantity is not between one
+/// and the whole stack. The whole row moves exactly when nothing is kept.
+pub pure fn split_for_escrow(stack: i32, quantity: i32) -> Option<EscrowSplit>
+    ensures (result matches Some(_)) == (quantity > 0 && quantity <= stack)
+    ensures result matches Some(split) ==> split.escrowed == quantity && split.escrowed + split.kept == stack
+{
+    if quantity <= 0 || quantity > stack {
+        return None;
+    }
+    Some(EscrowSplit { escrowed: quantity, kept: stack - quantity })
+}
+
+/// Whether a resolved recipient gets the mail, or the first reason they do not.
+pub enum RecipientVerdict {
+    Deliver,
+    Gone,
+    Ignoring,
+    MailboxFull,
+}
+
+/// A mailbox takes player mail while it holds fewer than 100 open messages. An
+/// ignored sender is told so even when the mailbox is also full.
+pub pure fn recipient_verdict(exists_now: bool, ignores_sender: bool, open_mail: i64) -> RecipientVerdict
+    ensures (result matches Gone) == !exists_now
+    ensures (result matches Ignoring) == (exists_now && ignores_sender)
+    ensures (result matches MailboxFull) == (exists_now && !ignores_sender && open_mail >= 100)
+    ensures (result matches Deliver) == (exists_now && !ignores_sender && open_mail < 100)
+{
+    if !exists_now {
+        return Gone;
+    }
+    if ignores_sender {
+        return Ignoring;
+    }
+    if open_mail >= 100 {
+        return MailboxFull;
+    }
+    Deliver
+}
+
+/// What is wrong with the cash of a server mail, if anything.
+pub enum SystemCashVerdict {
+    Payable,
+    Negative,
+    TooLarge,
+}
+
+/// A wallet is an `i32`, so a server mail may only carry what one can hold.
+pub pure fn system_cash_verdict(cash: i64) -> SystemCashVerdict
+    ensures (result matches Negative) == (cash < 0)
+    ensures (result matches TooLarge) == (cash > 2147483647)
+    ensures (result matches Payable) == (cash >= 0 && cash <= 2147483647)
+{
+    if cash < 0 {
+        return Negative;
+    }
+    if cash > 2147483647 {
+        return TooLarge;
+    }
+    Payable
+}
+
+/// The largest stack a server mail may mint of a type. A template with a stack
+/// size below one still holds one item.
+pub pure fn mint_stack_limit(max_stack_size: i32) -> i32
+    ensures result >= 1
+    ensures max_stack_size >= 1 ==> result == max_stack_size
+    ensures max_stack_size < 1 ==> result == 1
+{
+    if max_stack_size < 1 { 1 } else { max_stack_size }
+}
+
+/// Whether the server may mail a stored item row, or the first reason not.
+pub enum ServerHeldVerdict {
+    Movable,
+    WrongOwner,
+    NotServerHeld,
+    BoundToOwner,
+}
+
+/// The row must belong to the owner the caller named and sit in the auction
+/// container (18), the one bag the server holds for a player. A bound row only
+/// ever goes back to its owner.
+pub pure fn server_held_verdict(owner: i32, expected_owner: i32, container_id: i32, bound: bool, recipient: i32) -> ServerHeldVerdict
+    ensures (result matches WrongOwner) == (owner != expected_owner)
+    ensures (result matches NotServerHeld) == (owner == expected_owner && container_id != 18)
+    ensures (result matches BoundToOwner) == (owner == expected_owner && container_id == 18 && bound && recipient != owner)
+    ensures (result matches Movable) == (owner == expected_owner && container_id == 18 && (!bound || recipient == owner))
+{
+    if owner != expected_owner {
+        return WrongOwner;
+    }
+    if container_id != 18 {
+        return NotServerHeld;
+    }
+    if bound && recipient != owner {
+        return BoundToOwner;
+    }
+    Movable
+}

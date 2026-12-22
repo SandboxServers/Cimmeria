@@ -28,6 +28,9 @@
 pub mod ability_tree;
 pub mod crafting;
 pub mod item_placement;
+mod item_placement_kernel;
+#[cfg(test)]
+mod item_placement_kernel_tests;
 
 /// The cell-side catalogs, under the `cell::` path they had in
 /// `cimmeria-services`.

@@ -11,6 +11,8 @@ use cimmeria_entity::cell_entity::{LootItem, NpcInteractionType, PlayerIdentity}
 use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK};
 use tokio::sync::mpsc;
 
+use cimmeria_cell_world::cell::ownership::loot_kernel::{restore_verdict, RestoreVerdict};
+
 use crate::cell::messages::{CellToBaseMsg, GrantRefusal, LootGrantSource};
 use crate::cell::space_manager::SpaceManager;
 
@@ -49,22 +51,34 @@ pub(super) fn put_back(
     let corpse = space_mgr
         .get_entity_mut(source.corpse_id)
         .ok_or(RestoreMiss::CorpseGone)?;
-    if corpse.respawn_at != source.corpse_respawn_at
-        || corpse.template_id != source.corpse_template_id
-        || source.index >= corpse.next_loot_index
-    {
-        return Err(RestoreMiss::CorpseChanged);
-    }
+    let same_respawn = corpse.respawn_at == source.corpse_respawn_at;
+    let same_template = corpse.template_id == source.corpse_template_id;
+    let next_index = corpse.next_loot_index;
     let is_container = corpse.is_loot_container;
+    // Read only: the looter's roll is created below, once the item may go back.
+    let held = if is_container {
+        corpse.container_loot.get(&player_id)
+    } else {
+        Some(&corpse.loot)
+    };
+    let index_held = held.is_some_and(|l| l.iter().any(|li| li.index == source.index));
+    match restore_verdict(
+        same_respawn,
+        same_template,
+        source.index,
+        next_index,
+        index_held,
+    ) {
+        RestoreVerdict::PutBack => {}
+        RestoreVerdict::CorpseChanged => return Err(RestoreMiss::CorpseChanged),
+        RestoreVerdict::IndexTaken => return Err(RestoreMiss::IndexTaken),
+    }
     let list = if is_container {
         // The looter's roll may have been pruned when this was its last item.
         corpse.container_loot.entry(player_id).or_default()
     } else {
         &mut corpse.loot
     };
-    if list.iter().any(|li| li.index == source.index) {
-        return Err(RestoreMiss::IndexTaken);
-    }
     let at = list
         .iter()
         .position(|li| li.index > source.index)
