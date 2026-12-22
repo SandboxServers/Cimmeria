@@ -119,15 +119,22 @@ test('each stage passes its agent, model, turns and schema, and writes both file
 
 test('a record from another run, a changed data field, a missing one, an extra one and a stop verdict give BAD_HANDOFF', () => {
   const cases = [
-    { name: 'another run', stage: 'research', pick: () => ({ intake: chain({ run: RUN + 1 }).intake }) },
-    { name: 'a changed data field', stage: 'plan', pick: () => {
+    { name: 'another run', stage: 'research', detail: 'record.run is not this run', pick: () => ({ intake: chain({ run: RUN + 1 }).intake }) },
+    { name: 'a changed data field', stage: 'plan', detail: 'the refine record\'s hash for research does not match', pick: () => {
       const good = chain();
       const changed = chain({ researchData: { ...RESEARCH_DATA, summary: 'Changed.' } }).research;
       return { intake: good.intake, research: changed, refine: good.refine };
     } },
-    { name: 'a missing record', stage: 'plan', pick: () => { const c = chain(); return { intake: c.intake, research: c.research }; } },
-    { name: 'an extra record', stage: 'research', pick: () => { const c = chain(); return { intake: c.intake, research: c.research, refine: c.refine }; } },
-    { name: 'a stop verdict', stage: 'research', pick: () => ({ intake: chain().intake, research: chain({ researchVerdict: 'stop' }).research }) },
+    { name: 'a missing record', stage: 'plan', detail: 'the records are not the ones the stage reads', pick: () => { const c = chain(); return { intake: c.intake, research: c.research }; } },
+    { name: 'an extra record', stage: 'research', detail: 'the records are not the ones the stage reads', pick: () => { const c = chain(); return { intake: c.intake, research: c.research, refine: c.refine }; } },
+    { name: 'a stop verdict', stage: 'refine', detail: "the research record's verdict is not go", pick: () => {
+      const c = chain({ researchVerdict: 'stop' });
+      return { intake: c.intake, research: c.research };
+    } },
+    { name: 'another issue text', stage: 'refine', detail: "record.issue_hash is not the intake's", pick: () => {
+      const { intake } = chain();
+      return { intake, research: makeRecord({ stage: 'research', ...IDS, issue_hash: 'fedcba9876543210', from: [{ stage: 'intake', sha: recordSha(intake) }], verdict: 'go', data: RESEARCH_DATA }) };
+    } },
   ];
   for (const c of cases) {
     withScratch(({ out, workspace }) => {
@@ -135,6 +142,7 @@ test('a record from another run, a changed data field, a missing one, an extra o
       const got = withExecutor(fake.exec, () => runStage({ stage: c.stage, records: c.pick(), out, env: ENV, lane: LANE_ON, workspace }));
       assert.equal(got.state, 'stop', `${c.name}: state`);
       assert.equal(got.code, 'BAD_HANDOFF', `${c.name}: code`);
+      assert.equal(got.detail, c.detail, `${c.name}: detail`);
       assert.equal(fake.calls.length, 0, `${c.name}: no process started`);
     });
   }
