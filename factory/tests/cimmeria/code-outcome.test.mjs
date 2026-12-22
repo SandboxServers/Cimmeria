@@ -2,10 +2,10 @@
 // the feedback. The stub raw client records every call; nothing here reaches the network or gh.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync } from 'node:fs';
+import { mkdtempSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decide, finishRound, makeFeedback, stopNote } from '../../cimmeria/code/outcome.mjs';
+import { decide, finishRound, makeFeedback, readOptional, stopNote } from '../../cimmeria/code/outcome.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
 
@@ -129,8 +129,73 @@ test('feedback leaves out nits and keeps the end of the log', () => {
   assert.equal(fb.round, 0);
   assert.deepEqual(fb.review.comments, [BLOCK]);
   assert.equal(fb.ci.state, 'red');
-  assert.deepEqual(fb.ci.failed_jobs, [7]);
+  assert.deepEqual(fb.ci.failed_jobs, ['7']);
   assert.equal(fb.ci.log.length, 60000);
   assert.ok(fb.ci.log.endsWith('END'));
   assert.equal(makeFeedback({ round: 1, review: null, ci: null, log: '' }).review, null);
+});
+
+test('readOptional gives the fallback for a missing path or a flag, and the file value otherwise', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'r4-14-optional-'));
+  const file = join(dir, 'review.json');
+  assert.equal(readOptional(join(dir, 'absent.json'), null), null);
+  assert.equal(readOptional(true, 'fallback'), 'fallback');
+  assert.equal(readOptional(undefined, 'fallback'), 'fallback');
+  writeFileSync(file, JSON.stringify({ verdict: 'pass' }));
+  assert.deepEqual(readOptional(file, null), { verdict: 'pass' });
+});
+
+test('a gate stop note lists the codes and paths from push.mjs stop.json', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const detail = { code: 'PROTECTED_PATH', detail: 'PROTECTED_PATH: .github/a.yml\nBAD_PATH: b?c' };
+  await stopNote({ gh, brief: BRIEF, round: 0, pr: 12, code: 'PROTECTED_PATH', detail });
+  const body = writes(calls)[1].body.body;
+  assert.match(body, /- PROTECTED_PATH: \.github\/a\.yml/);
+  assert.match(body, /- BAD_PATH: b\?c/);
+});
+
+test('a long round comment keeps its CI lines and run link', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const contract = Array.from({ length: 20 }, (_, i) => ({ criterion: `c${i} ${'x'.repeat(500)}`, met: true, evidence: 'e'.repeat(500) }));
+  const review = { verdict: 'pass', summary_markdown: 's'.repeat(5000), contract, comments: [] };
+  const outDir = join(mkdtempSync(join(tmpdir(), 'r4-14-long-')), 'round');
+  const ci = { state: 'green', runs: [{ id: 5, conclusion: 'success' }] };
+  await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review, ci, log: '', outDir, fixRounds: 2, runUrl: 'run-link' });
+  const body = writes(calls)[0].body.body;
+  assert.match(body, /actions\/runs\/5/);
+  assert.match(body, /run-link/);
+});
+
+test('a stop note keeps its last line when the open decisions are long', async () => {
+  const { calls, raw } = stubRaw();
+  const gh = codeClient(raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: null });
+  const open_decisions = Array.from({ length: 20 }, (_, i) => `${i} ${'d'.repeat(1000)}`);
+  await stopNote({ gh, brief: BRIEF, round: 0, pr: null, code: 'MODEL_BLOCKED', result: { blocked_reason: 'Needs a decision.', open_decisions } });
+  assert.ok(writes(calls)[1].body.body.endsWith('then remove and add `factory:build`.'));
+});
+
+test('model text is cleaned before it is posted', async () => {
+  const bad = '@someone <!-- x --> Fixes #1';
+  const dir = join(mkdtempSync(join(tmpdir(), 'r4-14-clean-')), 'round');
+  const round = stubRaw();
+  const gh = codeClient(round.raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: 12 });
+  const review = {
+    verdict: bad,
+    summary_markdown: bad,
+    contract: [{ criterion: bad, met: false, evidence: bad }],
+    comments: [{ path: bad, line: 1, severity: 'blocking', body: bad }],
+  };
+  await finishRound({ gh, brief: BRIEF, round: 0, pr: 12, review, ci: { state: 'red', failed: [] }, log: '', outDir: dir, fixRounds: 2, runUrl: 'run-link' });
+  const pr = writes(round.calls)[0].body.body;
+  const note = stubRaw();
+  const noteGh = codeClient(note.raw, 'outcome', { issue: BRIEF.issue, statusId: BRIEF.status_id, pr: null });
+  await stopNote({ gh: noteGh, brief: BRIEF, round: 0, pr: null, code: 'MODEL_BLOCKED', detail: [bad], result: { blocked_reason: bad, open_decisions: [bad] } });
+  const stopBody = writes(note.calls)[1].body.body;
+  for (const body of [pr, stopBody]) {
+    assert.doesNotMatch(body, /@(?!\u200B)/);
+    assert.doesNotMatch(body, /<!--/);
+    assert.doesNotMatch(body, /Fixes #1/);
+  }
 });

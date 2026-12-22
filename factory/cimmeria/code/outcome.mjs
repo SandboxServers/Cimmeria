@@ -1,7 +1,7 @@
 // The outcome of one code lane round: whether the change is ready, goes back for another
 // round, or stops. It posts the round's pull request comment, updates the status comment,
 // writes the feedback for the next round, and writes the note when a build stops.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LANE, laneRefusal, stopText } from './lane.mjs';
@@ -51,8 +51,13 @@ export function makeFeedback({ round, review, ci, log }) {
         comments: (Array.isArray(review.comments) ? review.comments : []).filter((c) => c?.severity === 'blocking'),
       }
       : null,
-    ci: { state: ci?.state ?? null, failed_jobs: Array.isArray(ci?.failed) ? ci.failed : [], log: tail },
+    ci: { state: ci?.state ?? null, failed_jobs: Array.isArray(ci?.failed) ? ci.failed.map(String) : [], log: tail },
   };
+}
+
+/** The file at `path` read by `read`, or `fallback` when no path was given or the file is absent. */
+export function readOptional(path, fallback, read = readJson) {
+  return typeof path === 'string' && existsSync(path) ? read(path) : fallback;
 }
 
 /** Model text on one line, with table and code-span characters removed. */
@@ -82,14 +87,15 @@ function roundComment({ gh, round, decision, review, ci, runUrl }) {
   } else {
     lines.push('', 'No review was returned for this round.');
   }
-  lines.push('', `CI: ${inline(ci?.state, 20)}`);
+  // The CI lines go last and are cut on their own, so a long review cannot push them out of the comment.
+  const tail = ['', `CI: ${inline(ci?.state, 20)}`];
   const base = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
   for (const run of Array.isArray(ci?.runs) ? ci.runs : []) {
     if (!Number.isSafeInteger(run?.id)) continue;
-    lines.push(`- ${inline(run.conclusion, 40)}: ${base}/${gh.repo}/actions/runs/${run.id}`);
+    tail.push(`- ${inline(run.conclusion, 40)}: ${base}/${gh.repo}/actions/runs/${run.id}`);
   }
-  if (runUrl) lines.push('', `Run log: ${runUrl}`);
-  return cleanText(lines.join('\n'), TEXT_LIMIT * 3);
+  if (runUrl) tail.push('', `Run log: ${runUrl}`);
+  return `${cleanText(lines.join('\n'), TEXT_LIMIT * 3)}\n${cleanText(tail.join('\n'), TEXT_LIMIT)}`;
 }
 
 /**
@@ -122,16 +128,17 @@ function noteBody({ code, detail, result }) {
     const open = Array.isArray(result?.open_decisions) ? result.open_decisions : [];
     if (open.length) lines.push('', 'Open decisions:', ...open.map((d) => `- ${inline(d, FINDING_LIMIT)}`));
   }
-  const items = Array.isArray(detail) ? detail : [];
+  // push.mjs writes `{ code, detail }` where detail is one `CODE: path` string per line; accept that, a list, or a bare string.
+  const inner = Array.isArray(detail) || typeof detail === 'string' ? detail : detail?.detail;
+  const items = (Array.isArray(inner) ? inner : String(inner ?? '').split('\n')).filter(Boolean);
   if (items.length) lines.push('', 'Details:', ...items.map((d) => `- ${inline(d, FINDING_LIMIT)}`));
-  lines.push('', 'To go on, fix the issue text, then remove and add `factory:build`.');
-  return cleanText(lines.join('\n'), TEXT_LIMIT * 3);
+  return `${cleanText(lines.join('\n'), TEXT_LIMIT * 3)}\n\nTo go on, fix the issue text, then remove and add \`factory:build\`.`;
 }
 
 /**
  * Stops a build: edits the status comment to stopped, then posts the note on the issue.
  * Exactly two writes, in that order. `pr` is null when no pull request exists yet.
- * @param {{ gh: object, brief: object, round: number, pr: number | null, code: string, detail?: unknown[], result?: object, runUrl?: string }} input
+ * @param {{ gh: object, brief: object, round: number, pr: number | null, code: string, detail?: unknown, result?: object, runUrl?: string }} input
  */
 export async function stopNote({ gh, brief, round, pr, code, detail, result, runUrl }) {
   const fields = { issue: brief.issue, gen: brief.generation, run: brief.run_id, state: 'stopped', round, pr: pr ?? 0 };
@@ -157,17 +164,17 @@ async function main(argv) {
   const pr = a.pr && a.pr !== true ? Number(a.pr) : null;
   const gh = codeClient(rawClient(), 'outcome', { issue: brief.issue, statusId: brief.status_id, pr });
   if (a._[0] === 'stop') {
-    const detail = a.detail && a.detail !== true ? readJson(a.detail) : undefined;
-    const result = a.result && a.result !== true ? readJson(a.result) : undefined;
+    const detail = readOptional(a.detail, undefined);
+    const result = readOptional(a.result, undefined);
     await stopNote({ gh, brief, round, pr, code: a.code, detail, result });
     setOutput('state', 'stopped');
     setOutput('code', a.code);
     return;
   }
   if (a._[0] === 'finish') {
-    const review = a.review && a.review !== true ? readJson(a.review) : null;
+    const review = readOptional(a.review, null);
     const ci = readJson(a.ci);
-    const log = a.log && a.log !== true ? readFileSync(a.log, 'utf8') : '';
+    const log = readOptional(a.log, '', (p) => readFileSync(p, 'utf8'));
     const decision = await finishRound({ gh, brief, round, pr, review, ci, log, outDir: a.out });
     setOutput('state', decision.outcome);
     if (decision.code) setOutput('code', decision.code);

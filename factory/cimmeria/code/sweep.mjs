@@ -4,7 +4,7 @@
 // and marks that status stopped with RUN_DIED. It starts nothing and never removes a label.
 import { pathToFileURL } from 'node:url';
 import { LANE, laneRefusal, stopText } from './lane.mjs';
-import { latestStatus, renderStatus } from './status.mjs';
+import { latestStatus, parseStatus, renderStatus } from './status.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { setOutput } from '../../commands/shared.mjs';
@@ -20,7 +20,9 @@ async function runEnded(gh, run) {
     const body = await gh.req('GET', `/repos/{repo}/actions/runs/${run}`);
     return body?.status === 'completed';
   } catch (err) {
-    return err?.status === 404;
+    if (err?.status === 404) return true;
+    console.error(`sweep: run ${run} could not be read: ${err?.message ?? err}`);
+    return false;
   }
 }
 
@@ -41,10 +43,13 @@ export async function sweep({ gh, raw, policy, lane = LANE }) {
     const status = latestStatus(comments, policy.botLogin);
     if (!status || status.issue !== number || status.state !== 'running') continue;
     if (!(await runEnded(gh, status.run))) continue;
+    // Read the comment again: a run that wrote its own stop between the two reads must not be overwritten.
+    const now = parseStatus((await gh.req('GET', `/repos/{repo}/issues/comments/${status.id}`))?.body);
+    if (now?.state !== 'running' || now.run !== status.run) continue;
     const bound = codeClient(raw, 'sweep', { issue: number, statusId: status.id });
     await bound.req('PATCH', `/repos/{repo}/issues/comments/${status.id}`, {
       body: renderStatus(
-        { issue: number, gen: status.gen, run: status.run, state: 'stopped', round: status.round, pr: status.pr },
+        { issue: number, gen: now.gen, run: now.run, state: 'stopped', round: now.round, pr: now.pr },
         { text: stopText('RUN_DIED') },
       ),
     });

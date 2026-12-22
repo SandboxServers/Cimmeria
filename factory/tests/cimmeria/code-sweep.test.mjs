@@ -17,13 +17,21 @@ const marker = (issue, run, state, pr = 0) =>
 
 const comment = (id, login, body) => ({ id, user: { login }, body });
 
-/** Issues and comments for the fixture repo, and run answers by run id. A string answer is an error status. */
-function stubRaw({ issues, comments, runs }) {
+/**
+ * Issues and comments for the fixture repo, and run answers by run id. A string answer is an error status.
+ * `fresh` maps a comment id to the comment a re-read returns; other comment reads return the listed one.
+ */
+function stubRaw({ issues, comments, runs, fresh = {} }) {
   const calls = [];
   const raw = {
     repo: 'fixture/cimmeria',
     req: async (method, path, body) => {
       calls.push({ method, path, body });
+      const one = /\/issues\/comments\/(\d+)$/.exec(path);
+      if (method === 'GET' && one) {
+        const id = Number(one[1]);
+        return fresh[id] ?? Object.values(comments).flat().find((c) => c.id === id);
+      }
       const run = /\/actions\/runs\/(\d+)$/.exec(path);
       if (method === 'GET' && run) {
         const answer = runs[run[1]];
@@ -46,7 +54,8 @@ function stubRaw({ issues, comments, runs }) {
 
 const issue = (number, extra = {}) => ({ number, ...extra });
 
-test('only the dead build is stopped with RUN_DIED; live, unreadable, ready and forged are left alone', async () => {
+test('only the dead build is stopped with RUN_DIED; live, unreadable, ready and forged are left alone', async (t) => {
+  const errors = t.mock.method(console, 'error', () => {});
   const { calls, raw } = stubRaw({
     issues: [issue(10), issue(11), issue(12), issue(13), issue(14), issue(15, { pull_request: {} })],
     comments: {
@@ -67,6 +76,8 @@ test('only the dead build is stopped with RUN_DIED; live, unreadable, ready and 
   const gh = codeClient(raw, 'sweep');
   const changed = await sweep({ gh, raw, policy: POLICY, lane: LIVE });
   assert.deepEqual(changed, [{ issue: 10, code: 'RUN_DIED' }]);
+  assert.equal(errors.mock.callCount(), 1);
+  assert.match(errors.mock.calls[0].arguments[0], /run 503/);
   const writes = calls.filter((c) => c.method && c.method !== 'GET');
   assert.equal(writes.length, 1);
   assert.equal(writes[0].method, 'PATCH');
@@ -90,6 +101,18 @@ test('a 404 run counts as dead', async () => {
   const changed = await sweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: LIVE });
   assert.deepEqual(changed, [{ issue: 20, code: 'RUN_DIED' }]);
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, 1);
+});
+
+test('a run that wrote its own stop during the sweep is not overwritten', async () => {
+  const { calls, raw } = stubRaw({
+    issues: [issue(16)],
+    comments: { 16: [comment(1601, BOT, marker(16, 701, 'running'))] },
+    runs: { 701: { status: 'completed' } },
+    fresh: { 1601: comment(1601, BOT, marker(16, 701, 'ready', 21)) },
+  });
+  const changed = await sweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: LIVE });
+  assert.deepEqual(changed, []);
+  assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0);
 });
 
 test('a switched-off lane ends the sweep before any read', async () => {
