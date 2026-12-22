@@ -94,7 +94,7 @@ function roundComment({ gh, round, decision, review, ci, runUrl, criteria }) {
   // The person-check list and the closing line go after the findings, in their own cut, so they stay in the comment.
   const closing = [];
   if (decision.outcome === 'ready') lines.push('The review passes and the checks are green.');
-  else if (decision.outcome === 'changes') lines.push('Changes are needed. The next round will fix the findings and the failed checks.');
+  else if (decision.outcome === 'changes') lines.push('Changes are needed. The next round will fix the unmet criteria, the findings and the failed checks.');
   else lines.push(`The build stopped: ${decision.code}. ${stopText(decision.code)}`);
   if (review) {
     lines.push('', `Review: ${inline(review.verdict, 20)}`);

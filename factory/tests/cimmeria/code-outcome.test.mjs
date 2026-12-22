@@ -288,6 +288,7 @@ test('the round comment words an unmet and an unanswered criterion', async () =>
   const written = JSON.parse(readFileSync(join(outDir, 'feedback.json'), 'utf8'));
   assert.deepEqual(written.criteria.map((row) => [row.id, row.status]), [['AC1', 'not_met'], ['AC2', 'missing']]);
   const body = writes(calls)[0].body.body;
+  assert.match(body, /will fix the unmet criteria, the findings and the failed checks\./);
   assert.match(body, /\| AC1 \| Keep the old path\. \| not met \| Gone\. \|/);
   assert.match(body, /\| AC2 \| Add the new check\. \| no answer \| The reviewer gave no answer for this one\. Check it yourself and say how\. \|/);
   assert.doesNotMatch(body, /close this issue by hand/);
