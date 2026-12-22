@@ -52,9 +52,10 @@ test('latestStatus ignores a perfect marker posted by another login', () => {
 
 test('latestStatus compares the login ignoring case and picks the highest id', () => {
   const comments = [
+    { id: 25, user: { login: 'cimmeria-factory[bot]' }, body: formatStatus({ ...FIELDS, state: 'stopped' }) },
     { id: 30, user: { login: 'Cimmeria-Factory[bot]' }, body: formatStatus({ ...FIELDS, state: 'ready' }) },
     { id: 20, user: { login: 'cimmeria-factory[bot]' }, body: 'no marker here' },
-    { id: 25, user: { login: 'cimmeria-factory[bot]' }, body: formatStatus({ ...FIELDS, state: 'stopped' }) },
+    { id: 22, user: { login: 'cimmeria-factory[bot]' }, body: formatStatus({ ...FIELDS, state: 'running' }) },
   ];
   assert.equal(latestStatus(comments, 'cimmeria-factory[BOT]').id, 30);
   assert.equal(latestStatus(comments, 'cimmeria-factory[BOT]').state, 'ready');
@@ -97,6 +98,9 @@ test('cleanText defuses closing keywords before an issue reference and leaves ot
     cleanText('CLOSES https://github.com/a/b/issues/3', 200),
     'CLOSES \u200Bhttps://github.com/a/b/issues/3',
   );
+  assert.equal(cleanText('Closes: #10', 100), 'Closes: \u200B#10');
+  assert.equal(cleanText('FIXES : other/repo#2', 100), 'FIXES : \u200Bother/repo#2');
+  assert.equal(cleanText('resolved:#3', 100), 'resolved:\u200B#3');
   assert.equal(cleanText('see #4', 100), 'see #4');
 });
 
@@ -104,4 +108,11 @@ test('cleanText breaks mentions and comment markers and cuts to the limit', () =
   assert.equal(cleanText('hi @bob', 100), 'hi @\u200Bbob');
   assert.equal(cleanText('<!-- x -->', 100), '&lt;!-- x -->');
   assert.equal(cleanText('abcdef', 3), 'abc');
+  assert.equal(cleanText('a\u{1F600}', 2), 'a');
+});
+
+test('renderStatus cuts the text to 4,000 characters', () => {
+  const body = renderStatus(FIELDS, { text: 'x'.repeat(4001) });
+  assert.ok(body.includes('x'.repeat(4000)));
+  assert.equal(body.includes('x'.repeat(4001)), false);
 });

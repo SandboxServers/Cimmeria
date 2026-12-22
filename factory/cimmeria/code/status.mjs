@@ -11,7 +11,7 @@ const MARKER_PATTERN = new RegExp(
     `state=(${STATES.join('|')}) ` +
     'round=(0|[1-9][0-9]*) pr=(0|[1-9][0-9]*) -->$',
 );
-const CLOSING = /\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)(\s*)(?=#[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
+const CLOSING = /\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)(\s*(?::\s*)?)(?=#[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
 
 function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -25,7 +25,7 @@ function isCount(value) {
  * @returns {string}
  */
 export function cleanText(text, max) {
-  const cut = String(text ?? '').slice(0, max);
+  const cut = String(text ?? '').slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
   return cut
     .replace(/@/g, '@\u200B')
     .replace(/<!--/g, '&lt;!--')
