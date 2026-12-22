@@ -53,6 +53,8 @@ test('laneRefusal: each refusal in turn, from a passing environment and lane', (
 test('laneRefusal: the first failing check wins', () => {
   assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, LANE).code, 'LANE_DISABLED');
   assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_CODE: 'off', GITHUB_RUN_ATTEMPT: '2' }, OPEN_LANE).code, 'LANE_OFF');
+  assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_CODE: 'off', FACTORY_PAUSED_SNAPSHOT: '1' }, OPEN_LANE).code, 'LANE_OFF');
+  assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_PAUSED_SNAPSHOT: '1', GITHUB_RUN_ATTEMPT: '2' }, OPEN_LANE).code, 'PAUSED');
 });
 
 test('STOPS holds exactly the contract codes, and stopText rejects others', () => {
