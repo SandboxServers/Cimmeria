@@ -1,0 +1,99 @@
+// Verified rules of a minigame session: which connections the public port lets
+// in, who may claim a session with a ticket, and which results count. The
+// registry looks the sessions up under its lock; these functions decide.
+
+/// What the accept loop does with a connection. `Admit` carries the new number
+/// of connections the address holds.
+pub enum Admission {
+    Admit(usize),
+    UnexpectedPeer,
+    UnexpectedPeerWithSessions,
+    NoFreeTicket,
+}
+
+/// Whether a login takes the session, or the first reason it does not.
+pub enum ClaimVerdict {
+    Claimed,
+    NoSession,
+    WrongTicket,
+    WrongGame,
+    AlreadyClaimed,
+}
+
+/// The registered session a login names.
+pub struct ClaimFacts {
+    ticket_matches: bool,
+    game_matches: bool,
+    connected: bool,
+}
+
+/// The registered session a result is for, compared with the one that was
+/// claimed. `instance` is the login session that launched the game, 0 for none.
+pub struct ResultFacts {
+    ticket_matches: bool,
+    player_matches: bool,
+    claimed_instance: u64,
+    instance: u64,
+    connected: bool,
+    already_reported: bool,
+    canceled: bool,
+}
+
+/// An address gets one connection for each session that waits for it or is
+/// played from it. With no such session nothing is admitted.
+pub pure fn admit(sessions_for_peer: usize, connections: usize, any_session: bool) -> Admission
+    ensures (result matches UnexpectedPeer) == (sessions_for_peer == 0 && !any_session)
+    ensures (result matches UnexpectedPeerWithSessions) == (sessions_for_peer == 0 && any_session)
+    ensures (result matches NoFreeTicket) == (sessions_for_peer > 0 && connections >= sessions_for_peer)
+    ensures (result matches Admit(_)) == (connections < sessions_for_peer)
+    ensures result matches Admit(n) ==> n == connections + 1 && n <= sessions_for_peer
+{
+    if sessions_for_peer == 0 {
+        return if any_session { UnexpectedPeerWithSessions } else { UnexpectedPeer };
+    }
+    if connections >= sessions_for_peer {
+        return NoFreeTicket;
+    }
+    Admit(connections + 1)
+}
+
+/// A login claims a session exactly when it has the right ticket and game and no
+/// live connection holds it. A wrong ticket learns nothing else about it.
+pub pure fn claim(session: Option<ClaimFacts>) -> ClaimVerdict
+    ensures (result matches NoSession) == (session matches None)
+    ensures (result matches WrongTicket) == (session matches Some(a) && !a.ticket_matches)
+    ensures (result matches WrongGame) == (session matches Some(b) && b.ticket_matches && !b.game_matches)
+    ensures (result matches AlreadyClaimed) == (session matches Some(c) && c.ticket_matches && c.game_matches && c.connected)
+    ensures (result matches Claimed) == (session matches Some(d) && d.ticket_matches && d.game_matches && !d.connected)
+{
+    match session {
+        Some(found) => if !found.ticket_matches {
+            WrongTicket
+        } else if !found.game_matches {
+            WrongGame
+        } else if found.connected {
+            AlreadyClaimed
+        } else {
+            Claimed
+        },
+        None => NoSession,
+    }
+}
+
+/// A result counts once, for the session that was claimed, while it is live and
+/// not canceled, and only as abandoned (0), won (1) or lost (2).
+pub pure fn result_counts(result_code: u8, session: Option<ResultFacts>) -> bool
+    ensures result == (result_code <= 2 && (session matches Some(a) && a.ticket_matches && a.player_matches && a.instance == a.claimed_instance && a.instance != 0 && a.connected && !a.already_reported && !a.canceled))
+{
+    match session {
+        Some(found) => result_code <= 2 && found.ticket_matches && found.player_matches && found.instance == found.claimed_instance && found.instance != 0 && found.connected && !found.already_reported && !found.canceled,
+        None => false,
+    }
+}
+
+/// Whether the sweep drops a session: it never connected and has waited `ttl_ns`.
+pub pure fn pending_expired(connected: bool, age_ns: u64, ttl_ns: u64) -> bool
+    ensures result == (!connected && age_ns >= ttl_ns)
+{
+    !connected && age_ns >= ttl_ns
+}

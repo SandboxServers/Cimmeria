@@ -5,6 +5,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 use super::{MinigameSession, SessionRegistry, SessionRegistryInner};
+use crate::minigame::session_rules_kernel::{self as rules, ResultFacts};
 
 pub(super) const RESULT_RECEIPT_TTL: Duration = Duration::from_secs(180);
 pub(super) const RESULT_RECEIPT_CAP: usize = 4096;
@@ -126,24 +127,21 @@ impl SessionRegistry {
         let refused = || DepositOutcome::Refused {
             player_canceled: *claimed.cancel.borrow(),
         };
-        if result_code > 2 {
-            return refused();
-        }
         let now = Instant::now();
         inner.expire_receipts(now);
-        let Some(session) = inner.sessions.get_mut(&claimed.entity_id) else {
+        let session = inner.sessions.get_mut(&claimed.entity_id);
+        let facts = session.as_deref().map(|s| ResultFacts {
+            ticket_matches: s.ticket == claimed.ticket,
+            player_matches: s.player_id == claimed.player_id,
+            claimed_instance: claimed.session_instance_id,
+            instance: s.session_instance_id,
+            connected: s.connected,
+            already_reported: s.terminal_reported,
+            canceled: *s.cancel.borrow(),
+        });
+        let Some(session) = session.filter(|_| rules::result_counts(result_code, facts)) else {
             return refused();
         };
-        if session.ticket != claimed.ticket
-            || session.player_id != claimed.player_id
-            || session.session_instance_id != claimed.session_instance_id
-            || !session.connected
-            || session.terminal_reported
-            || *session.cancel.borrow()
-            || session.session_instance_id == 0
-        {
-            return refused();
-        }
         session.terminal_reported = true;
         let receipt = ResultReceipt {
             ticket: session.ticket.clone(),

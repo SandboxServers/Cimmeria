@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 
 use super::{SessionRegistry, SessionRegistryInner, PENDING_SESSION_TTL};
+use crate::minigame::session_rules_kernel::{self as rules, Admission};
 
 /// What a peer address is matched on. Every non-public peer shares one key:
 /// behind a LAN or a Docker bridge, the TCP peer can be a different private
@@ -183,25 +184,24 @@ impl SessionRegistry {
             .count();
         let pending_sessions = inner.sessions.values().filter(|s| !s.connected).count();
 
-        if slots == 0 {
-            let reason = if inner.sessions.is_empty() {
-                AdmissionRefusalReason::UnexpectedPeer
-            } else {
-                AdmissionRefusalReason::UnexpectedPeerWithSessions
-            };
+        let used = admitted.get(&key).copied().unwrap_or(0);
+        let refusal = match rules::admit(slots, used, !inner.sessions.is_empty()) {
+            Admission::Admit(connections) => {
+                admitted.insert(key, connections);
+                None
+            }
+            Admission::UnexpectedPeer => Some(AdmissionRefusalReason::UnexpectedPeer),
+            Admission::UnexpectedPeerWithSessions => {
+                Some(AdmissionRefusalReason::UnexpectedPeerWithSessions)
+            }
+            Admission::NoFreeTicket => Some(AdmissionRefusalReason::NoFreeTicket),
+        };
+        if let Some(reason) = refusal {
             return Err(AdmissionRefusal {
                 reason,
                 pending_sessions,
             });
         }
-        let used = admitted.entry(key).or_insert(0);
-        if *used >= slots {
-            return Err(AdmissionRefusal {
-                reason: AdmissionRefusalReason::NoFreeTicket,
-                pending_sessions,
-            });
-        }
-        *used += 1;
         drop(admitted);
         Ok(AdmissionGuard {
             slot: Arc::new(Slot {
