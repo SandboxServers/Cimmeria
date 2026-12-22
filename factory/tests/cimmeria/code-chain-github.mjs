@@ -34,10 +34,12 @@ export function createCodeChainGitHub({ repoDir }) {
     writes: [], // { method, path } for every write, in order
     roles: new Map(), // login -> repository role (admin, write or read)
     edited: null, // the issue's lastEditedAt for the GraphQL answer
+    clock: null, // the time (ISO text) a comment is written at; null for the real clock. A test moves it between steps
     nextId: 5000, // above the ids plan-fixture.mjs gives its approved comments, so a new comment never shares one
   };
   const tempDir = mkdtempSync(join(tmpdir(), 'cim-chain-index-'));
   const id = () => (db.nextId += 1);
+  const now = () => db.clock ?? new Date().toISOString();
 
   const refObject = (name) => ({ ref: `refs/${name}`, object: { sha: db.refs.get(name), type: 'commit' } });
   // A pull request's head sha is read from its branch when asked, so a later push shows on the pull request. Its head
@@ -82,15 +84,24 @@ export function createCodeChainGitHub({ repoDir }) {
     }
     if (method === 'POST' && m(/^\/repos\/\{repo\}\/issues\/(\d+)\/comments$/)) {
       const n = Number(m(/\/(\d+)\//)[1]);
-      const c = { id: id(), body: body.body, user: { login: 'factory-bot' }, created_at: new Date().toISOString(), issue: n };
+      const c = { id: id(), body: body.body, user: { login: 'factory-bot' }, created_at: now(), updated_at: now(), issue: n };
       db.comments.set(n, [...(db.comments.get(n) ?? []), c]);
       return c;
+    }
+    if (method === 'GET' && m(/^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/)) {
+      const cid = Number(m(/(\d+)$/)[1]);
+      for (const list of db.comments.values()) {
+        const found = list.find((c) => c.id === cid);
+        if (found) return found;
+      }
+      throw notFound(path);
     }
     if (method === 'PATCH' && m(/^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/)) {
       const cid = Number(m(/(\d+)$/)[1]);
       for (const [n, list] of db.comments) {
         if (list.some((c) => c.id === cid)) {
-          const next = list.map((c) => (c.id === cid ? { ...c, body: body.body } : c));
+          // A patched comment gets a new updated_at, as GitHub gives one; created_at stays.
+          const next = list.map((c) => (c.id === cid ? { ...c, body: body.body, updated_at: now() } : c));
           db.comments.set(n, next);
           return next.find((c) => c.id === cid);
         }
