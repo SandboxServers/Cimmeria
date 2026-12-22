@@ -1,7 +1,7 @@
 // The stage record: what one planning stage read and wrote, its hash, and the comment a person reads.
 // The comment holds a readable part and the whole record as JSON. A comment is accepted only when it
 // renders again to exactly the same text, so one changed character stops the build.
-// Text from the issue (intake) stays exact; text from a model goes through safeText.
+// Text from the issue (intake) stays exact. Posted stages lose only invisible characters; safeText runs when the readable part is rendered.
 import { createHash } from 'node:crypto';
 import { safeText } from '../code/status.mjs';
 
@@ -67,13 +67,17 @@ export function recordSha(record) {
 
 /**
  * Removes invisible format characters (tag characters, bidirectional controls, zero-width marks, variation
- * selectors) before safeText, so a hidden instruction cannot reach the coder unseen. safeText then adds its own breakers.
+ * selectors), so a hidden instruction cannot reach the coder unseen.
  */
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
-/** safeText on every string in a value, nested values included, after removing invisible characters. */
+/** Removes invisible characters from every string in a value, nested values included. Throws a RangeError for a text over the limit. */
 function cleanData(value) {
-  if (typeof value === 'string') return safeText(value.replace(INVISIBLE, ''), TEXT_LIMIT);
+  if (typeof value === 'string') {
+    const text = value.replace(INVISIBLE, '');
+    if (text.length > TEXT_LIMIT) throw new RangeError(`a text in record.data is over ${TEXT_LIMIT} characters`);
+    return text;
+  }
   if (Array.isArray(value)) return value.map((item) => cleanData(item));
   if (isPlainObject(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cleanData(item)]));
@@ -126,8 +130,8 @@ export function checkRecord(record) {
 }
 
 /**
- * Builds a checked, frozen record. Every string in `data` goes through safeText, except for intake,
- * whose text stays exact.
+ * Builds a checked, frozen record. Every string in `data` loses its invisible characters, except for intake,
+ * whose text stays exact. Throws a RangeError for a text over 4,000 characters.
  * @param {object} fields the envelope fields and `data`
  * @returns {Readonly<object>}
  */
@@ -157,9 +161,10 @@ const inert = (text) =>
     .replace(/(\\*)\[/g, (_, slashes) => `${slashes}${slashes.length % 2 ? '' : '\\'}[`)
     .replace(/```+|~~~+/g, '\\$&')
     .replace(/\$/g, '\uFF04');
+// safeText runs here, uncut: the record keeps the text and only the readable part is made safe.
 const str = (value) => {
   if (value === undefined || value === null) return '';
-  return inert(typeof value === 'object' ? JSON.stringify(value) : String(value));
+  return inert(safeText(typeof value === 'object' ? JSON.stringify(value) : String(value), Infinity));
 };
 const items = (value) => {
   if (Array.isArray(value)) return value;
@@ -298,6 +303,7 @@ export function renderRecord(record) {
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
     .replace(/@/g, '\\u0040')
+    .replace(/#/g, '\\u0023')
     .replace(/`/g, '\\u0060');
   const text = [
     `<!-- cimmeria-factory:stage v1 stage=${record.stage} issue=${record.issue} gen=${record.gen} run=${record.run} sha=${sha} -->`,

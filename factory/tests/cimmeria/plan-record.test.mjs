@@ -1,7 +1,6 @@
 // The stage record: round trip, hash coverage, the read gate, bot-only lookup, intake text, and the shape checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { safeText } from '../../cimmeria/code/status.mjs';
 import {
   canonical,
   checkRecord,
@@ -172,7 +171,7 @@ test('stageComments reads the newest good comment and marks an edited one', () =
   assert.equal(stageComments([bot(12, 'not a stage comment')], BOT).refine, null);
 });
 
-test('intake text stays exact and research text is cleaned', () => {
+test('intake and posted text stay exact, and only the readable part is made safe', () => {
   const raw = 'Issue @octo ```x``` Fixes #3 &amp; <!-- a -->';
   const intake = makeRecord({
     ...BASE,
@@ -192,8 +191,18 @@ test('intake text stays exact and research text is cleaned', () => {
     },
   });
   assert.equal(intake.data.body, raw);
-  assert.equal(SAMPLES.research.data.summary, safeText(`Plain summary. ${TRICKY}`, 4000));
-  assert.notEqual(SAMPLES.research.data.summary, `Plain summary. ${TRICKY}`);
+  assert.equal(SAMPLES.research.data.summary, `Plain summary. ${TRICKY}`);
+  for (const [stage, sample] of Object.entries(SAMPLES)) {
+    assert.deepEqual(readRecord(renderRecord(sample)).data, DATA[stage]);
+    assert.doesNotMatch(renderRecord(sample), /@octo-cat|<!-- marker|Fixes #12/);
+    assert.ok(readable(sample).includes('@\u200Bocto-cat'));
+  }
+});
+
+test('a text of 4,000 characters is accepted and one of 4,001 throws', () => {
+  const ok = build('research', { ...DATA.research, summary: 'x'.repeat(4000) });
+  assert.equal(ok.data.summary.length, 4000);
+  assert.throws(() => build('research', { ...DATA.research, summary: 'x'.repeat(4001) }), RangeError);
 });
 
 test('a wrong from chain, an extra key and a body over 60,000 characters throw', () => {

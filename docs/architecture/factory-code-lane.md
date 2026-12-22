@@ -11,7 +11,7 @@ It is **off**, and **nothing described here has run on GitHub**. The code is tes
 
 ## How to use it
 
-1. **Write the issue with a work form.** Use the **Packet** or **Bug report** form and fill in every required section. The issue text is the specification.
+1. **Write the issue with a work form.** Use the **Packet**, **Bug report** or **Chore** form and fill in every required section. The issue text is the specification.
 2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
 3. **Start a build.** An approver adds `factory:build`. Don't edit the title or body after that, or the run stops.
 4. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
@@ -122,7 +122,7 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 | Wait for CI | 60 minutes |
 | Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |
 | Reviewer | `change-reviewer`, Sonnet, medium effort, 120 turns |
-| Accepted forms | `packet`, `bug` |
+| Accepted forms | `packet`, `bug`, `chore` |
 
 The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
 
