@@ -241,6 +241,8 @@ test('a symbolic link and a .. path do not count as existing files', async () =>
     const { record } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, output, root, out: join(root, 'out') });
     assert.deepEqual(record.data.files, []);
     assert.equal(record.data.unsupported.length, 2);
+    writeFileSync(join(root, 'other.mjs'), '');
+    assert.equal(exists(join(root, 'lib'), '../other.mjs'), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
