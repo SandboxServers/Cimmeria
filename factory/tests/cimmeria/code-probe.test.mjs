@@ -34,6 +34,7 @@ test('the workflow has one job per probe, each started only for its own choice o
     assert.match(block, new RegExp(`if: github\\.ref == 'refs/heads/main' && inputs\\.probe == '${name}'`));
   }
   assert.equal(Object.keys(JOBS).length, 6);
+  for (const name of Object.keys(JOBS)) assert.match(WORKFLOW, new RegExp(`options:\\n(?:\\s+- \\S+\\n)*?\\s+- ${name}\\n`), `choice ${name}`);
 });
 
 test('each probe job has its environment, and no job has contents write', () => {

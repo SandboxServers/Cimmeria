@@ -165,3 +165,15 @@ test('the check passes through the real test-live-db.sh with a made-up psql and 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('probe.mjs runs the database probe for `database`; a lane that is off starts no model', () => {
+  const out = mkdtempSync(join(tmpdir(), 'r4-54-cli-'));
+  try {
+    const args = [file('../../cimmeria/code/probe.mjs'), 'database', '--workspace', out, '--out', out];
+    const r = spawnSync(process.execPath, args, { env: {}, encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^database: fail\ndatabase: why: .* code=LANE_OFF /);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
