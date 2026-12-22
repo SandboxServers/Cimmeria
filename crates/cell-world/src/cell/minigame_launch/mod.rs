@@ -13,11 +13,14 @@ use crate::cell::messages::CellToBaseMsg;
 use crate::cell::minigame_hold::hold_for_minigame;
 use crate::cell::space_manager::SpaceManager;
 
+mod launch_rules_kernel;
 pub mod modifiers;
 pub mod state;
 
 pub use state::*;
 
+#[cfg(test)]
+mod launch_rules_kernel_tests;
 #[cfg(test)]
 mod state_tests;
 

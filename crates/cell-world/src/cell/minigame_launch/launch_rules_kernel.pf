@@ -1,0 +1,59 @@
+// Verified rules for starting a minigame: who may accept an open start dialog,
+// and whether a launch that waited in the queue is still wanted.
+
+/// Whether a minigame may start, or the first reason it may not.
+pub enum StartCheck {
+    MayStart,
+    OfferExpired,
+    PlayerMismatch,
+    PlayerDead,
+    PlayerMoved,
+    AlreadyPlaying,
+    OfferPending,
+}
+
+/// The checks when a player accepts the start dialog. An offer is dead at its
+/// deadline: `time_left` is the nanoseconds until then, 0 once it has come. Only
+/// the player it was made to takes it, alive and still in the space it was made
+/// in, and never on top of another game.
+pub pure fn accept_check(time_left: u64, same_player: bool, dead: bool, same_space: bool, playing: bool) -> StartCheck
+    ensures (result matches OfferExpired) == (time_left == 0)
+    ensures (result matches PlayerMismatch) == (time_left > 0 && !same_player)
+    ensures (result matches PlayerDead) == (time_left > 0 && same_player && dead)
+    ensures (result matches PlayerMoved) == (time_left > 0 && same_player && !dead && !same_space)
+    ensures (result matches AlreadyPlaying) == (time_left > 0 && same_player && !dead && same_space && playing)
+    ensures (result matches MayStart) == (time_left > 0 && same_player && !dead && same_space && !playing)
+    ensures !(result matches OfferPending)
+{
+    if time_left == 0 {
+        return OfferExpired;
+    }
+    queued_check(same_player, dead, same_space, playing, false)
+}
+
+/// The checks when a queued launch comes up. The entity id may belong to
+/// another player by now, and a player with a dialog still open is not offered a
+/// second game.
+pub pure fn queued_check(same_player: bool, dead: bool, same_space: bool, playing: bool, offer_open: bool) -> StartCheck
+    ensures (result matches PlayerMismatch) == !same_player
+    ensures (result matches PlayerDead) == (same_player && dead)
+    ensures (result matches PlayerMoved) == (same_player && !dead && !same_space)
+    ensures (result matches AlreadyPlaying) == (same_player && !dead && same_space && playing)
+    ensures (result matches OfferPending) == (same_player && !dead && same_space && !playing && offer_open)
+    ensures (result matches MayStart) == (same_player && !dead && same_space && !playing && !offer_open)
+    ensures !(result matches OfferExpired)
+{
+    if !same_player {
+        return PlayerMismatch;
+    }
+    if dead {
+        return PlayerDead;
+    }
+    if !same_space {
+        return PlayerMoved;
+    }
+    if playing {
+        return AlreadyPlaying;
+    }
+    if offer_open { OfferPending } else { MayStart }
+}
