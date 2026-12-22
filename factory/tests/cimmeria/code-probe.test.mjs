@@ -89,6 +89,12 @@ test('the push probe deletes its branch only when the probe made it, and fails t
   assert.doesNotMatch(WORKFLOW, /continue-on-error/, 'no step continues on error');
 });
 
+test('only the live-DB step sets DATABASE_URL, and the workspace run uses the ci profile', () => {
+  assert.doesNotMatch(JOBS.build.split('\n    services:')[0], /DATABASE_URL/, 'build job env');
+  assert.match(JOBS.build, /- name: run one live-DB test\n\s+env:\n\s+DATABASE_URL: postgres:\/\//, 'live-DB step env');
+  assert.match(JOBS.build, /cargo nextest run --profile=ci --workspace/, 'workspace nextest profile');
+});
+
 test('the live-DB step names a real live-DB test in the repo', () => {
   const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
   assert.ok(m, 'the build job filters the live-DB run by a live_db name');
