@@ -7,13 +7,13 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 - A disposable Linux runner. Use Bash. Search with `grep` and `find`.
 - Run `cargo` directly. The build lane (`lane.ps1`, `lane.sh`) is for shared machines, so skip it. When the issue says "through the build lane", run the same cargo command.
 - PostgreSQL is running with the schema and seeds loaded. `DATABASE_URL` is set.
-- These crates do not build here: `cimmeria-app`, `content-editor`, `scene-editor`, `client-telemetry`, `client-patches`, `lab`. If you change one, say in `tests_run` that you could not compile it. Windows CI checks it.
+- These crates do not build here: `cimmeria-app`, `cimmeria-content-editor`, `cimmeria-scene-editor`, `cimmeria-client-telemetry`, `cimmeria-client-patches`, `cimmeria-lab`. If you change one, say in `tests_run` that you could not compile it. Windows CI checks it.
 - There is no game client, no lab and no GitHub access. If the issue needs one, stop.
 
 ## What you may change
 
 - Anything the issue needs, except the files in the next list. One change to any of them throws the whole run away. If the issue needs one changed, leave it, and put the file and the change it needs in `remaining_criteria`. If nothing useful is left without it, stop.
-  - The factory and the agent setup: `factory/`, `plugins/`, `.github/`, any `.claude/` folder, any `CLAUDE.md` or `AGENTS.md`, `.agents/`, `.codex/`, `.opencode/`, any `.mcp.json`, `.templates/`, `.coderabbit.yaml`.
+  - The factory and the agent setup: `factory/`, `plugins/`, `.github/`, any `.claude/` folder, any `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `AGENTS.override.md`, `.agents/`, `.codex/`, `.opencode/`, any `.mcp.json`, `.mcp.*.json` or `.mcp.json.example`, `.templates/`, `.coderabbit.yaml`.
   - The written rules: `docs/agents/`, `TESTING.md`. Read them; do not edit them.
   - What CI runs and checks: `tools/ci-runners/`, `tools/docs-gen/`, `tools/build-lane/`, `tools/agent-skills/`, `tools/main-red/`, `tools/test-live-db.sh`, `tools/live-db-schema-load.sh`, `package.json`, `package-lock.json`, `.nvmrc`, `.config/`, `.cargo/`, `rust-toolchain.toml`, any `.gitattributes`, `.gitmodules`, `codecov.yml`, `clippy.toml`.
   - Kept out by the repo's rules: `db/scripts/`, `external/`, `game/`, `release/`, `releases/`.

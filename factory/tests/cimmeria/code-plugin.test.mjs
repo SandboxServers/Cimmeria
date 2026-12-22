@@ -80,16 +80,21 @@ test('the rules file names only repository paths that exist', () => {
 
 test('the rules file names every protected file and folder it may not change', () => {
   const protectedNames = [
-    'factory/', 'plugins/', '.github/', '.claude/', 'CLAUDE.md', 'AGENTS.md', '.agents/', '.codex/',
-    '.opencode/', '.mcp.json', '.templates/', '.coderabbit.yaml',
+    'factory/', 'plugins/', '.github/', '.claude/', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md',
+    'AGENTS.override.md', '.agents/', '.codex/', '.opencode/', '.mcp.json', '.mcp.*.json',
+    '.mcp.json.example', '.templates/', '.coderabbit.yaml',
     'docs/agents/', 'TESTING.md',
     'tools/ci-runners/', 'tools/docs-gen/', 'tools/build-lane/', 'tools/agent-skills/', 'tools/main-red/',
     'tools/test-live-db.sh', 'tools/live-db-schema-load.sh', 'package.json', 'package-lock.json', '.nvmrc',
     '.config/', '.cargo/', 'rust-toolchain.toml', '.gitattributes', '.gitmodules', 'codecov.yml', 'clippy.toml',
     'db/scripts/', 'external/', 'game/', 'release/', 'releases/',
   ];
+  const start = RULES.indexOf('## What you may change');
+  const end = RULES.indexOf('- Keep the change small');
+  assert.ok(start >= 0 && end > start, 'the rules file has the protected list');
+  const list = RULES.slice(start, end);
   for (const name of protectedNames) {
-    assert.ok(RULES.includes(`\`${name}\``), `the rules file names \`${name}\``);
+    assert.ok(list.includes(`\`${name}\``), `the rules file names \`${name}\``);
   }
 });
 
