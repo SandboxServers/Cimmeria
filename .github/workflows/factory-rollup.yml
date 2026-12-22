@@ -1,0 +1,67 @@
+name: factory rollup
+
+# The parent rollup workflow (IT-17). It runs the wave rollup for a parent issue when that
+# issue is closed or reopened, when an approver writes a `wave-review:` comment on it, or
+# when it is dispatched by hand with an issue number. Pull-request comments, bot comments,
+# comments carrying a factory marker and comments from anyone but an OWNER, MEMBER or
+# COLLABORATOR are skipped by the job guard, so the App's own notices never start a run.
+# It holds no model token and wakes no agent. The run script reads the mode, the paused
+# snapshot and FACTORY_ROLLUP itself: a run stays a dry run until the owner sets
+# FACTORY_ROLLUP by hand. One global concurrency group, on the job, keeps two rollups from
+# racing; a skipped event never joins it.
+on:
+  issues:
+    types: [closed, reopened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: parent issue number to roll up
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  rollup:
+    if: |
+      (vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage' || vars.FACTORY_MODE == 'pilot')
+      && (github.event_name != 'issue_comment' || (
+        github.event.issue.pull_request == null
+        && contains(github.event.comment.body, 'wave-review:')
+        && github.event.comment.user.type != 'Bot' && !contains(github.event.comment.body, '<!-- cimmeria-factory:')
+        && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')))
+    runs-on: ubuntu-latest
+    environment: factory-app
+    concurrency:
+      group: factory-rollup
+      cancel-in-progress: false
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - id: rollup
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_ROLLUP: ${{ vars.FACTORY_ROLLUP }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          ROLLUP_ISSUE: ${{ inputs.issue }}
+        run: node factory/cimmeria/rollup-run.mjs
