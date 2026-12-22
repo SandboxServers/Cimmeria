@@ -9,7 +9,7 @@ import { parseStatus } from '../../cimmeria/code/status.mjs';
 
 const BOT = 'factory-bot';
 const POLICY = { botLogin: BOT };
-// lane.json ships with the switch off; these tests turn it on in memory only.
+// These tests set the switch on in memory, whatever lane.json says.
 const LIVE = { ...LANE, enabled: true };
 
 const marker = (issue, run, state, pr = 0) =>

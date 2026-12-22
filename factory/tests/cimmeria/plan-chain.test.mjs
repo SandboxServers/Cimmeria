@@ -434,8 +434,9 @@ test('plan to build, case 6: a comment from an approver between plan and build i
   }
 });
 
-// Guards: the lane refusal in code/admit.mjs (line 58) and plan/plan-admit.mjs (line 69), which return before any request while the committed lane.json is off.
-test('plan to build, case 7: with the committed lane.json neither label causes a request to GitHub', async () => {
+// Guards: the lane refusal in code/admit.mjs (line 58) and plan/plan-admit.mjs (line 69), which return before any request while the lane is off.
+test('plan to build, case 7: with the lane switched off neither label causes a request to GitHub', async () => {
+  const OFF = { ...LANE, enabled: false, plan: { ...LANE.plan, enabled: false } };
   const w = world();
   try {
     let requests = 0;
@@ -447,9 +448,9 @@ test('plan to build, case 7: with the committed lane.json neither label causes a
       };
     }
     const plan = await planAdmit({
-      gh: codeClient(w.gh.raw, 'plan', { issue: 5 }), raw: w.gh.raw, event: PLAN_LABEL, env: ENV, policy: POLICY, lane: LANE, baseSha: w.base,
+      gh: codeClient(w.gh.raw, 'plan', { issue: 5 }), raw: w.gh.raw, event: PLAN_LABEL, env: ENV, policy: POLICY, lane: OFF, baseSha: w.base,
     });
-    const admitted = await build(w, { lane: LANE });
+    const admitted = await build(w, { lane: OFF });
     assert.notEqual(plan.state, 'start', 'planning does not start');
     assert.notEqual(admitted.state, 'start', 'the build does not start');
     assert.equal(requests, 0, 'no request is made');

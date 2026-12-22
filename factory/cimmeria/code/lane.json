@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "label": "factory:build",
   "forms": ["packet", "bug", "chore"],
   "stages": {
@@ -11,7 +11,7 @@
   "caps": { "files": 10, "lines": 300, "patchBytes": 20971520 },
   "ciWaitMinutes": 60,
   "plan": {
-    "enabled": false, "label": "factory:plan", "maxAgeDays": 14,
+    "enabled": true, "label": "factory:plan", "maxAgeDays": 14,
     "stages": {
       "research": { "agent": "issue-researcher", "model": "sonnet", "effort": "medium", "maxTurns": 60 },
       "refine": { "agent": "criteria-refiner", "model": "sonnet", "effort": "medium", "maxTurns": 40 },

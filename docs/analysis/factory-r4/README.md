@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-22
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [wave 9](work-packets-w9.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. Its first probe failed on 2026-12-22 in the coder's lockdown, before any model ran; R4-50 fixed that. The second run failed in the model step, because the CLI refused the coder's tools ([results](worknotes/r4-20-probes.md)); R4-52 is the fix. The number 4 is not used.
+> **Status:** waves 1 to 3 and 5 to 8 are on `main`. The live probes (R4-20) passed on 2026-12-22 ([results](worknotes/r4-20-probes.md)). R4-21 switched planning and coding on in `lane.json`; the lane stays off until the owner sets `FACTORY_CODE` to `on`, and no issue has been planned or built. Next is the pilot (R4-22). The number 4 is not used.
 
 ## Purpose
 
@@ -156,7 +156,7 @@ The gate refuses both lists below.
 (^|/)AGENTS(\.override)?\.md$
 ```
 
-**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files.
+**Six extra groups.** The owner added the first five on 2026-12-21 (R4-C2) and the release and image-scan files on 2026-12-22 (R4-C12). A person can still change these files. On 2026-12-22 the owner ruled that `tools/extract_tests.py` and `tools/crate-graph/` stay editable by the factory: an accepted risk, with pull request review as the control.
 
 | Group | Pattern | Why it matters |
 |---|---|---|
@@ -370,10 +370,10 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | Done | R4-42 |
 | [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
 | [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Done (#2428) | wave 8 on `main` |
-| [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Ready | R4-50 on `main` (done) |
-| R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done | none |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed twice on 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-52 on `main`; the `build` probe also needs R4-51 |
-| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
+| [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Done (#2430) | R4-50 on `main` (done) |
+| R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done (#2435) | none |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P6 (all passed on 2026-12-22) | orchestrator, ops, owner | Done | R4-52 on `main`; the `build` probe also needs R4-51 |
+| [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | Done | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |
 

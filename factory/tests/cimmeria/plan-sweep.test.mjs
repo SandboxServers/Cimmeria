@@ -10,7 +10,7 @@ import { planStopText } from '../../cimmeria/plan/stops.mjs';
 
 const BOT = 'factory-bot';
 const POLICY = { botLogin: BOT };
-// lane.json ships with planning off; these tests turn planning on in memory only.
+// These tests set planning on in memory, whatever lane.json says.
 const LIVE = { ...LANE, plan: { ...LANE.plan, enabled: true } };
 
 const planMarker = (issue, run, state, stage = 'plan') =>
@@ -157,13 +157,14 @@ test('one failing issue does not stop the next', async (t) => {
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, 1);
 });
 
-test('the committed lane.json makes no request', async () => {
+test('a lane with planning switched off makes no request', async () => {
   const { calls, raw } = stubRaw({
     issues: [issue(50)],
     comments: { 50: [comment(5001, BOT, planMarker(50, 1001, 'running'))] },
     runs: { 1001: { status: 'completed' } },
   });
-  const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY });
+  const off = { ...LANE, plan: { ...LANE.plan, enabled: false } };
+  const changed = await planSweep({ gh: codeClient(raw, 'sweep'), raw, policy: POLICY, lane: off });
   assert.deepEqual(changed, []);
   assert.deepEqual(calls, []);
 });

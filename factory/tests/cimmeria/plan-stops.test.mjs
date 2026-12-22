@@ -20,9 +20,14 @@ const PASSING_ENV = {
   GITHUB_RUN_ATTEMPT: '1',
 };
 
-test('planRefusal: the committed lane.json refuses planning with LANE_DISABLED', () => {
-  assert.equal(LANE.plan.enabled, false);
-  assert.equal(planRefusal(PASSING_ENV).code, 'LANE_DISABLED');
+test('planRefusal: the committed lane.json passes with a good environment and refuses with FACTORY_CODE unset', () => {
+  assert.equal(LANE.plan.enabled, true);
+  assert.equal(planRefusal(PASSING_ENV), null);
+  assert.equal(planRefusal({ ...PASSING_ENV, FACTORY_CODE: undefined }).code, 'LANE_OFF');
+});
+
+test('planRefusal: a lane with planning switched off refuses with LANE_DISABLED', () => {
+  assert.equal(planRefusal(PASSING_ENV, { ...LANE, plan: { ...LANE.plan, enabled: false } }).code, 'LANE_DISABLED');
 });
 
 test('planRefusal passes when plan.enabled is true, whatever the code lane enabled says', () => {
@@ -73,7 +78,7 @@ test('the texts name the label removal, the three forms, builds and the posted c
 });
 
 test('planRefusal says planning is switched off when only plan.enabled is false', () => {
-  assert.match(planRefusal(PASSING_ENV).reason, /planning switched off/);
+  assert.match(planRefusal(PASSING_ENV, { ...LANE, plan: { ...LANE.plan, enabled: false } }).reason, /planning switched off/);
   assert.equal(planRefusal(PASSING_ENV, { ...LANE, enabled: true, plan: { enabled: false } }).reason, 'lane.json has planning switched off');
 });
 

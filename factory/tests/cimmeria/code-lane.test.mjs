@@ -28,14 +28,19 @@ test('laneRefusal passes when the lane is enabled and every environment check pa
   assert.equal(laneRefusal(PASSING_ENV, OPEN_LANE), null);
 });
 
-test('laneRefusal: the committed lane.json switch refuses with LANE_DISABLED', () => {
-  assert.equal(LANE.enabled, false);
-  assert.equal(laneRefusal(PASSING_ENV).code, 'LANE_DISABLED');
+test('laneRefusal: the committed lane.json passes with a good environment and refuses with FACTORY_CODE unset', () => {
+  assert.equal(LANE.enabled, true);
+  assert.equal(laneRefusal(PASSING_ENV), null);
+  assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_CODE: undefined }).code, 'LANE_OFF');
+});
+
+test('laneRefusal: a lane with the switch off refuses with LANE_DISABLED', () => {
+  assert.equal(laneRefusal(PASSING_ENV, { ...LANE, enabled: false }).code, 'LANE_DISABLED');
 });
 
 test('laneRefusal: each refusal in turn, from a passing environment and lane', () => {
   const rows = [
-    ['switch off in lane.json', LANE, PASSING_ENV, 'LANE_DISABLED'],
+    ['switch off in the lane', { ...LANE, enabled: false }, PASSING_ENV, 'LANE_DISABLED'],
     ['FACTORY_CODE is not on', OPEN_LANE, { ...PASSING_ENV, FACTORY_CODE: 'off' }, 'LANE_OFF'],
     ['FACTORY_CODE is missing', OPEN_LANE, { ...PASSING_ENV, FACTORY_CODE: undefined }, 'LANE_OFF'],
     ['FACTORY_MODE is not triage', OPEN_LANE, { ...PASSING_ENV, FACTORY_MODE: 'build' }, 'LANE_OFF'],
@@ -53,7 +58,7 @@ test('laneRefusal: each refusal in turn, from a passing environment and lane', (
 });
 
 test('laneRefusal: the first failing check wins', () => {
-  assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, LANE).code, 'LANE_DISABLED');
+  assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, { ...LANE, enabled: false }).code, 'LANE_DISABLED');
   assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_CODE: 'off', GITHUB_RUN_ATTEMPT: '2' }, OPEN_LANE).code, 'LANE_OFF');
   assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_CODE: 'off', FACTORY_PAUSED_SNAPSHOT: '1' }, OPEN_LANE).code, 'LANE_OFF');
   assert.equal(laneRefusal({ ...PASSING_ENV, FACTORY_PAUSED_SNAPSHOT: '1', GITHUB_RUN_ATTEMPT: '2' }, OPEN_LANE).code, 'PAUSED');

@@ -151,3 +151,17 @@ No `factory/0-*` ref exists after the `push` probe. No credential-like value was
 ## `plan` failure
 
 The first stage, `research`, ended without structured output after 8 turns (0.23 min, 1616 tokens, no tool call denied), so `refine` and `plan` did not run. This is the case R4-20 step 5 names. Why the model gave no structured output is not known. `no_write_tool=no` follows from the unfinished stages (`plan-probe.mjs` requires all of them); it is not evidence that a write tool was offered.
+
+## `plan` again, after #2434
+
+Ran on 2026-12-22 (UTC) against `main` at `0b91917e3` (R4-57, #2434). Result: **passed**. Only `plan` was run; the other probes were not run again.
+
+| Probe | Run | Result | Times (UTC) | Free disk |
+|---|---|---|---|---|
+| `plan` (A5) | [51081180158](https://github.com/SandboxServers/Cimmeria/actions/runs/51081180158) | passed | dispatched 14:22:53; job 14:23:05 to 14:27:15 (4m10s) | not reported |
+
+```text
+plan: why: reason=passed stages_ok=yes criteria_unchanged=yes plan_covers_criteria=yes no_write_tool=yes no_credential_name=yes
+```
+
+`research` (6 turns), `refine` (2) and `plan` (4) each ended `done` with a handoff and no denied tool call. The `plan-probe` artifact (`probe.json`) says the same. No credential-like value was seen in the lines read or in `probe.json`.

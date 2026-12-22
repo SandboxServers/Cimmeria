@@ -211,7 +211,7 @@ test('R4-09 each stop returns its code and writes no result', () => {
   withScratch(({ workspace, out }) => {
     const cases = [
       { name: 'lane off', env: { ...ENV, FACTORY_CODE: 'off' }, lane: LANE_ON, code: 'LANE_OFF' },
-      { name: 'lane switched off in lane.json', env: ENV, lane: LANE, code: 'LANE_DISABLED' },
+      { name: 'lane switched off in lane.json', env: ENV, lane: { ...LANE, enabled: false }, code: 'LANE_DISABLED' },
       { name: 'paused', env: { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' }, lane: LANE_ON, code: 'PAUSED' },
       { name: 'bad schema', env: ENV, lane: LANE_ON, reply: { status: 0, stdout: envelope({ ...RESULT, status: 'maybe' }), stderr: '' }, code: 'BAD_RESULT' },
       { name: 'blocked', env: ENV, lane: LANE_ON, reply: { status: 0, stdout: envelope({ ...RESULT, status: 'blocked', blocked_reason: 'needs a decision' }), stderr: '' }, code: 'MODEL_BLOCKED', written: true },
