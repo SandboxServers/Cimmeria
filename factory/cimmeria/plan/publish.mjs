@@ -176,8 +176,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const env = process.env;
     const policy = loadPolicy(env);
     const read = readRecords(a.records, stage);
-    if (read.handoffError) throw new TypeError(read.handoffError);
-    const { records } = read;
+    // A later record that cannot be read still stops on the issue: with only the intake, publishStage reports BAD_HANDOFF.
+    const { records } = read.records ? read : readRecords(a.records, 'research');
+    if (!records) throw new TypeError(read.handoffError);
     const raw = rawClient();
     const gh = codeClient(raw, 'plan', { issue: records.intake.issue });
     const status = latestPlanStatus(await gh.paged(`/repos/{repo}/issues/${records.intake.issue}/comments`), policy.botLogin);
