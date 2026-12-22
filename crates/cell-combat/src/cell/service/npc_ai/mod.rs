@@ -129,6 +129,7 @@ mod walk_fire;
 #[cfg(test)]
 mod walk_fire_tests;
 mod wander;
+mod wander_dwell_kernel;
 
 // Re-export discipline: `cimmeria-services` reaches these as
 // `super::npc_ai::X` (the message loop) and `crate::cell::service::npc_ai::X`

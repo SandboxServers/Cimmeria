@@ -8,6 +8,18 @@ use crate::cell::space_manager::SpaceManager;
 
 use super::dispatch::admit_leg_row;
 use super::record_decision_outcome;
+use super::wander_dwell_kernel::roll_dwell_ms;
+
+/// Rolls one dwell pause from `[min_secs, max_secs]`, in whole milliseconds.
+///
+/// The verified kernel owns the range: an inverted pair pauses for `min_secs`,
+/// and no pause is under 0.5 s. The float casts saturate and send NaN to 0, so
+/// a NaN or infinite DB value, which `random_range` panics on, is safe too.
+fn roll_dwell(seed: u64, min_secs: f32, max_secs: f32) -> std::time::Duration {
+    let to_ms = |secs: f32| (secs * 1000.0).round() as u32;
+    let dwell_ms = roll_dwell_ms(seed, to_ms(min_secs), to_ms(max_secs));
+    std::time::Duration::from_millis(u64::from(dwell_ms))
+}
 
 /// NPC wander behavior: pick a random point within `wander_radius` of
 /// `spawn_position`, walk there via the navmesh, pause for a random
@@ -117,12 +129,9 @@ pub(super) async fn npc_ai_wander(
                 .map(|d| d.as_nanos() as u64)
                 .unwrap_or(0);
             let seed = u64::from(npc_id).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ wall_nanos;
-            let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(seed);
-            let dwell_secs = rng
-                .random_range(min_dwell..=max_dwell.max(min_dwell))
-                .max(0.5);
+            let dwell = roll_dwell(seed, min_dwell, max_dwell);
             if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                npc.wander_next_at = Some(now + std::time::Duration::from_secs_f32(dwell_secs));
+                npc.wander_next_at = Some(now + dwell);
             }
             if let Some(suppressed) = admit_leg_row(space_mgr, npc_id, "wander_arrived") {
                 tracing::debug!(
@@ -130,7 +139,7 @@ pub(super) async fn npc_ai_wander(
                     event = "wander_arrived",
                     npc_id,
                     npc_name = space_mgr.entity_label(npc_id),
-                    dwell_secs,
+                    dwell_secs = dwell.as_secs_f32(),
                     suppressed,
                     "NPC AI: wander → arrived, dwelling"
                 );
@@ -252,5 +261,38 @@ pub(super) async fn npc_ai_wander(
             suppressed,
             "NPC AI: wander → fresh waypoint queued"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::roll_dwell;
+    use std::time::Duration;
+
+    #[test]
+    fn dwell_is_repeatable_and_stays_in_the_band() {
+        let (min, max) = (Duration::from_secs(3), Duration::from_secs(8));
+        let rolls: Vec<_> = (0..1000).map(|seed| roll_dwell(seed, 3.0, 8.0)).collect();
+        let again: Vec<_> = (0..1000).map(|seed| roll_dwell(seed, 3.0, 8.0)).collect();
+        assert_eq!(rolls, again, "the same seed must roll the same dwell");
+        assert!(rolls.iter().all(|d| (min..=max).contains(d)));
+        // Spread over the band, with sub-second precision.
+        assert!(*rolls.iter().min().unwrap() < Duration::from_millis(3100));
+        assert!(*rolls.iter().max().unwrap() > Duration::from_millis(7900));
+        assert!(rolls.iter().any(|d| d.subsec_millis() != 0));
+    }
+
+    #[test]
+    fn odd_dwell_bounds_never_panic() {
+        const FLOOR: Duration = Duration::from_millis(500);
+        const LONGEST: Duration = Duration::from_millis(u32::MAX as u64);
+        for seed in 0..50 {
+            assert_eq!(roll_dwell(seed, 8.0, 3.0), Duration::from_secs(8));
+            assert_eq!(roll_dwell(seed, 0.1, 0.2), FLOOR);
+            assert_eq!(roll_dwell(seed, -5.0, -1.0), FLOOR);
+            assert_eq!(roll_dwell(seed, f32::NAN, f32::NAN), FLOOR);
+            assert_eq!(roll_dwell(seed, f32::INFINITY, f32::INFINITY), LONGEST);
+            assert!(roll_dwell(seed, 3.0, f32::INFINITY) >= Duration::from_secs(3));
+        }
     }
 }
