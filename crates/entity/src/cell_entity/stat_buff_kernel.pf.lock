@@ -148,9 +148,18 @@
     },
     "unshift_bounds": {
       "ensures": [
-        "result.min <= result.cur && result.cur <= result.max"
+        "result.min <= result.cur && result.cur <= result.max",
+        "min - shift_min < -2147483648 ==> result.min == -2147483648",
+        "min - shift_min > 2147483647 ==> result.min == 2147483647",
+        "min - shift_min >= -2147483648 && min - shift_min <= 2147483647 ==> result.min == min - shift_min",
+        "max - shift_max < result.min ==> result.max == result.min",
+        "max - shift_max > 2147483647 ==> result.max == 2147483647",
+        "max - shift_max >= result.min && max - shift_max <= 2147483647 ==> result.max == max - shift_max",
+        "cur - shift_cur < result.min ==> result.cur == result.min",
+        "cur - shift_cur > result.max ==> result.cur == result.max",
+        "cur - shift_cur >= result.min && cur - shift_cur <= result.max ==> result.cur == cur - shift_cur"
       ],
-      "hash": "9db4b2ebc2683ef46bbe54b3790e978951859ab066da4e3c5368da9caea50424",
+      "hash": "9fa7cc3ddfcd2b7838733d6db0da8830c6e769f25bcfedddfcb1bb1e8e126986",
       "requires": [],
       "signature": {
         "flavor": "pure",

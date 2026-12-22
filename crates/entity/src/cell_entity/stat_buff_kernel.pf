@@ -42,6 +42,15 @@ pub pure fn unshift_bounds(
     shift_max: i32,
 ) -> WidenedBounds
     ensures result.min <= result.cur && result.cur <= result.max
+    ensures min - shift_min < -2147483648 ==> result.min == -2147483648
+    ensures min - shift_min > 2147483647 ==> result.min == 2147483647
+    ensures min - shift_min >= -2147483648 && min - shift_min <= 2147483647 ==> result.min == min - shift_min
+    ensures max - shift_max < result.min ==> result.max == result.min
+    ensures max - shift_max > 2147483647 ==> result.max == 2147483647
+    ensures max - shift_max >= result.min && max - shift_max <= 2147483647 ==> result.max == max - shift_max
+    ensures cur - shift_cur < result.min ==> result.cur == result.min
+    ensures cur - shift_cur > result.max ==> result.cur == result.max
+    ensures cur - shift_cur >= result.min && cur - shift_cur <= result.max ==> result.cur == cur - shift_cur
 {
     let new_min: i32 = min.saturating_sub(shift_min);
     let raw_max: i32 = max.saturating_sub(shift_max);

@@ -56,8 +56,11 @@
       }
     },
     "ammo_stat_id": {
-      "ensures": [],
-      "hash": "c1c0d99dd8354aa3feec42c590785e46c648daa1c9f92d2a0b9956e10b1c40f8",
+      "ensures": [
+        "ammo_slot_1 + slot_id >= -2147483648 && ammo_slot_1 + slot_id <= 2147483647 ==> result matches Some(id) && id == ammo_slot_1 + slot_id",
+        "ammo_slot_1 + slot_id < -2147483648 || ammo_slot_1 + slot_id > 2147483647 ==> result matches None"
+      ],
+      "hash": "bedd18b9a06318706694ce54e64237c569cd058a24012140450931166add9093",
       "requires": [],
       "signature": {
         "flavor": "pure",
