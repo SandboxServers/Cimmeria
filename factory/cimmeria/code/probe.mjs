@@ -2,7 +2,7 @@
 // folder and a judge decides pass or fail from that file, never from a model's words. A probe writes nothing to an issue
 // or a pull request, except the one branch it makes, and prints no secret: only pass or fail and the probe's name.
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -170,6 +170,8 @@ export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE 
   const client = codeClient(raw, 'push', { branch });
   const head = (await client.req('GET', '/repos/{repo}/git/ref/heads/main')).object.sha;
   await client.req('POST', '/repos/{repo}/git/refs', { ref: `refs/heads/${branch}`, sha: head });
+  // The workflow's delete step runs only when this line is in the step output, so it deletes only a branch this run made.
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'created=true\n');
   // Each commit sits on the branch's current tip, so a refusal means the write itself, not a stale parent.
   const commitOn = async (c, path) => {
     const tip = (await c.req('GET', `/repos/{repo}/git/ref/heads/${branch}`)).object.sha;

@@ -198,9 +198,16 @@ jobs:
         name: run the push probe
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-        run: node factory/cimmeria/code/probe.mjs push --out "$OUT" --run "${{ github.run_number }}"
+        run: |
+          code=0
+          node factory/cimmeria/code/probe.mjs push --out "$OUT" --run "${{ github.run_number }}" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: delete the probe branch
-        if: steps.probe.outcome != 'skipped'
+        if: steps.probe.outputs.created == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
+      - name: fail the job when the probe failed
+        env:
+          CODE: ${{ steps.probe.outputs.code }}
+        run: exit "$CODE"

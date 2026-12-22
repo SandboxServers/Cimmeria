@@ -81,6 +81,14 @@ test('the model steps pass the bot login and kill the coder processes after the 
   }
 });
 
+test('the push probe deletes its branch only when the probe made it, and fails the job when the probe failed', () => {
+  const push = JOBS.push;
+  assert.match(push, /run: \|\n\s+code=0\n\s+node factory\/cimmeria\/code\/probe\.mjs push .* \|\| code=\$\?\n\s+echo "code=\$code" >> "\$GITHUB_OUTPUT"/, 'probe step records its code');
+  assert.match(push, /- name: delete the probe branch\n\s+if: steps\.probe\.outputs\.created == 'true'\n/, 'delete step runs only when the probe created the branch');
+  assert.match(push, /- name: fail the job when the probe failed\n\s+env:\n\s+CODE: \$\{\{ steps\.probe\.outputs\.code \}\}\n\s+run: exit "\$CODE"/, 'exit step fails the job on the probe code');
+  assert.doesNotMatch(WORKFLOW, /continue-on-error/, 'no step continues on error');
+});
+
 test('the live-DB step names a real live-DB test in the repo', () => {
   const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
   assert.ok(m, 'the build job filters the live-DB run by a live_db name');
