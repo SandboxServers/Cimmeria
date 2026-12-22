@@ -261,7 +261,8 @@ async function main(argv) {
   const brief = readJson(a.brief);
   const round = Number(a.round);
   const pr = a.pr && a.pr !== true ? Number(a.pr) : null;
-  const gh = codeClient(rawClient(), 'outcome', { issue: brief.issue, statusId: brief.status_id, pr });
+  const job = a._[0] === 'stop' ? 'note' : 'outcome';
+  const gh = codeClient(rawClient(), job, { issue: brief.issue, statusId: brief.status_id, pr });
   if (a._[0] === 'stop') {
     const detail = readOptional(a.detail, undefined);
     const result = readOptional(a.result, undefined);

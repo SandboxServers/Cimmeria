@@ -16,7 +16,7 @@ GitHub, your organisation's or account's settings, Developer settings, GitHub Ap
 | Name | Your choice. It shows as the author of factory commits |
 | Homepage | The repository |
 | Webhook | Off |
-| Repository permissions | **Contents: Read and write**. Metadata: Read-only is added by itself |
+| Repository permissions | **Contents: Read and write** and **Variables: Read-only**. The second lets the push see a pause the moment before it writes. Metadata: Read-only is added by itself |
 | Everything else | No access. In particular: no Workflows, Pull requests, Administration, Actions or Issues |
 | Where can it be installed | Only this account |
 
@@ -46,6 +46,7 @@ The existing factory App opens the pull request, so its installation needs:
 - Pull requests: Read and write
 - Actions: Read-only
 - Contents: Read-only
+- Variables: Read and write
 
 Add what is missing, then accept the new permissions on the installation page. Do **not** give it Contents write. The design session did not check what it has today.
 
@@ -54,6 +55,7 @@ Add what is missing, then accept the new permissions on the installation page. D
 1. Label `factory:plan`. Suggested text: "An approver asks the factory to research and plan this issue".
 2. Label `factory:build`. Suggested text: "An approver has read the plan and asks the factory to write this change".
 3. Repository variable `FACTORY_CODE` with the value `off`.
+4. Label `factory:opt-in`. The factory acts only on an issue that has it.
 
 ## 5. Turn the lane on
 

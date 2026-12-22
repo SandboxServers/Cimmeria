@@ -39,6 +39,7 @@ const ALLOWED = {
   admit: ADMIT_WRITES,
   sweep: ADMIT_WRITES,
   plan: ADMIT_WRITES,
+  note: ADMIT_WRITES,
   outcome: [...ADMIT_WRITES, ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
   push: [
     ['POST', '/repos/{repo}/git/blobs', { content: 'x' }],
@@ -69,6 +70,8 @@ test('each job reaches the stub with every write it is allowed, plus reads and a
 test('a write outside the job row set, or with the wrong values, never reaches the stub', async () => {
   const refusals = [
     ['admit', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
+    ['note', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
+    ['note', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/main', sha: SHA }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/factory/99-1', sha: SHA }],
     ['push', 'PATCH', '/repos/{repo}/git/refs/heads/factory/12-1', { sha: SHA, force: true }],
