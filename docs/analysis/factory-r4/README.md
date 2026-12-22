@@ -124,14 +124,16 @@ The gate refuses both lists below.
 | Copies of the agent setup | `^\.agents/`, `^\.codex/`, `^\.opencode/`, `(^\|/)\.mcp(\.[^/]*)?\.json(\.example)?$`, `^\.templates/`, `^\.coderabbit\.yaml$` | They steer other agents. `.agents/skills/` is generated from `.claude/skills/` |
 | Written agent rules | `^docs/agents/`, `^TESTING\.md$` | The coder and every other agent are told to follow them |
 | Tools that CI runs with a secret | `^tools/(ci-runners\|docs-gen)/` | `ci-runners` runs beside a runner token; `docs-gen` runs with a deploy key that can write to `main` |
-| Files that decide what CI checks | `^tools/(build-lane\|agent-skills\|main-red)/`, `^tools/(test-live-db\|live-db-schema-load)\.sh$`, `^package(-lock)?\.json$`, `^\.nvmrc$`, `^\.config/`, `^\.cargo/`, `^rust-toolchain\.toml$`, `(^\|/)\.gitattributes$`, `^\.gitmodules$`, `^codecov\.yml$`, `^clippy\.toml$` | A change here can make a red check green, or run at build time |
+| Files that decide what CI checks | `^tools/(build-lane\|agent-skills\|main-red)/`, `^tools/(test-live-db\|live-db-schema-load)\.sh$`, `^package(-lock)?\.json$`, `^\.nvmrc$`, `^\.config/`, `(^\|/)\.cargo/`, `(^\|/)rust-toolchain(\.toml)?$`, `(^\|/)\.gitattributes$`, `^\.gitmodules$`, `(^\|/)\.?codecov\.ya?ml$`, `(^\|/)\.?clippy\.toml$` | A change here can make a red check green, or run at build time |
 | Kept out by existing repo rules | `^db/scripts/`, `^external/`, `^game/`, `^releases?/` | No migrations; `external/` and `game/` are not in Git |
+
+Four patterns also cover the other names and places from which the same tool reads the same file (`rust-toolchain`, `.clippy.toml`, `.codecov.yml`, a nested `.cargo/`). That is the architect's reading of the group, like the nested forms above (R4-02 ruling, 2026-12-21).
 
 The list is in three places: here, in `protected.json` ([R4-02](work-packets.md#r4-02-the-path-and-size-gate)) and in the coder's rules ([R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas)). A test in R4-07 compares the last two.
 
-Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
+Not protected, on purpose: `Cargo.toml`, `Cargo.lock`, `build.rs`, `db/resources/`, `db/sgw/`, and every crate, including auth, wire and launcher crates. The security-relevant ones show under "Sensitive files" when touched (the `sensitive` list in R4-02). So do the rest of `tools/`, `docker/`, and the Trivy and markdownlint settings, until the owner answers R4-C12. The standing rule that new opcodes, wire crypto and client UI need a maintainer is unchanged: the coder must stop with `blocked` and list the question.
 
-The gate also refuses: a binary file, a symlink, a submodule, a mode change, a new executable, an empty change, and a change over the size cap.
+The gate also refuses: a binary file, a symlink, a submodule, a mode change, a new executable, an empty change, a change over the size cap, and a path that is not plain ASCII or that Windows would read as another name.
 
 ## How the coder gets the repo rules
 
@@ -257,7 +259,7 @@ The owner answered four of these on 2026-12-21:
 | R4-C3 | What starts a build? | **A `factory:build` label** |
 | R4-C6 | Limit the factory Environments to `main`? | **No, leave them open to any branch.** This is against the recommendation. The risk is recorded in the [threat model](worknotes/threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments) |
 
-The rest are open. Before the lane is turned on, the owner must answer R4-C4 and R4-C5 and decide to turn it on. None of them blocks waves 1 to 3: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet.
+The rest are open. Before the lane is turned on, the owner must answer R4-C4 and R4-C5 and decide to turn it on. R4-C12 is best answered at the same time. None of them blocks waves 1 to 3: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -268,6 +270,7 @@ The rest are open. Before the lane is turned on, the owner must answer R4-C4 and
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
 | R4-C10 | Triage time limit: 45 minutes in the workflow, 120 in the docs | (a) Correct the docs to 45. (b) Raise the workflow | **(a)**. The longest triage run read took 4.7 minutes |
 | R4-C11 | Lab and client work for the factory (R4-6, R4-7) | (a) A later campaign. (b) Add it here | **(a)** |
+| R4-C12 | May the factory change the release and image-scan files? Release jobs that hold the launcher signing key or can publish run `tools/launcher-release/`, `docker/` and `tools/container-smoke.sh` after a merge, and `.trivyignore` hides scan findings | (a) Refuse those four. (b) Refuse all of `tools/` and `docker/`, and the scan and lint settings. (c) Allow them and list them in the pull request, as built now | **(a)**. A person can still change them. It needs a small packet: `protected.json` and `coding.md` change together |
 
 ## Packets
 

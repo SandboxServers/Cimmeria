@@ -224,7 +224,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-01b-factory.log"; npm run test:fac
 
 **Contract**
 
-`protected.json`, exactly. `owner` is the owner's list and `extra` is the five groups the owner added on 2026-12-21 (R4-C2); the gate refuses both. `sensitive` paths are allowed and only listed.
+`protected.json`, exactly. `owner` is the owner's list and `extra` is the five groups the owner added on 2026-12-21 (R4-C2); the gate refuses both. Four `extra` patterns also cover the other names and places from which rustup, Cargo, Clippy and Codecov read the same file. `sensitive` paths are allowed and only listed.
 
 ```json
 {
@@ -237,12 +237,13 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-01b-factory.log"; npm run test:fac
     "^docs/agents/", "^TESTING\\.md$",
     "^tools/(ci-runners|docs-gen)/",
     "^tools/(build-lane|agent-skills|main-red)/", "^tools/(test-live-db|live-db-schema-load)\\.sh$", "^package(-lock)?\\.json$",
-    "^\\.nvmrc$", "^\\.config/", "^\\.cargo/", "^rust-toolchain\\.toml$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "^codecov\\.yml$", "^clippy\\.toml$",
+    "^\\.nvmrc$", "^\\.config/", "(^|/)\\.cargo/", "(^|/)rust-toolchain(\\.toml)?$", "(^|/)\\.gitattributes$", "^\\.gitmodules$", "(^|/)\\.?codecov\\.ya?ml$", "(^|/)\\.?clippy\\.toml$",
     "^db/scripts/", "^external/", "^game/", "^releases?/"
   ],
   "sensitive": [
     "(^|/)Cargo\\.(toml|lock)$", "(^|/)build\\.rs$", "^db/(resources|sgw)/",
-    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"
+    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/",
+    "^tools/", "^docker/", "^\\.?trivy[^/]*$", "(^|/)\\.markdownlint[^/]*$"
   ]
 }
 ```
@@ -256,22 +257,24 @@ export function gateChange({ raw, numstat }, { protectedPaths = PROTECTED, caps 
 ```
 
 - `parseRaw` throws on a record it cannot read, on a status other than `A`, `M`, `D` or `T`, and on a sha that is not 40 hex characters. `sha` is the new blob.
-- `parseNumstat`: `-\t-\t` is binary. With `-M -z` a rename is `added\tdeleted\t\0src\0dst\0`; `paths` then has both.
-- `gateChange` collects **every** stop, in this order for each path:
-  - `BAD_PATH`: absolute, a backslash, a colon, a control character, a `..` or `.git` part (any case), or a part that ends in a dot or a space.
+- Both parsers return no records for empty text, and throw when other text does not end in NUL or holds an empty record.
+- `parseNumstat`: `-\t-\t` is binary; `-` in only one of the two columns throws. A path may hold any character except NUL. With `-M -z` a rename is `added\tdeleted\t\0src\0dst\0`; `paths` then has both.
+- `gateChange` throws when `caps.files` or `caps.lines` is not a whole number of 0 or more (there is no default), and when the set of `raw` paths is not the set of all `numstat` paths. Both are a bug in the caller, not a property of the change, so they have no stop code.
+- `gateChange` then collects **every** stop, in this order for each path:
+  - `BAD_PATH`: a character outside printable ASCII (space to `~`); one of `\ : * ? " < > |`; an empty part (so an absolute path too); a `..` or `.git` part (any case); a part that ends in a dot or a space; a part that holds `~` and a digit (a Windows short name, such as `CLAUDE~1`); or a Windows device name with or without an extension (`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`, `CONIN$`, `CONOUT$`; any case). No tracked path breaks these rules (checked on 2026-12-21).
   - `PROTECTED_PATH`: matches `owner` or `extra`. Regular expressions use the `i` flag.
-  - `FILE_MODE`: either mode is `120000` or `160000`; status `T`; both modes regular but different; or a new file with mode `100755`.
+  - `FILE_MODE`: either mode is not `000000`, `100644` or `100755` (so symlinks and submodules, also when deleted); status `T`; both modes regular but different; or a new file with mode `100755`.
   - `BINARY_FILE`: from numstat.
 - Then for the whole change: `EMPTY_CHANGE` with no records; `TOO_LARGE` when files (numstat records) pass `caps.files` or lines (added plus deleted) pass `caps.lines`. A rename is one file, and only its changed lines count.
 - `sensitive`: paths matching `sensitive`. Sorted, no repeats.
 
 **Test**
 
-1. One refused path for every `owner` and every `extra` pattern (a pattern without a sample path fails the test), one mixed-case (`Claude.md`), and one nested (`crates/x/.claude/a.json`). Near misses that pass: `crates/factory_x/a.rs`, `docs/CLAUDE-notes.md`, `docs/agents.md`, `tools/README.md`, `crates/x/package.json`.
+1. One refused path for every `owner` and every `extra` pattern (a pattern without a sample path fails the test), one mixed-case (`Claude.md`), and one nested (`crates/x/.claude/a.json`). Near misses that pass: `crates/factory_x/a.rs`, `docs/CLAUDE-notes.md`, `tools/README.md`, `crates/x/package.json`. `docs/agents.md` is refused: with the `i` flag it is an `AGENTS.md`, as it is on a disk that ignores case. So are `rust-toolchain`, `.clippy.toml`, `crates/x/clippy.toml`, `.codecov.yml` and `crates/x/.cargo/config.toml`.
 2. The six roots of the owner's decision, and one path from each of the five extra groups (`.agents/skills/a.md`, `docs/agents/domain.md`, `tools/docs-gen/regen.py`, `tools/build-lane/lane.ps1`, `db/scripts/x.sql`), are written out in the test and each is refused, so an edited list fails.
 3. A protected file renamed to a safe path, given as raw `D` plus `A` records, is refused. So is the reverse.
-4. Each mode case; a modified `100755` file with no mode change passes.
-5. Binary, empty, too many files, too many lines. A 400-line file renamed with two changed lines passes a cap of 300.
+4. Each mode case, with a link in the old mode and in the new mode; a modified `100755` file with no mode change passes. Each bad path shape.
+5. Binary, empty, too many files, too many lines; exactly at each cap passes. Missing or partial `caps` throws, and so does a numstat that lacks a raw path or has another one. A 400-line file renamed with two changed lines passes a cap of 300.
 6. `crates/auth/src/lib.rs`, `Cargo.lock` and `db/resources/x.sql` pass and are listed under `sensitive`.
 7. `parseRaw` and `parseNumstat` on real output: build a small repo in a temp folder with `git`, and compare.
 

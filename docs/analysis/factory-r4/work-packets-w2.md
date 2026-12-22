@@ -265,7 +265,7 @@ export async function issueUnchanged({ raw, brief })
 
 1. `laneRefusal`. The issue check is its own subcommand, `push.mjs check`, run as an earlier step with the read-only workflow token, because the push App has no Issues permission: the issue is open and `inputHash(body, title) === brief.input_hash`, else `ISSUE_CHANGED`. A failed read also stops with `ISSUE_CHANGED`. It sets `state` and `code`, and the token and push steps run only when `state` is `done`.
 2. `buildTree({ repoDir, baseSha: brief.base_sha, patchFile })`. Pass its code on.
-3. `gateChange({ raw: parseRaw(raw), numstat: parseNumstat(numstat) }, { caps: lane.caps })`. On a refusal return the first stop's code, with every stop's code and path in `detail` (at most 20). **No write has happened yet.**
+3. `gateChange({ raw: parseRaw(raw), numstat: parseNumstat(numstat) }, { caps: lane.caps })`. On a refusal return the first stop's code, with every stop's code and path in `detail` (at most 20). **No write has happened yet.** A throw from the parsers or the gate is not caught here: the program exits 1 before any write.
 4. Expected branch state. `expected` is `previousHead` in a later round, `brief.prior.head_sha` in a continuation's round 0, or none. `GET /git/ref/heads/<branch>`: with `expected`, its sha must equal it; with none, it must be 404. Otherwise `BRANCH_MOVED`.
 5. For each added or modified raw entry: read the blob with `gitPlain(['cat-file', 'blob', sha], { buffer: true })`, `POST /git/blobs` as base64, and compare the returned sha. Four at a time at most.
 6. `POST /git/trees` with `base_tree` (the tree of `base_sha`) and entries `{ path, mode, type: 'blob', sha }`, `sha: null` for a delete. The returned sha must equal the local `tree`, else `TREE_MISMATCH`.
