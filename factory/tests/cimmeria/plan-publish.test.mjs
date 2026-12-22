@@ -280,6 +280,25 @@ test('a mention, a marker and a closing keyword are defused in the comment, and 
   }
 });
 
+test('a status comment not owned by the bot for this run throws and changes nothing', async () => {
+  const cases = [
+    (gh) => { gh.status.user = { login: 'someone-else' }; },
+    (gh) => { gh.status.body = formatPlanStatus({ issue: 5, gen: 7, run: RUN + 1, state: 'running', stage: 'research' }); },
+  ];
+  for (const change of cases) {
+    const { gh } = stubGh();
+    change(gh);
+    const root = workspace();
+    try {
+      await assert.rejects(publish(gh, 'research', { recs: { intake: intakeRecord() }, root, out: join(root, 'out') }), /not the planning status/);
+      assert.equal(gh.patches.length, 0);
+      assert.equal(gh.posted.length, 0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
 test('a record that is not the one the stage reads stops as BAD_HANDOFF', async () => {
   const { gh } = stubGh();
   const root = workspace();
