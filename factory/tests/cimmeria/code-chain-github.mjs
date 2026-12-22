@@ -90,6 +90,13 @@ export function createCodeChainGitHub({ repoDir }) {
       db.comments.set(n, [...(db.comments.get(n) ?? []), c]);
       return c;
     }
+    if (method === 'DELETE' && m(/^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/)) {
+      const cid = Number(m(/(\d+)$/)[1]);
+      for (const [n, list] of db.comments) {
+        if (list.some((c) => c.id === cid)) db.comments.set(n, list.filter((c) => c.id !== cid));
+      }
+      return null;
+    }
     if (method === 'GET' && m(/^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/)) {
       const cid = Number(m(/(\d+)$/)[1]);
       for (const list of db.comments.values()) {

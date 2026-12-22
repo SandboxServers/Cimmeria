@@ -1,7 +1,8 @@
 // Admission for a planning run (R4-38): decides one factory:plan event. planAdmit checks the planning switch, the bot
 // login, the label gate shared with the code lane, and that no planning run or build is live for the issue. Then it
 // posts the planning status comment and returns the intake record the first stage reads. A refusal that is not silent
-// posts one plain comment with no status marker. There is no limit on how many issues are planned at once.
+// posts one comment with a refusal marker and no status marker. It replaces the lane's last refusal. There is no
+// limit on how many issues are planned at once.
 //
 // CLI: node factory/cimmeria/plan/plan-admit.mjs --base-sha <40 hex>
 // --base-sha is required when planning is on. It is the head commit of the default branch, the same value
@@ -16,6 +17,7 @@ import { inputHash } from '../approval.mjs';
 import { LANE } from '../code/lane.mjs';
 import { codeClient, rawClient } from '../code/client.mjs';
 import { orStop } from '../code/live.mjs';
+import { postRefusal } from '../code/refusal.mjs';
 import { cleanText, latestStatus } from '../code/status.mjs';
 import { approverComments, labelGate, readRun } from '../code/label-gate.mjs';
 import { makeRecord } from './record.mjs';
@@ -32,12 +34,12 @@ function refusalText(code, details) {
 }
 
 /**
- * A stop: silent codes only return; any other code posts one plain comment on the issue (no marker).
- * Returns { ok: false, code, silent }.
+ * A stop: silent codes only return; any other code posts one comment on the issue, which replaces this lane's last
+ * refusal. Returns { ok: false, code, silent }.
  */
-async function refuse(gh, issue, code, details = '') {
+async function refuse(gh, issue, code, details, botLogin) {
   const silent = PLAN_STOPS[code].silent;
-  if (!silent) await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: refusalText(code, details) });
+  if (!silent) await postRefusal({ gh, issue, lane: 'plan', text: refusalText(code, details), botLogin });
   return { ok: false, code, silent };
 }
 
@@ -66,14 +68,15 @@ export function triageText(comments, botLogin) {
  */
 async function planAdmitRun({ gh, raw, event, env, policy, lane = LANE, baseSha }) {
   const issue = Number(event.issue?.number);
+  const no = (code, details = '') => refuse(gh, issue, code, details, policy.botLogin);
   const refusal = planRefusal(env, lane);
-  if (refusal) return refuse(gh, issue, refusal.code);
+  if (refusal) return no(refusal.code);
   // Without the bot login no status comment is ever read as ours, so the run stops as a broken environment.
   if (!policy.botLogin) throw new Error('FACTORY_BOT_LOGIN is not set');
 
   // The label gate: a refusal posts its own comment, and the checks run in the same order as admission.
   const gate = await labelGate({ gh, event, env, policy, label: lane.plan.label, forms: lane.forms });
-  if (!gate.ok) return refuse(gh, issue, gate.code, gate.details);
+  if (!gate.ok) return no(gate.code, gate.details);
   const { live, generation, work } = gate;
 
   // A live planning run, or a build that is still running, blocks a new planning run for this issue. A run that
@@ -88,9 +91,9 @@ async function planAdmitRun({ gh, raw, event, env, policy, lane = LANE, baseSha 
     try {
       found = await readRun(gh, run);
     } catch {
-      return refuse(gh, issue, 'RUN_UNREADABLE');
+      return no('RUN_UNREADABLE');
     }
-    if (found && found.status !== 'completed') return refuse(gh, issue, 'ALREADY_RUNNING', found.html_url ?? '');
+    if (found && found.status !== 'completed') return no('ALREADY_RUNNING', found.html_url ?? '');
   }
 
   // The intake record: the live title and body (exact), the gate's criteria, systems and advisors, the approvers'
