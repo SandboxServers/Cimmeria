@@ -26,6 +26,7 @@ use cimmeria_entity::ammo_type::is_special;
 use tokio::sync::mpsc;
 
 use super::super::constants::{build_entity_property_args, GENERICPROPERTY_AMMO_TYPE_ID};
+use super::ammo_rules_kernel::{settle_switch, SlotAfterSwitch};
 use crate::cell::cell_methods::player::world::reload_reserve::{
     ammo_name, flush_slot, flush_stats, request_in_flight, reserve_state_mut, send_feedback_line,
     PendingRequest,
@@ -245,12 +246,13 @@ pub async fn handle_switch_returned(
             .take_if(|p| p.slot_id == slot_id && p.instance_id == instance_id);
     }
 
-    // Settle the slot: (clip, type in the slot, did the switch happen).
-    let (clip, slot_type, switched) = match result {
-        Ok(()) if remainder == 0 => (0, to_ammo_type, true),
-        Ok(()) => (remainder, from_ammo_type, false),
-        // Nothing moved on the base: the rounds come back to the clip.
-        Err(_) => (rounds, from_ammo_type, false),
+    // Settle the slot. When nothing moved on the base, the rounds come back
+    // to the clip.
+    let SlotAfterSwitch { clip, switched } = settle_switch(result.is_ok(), rounds, remainder);
+    let slot_type = if switched {
+        to_ammo_type
+    } else {
+        from_ammo_type
     };
     let (applied, is_active) = match space_mgr.get_entity_mut(entity_id) {
         Some(e) => {

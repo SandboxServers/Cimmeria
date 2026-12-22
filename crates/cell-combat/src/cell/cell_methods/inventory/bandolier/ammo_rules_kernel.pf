@@ -1,0 +1,93 @@
+// Verified rules of special ammo in a weapon slot: which switch is allowed, what
+// the slot holds once the bags have answered, and what a reload has to draw.
+
+/// Whether an ammo switch is allowed, or the first reason it is not.
+pub enum AmmoChangeVerdict {
+    Allowed,
+    NonPositiveType,
+    NotInBandolier,
+    AmbiguousSlot,
+    NoWeaponDef,
+    TypeNotAllowed,
+}
+
+/// What a reload has to do about the reserve in the bags.
+pub enum ReloadGate {
+    Free,
+    Draw,
+    Blocked,
+}
+
+/// What a slot holds after a switch was answered.
+pub struct SlotAfterSwitch {
+    clip: i32,
+    switched: bool,
+}
+
+/// The switch checks, in the order the variants of `AmmoChangeVerdict` are
+/// declared. `matching_slots` counts the slots holding the named weapon. A type
+/// is allowed when it is the weapon's default or on its list.
+pub pure fn ammo_change(ammo_type: i32, matching_slots: usize, has_def: bool, is_default: bool, is_listed: bool) -> AmmoChangeVerdict
+    ensures (result matches NonPositiveType) == (ammo_type <= 0)
+    ensures (result matches NotInBandolier) == (ammo_type > 0 && matching_slots == 0)
+    ensures (result matches AmbiguousSlot) == (ammo_type > 0 && matching_slots > 1)
+    ensures (result matches NoWeaponDef) == (ammo_type > 0 && matching_slots == 1 && !has_def)
+    ensures (result matches TypeNotAllowed) == (ammo_type > 0 && matching_slots == 1 && has_def && !is_default && !is_listed)
+    ensures (result matches Allowed) == (ammo_type > 0 && matching_slots == 1 && has_def && (is_default || is_listed))
+{
+    if ammo_type <= 0 {
+        return NonPositiveType;
+    }
+    if matching_slots == 0 {
+        return NotInBandolier;
+    }
+    if matching_slots > 1 {
+        return AmbiguousSlot;
+    }
+    if !has_def {
+        return NoWeaponDef;
+    }
+    if is_default || is_listed { Allowed } else { TypeNotAllowed }
+}
+
+/// Settle a switch whose loaded rounds went back to the bags. `rounds` left the
+/// clip and `remainder` of them did not fit. The type changes only when every
+/// round found a place, so a round is never turned into another type. A refused
+/// return puts all of them back.
+pub pure fn settle_switch(accepted: bool, rounds: i32, remainder: i32) -> SlotAfterSwitch
+    ensures result.switched == (accepted && remainder == 0)
+    ensures accepted ==> result.clip == remainder
+    ensures !accepted ==> result.clip == rounds
+{
+    if !accepted {
+        return SlotAfterSwitch { clip: rounds, switched: false };
+    }
+    SlotAfterSwitch { clip: remainder, switched: remainder == 0 }
+}
+
+/// What a reload does about the reserve. A request still in flight blocks it,
+/// so the same rounds are never drawn twice. Only a player's special ammo, with
+/// finite ammo on and no infinite-ammo cheat, comes out of the bags.
+pub pure fn reload_plan(in_flight: bool, finite_special: bool, is_player: bool, special_loaded: bool, infinite: bool) -> ReloadGate
+    ensures (result matches Blocked) == in_flight
+    ensures (result matches Draw) == (!in_flight && finite_special && is_player && special_loaded && !infinite)
+    ensures (result matches Free) == (!in_flight && !(finite_special && is_player && special_loaded && !infinite))
+{
+    if in_flight {
+        return Blocked;
+    }
+    if finite_special && is_player && special_loaded && !infinite { Draw } else { Free }
+}
+
+/// The clip after `drawn` rounds arrive, or `None` when none did. The sum is
+/// exact, and stops at the largest `i32`.
+pub pure fn clip_after_draw(loaded: i32, drawn: i32) -> Option<i32>
+    ensures (result matches None) == (drawn <= 0)
+    ensures result matches Some(clip) ==> loaded + drawn <= 2147483647 ==> clip == loaded + drawn
+    ensures result matches Some(clip) ==> loaded + drawn > 2147483647 ==> clip == 2147483647
+{
+    if drawn <= 0 {
+        return None;
+    }
+    if loaded > 2147483647 - drawn { Some(2147483647) } else { Some(loaded + drawn) }
+}
