@@ -1,0 +1,166 @@
+{
+  "enums": {
+    "FragmentPlace": {
+      "hash": "6f75f37e0ade8e75f981fc7d5d0fc0e30f68af0a96aa141f14ae2c6a2eaf7669",
+      "variants": [
+        {
+          "name": "Valid",
+          "payload": []
+        },
+        {
+          "name": "NoFragments",
+          "payload": []
+        },
+        {
+          "name": "TooMany",
+          "payload": []
+        },
+        {
+          "name": "PastEnd",
+          "payload": []
+        }
+      ]
+    },
+    "RoomVerdict": {
+      "hash": "23ebcbf7e459733b44dba21ceb4749a2bbc075bcc6178a93339d9c2fb6acdd5e",
+      "variants": [
+        {
+          "name": "Keep",
+          "payload": [
+            "usize"
+          ]
+        },
+        {
+          "name": "EvictOther",
+          "payload": []
+        },
+        {
+          "name": "DropBundle",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "held_after": {
+      "ensures": [
+        "freed <= held ==> result == held - freed",
+        "freed > held ==> result == 0"
+      ],
+      "hash": "56b6c8eba52793828576d5e97b9b427205c26ec8db26f9f0620c10d19a21571b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "freed",
+            "type": "usize"
+          }
+        ],
+        "returns": "usize"
+      }
+    },
+    "is_full": {
+      "ensures": [
+        "result == (open >= most)"
+      ],
+      "hash": "ac0a50880587df226923e93a8ed16dc5622b81d7514e8d354902f8206e4b10ac",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "open",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "most",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "judge_place": {
+      "ensures": [
+        "(result matches FragmentPlace::NoFragments) == (total == 0)",
+        "(result matches FragmentPlace::TooMany) == (total > 0 && total > most)",
+        "(result matches FragmentPlace::PastEnd) == (total > 0 && total <= most && index >= total)",
+        "(result matches FragmentPlace::Valid) == (total > 0 && total <= most && index < total)"
+      ],
+      "hash": "f27734ceb304130cda33c8e024ff8e0e85a488d6b5763308777c799fe8174efa",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "total",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "most",
+            "type": "usize"
+          }
+        ],
+        "returns": "FragmentPlace"
+      }
+    },
+    "judge_room": {
+      "ensures": [
+        "result matches RoomVerdict::Keep(total) ==> total == held + incoming && total <= most",
+        "held + incoming <= most ==> result matches RoomVerdict::Keep(_)",
+        "(result matches RoomVerdict::EvictOther) == (held + incoming > most && has_other)",
+        "(result matches RoomVerdict::DropBundle) == (held + incoming > most && !has_other)"
+      ],
+      "hash": "cbc462184437da535aed166b19c680f43d3754e8d9b369b15eb949854c1392e3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "incoming",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "most",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "has_other",
+            "type": "bool"
+          }
+        ],
+        "returns": "RoomVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

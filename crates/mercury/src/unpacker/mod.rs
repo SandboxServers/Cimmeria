@@ -65,6 +65,7 @@
 //! eviction. Each fragment costs O(log pending), not O(pending).
 
 mod pending;
+mod reassembly_kernel;
 
 use std::collections::BTreeMap;
 
@@ -79,6 +80,7 @@ use crate::packet::{ParsedPacket, SEQUENCE_MASK};
 
 use pending::PendingMessage;
 pub use pending::{FragmentCapHits, FragmentCapReason};
+use reassembly_kernel::{held_after, is_full, judge_place, judge_room, FragmentPlace, RoomVerdict};
 
 // ── FragmentAssembler ───────────────────────────────────────────────────────
 
@@ -134,22 +136,18 @@ impl FragmentAssembler {
         total_frags: u8,
         data: Bytes,
     ) -> Result<Option<Bytes>> {
-        if total_frags == 0 {
-            return Err(CimmeriaError::FragmentReassembly(
-                "total_frags must be > 0".into(),
-            ));
-        }
-        if total_frags as usize > MAX_FRAGMENTS {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "total_frags {} exceeds MAX_FRAGMENTS {}",
-                total_frags, MAX_FRAGMENTS
-            )));
-        }
-        if frag_index >= total_frags {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "frag_index {} >= total_frags {}",
-                frag_index, total_frags
-            )));
+        let reason = match judge_place(frag_index, total_frags, MAX_FRAGMENTS) {
+            FragmentPlace::Valid => None,
+            FragmentPlace::NoFragments => Some("total_frags must be > 0".to_owned()),
+            FragmentPlace::TooMany => Some(format!(
+                "total_frags {total_frags} exceeds MAX_FRAGMENTS {MAX_FRAGMENTS}"
+            )),
+            FragmentPlace::PastEnd => Some(format!(
+                "frag_index {frag_index} >= total_frags {total_frags}"
+            )),
+        };
+        if let Some(reason) = reason {
+            return Err(CimmeriaError::FragmentReassembly(reason));
         }
 
         // Arrival-triggered eviction. See the module doc's "Reassembly
@@ -215,7 +213,7 @@ impl FragmentAssembler {
         // Admission of a new bundle: at the count cap, evict the
         // earliest arrival to make room.
         if !self.pending.contains_key(&key) {
-            while self.pending.len() >= MAX_PENDING_FRAGMENTED_BUNDLES {
+            while is_full(self.pending.len(), MAX_PENDING_FRAGMENTED_BUNDLES) {
                 if !self.evict_earliest_except(key, FragmentCapReason::BundleCount) {
                     break;
                 }
@@ -245,16 +243,26 @@ impl FragmentAssembler {
 
         // Byte cap: make room by evicting earlier arrivals; if this
         // bundle alone would exceed the cap, drop it.
-        let len = data.len();
-        while self.pending_bytes + len > MAX_PENDING_FRAGMENT_BYTES {
-            if !self.evict_earliest_except(key, FragmentCapReason::PendingBytes) {
-                if let Some(msg) = self.remove(key) {
-                    self.cap_hits
-                        .record(FragmentCapReason::OversizeBundle, &msg, key);
+        let held = loop {
+            let has_other = self.by_arrival.values().any(|&other| other != key);
+            match judge_room(
+                self.pending_bytes,
+                data.len(),
+                MAX_PENDING_FRAGMENT_BYTES,
+                has_other,
+            ) {
+                RoomVerdict::Keep(held) => break held,
+                RoomVerdict::EvictOther
+                    if self.evict_earliest_except(key, FragmentCapReason::PendingBytes) => {}
+                RoomVerdict::EvictOther | RoomVerdict::DropBundle => {
+                    if let Some(msg) = self.remove(key) {
+                        self.cap_hits
+                            .record(FragmentCapReason::OversizeBundle, &msg, key);
+                    }
+                    return Ok(None);
                 }
-                return Ok(None);
             }
-        }
+        };
 
         // Store a copy so the held allocation is exactly the counted
         // bytes. The live path already gets an owned body from
@@ -265,7 +273,7 @@ impl FragmentAssembler {
             return Ok(None);
         };
         let complete = pending.insert(frag_index, data);
-        self.pending_bytes += len;
+        self.pending_bytes = held;
         if complete {
             // All fragments received — assemble and remove from pending.
             Ok(self.remove(key).map(PendingMessage::assemble))
@@ -348,7 +356,7 @@ impl FragmentAssembler {
     fn remove(&mut self, key: u32) -> Option<PendingMessage> {
         let msg = self.pending.remove(&key)?;
         self.by_arrival.remove(&msg.admitted);
-        self.pending_bytes -= msg.bytes;
+        self.pending_bytes = held_after(self.pending_bytes, msg.bytes);
         Some(msg)
     }
 
@@ -441,5 +449,7 @@ impl Default for FragmentAssembler {
 
 #[cfg(test)]
 mod cap_tests;
+#[cfg(test)]
+mod reassembly_kernel_tests;
 #[cfg(test)]
 mod tests;
