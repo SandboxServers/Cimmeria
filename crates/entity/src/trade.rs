@@ -22,6 +22,7 @@
 //!    aborted; `Cancelled` is reserved for the disconnect / distance-break
 //!    / atomic-commit-failure paths. See [`ETradeResults`].
 
+use crate::arg_reader_kernel::{read_list, read_u32, ListRead};
 use crate::inventory::InvItem;
 
 // ── ETradeLockState (from enumerations.xml:1784-1791) ──────────────────────
@@ -89,86 +90,30 @@ impl TradeProposal {
     /// ```
     ///
     /// Returns `None` on truncation or implausible item counts (the
-    /// client is rate-limited to 100 items by inventory rules; we cap
-    /// the parse at the remaining-bytes budget so a hostile `count = u32::MAX`
-    /// can't OOM the cell process the way it did pre-fix in
-    /// `vendor::read_i32_array`).
+    /// client is rate-limited to 100 items by inventory rules; the count
+    /// is bounded by the bytes left, so a hostile `count = u32::MAX` can't OOM
+    /// the cell process). `offset` moves only when the whole proposal parses.
     pub fn parse(args: &[u8], offset: &mut usize) -> Option<Self> {
-        // version
-        if args.len() < *offset + 4 {
+        let read_i32 = |at| read_u32(args, at).map(|value| value as i32);
+        let version = read_i32(*offset)?;
+        // Each entry is 8 bytes, and the `cash:i32 + lockState:i8` behind the
+        // list is 5. The count is checked against the payload before anything
+        // is allocated.
+        let ListRead::Fits(list) = read_list(args, *offset + 4, 8, 5) else {
             return None;
-        }
-        let version = i32::from_le_bytes([
-            args[*offset],
-            args[*offset + 1],
-            args[*offset + 2],
-            args[*offset + 3],
-        ]);
-        *offset += 4;
-
-        // items count
-        if args.len() < *offset + 4 {
-            return None;
-        }
-        let count = u32::from_le_bytes([
-            args[*offset],
-            args[*offset + 1],
-            args[*offset + 2],
-            args[*offset + 3],
-        ]) as usize;
-        *offset += 4;
-
-        // Bound count against remaining payload BEFORE allocating — each
-        // entry is `2 × i32 = 8 bytes` + the trailing `cash:i32 +
-        // lockState:i8 = 5 bytes`. A malformed `count = u32::MAX` packet
-        // would otherwise reserve ~32 GiB on the heap.
-        let remaining = args.len().saturating_sub(*offset);
-        if count.saturating_mul(8).saturating_add(5) > remaining {
-            return None;
-        }
-
-        let mut items = Vec::with_capacity(count);
-        for _ in 0..count {
-            if args.len() < *offset + 8 {
-                return None;
-            }
-            let instance_id = i32::from_le_bytes([
-                args[*offset],
-                args[*offset + 1],
-                args[*offset + 2],
-                args[*offset + 3],
-            ]);
-            let slot_id = i32::from_le_bytes([
-                args[*offset + 4],
-                args[*offset + 5],
-                args[*offset + 6],
-                args[*offset + 7],
-            ]);
-            *offset += 8;
-            items.push(TradeItem {
-                instance_id,
-                slot_id,
-            });
-        }
-
-        // cash
-        if args.len() < *offset + 4 {
-            return None;
-        }
-        let cash = i32::from_le_bytes([
-            args[*offset],
-            args[*offset + 1],
-            args[*offset + 2],
-            args[*offset + 3],
-        ]);
-        *offset += 4;
-
-        // lockState
-        if args.len() < *offset + 1 {
-            return None;
-        }
-        let lock_state = args[*offset] as i8;
-        *offset += 1;
+        };
+        let items = args[list.start..list.end]
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&[a, b, c, d, e, f, g, h]| TradeItem {
+                instance_id: i32::from_le_bytes([a, b, c, d]),
+                slot_id: i32::from_le_bytes([e, f, g, h]),
+            })
+            .collect();
+        let cash = read_i32(list.end)?;
+        let lock_state = *args.get(list.end + 4)? as i8;
+        *offset = list.end + 5;
 
         Some(Self {
             version,

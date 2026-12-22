@@ -6,6 +6,10 @@ use crate::minigame::game::GameOutput;
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
+use super::converse_rules_kernel::{
+    free_container, hand_points, judge_container, judge_hand_end, judge_new_hand, judge_pair,
+    npc_has_answered, HandEnd, NewHandVerdict, PairVerdict,
+};
 use super::setup::GAME_TYPES;
 use super::{ConverseHumanoidGame, Outcome};
 
@@ -13,19 +17,18 @@ use super::{ConverseHumanoidGame, Outcome};
 /// filled (spec section 8: `playerMove` sets `npcTimer = 0.5`).
 const FOCUS_NPC_TIMER: f64 = 0.5;
 
-/// The dominance of player card `player` over NPC card `npc` (spec section 6):
-/// 8 is a tie (same suit), 0 to 3 the NPC wins, 4 to 7 the player wins.
-fn dominance(player: f64, npc: f64) -> i64 {
-    (player.floor() as i64 - npc.floor() as i64 + 8).rem_euclid(9)
+/// The suit of a card: its value without the fraction that marks an accord.
+fn suit_of(card: f64) -> u8 {
+    card.floor() as u8
 }
 
 /// The NPC's weight for `card` against one player card (spec section 8):
 /// +0.5 for a tie, +1 when the NPC wins, -1 when the player wins.
 fn eval_weight(card: f64, player_card: f64) -> f64 {
-    match dominance(player_card, card) {
-        8 => 0.5,
-        d if d < 4 => 1.0,
-        _ => -1.0,
+    match judge_pair(suit_of(player_card), suit_of(card)) {
+        PairVerdict::Nobody => 0.5,
+        PairVerdict::Npc => 1.0,
+        PairVerdict::Player => -1.0,
     }
 }
 
@@ -95,15 +98,15 @@ impl ConverseHumanoidGame {
         let Some(index) = self.player_hand.iter().position(|&card| card == suit) else {
             return self.reject("playermove", "suit_not_in_hand");
         };
-        let c = match container {
+        let (wanted, refusal) = match container {
             Some(value) => match container_index(value, row.container_total) {
-                Some(c) if self.player_empty[c] => c,
-                _ => return self.reject("playermove", "container_unavailable"),
+                Some(c) => (Some(c), "container_unavailable"),
+                None => return self.reject("playermove", "container_unavailable"),
             },
-            None => match self.player_empty.iter().position(|&empty| empty) {
-                Some(c) => c,
-                None => return self.reject("playermove", "no_free_container"),
-            },
+            None => (None, "no_free_container"),
+        };
+        let Some(c) = free_container(&self.player_empty, wanted) else {
+            return self.reject("playermove", refusal);
         };
 
         self.player_hand.remove(index);
@@ -163,30 +166,22 @@ impl ConverseHumanoidGame {
     /// that won every container adds one more point. Returns `updatescore`.
     pub(super) fn process_score(&mut self) -> Vec<GameOutput> {
         let total = GAME_TYPES[self.game_type].container_total;
-        let mut player_wins = 0;
-        let mut npc_wins = 0;
+        let mut player_wins = 0u32;
+        let mut npc_wins = 0u32;
         for i in 0..total {
-            match (
-                self.player_contest_plays.get(i),
-                self.npc_contest_plays.get(i),
+            let suit_at = |plays: &[f64]| plays.get(i).copied().map(suit_of);
+            match judge_container(
+                suit_at(&self.player_contest_plays),
+                suit_at(&self.npc_contest_plays),
             ) {
-                (None, None) => {}
-                (Some(_), None) | (None, Some(_)) => player_wins += 1,
-                (Some(&player), Some(&npc)) => match dominance(player, npc) {
-                    8 => {}
-                    d if d < 4 => npc_wins += 1,
-                    _ => player_wins += 1,
-                },
+                PairVerdict::Nobody => {}
+                PairVerdict::Player => player_wins += 1,
+                PairVerdict::Npc => npc_wins += 1,
             }
         }
-        self.player_score += player_wins as f64;
-        self.npc_score += npc_wins as f64;
-        if player_wins == total {
-            self.player_score += 1.0;
-        }
-        if npc_wins == total {
-            self.npc_score += 1.0;
-        }
+        let total = total as u32;
+        self.player_score += f64::from(hand_points(player_wins, total));
+        self.npc_score += f64::from(hand_points(npc_wins, total));
         vec![GameOutput::Send(sfs_vars! {
             "_cmd" => SfsValue::String("updatescore".to_string()),
             "npcScore" => SfsValue::Number(self.npc_score),
@@ -224,21 +219,21 @@ impl ConverseHumanoidGame {
     /// before the NPC has moved and gain a point it did not earn. The hand
     /// timer calls `end_hand` directly.
     pub(super) fn new_hand(&mut self) -> Vec<GameOutput> {
-        if !self.is_running() {
-            return self.reject("newhand", "not_running");
-        }
-        // The hand already ended with `newdeal`; a repeat must not score again.
-        if self.awaiting_reset {
-            return self.reject("newhand", "awaiting_reset");
-        }
         let row = &GAME_TYPES[self.game_type];
         let npc_can_answer =
             self.npc_contest_plays.len() < row.container_total && !self.npc_hand.is_empty();
-        let answered = (0..row.container_total).all(|c| self.player_empty[c] || !self.npc_empty[c]);
-        if npc_can_answer && !answered {
-            return self.reject("newhand", "npc_not_answered");
+        let answered = npc_has_answered(&self.player_empty, &self.npc_empty);
+        match judge_new_hand(
+            self.is_running(),
+            self.awaiting_reset,
+            npc_can_answer,
+            answered,
+        ) {
+            NewHandVerdict::NotRunning => self.reject("newhand", "not_running"),
+            NewHandVerdict::AwaitingReset => self.reject("newhand", "awaiting_reset"),
+            NewHandVerdict::NpcNotAnswered => self.reject("newhand", "npc_not_answered"),
+            NewHandVerdict::Ends => self.end_hand(),
         }
-        self.end_hand()
     }
 
     /// The hand ends, by `newhand` or the hand timer (spec section 6). In
@@ -248,17 +243,17 @@ impl ConverseHumanoidGame {
     /// (`emptyhand`). Scores are settled before `newdeal` and `emptyhand`.
     pub(super) fn end_hand(&mut self) -> Vec<GameOutput> {
         let card_total = GAME_TYPES[self.game_type].card_total as u32;
-        let deal_over = self.player_total_plays == card_total && self.npc_total_plays == card_total;
-        if !deal_over {
-            if self.player_total_plays == 0 {
-                return self.fail_message();
-            }
-            let player_idle = self.player_contest_plays.is_empty();
-            let npc_out = self.npc_total_plays == card_total;
-            if player_idle && (npc_out || !self.npc_contest_plays.is_empty()) {
-                return self.fail_message();
-            }
-        }
+        let deal_over = match judge_hand_end(
+            card_total,
+            self.player_total_plays,
+            self.npc_total_plays,
+            !self.player_contest_plays.is_empty(),
+            !self.npc_contest_plays.is_empty(),
+        ) {
+            HandEnd::Lost => return self.fail_message(),
+            HandEnd::DealOver => true,
+            HandEnd::GoesOn => false,
+        };
         let mut out = self.process_score();
         self.clear_containers();
         // Held until processreset when the deal ends: the timers and newhand wait.

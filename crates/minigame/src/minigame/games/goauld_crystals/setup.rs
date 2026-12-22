@@ -138,15 +138,7 @@ pub(super) fn clamp_difficulty(difficulty: u32) -> u32 {
 }
 
 /// Goal on `side` at `offset`, placed on the edge of a `w` x `h` board.
-pub(super) fn goal_on(side: u8, offset: usize, w: usize, h: usize) -> Goal {
-    let (x, y) = match side {
-        0 => (offset, 0),
-        1 => (w - 1, offset),
-        2 => (offset, h - 1),
-        _ => (0, offset),
-    };
-    Goal { side, offset, x, y }
-}
+pub(super) use super::goauld_rules_kernel::goal_on;
 
 /// Squared distance between two goals, in whole cells.
 fn distance_squared(a: Goal, b: Goal) -> usize {

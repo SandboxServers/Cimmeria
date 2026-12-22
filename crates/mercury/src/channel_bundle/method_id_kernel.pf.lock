@@ -1,0 +1,54 @@
+{
+  "enums": {
+    "MethodId": {
+      "hash": "55e8b9ae09ced8982fd9bd44f8e4bcae783125d774efd1727f1bece339b7f7af",
+      "variants": [
+        {
+          "name": "Direct",
+          "payload": [
+            "u8"
+          ]
+        },
+        {
+          "name": "Extended",
+          "payload": [
+            "u8"
+          ]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "encode_method": {
+      "ensures": [
+        "direct <= 62 && method < direct ==> result matches Some(MethodId::Direct(id)) && id == 128 + method",
+        "direct <= 62 && method >= direct && method - direct <= 255 ==> result matches Some(MethodId::Extended(sub)) && sub == method - direct",
+        "direct > 62 || method > 255 + direct ==> result matches None"
+      ],
+      "hash": "08a4d783eab693c9c7ee7472ce1af88590b3576427bf4fe5cc4b194f9d924229",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "method",
+            "type": "u16"
+          },
+          {
+            "mode": "value",
+            "name": "direct",
+            "type": "u8"
+          }
+        ],
+        "returns": "Option<MethodId>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

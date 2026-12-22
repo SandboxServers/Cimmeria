@@ -4,6 +4,7 @@
 //! along the line by the gaps seen so far, and the move is recorded at the
 //! piece's original cell.
 
+use super::hex_board_kernel::{hex_step, opposite, HexStep};
 use super::moves::Cell;
 use super::piece::Piece;
 
@@ -20,7 +21,7 @@ pub(super) struct Slide {
 pub(super) type Pos = (i64, i64);
 
 /// Whether row `y` is even (the walks alternate on row parity).
-fn is_even(y: i64) -> bool {
+pub(super) fn is_even(y: i64) -> bool {
     y.rem_euclid(2) == 0
 }
 
@@ -32,63 +33,20 @@ pub(super) fn cell_at(board: &[Vec<Piece>], (x, y): Pos) -> Option<Cell> {
 
 /// One slide step of direction `d` from `pos` (spec section 6 table). A slide
 /// always moves back along its walk, toward the cells already visited.
-pub(super) fn slide_step(d: u8, (x, y): Pos) -> Pos {
-    let even = is_even(y);
-    match d {
-        0 => (x + 1, y),
-        1 if even => (x, y - 1),
-        1 => (x + 1, y - 1),
-        2 if even => (x - 1, y - 1),
-        2 => (x, y - 1),
-        3 => (x - 1, y),
-        4 if even => (x - 1, y + 1),
-        4 => (x, y + 1),
-        // Direction 5 is the last one, so it is also the fallback.
-        5 if even => (x, y + 1),
-        _ => (x + 1, y + 1),
-    }
+pub(super) fn slide_step(d: u8, pos: Pos) -> Pos {
+    walk_step(opposite(d), pos)
 }
 
 /// One walk step of direction `d` from `pos`: the cell whose slide step lands
 /// on `pos`. Walking the inverse of the slide keeps a line and its slides on
-/// the same cells; the parity of the row walked into picks the x change.
-pub(super) fn walk_step(d: u8, (x, y): Pos) -> Pos {
-    match d {
-        0 => (x - 1, y),
-        1 => {
-            let ny = y + 1;
-            if is_even(ny) {
-                (x, ny)
-            } else {
-                (x - 1, ny)
-            }
-        }
-        2 => {
-            let ny = y + 1;
-            if is_even(ny) {
-                (x + 1, ny)
-            } else {
-                (x, ny)
-            }
-        }
-        3 => (x + 1, y),
-        4 => {
-            let ny = y - 1;
-            if is_even(ny) {
-                (x + 1, ny)
-            } else {
-                (x, ny)
-            }
-        }
-        _ => {
-            let ny = y - 1;
-            if is_even(ny) {
-                (x, ny)
-            } else {
-                (x - 1, ny)
-            }
-        }
-    }
+/// the same cells.
+pub(super) fn walk_step(d: u8, pos: Pos) -> Pos {
+    stepped(pos, hex_step(d, is_even(pos.1)))
+}
+
+/// The position `step` leads to from `pos`.
+pub(super) fn stepped((x, y): Pos, step: HexStep) -> Pos {
+    (x + i64::from(step.dx), y + i64::from(step.dy))
 }
 
 /// The start cell of every line of direction `d` on a `w` x `h` board, in the

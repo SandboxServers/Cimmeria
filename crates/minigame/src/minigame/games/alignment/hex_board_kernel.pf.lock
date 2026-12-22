@@ -1,0 +1,271 @@
+{
+  "enums": {
+    "SwapVerdict": {
+      "hash": "721576d54aa9e4677fdb2638f51b58b0fd5d446c7fda4fa59c568e46a6a5f92a",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NotTriangle",
+          "payload": []
+        },
+        {
+          "name": "Blocker",
+          "payload": []
+        },
+        {
+          "name": "Empty",
+          "payload": []
+        },
+        {
+          "name": "TypeMismatch",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "are_touching": {
+      "ensures": [
+        "a.y == b.y ==> result == (a.x + 1 == b.x || b.x + 1 == a.x)",
+        "a.y != b.y && a.y + 1 != b.y && b.y + 1 != a.y ==> !result",
+        "(a.y + 1 == b.y || b.y + 1 == a.y) && a.y % 2 == 0 ==> result == (b.x == a.x || b.x + 1 == a.x)",
+        "(a.y + 1 == b.y || b.y + 1 == a.y) && a.y % 2 == 1 ==> result == (b.x == a.x || b.x == a.x + 1)"
+      ],
+      "hash": "819edb292fc8b7fb16204b795b6e9a5af84a0a82d56f8ef562e115c06056f8f4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "HexCell"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "HexCell"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "clone_steps": {
+      "ensures": [
+        "drop == 0 || drop == 5 ==> result.test.dx == 1 && result.test.dy == 0",
+        "drop == 0 ==> result.copy.dx == 1 && result.copy.dy == 0",
+        "drop == 1 ==> result.test.dy == -1 && (even_row ==> result.test.dx == 0) && (!even_row ==> result.test.dx == -1)",
+        "drop == 1 || drop == 3 || drop == 4 ==> result.copy.dx == result.test.dx && result.copy.dy == result.test.dy",
+        "drop == 2 ==> result.test.dy == -1 && (even_row ==> result.test.dx == -1) && (!even_row ==> result.test.dx == 0)",
+        "drop == 2 ==> result.copy.dx == 0 && result.copy.dy == -1",
+        "drop == 3 ==> result.test.dx == -1 && result.test.dy == 0",
+        "drop == 4 ==> result.test.dy == 1 && (even_row ==> result.test.dx == -1) && (!even_row ==> result.test.dx == 0)",
+        "drop == 5 ==> result.copy.dy == 1 && (even_row ==> result.copy.dx == 0) && (!even_row ==> result.copy.dx == 1)",
+        "drop > 5 ==> result.test.dx == 0 && result.test.dy == 0 && result.copy.dx == 0 && result.copy.dy == 0"
+      ],
+      "hash": "ca821d0ecbe28b815f4c4c5eaf31f9c8fd78f3ea9aea74603eaf9079fee3a262",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "drop",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "even_row",
+            "type": "bool"
+          }
+        ],
+        "returns": "CloneSteps"
+      }
+    },
+    "hex_step": {
+      "ensures": [
+        "direction == 0 ==> result.dx == -1 && result.dy == 0",
+        "direction == 1 ==> result.dy == 1 && (even_row ==> result.dx == -1) && (!even_row ==> result.dx == 0)",
+        "direction == 2 ==> result.dy == 1 && (even_row ==> result.dx == 0) && (!even_row ==> result.dx == 1)",
+        "direction == 3 ==> result.dx == 1 && result.dy == 0",
+        "direction == 4 ==> result.dy == -1 && (even_row ==> result.dx == 0) && (!even_row ==> result.dx == 1)",
+        "direction == 5 ==> result.dy == -1 && (even_row ==> result.dx == -1) && (!even_row ==> result.dx == 0)",
+        "direction > 5 ==> result.dx == 0 && result.dy == 0"
+      ],
+      "hash": "20d7fe8c388b995fce796b889ebff925a307d50870917b925e27d7c4e6d2baaa",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "direction",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "even_row",
+            "type": "bool"
+          }
+        ],
+        "returns": "HexStep"
+      }
+    },
+    "judge_swap": {
+      "ensures": [
+        "(result matches SwapVerdict::NotTriangle) == !triangle",
+        "(result matches SwapVerdict::Blocker) == (triangle && (exists k in 0..3 => kinds[k] == 9))",
+        "(result matches SwapVerdict::Empty) == (triangle && (forall k in 0..3 => kinds[k] != 9) && (exists k in 0..3 => kinds[k] == 0))",
+        "(result matches SwapVerdict::TypeMismatch) == (triangle && (forall k in 0..3 => kinds[k] != 9 && kinds[k] != 0) && !types_match)",
+        "(result matches SwapVerdict::Allowed) == (triangle && (forall k in 0..3 => kinds[k] != 9 && kinds[k] != 0) && types_match)"
+      ],
+      "hash": "0db1c460e0844c254dceac0d3bfbeee855bdc928376fc8fdcf9fbcb39f253733",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "triangle",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "kinds",
+            "type": "[u8; 3]"
+          },
+          {
+            "mode": "value",
+            "name": "types_match",
+            "type": "bool"
+          }
+        ],
+        "returns": "SwapVerdict"
+      }
+    },
+    "moved": {
+      "ensures": [
+        "at >= size || size > 1000 ==> result matches None",
+        "at + by < 0 || at + by >= size ==> result matches None",
+        "at < size && size <= 1000 && at + by >= 0 && at + by < size ==> result matches Some(to) && to == at + by",
+        "result matches Some(to) ==> to < size"
+      ],
+      "hash": "db69e5df4ff255fb3fb99f8c41c0bcda72c80a40ba0c3cf83056e50f055b388d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "at",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "by",
+            "type": "i8"
+          },
+          {
+            "mode": "value",
+            "name": "size",
+            "type": "usize"
+          }
+        ],
+        "returns": "Option<usize>"
+      }
+    },
+    "opposite": {
+      "ensures": [
+        "direction <= 2 ==> result == direction + 3",
+        "direction > 2 && direction <= 5 ==> result == direction - 3",
+        "direction > 5 ==> result == direction"
+      ],
+      "hash": "0578151a210f44f03285ed6d6914edaad1f02b7e3b58df11b53633a52fd74c92",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "direction",
+            "type": "u8"
+          }
+        ],
+        "returns": "u8"
+      }
+    },
+    "turned": {
+      "ensures": [
+        "turn == 1 ==> result[0] == 2 && result[1] == 0 && result[2] == 1",
+        "turn != 1 ==> result[0] == 1 && result[1] == 2 && result[2] == 0",
+        "forall k in 0..3 => result[k] < 3 && result[k] != k",
+        "result[0] != result[1] && result[1] != result[2] && result[0] != result[2]"
+      ],
+      "hash": "e0e821d47faee23a9b10d0551814c5e79625140b0bcf14b64be396b5467063a2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "turn",
+            "type": "u8"
+          }
+        ],
+        "returns": "[usize; 3]"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "CloneSteps": {
+      "fields": [
+        {
+          "name": "test",
+          "type": "HexStep"
+        },
+        {
+          "name": "copy",
+          "type": "HexStep"
+        }
+      ],
+      "hash": "4a6943169c6d2db133d8971cee560816732d507354a48985e782fa8e67dfdc8c",
+      "invariant": null
+    },
+    "HexCell": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "usize"
+        },
+        {
+          "name": "y",
+          "type": "usize"
+        }
+      ],
+      "hash": "d89396e34f3c3e143f2e31a40020386bff3f8ccbc1738b3dc01f248fc5dcc04a",
+      "invariant": null
+    },
+    "HexStep": {
+      "fields": [
+        {
+          "name": "dx",
+          "type": "i8"
+        },
+        {
+          "name": "dy",
+          "type": "i8"
+        }
+      ],
+      "hash": "b8007abb9725eac1c2afb1a25c7cb11bf1cc070c125456e6ee208bc4decdc561",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

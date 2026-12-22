@@ -5,17 +5,20 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use super::goauld_rules_kernel::{
+    after_swap, are_side_by_side, click_on_red, judge_move, BoardCell, MoveKind, RedClick,
+};
 use super::power::{build_power_status, finish_powered, neighbours, update_power};
 use super::{Cell, GoauldCrystalsGame};
 use crate::minigame::game::GameOutput;
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
-/// Cell colours, as stored in `Cell::color`.
+/// Cell colours, as stored in `Cell::color`. Colour 3 is orange, which only
+/// `after_swap` makes.
 pub(super) const EMPTY: u8 = 0;
 pub(super) const GREEN: u8 = 1;
 pub(super) const YELLOW: u8 = 2;
-pub(super) const ORANGE: u8 = 3;
 pub(super) const RED: u8 = 4;
 
 /// A board position as `(x, y)`.
@@ -57,26 +60,36 @@ impl GoauldCrystalsGame {
     /// cells power the path, so neither step can win and neither sends
     /// `powerstatus`.
     fn apply_red_cheats(&mut self, (x, y): Pos, out: &mut Vec<GameOutput>) {
-        if self.reds_to_yellows > 0 && self.board[x][y].color == RED {
-            self.reds_to_yellows -= 1;
-            self.board[x][y].color = YELLOW;
-            out.push(square_state((x, y), &self.board[x][y]));
+        let cell = &mut self.board[x][y];
+        match click_on_red(cell.color, self.reds_to_yellows, self.reds_to_remove) {
+            RedClick::Unchanged => return,
+            RedClick::TurnsYellow => {
+                self.reds_to_yellows -= 1;
+                cell.color = YELLOW;
+            }
+            RedClick::Removed => {
+                self.reds_to_remove -= 1;
+                *cell = Cell::default();
+            }
         }
-        if self.reds_to_remove > 0 && self.board[x][y].color == RED {
-            self.reds_to_remove -= 1;
-            self.board[x][y] = Cell::default();
-            out.push(square_state((x, y), &self.board[x][y]));
-        }
+        out.push(square_state((x, y), cell));
     }
 
     /// Spec 5 steps 6-9 for a click on `dst` with `sel` selected. A move
     /// runs the victory test; a refused move sends `invalid`.
     fn try_move(&mut self, sel: Pos, dst: Pos) -> Vec<GameOutput> {
-        let path_mode = self.is_path_mode(sel, dst);
-        let moved = if path_mode {
-            self.path_reaches(sel, dst)
-        } else {
-            self.is_adjacent_swap(sel, dst)
+        let kind = judge_move(
+            self.board[sel.0][sel.1].color,
+            self.board[dst.0][dst.1].color,
+            are_side_by_side(
+                BoardCell { x: sel.0, y: sel.1 },
+                BoardCell { x: dst.0, y: dst.1 },
+            ),
+        );
+        let moved = match kind {
+            MoveKind::AlongPath => self.path_reaches(sel, dst),
+            MoveKind::Swap => true,
+            MoveKind::Refused => false,
         };
         let mut out = Vec::new();
         if !moved {
@@ -89,7 +102,7 @@ impl GoauldCrystalsGame {
             return out;
         }
         self.swap_cells(sel, dst);
-        if !path_mode {
+        if kind == MoveKind::Swap {
             self.yellow_to_orange(dst);
             self.yellow_to_orange(sel);
         }
@@ -105,21 +118,6 @@ impl GoauldCrystalsGame {
         out.push(selected_update(None));
         self.revert_reds(sel, dst, &mut out);
         out
-    }
-
-    /// True for a green and an empty cell, in either order: the click is a
-    /// path move, never an adjacent swap.
-    fn is_path_mode(&self, a: Pos, b: Pos) -> bool {
-        let (ca, cb) = (self.board[a.0][a.1].color, self.board[b.0][b.1].color);
-        (ca == GREEN && cb == EMPTY) || (ca == EMPTY && cb == GREEN)
-    }
-
-    /// Step 7's test: Manhattan distance 1 and both colours 2 or less.
-    fn is_adjacent_swap(&self, a: Pos, b: Pos) -> bool {
-        let distance = a.0.abs_diff(b.0) + a.1.abs_diff(b.1);
-        distance == 1
-            && self.board[a.0][a.1].color <= YELLOW
-            && self.board[b.0][b.1].color <= YELLOW
     }
 
     /// Step 6's search: a breadth-first walk from `from` over empty cells in
@@ -154,14 +152,10 @@ impl GoauldCrystalsGame {
     /// Step 7's yellow rule for one cell of a swap: a yellow that moves
     /// spends one `yellows_without_orange` if any is owed, else turns orange.
     fn yellow_to_orange(&mut self, pos: Pos) {
-        if self.board[pos.0][pos.1].color != YELLOW {
-            return;
-        }
-        if self.yellows_without_orange > 0 {
-            self.yellows_without_orange -= 1;
-        } else {
-            self.board[pos.0][pos.1].color = ORANGE;
-        }
+        let cell = &mut self.board[pos.0][pos.1];
+        let after = after_swap(cell.color, self.yellows_without_orange);
+        cell.color = after.colour;
+        self.yellows_without_orange = after.free_yellow_moves;
     }
 
     /// Spec 6 victory test, run after every move. Recomputes the powered

@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use super::crystal_rules_kernel::{judge_click, ClickVerdict};
 use super::setup::{HEIGHT, TIME_LIMIT, WIDTH};
 use super::CrystalGame;
 use crate::minigame::game::GameOutput;
@@ -50,16 +51,27 @@ impl CrystalGame {
     /// or for a coordinate that is not an integer in range. A valid click
     /// starts the clock on the first press only.
     pub(super) fn process_move(&mut self, params: &HashMap<String, SfsValue>) -> Vec<GameOutput> {
-        if self.outcome.is_some() {
-            self.reject("processmove", "game_over");
+        let cell = bounded(params, "x", WIDTH).zip(bounded(params, "y", HEIGHT));
+        let verdict = judge_click(
+            self.outcome.is_some(),
+            cell.is_some(),
+            self.timer_state != 0,
+        );
+        let refusal = match verdict {
+            ClickVerdict::GameOver => Some("game_over"),
+            ClickVerdict::BadCoordinates => Some("bad_coordinates"),
+            ClickVerdict::FirstClick | ClickVerdict::Played => None,
+        };
+        if let Some(reason) = refusal {
+            self.reject("processmove", reason);
             return vec![];
         }
-        let (Some(x), Some(y)) = (bounded(params, "x", WIDTH), bounded(params, "y", HEIGHT)) else {
-            self.reject("processmove", "bad_coordinates");
+        // A click that was not refused has a cell.
+        let Some((x, y)) = cell else {
             return vec![];
         };
         let mut out = Vec::new();
-        if self.timer_state == 0 {
+        if verdict == ClickVerdict::FirstClick {
             self.timer_state = 1;
             self.clock_deadline = Some(Instant::now() + Duration::from_secs(u64::from(TIME_LIMIT)));
             out.push(GameOutput::Send(timerupdate(TIME_LIMIT, 1)));

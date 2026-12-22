@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use rand::rngs::StdRng;
 use rand::RngExt;
 
+use super::crystal_rules_kernel::{column_is_solved, pressed_cell, pressed_colour};
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
@@ -19,8 +20,8 @@ pub(super) const WIDTH: usize = 14;
 pub(super) const HEIGHT: usize = 13;
 /// Colour of a solved cell.
 const SOLVED: u8 = 3;
-/// Number of colours; a cell's colour is taken mod this.
-const COLOURS: u8 = 6;
+/// The cells a click can change: the centre, then its four neighbours.
+const PRESS_STEPS: std::ops::RangeInclusive<u8> = 0..=4;
 /// Clicks that scramble a new board (`randomizePlayfield`).
 const SCRAMBLE_CLICKS: usize = 2;
 /// Seconds on the clock; `fullgamestate` always reports the full value.
@@ -44,37 +45,31 @@ impl Board {
         }
     }
 
-    fn index(&self, x: usize, y: usize) -> usize {
-        x * self.h + y
-    }
-
-    /// Add `delta` to the cell at `(x, y)` mod 6 and return it as
-    /// `(x, y, new colour)`.
-    fn add(&mut self, x: usize, y: usize, delta: u8) -> (u8, u8, u8) {
-        let i = self.index(x, y);
-        self.cells[i] = (self.cells[i] + delta) % COLOURS;
-        (x as u8, y as u8, self.cells[i])
-    }
-
-    /// One click at `(x, y)`. Returns the changed cells in the order centre,
-    /// left, up, right, down, skipping neighbours that fall off the board.
-    /// The caller must have checked `x < w` and `y < h`; this does not.
+    /// One click at `(x, y)`. Returns the changed cells as `(x, y, new
+    /// colour)`, in the order centre, left, up, right, down, skipping
+    /// neighbours that fall off the board. A click off the board changes
+    /// nothing. Which cells change, and to what, is the verified rule.
     pub(super) fn press(&mut self, x: u8, y: u8) -> Vec<(u8, u8, u8)> {
-        let (x, y) = (usize::from(x), usize::from(y));
-        let mut changed = vec![self.add(x, y, 2)];
-        if x > 0 {
-            changed.push(self.add(x - 1, y, 1));
-        }
-        if y > 0 {
-            changed.push(self.add(x, y - 1, 1));
-        }
-        if x + 1 < self.w {
-            changed.push(self.add(x + 1, y, 1));
-        }
-        if y + 1 < self.h {
-            changed.push(self.add(x, y + 1, 1));
+        let mut changed = Vec::with_capacity(5);
+        for step in PRESS_STEPS {
+            let Some(at) = pressed_cell(x, y, step) else {
+                continue;
+            };
+            let Some(cell) = self.cells.get_mut(at.index()) else {
+                continue;
+            };
+            *cell = pressed_colour(*cell, step);
+            changed.push((at.x(), at.y(), *cell));
         }
         changed
+    }
+
+    /// How many columns are fully solved. The board is solved when all are.
+    pub(super) fn columns_solved(&self) -> usize {
+        self.cells
+            .chunks(HEIGHT)
+            .filter(|column| column_is_solved(column))
+            .count()
     }
 
     /// Apply the seeded scramble clicks from [`draw_clicks`].
@@ -98,11 +93,10 @@ pub(super) fn draw_clicks(rng: &mut StdRng) -> [(u8, u8); SCRAMBLE_CLICKS] {
 /// The `fullgamestate` message for `board`. The clock is at its full value
 /// and the cheat fields carry the "no cheats" values `joinOK` uses.
 pub(super) fn fullgamestate(board: &Board) -> HashMap<String, SfsValue> {
-    let columns = (0..board.w).map(|x| {
-        SfsValue::list(
-            (0..board.h).map(|y| SfsValue::Number(f64::from(board.cells[board.index(x, y)]))),
-        )
-    });
+    let columns = board
+        .cells
+        .chunks(board.h)
+        .map(|column| SfsValue::list(column.iter().map(|&c| SfsValue::Number(f64::from(c)))));
     sfs_vars! {
         "_cmd" => SfsValue::String("fullgamestate".to_string()),
         "playfieldWidth" => SfsValue::Number(board.w as f64),

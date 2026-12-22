@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use super::{Cell, Goal};
+use super::{goauld_rules_kernel, Cell, Goal};
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
@@ -50,11 +50,9 @@ pub(super) fn neighbours(
     w: usize,
     h: usize,
 ) -> impl Iterator<Item = (usize, usize)> {
-    let left = x.checked_sub(1).map(|nx| (nx, y));
-    let up = y.checked_sub(1).map(|ny| (x, ny));
-    let right = (x + 1 < w).then_some((x + 1, y));
-    let down = (y + 1 < h).then_some((x, y + 1));
-    [left, up, right, down].into_iter().flatten()
+    (0..4)
+        .filter_map(move |direction| goauld_rules_kernel::neighbour(x, y, w, h, direction))
+        .map(|cell| (cell.x, cell.y))
 }
 
 /// True when the finish goal cell is on the powered path. The finish is

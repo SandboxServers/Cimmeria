@@ -20,11 +20,17 @@ use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::{BoardSnapshot, MinigameSession, WireSnapshot};
 use crate::sfs_vars;
 
+use livewire_rules_kernel::{after_cut, judge_cut, CutVerdict, WireKind};
+
 mod livewire_rng_kernel;
+mod livewire_rules_kernel;
 mod setup;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_kernel;
 
 #[cfg(test)]
 mod tests_parity;
@@ -47,6 +53,17 @@ pub(super) struct Wire {
     pub(super) x: f64,
     pub(super) y: f64,
     pub(super) cut: bool,
+}
+
+/// The kind of a wire, from the first letter of its name.
+fn wire_kind(name: &str) -> WireKind {
+    match name.chars().next() {
+        Some('g') => WireKind::Goal,
+        Some('p') => WireKind::Playfield,
+        Some('m') => WireKind::Moving,
+        Some('o') => WireKind::Obstacle,
+        _ => WireKind::Other,
+    }
 }
 
 // ── Livewire game ────────────────────────────────────────────────────────────
@@ -193,12 +210,12 @@ impl MinigameInstance for LivewireGame {
             .map(|w| WireSnapshot {
                 name: w.name.clone(),
                 lib: w.lib.clone(),
-                kind: match w.name.chars().next() {
-                    Some('g') => "goal",
-                    Some('p') => "playfield",
-                    Some('m') => "moving",
-                    Some('o') => "obstacle",
-                    _ => "unknown",
+                kind: match wire_kind(&w.name) {
+                    WireKind::Goal => "goal",
+                    WireKind::Playfield => "playfield",
+                    WireKind::Moving => "moving",
+                    WireKind::Obstacle => "obstacle",
+                    WireKind::Other => "unknown",
                 },
                 clickable: self.game_started
                     && self.outcome.is_none()
@@ -303,69 +320,48 @@ impl MinigameInstance for LivewireGame {
                     .unwrap_or("")
                     .to_string();
 
-                if !self.game_started {
-                    self.refuse(
-                        cmd,
-                        &wirename,
-                        "not_started",
-                        "Wire cut when game not started",
-                    );
-                    return vec![];
-                }
-
-                // Find the wire
-                let cut = match self.wires.values().find(|w| w.name == wirename) {
-                    Some(w) => w.cut,
-                    None => {
-                        self.refuse(cmd, &wirename, "unknown_wire", "Unknown wire");
-                        return vec![];
+                let wire = self.wires.values_mut().find(|w| w.name == wirename);
+                let verdict = judge_cut(
+                    self.game_started,
+                    wire.as_ref().map(|w| wire_kind(&w.name)),
+                    wire.as_ref().is_some_and(|w| w.cut),
+                    self.playfield_active,
+                );
+                let refusal = match verdict {
+                    CutVerdict::NotStarted => {
+                        Some(("not_started", "Wire cut when game not started"))
                     }
+                    CutVerdict::UnknownWire => Some(("unknown_wire", "Unknown wire")),
+                    CutVerdict::AlreadyCut => Some(("already_cut", "Wire already cut")),
+                    CutVerdict::PlayfieldInactive => {
+                        Some(("playfield_inactive", "Playfield wire cut when inactive"))
+                    }
+                    CutVerdict::UnknownKind => Some(("illegal_prefix", "Illegal wire prefix")),
+                    CutVerdict::CutsGoal
+                    | CutVerdict::CutsPlayfield
+                    | CutVerdict::CutsMoving
+                    | CutVerdict::CutsObstacle => None,
                 };
-
-                if cut {
-                    self.refuse(cmd, &wirename, "already_cut", "Wire already cut");
+                if let Some((reason, text)) = refusal {
+                    self.refuse(cmd, &wirename, reason, text);
                     return vec![];
                 }
-                let mut out = Vec::new();
-                let prefix = wirename.chars().next().unwrap_or(' ');
-
-                // An ignored playfield wire is refused before it is marked cut.
-                if prefix == 'p' && !self.playfield_active {
-                    self.refuse(
-                        cmd,
-                        &wirename,
-                        "playfield_inactive",
-                        "Playfield wire cut when inactive",
-                    );
-                    return vec![];
-                }
-                if let Some(wire) = self.wires.values_mut().find(|w| w.name == wirename) {
+                if let Some(wire) = wire {
                     wire.cut = true;
                 }
 
-                match prefix {
-                    'g' => {
-                        self.goal_cut += 1;
-                    }
-                    'p' => {}
-                    'o' => {
-                        self.countdown_rate += self.countdown_rate * self.obstacle_timer / 100.0;
-                        out.push(GameOutput::Send(sfs_vars! {
-                            "_cmd" => SfsValue::String("countdownupdate".to_string()),
-                            "countdownRate" => SfsValue::Number(self.countdown_rate),
-                        }));
-                    }
-                    'm' => {
-                        self.countdown_rate += self.countdown_rate * self.move_timer / 100.0;
-                        out.push(GameOutput::Send(sfs_vars! {
-                            "_cmd" => SfsValue::String("countdownupdate".to_string()),
-                            "countdownRate" => SfsValue::Number(self.countdown_rate),
-                        }));
-                    }
-                    _ => {
-                        self.refuse(cmd, &wirename, "illegal_prefix", "Illegal wire prefix");
-                        return vec![];
-                    }
+                let mut out = Vec::new();
+                let speed_up = match verdict {
+                    CutVerdict::CutsObstacle => Some(self.obstacle_timer),
+                    CutVerdict::CutsMoving => Some(self.move_timer),
+                    _ => None,
+                };
+                if let Some(percent) = speed_up {
+                    self.countdown_rate += self.countdown_rate * percent / 100.0;
+                    out.push(GameOutput::Send(sfs_vars! {
+                        "_cmd" => SfsValue::String("countdownupdate".to_string()),
+                        "countdownRate" => SfsValue::Number(self.countdown_rate),
+                    }));
                 }
 
                 out.push(GameOutput::Send(sfs_vars! {
@@ -373,7 +369,13 @@ impl MinigameInstance for LivewireGame {
                     "wirename" => SfsValue::String(wirename.clone()),
                 }));
 
-                if self.goal_cut == self.goal_total {
+                let progress = after_cut(
+                    self.goal_cut,
+                    self.goal_total,
+                    verdict == CutVerdict::CutsGoal,
+                );
+                self.goal_cut = progress.cut;
+                if progress.won {
                     self.outcome = Some("victory");
                     out.push(GameOutput::Send(sfs_vars! {
                         "_cmd" => SfsValue::String("victory".to_string()),

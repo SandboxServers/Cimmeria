@@ -2,7 +2,8 @@
 //! bundle is, and the one payload (`requestEntityUpdate`) the bundle
 //! scanner decodes itself. Split out of the encrypted-datagram dispatch.
 
-use super::super::{read_constant_payload, read_word_length_payload};
+use super::super::client_framing_kernel::client_message_framing;
+use super::super::read_payload;
 
 /// Per-msg_id payload-length dispatch for the inbound client bundle.
 ///
@@ -13,11 +14,8 @@ use super::super::{read_constant_payload, read_word_length_payload};
 /// Two framing flavors per `messages.cpp::ClientMessageList`:
 ///
 /// - **CONSTANT_LENGTH**: fixed-size payload with no length prefix.
-///   Width pinned per message in the table below. `read_constant_payload`
-///   advances by exactly that many bytes.
+///   Width pinned per message in `client_message_framing`.
 /// - **WORD_LENGTH**: payload prefixed by `u16` little-endian length.
-///   `read_word_length_payload` reads the prefix, advances 2 bytes,
-///   then advances by `prefix` bytes.
 ///
 /// **0x0B (`restoreClientAck`) is CONSTANT_LENGTH = 4**, per
 /// spec §2.5.2 and the sole emitter at
@@ -33,44 +31,12 @@ pub(super) fn read_client_message_payload<'a>(
     body: &'a [u8],
     offset: &mut usize,
 ) -> Option<&'a [u8]> {
-    match msg_id {
-        // --- System messages with CONSTANT_LENGTH ---
-        // 0x02: AVATAR_UPD_IMPLICIT (CONSTANT_LENGTH = 36)
-        0x02 => read_constant_payload(body, offset, 36),
-        // 0x03: AVATAR_UPDATE_EXPLICIT (CONSTANT_LENGTH = 40)
-        0x03 => read_constant_payload(body, offset, 40),
-        // 0x04: AVATAR_UPDW_IMPLICIT (CONSTANT_LENGTH = 36)
-        0x04 => read_constant_payload(body, offset, 36),
-        // 0x05: AVATAR_UPDW_EXPLICIT (CONSTANT_LENGTH = 40)
-        0x05 => read_constant_payload(body, offset, 40),
-        // 0x06: SWITCH_INTERFACE (CONSTANT_LENGTH = 0)
-        0x06 => read_constant_payload(body, offset, 0),
-        // 0x08: ENABLE_ENTITIES (CONSTANT_LENGTH = 8)
-        0x08 => read_constant_payload(body, offset, 8),
-        // 0x09: VIEWPORT_ACK (CONSTANT_LENGTH = 8)
-        0x09 => read_constant_payload(body, offset, 8),
-        // 0x0A: VEHICLE_ACK (CONSTANT_LENGTH = 8)
-        0x0A => read_constant_payload(body, offset, 8),
-        // 0x0B: RESTORE_CLIENT_ACK (CONSTANT_LENGTH = 4 — see doc above)
-        0x0B => read_constant_payload(body, offset, 4),
-        // 0x0C: DISCONNECT (CONSTANT_LENGTH = 1)
-        0x0C => read_constant_payload(body, offset, 1),
-
-        // --- System messages with WORD_LENGTH ---
-        // 0x07: REQUEST_ENTITY_UPDATE (WORD_LENGTH)
-        0x07 => read_word_length_payload(body, offset),
-
-        // --- Entity method calls (0xC0+): always WORD_LENGTH ---
-        //
-        // 0x0D `entityMessage` is intentionally NOT in the table:
-        // its wire byte is `0x80..0xFE` (cell method `m | 0x80`,
-        // base method `m | 0xC0`), NEVER the literal 0x0D. The
-        // wildcard arm catches both ranges as WORD_LENGTH per
-        // `ServerConnection_startEntityMessage` (0x00dd6a60) and
-        // `ServerConnection_startProxyMessage` (0x00dd6980). See
-        // audit doc §2.11 row `0x0D` for the disposition.
-        _ => read_word_length_payload(body, offset),
-    }
+    // 0x0D `entityMessage` never appears as a literal id: its wire byte is
+    // `0x80..0xFE` (cell method `m | 0x80`, base method `m | 0xC0`), and both
+    // ranges carry a length per `ServerConnection_startEntityMessage`
+    // (0x00dd6a60) and `ServerConnection_startProxyMessage` (0x00dd6980). See
+    // audit doc §2.11 row `0x0D`.
+    read_payload(body, offset, client_message_framing(msg_id))
 }
 
 /// Parse a `requestEntityUpdate` (msg `0x07`) payload.

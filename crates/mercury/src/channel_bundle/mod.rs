@@ -87,6 +87,9 @@
 
 mod bundle;
 mod idbase;
+mod method_id_kernel;
+#[cfg(test)]
+mod method_id_kernel_tests;
 
 pub use bundle::ChannelBundle;
 pub use idbase::{

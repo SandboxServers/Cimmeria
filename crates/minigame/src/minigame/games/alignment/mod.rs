@@ -15,8 +15,10 @@ use crate::minigame::game::{GameOutput, MinigameInstance};
 use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::MinigameSession;
 
+mod alignment_rules_kernel;
 mod cascade;
 mod cheats;
+mod hex_board_kernel;
 mod moves;
 mod moves_gravity;
 mod piece;
@@ -26,6 +28,8 @@ mod setup;
 mod tests_cascade;
 #[cfg(test)]
 mod tests_cheats;
+#[cfg(test)]
+mod tests_kernel;
 #[cfg(test)]
 mod tests_moves;
 #[cfg(test)]
@@ -37,6 +41,13 @@ mod tests_setup;
 
 use std::time::Instant;
 
+/// Where the game is in the port's phase machine (spec section 5). `Ready`
+/// takes a swap; a match moves to `AwaitCascade`, `cascade` moves to
+/// `AwaitCheck`, and `checkForCascade` either loops back to `AwaitCascade` or
+/// moves to `AwaitScore`, where `doscore` is handled by this game. `Ended` is
+/// set by a win, a loss or `aborted()` and closes the game.
+pub(crate) use alignment_rules_kernel::Phase;
+use alignment_rules_kernel::{next_drop, takes, Command};
 use piece::Piece;
 
 /// Set by MG-AL3b: victory is server-decided and the ability cheats are live.
@@ -51,20 +62,6 @@ fn log_text(text: &str) -> &str {
         Some((end, _)) => &text[..end],
         None => text,
     }
-}
-
-/// Where the game is in the port's phase machine (spec section 5). `Ready`
-/// takes a swap; a match moves to `AwaitCascade`, `cascade` moves to
-/// `AwaitCheck`, and `checkForCascade` either loops back to `AwaitCascade` or
-/// moves to `AwaitScore`, where `doscore` is handled by this game. `Ended` is set by
-/// `aborted()` and closes the game.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Phase {
-    Ready,
-    AwaitCascade,
-    AwaitCheck,
-    AwaitScore,
-    Ended,
 }
 
 /// Alignment game state for one session.
@@ -117,7 +114,7 @@ pub(crate) struct AlignmentGame {
     clock_start: Instant,
     clock_budget: f64,
     /// Ticks the countdown has been paused by bit 2; the pause ends as a Loss
-    /// once it passes `rules::PAUSE_CAP_TICKS` (authority F1).
+    /// at the cap of `judge_tick` (authority F1).
     paused_ticks: u32,
     /// Ability bit 2: a matching swap pauses the countdown until `doscore`.
     stop_timer_match: bool,
@@ -240,7 +237,7 @@ impl AlignmentGame {
     /// replies `feedback` and `hexspinner` on a match, or a `hexspinner` with
     /// `spinCount 3` and no cells when no rotation matches.
     fn swap(&mut self, params: &HashMap<String, SfsValue>) -> Vec<GameOutput> {
-        if self.phase != Phase::Ready {
+        if !takes(self.phase, Command::Swap) {
             self.refuse("swappieces", "not_ready");
             return vec![];
         }
@@ -283,7 +280,7 @@ impl AlignmentGame {
     /// of drop direction `dropIndex`, then the re-roll pass after a scored step.
     /// Replies `hexmove` and waits for `checkForCascade`.
     fn cascade(&mut self) -> Vec<GameOutput> {
-        if self.phase != Phase::AwaitCascade {
+        if !takes(self.phase, Command::Cascade) {
             self.refuse("cascade", "not_ready");
             return vec![];
         }
@@ -315,7 +312,7 @@ impl AlignmentGame {
     /// drop index moves on and `cascadecheckcomplete` ends the step; the score
     /// is awaited next.
     fn check_for_cascade(&mut self) -> Vec<GameOutput> {
-        if self.phase != Phase::AwaitCheck {
+        if !takes(self.phase, Command::CheckForCascade) {
             self.refuse("checkForCascade", "not_ready");
             return vec![];
         }
@@ -329,12 +326,7 @@ impl AlignmentGame {
         let seeds = setup::check_for_matches(&self.board);
         self.current_scores = scores;
         if seeds.is_empty() {
-            let turned = !self.current_scores.is_empty();
-            self.drop_index = match self.drop_index {
-                5 => 0,
-                index if turned => index + 1,
-                index => index,
-            };
+            self.drop_index = next_drop(self.drop_index, !self.current_scores.is_empty());
             self.phase = Phase::AwaitScore;
             return vec![GameOutput::Send(cascade::cascadecheckcomplete())];
         }

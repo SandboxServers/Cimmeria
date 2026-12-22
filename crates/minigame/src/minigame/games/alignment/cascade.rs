@@ -8,8 +8,9 @@ use std::collections::HashMap;
 use rand::rngs::StdRng;
 use rand::RngExt;
 
+use super::hex_board_kernel::clone_steps;
 use super::moves::{cell_value, check_power_up_matches, get_match_power, Cell};
-use super::moves_gravity::{cell_at, Pos, Slide};
+use super::moves_gravity::{cell_at, is_even, stepped, Pos, Slide};
 use super::piece::Piece;
 use super::setup::{check_neighbor_matches, neighbour, number, BONUS_ICONS, TRIANGLE_PAIRS};
 use crate::minigame::protocol::SfsValue;
@@ -87,25 +88,9 @@ fn scan_order(d: u8, w: usize, h: usize) -> Vec<Cell> {
 /// The clone test and copy source of a refill cell in direction `d` (spec
 /// section 6 table). They differ only for directions 2 and 5: the test may read
 /// a different cell than the copy comes from.
-fn clone_sources(d: u8, (x, y): Pos) -> (Pos, Pos) {
-    let even = y.rem_euclid(2) == 0;
-    match d {
-        0 => ((x + 1, y), (x + 1, y)),
-        1 if even => ((x, y - 1), (x, y - 1)),
-        1 => ((x - 1, y - 1), (x - 1, y - 1)),
-        2 => {
-            let test = if even { (x - 1, y - 1) } else { (x, y - 1) };
-            (test, (x, y - 1))
-        }
-        3 => ((x - 1, y), (x - 1, y)),
-        4 if even => ((x - 1, y + 1), (x - 1, y + 1)),
-        4 => ((x, y + 1), (x, y + 1)),
-        5 => {
-            let copy = if even { (x, y + 1) } else { (x + 1, y + 1) };
-            ((x + 1, y), copy)
-        }
-        _ => ((x, y), (x, y)),
-    }
+fn clone_sources(d: u8, pos: Pos) -> (Pos, Pos) {
+    let steps = clone_steps(d, is_even(pos.1));
+    (stepped(pos, steps.test), stepped(pos, steps.copy))
 }
 
 /// The piece a clone copies into the refill cell, or `None` when there is no

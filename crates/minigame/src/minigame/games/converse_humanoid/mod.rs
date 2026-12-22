@@ -18,10 +18,13 @@ use crate::minigame::game::{GameOutput, MinigameInstance};
 use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::MinigameSession;
 
+mod converse_rules_kernel;
 mod moves;
 mod rules;
 mod setup;
 
+#[cfg(test)]
+mod tests_kernel;
 #[cfg(test)]
 #[path = "tests_moves.rs"]
 mod tests_moves;

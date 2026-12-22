@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
+use super::goauld_rules_kernel::{self, is_out_of_time, ClockTick};
 use super::{loggable, GoauldCrystalsGame};
 use crate::minigame::game::GameOutput;
 use crate::minigame::protocol::SfsValue;
@@ -44,7 +45,7 @@ impl GoauldCrystalsGame {
             self.warn_refused(cmd, "game_over");
             return vec![];
         }
-        if self.timed_out(now) || self.pre_click_expired(now) {
+        if self.out_of_time(now) {
             return self.expire();
         }
         match cmd {
@@ -71,49 +72,50 @@ impl GoauldCrystalsGame {
         if self.outcome.is_some() {
             return vec![];
         }
-        if self.timed_out(now) || self.pre_click_expired(now) {
+        if self.out_of_time(now) {
             return self.expire();
         }
-        match self.timer_state {
-            1 => {
+        let backwards = self.timer_state == 3;
+        match goauld_rules_kernel::clock_tick(self.timer_state, self.timer_ticks_left) {
+            ClockTick::CountsDown => {
                 self.time_remaining -= TICK_SECS;
                 if self.time_remaining <= 0.0 {
                     return self.expire();
                 }
                 vec![]
             }
-            2 | 3 => {
-                if self.timer_state == 3 {
+            ClockTick::Held(left) => {
+                if backwards {
                     self.time_remaining += TICK_SECS;
                 }
-                self.timer_ticks_left = self.timer_ticks_left.saturating_sub(1);
-                if self.timer_ticks_left > 0 {
-                    return vec![];
+                self.timer_ticks_left = left;
+                vec![]
+            }
+            ClockTick::Resumes => {
+                if backwards {
+                    self.time_remaining += TICK_SECS;
                 }
+                self.timer_ticks_left = 0;
                 self.timer_state = 1;
                 vec![GameOutput::Send(self.build_timer_update())]
             }
-            _ => vec![],
+            ClockTick::Stopped => vec![],
         }
     }
 
-    /// True when the clock runs and is spent: the countdown has reached zero
-    /// or the monotonic deadline has passed. A paused or reversed clock has
-    /// no deadline and is never timed out by the clock.
-    pub(super) fn timed_out(&self, now: Instant) -> bool {
-        self.timer_state == 1
-            && (self.time_remaining <= 0.0 || self.deadline.is_some_and(|due| now >= due))
-    }
-
-    /// True before the first click once `PRE_CLICK_LIMIT` has passed since the
-    /// game started. The clock is stopped until then, so `timed_out` cannot
-    /// end such a game.
-    pub(super) fn pre_click_expired(&self, now: Instant) -> bool {
-        !self.clicked
-            && self.outcome.is_none()
-            && self
-                .started_at
-                .is_some_and(|at| now.saturating_duration_since(at) >= PRE_CLICK_LIMIT)
+    /// Whether time is up at `now`: the running clock is spent or past its
+    /// monotonic deadline, or no click came within `PRE_CLICK_LIMIT` of the
+    /// start. A paused or reversed clock has no deadline.
+    fn out_of_time(&self, now: Instant) -> bool {
+        is_out_of_time(
+            self.outcome.is_some(),
+            self.timer_state,
+            self.time_remaining <= 0.0,
+            self.deadline.is_some_and(|due| now >= due),
+            self.clicked,
+            self.started_at
+                .is_some_and(|at| now.saturating_duration_since(at) >= PRE_CLICK_LIMIT),
+        )
     }
 
     /// Keeps the deadline in step with the clock. A running clock without a

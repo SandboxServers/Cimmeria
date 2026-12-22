@@ -1,0 +1,59 @@
+// Verified PKCS#7 padding for 16-byte blocks: how much is added, and how much
+// is taken off a decrypted packet.
+
+/// The padding bytes a plaintext of `len` bytes gets, each holding this
+/// number. There is always at least one, and they fill the last block.
+pub pure fn pad_len(len: usize) -> u8
+    ensures 1 <= result && result <= 16
+    ensures (len + result) % 16 == 0
+{
+    16 - u8_from(len % 16)
+}
+
+/// What a decrypted buffer's padding says.
+pub enum Unpadded {
+    // The plaintext is this many bytes long.
+    Plain(usize),
+    Empty,
+    // The last byte is 0, above 16 or longer than the buffer.
+    BadLength(u8),
+    // The padding byte at this offset differs from the last one.
+    BadByte(usize),
+}
+
+/// Checks the padding of `data` and finds where the plaintext ends. The last
+/// byte says how many padding bytes there are, and every one of them must
+/// hold that number. No read leaves the buffer.
+pub pure fn unpad(data: &[u8]) -> Unpadded
+    ensures (result matches Empty) == (data.len() == 0)
+    ensures result matches BadLength(last) ==> data.len() > 0 && last == data[data.len() - 1]
+    ensures (result matches BadLength(_)) == (data.len() > 0
+        && (data[data.len() - 1] == 0 || data[data.len() - 1] > 16 || data[data.len() - 1] > data.len()))
+    ensures result matches Plain(len) ==> data.len() > 0 && data[data.len() - 1] >= 1 && data[data.len() - 1] <= 16
+        && len + data[data.len() - 1] == data.len()
+        && (forall k in 0..16 => k < data[data.len() - 1] && k < data.len() ==> data[data.len() - 1 - k] == data[data.len() - 1])
+    ensures result matches BadByte(at) ==> data.len() > 0 && data[data.len() - 1] <= 16 && data[data.len() - 1] <= data.len()
+        && at < data.len() && at + data[data.len() - 1] >= data.len() && data[at] != data[data.len() - 1]
+        && (forall k in 0..16 => k < data.len() && data.len() - 1 - k < at && k < data[data.len() - 1] ==> data[data.len() - 1 - k] == data[data.len() - 1])
+{
+    let len: usize = data.len();
+    if len == 0 {
+        return Empty;
+    }
+    let last: u8 = data[len - 1];
+    let padding: usize = usize_from(last);
+    if padding == 0 || padding > 16 || padding > len {
+        return BadLength(last);
+    }
+    let start: usize = len - padding;
+    for i in 0..padding
+        invariant len == data.len() && len > 0 && padding >= 1 && padding <= 16 && padding <= len
+        invariant start + padding == len && last == data[len - 1] && last == padding
+        invariant forall k in 0..16 => k < padding && len - 1 - k < start + i ==> data[len - 1 - k] == last
+    {
+        if data[start + i] != last {
+            return BadByte(start + i);
+        }
+    }
+    Plain(start)
+}

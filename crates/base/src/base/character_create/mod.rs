@@ -5,6 +5,7 @@ use std::net::SocketAddr;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
+use cimmeria_entity::arg_reader_kernel::{read_list, read_u32, ListRead};
 use cimmeria_mercury::transport::Transport;
 use sqlx::PgPool;
 
@@ -150,69 +151,40 @@ pub(super) async fn create_character(
         }
     }
 
-    if off + 4 > payload.len() {
+    let Some(char_def_id) = read_u32(payload, off) else {
         refusal.log(Reason::MalformedArgs, NOT_ENOUGH_INFORMATION, None);
         send_failed(NOT_ENOUGH_INFORMATION).await?;
         return Ok(());
-    }
-    let char_def_id = i32::from_le_bytes([
-        payload[off],
-        payload[off + 1],
-        payload[off + 2],
-        payload[off + 3],
-    ]);
+    };
+    let char_def_id = char_def_id as i32;
     off += 4;
     refusal.char_def_id = Some(char_def_id);
 
     // Parse ARRAY<VisualChoices> -- count + entries
-    if off + 4 > payload.len() {
-        refusal.log(Reason::MalformedArgs, NOT_ENOUGH_INFORMATION, None);
-        send_failed(NOT_ENOUGH_INFORMATION).await?;
-        return Ok(());
-    }
-    let visual_count = u32::from_le_bytes([
-        payload[off],
-        payload[off + 1],
-        payload[off + 2],
-        payload[off + 3],
-    ]) as usize;
-    off += 4;
     // Each VisualChoices = { VisGroupId: INT32, ChoiceId: INT32 } = 8 bytes
-    if off + visual_count * 8 > payload.len() {
+    let ListRead::Fits(list) = read_list(payload, off, 8, 0) else {
         refusal.log(Reason::MalformedArgs, NOT_ENOUGH_INFORMATION, None);
         send_failed(NOT_ENOUGH_INFORMATION).await?;
         return Ok(());
-    }
-    let mut visual_choices: Vec<(i32, i32)> = Vec::with_capacity(visual_count);
-    for _ in 0..visual_count {
-        let vis_group_id = i32::from_le_bytes([
-            payload[off],
-            payload[off + 1],
-            payload[off + 2],
-            payload[off + 3],
-        ]);
-        off += 4;
-        let choice_id = i32::from_le_bytes([
-            payload[off],
-            payload[off + 1],
-            payload[off + 2],
-            payload[off + 3],
-        ]);
-        off += 4;
-        visual_choices.push((vis_group_id, choice_id));
-    }
+    };
+    let visual_choices: Vec<(i32, i32)> = payload[list.start..list.end]
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&[a, b, c, d, e, f, g, h]| {
+            (
+                i32::from_le_bytes([a, b, c, d]),
+                i32::from_le_bytes([e, f, g, h]),
+            )
+        })
+        .collect();
 
-    if off + 4 > payload.len() {
+    let Some(skin_tint_color_id) = read_u32(payload, list.end) else {
         refusal.log(Reason::MalformedArgs, NOT_ENOUGH_INFORMATION, None);
         send_failed(NOT_ENOUGH_INFORMATION).await?;
         return Ok(());
-    }
-    let skin_tint_color_id = i32::from_le_bytes([
-        payload[off],
-        payload[off + 1],
-        payload[off + 2],
-        payload[off + 3],
-    ]);
+    };
+    let skin_tint_color_id = skin_tint_color_id as i32;
 
     // Skin tint validation (matches Python Account.py: ERROR_CharacterCreationInvalidSkinColor).
     if !(0..=15).contains(&skin_tint_color_id) {

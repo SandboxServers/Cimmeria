@@ -68,7 +68,10 @@ use cimmeria_common::{CimmeriaError, Result};
 /// Server-initiated session-key rotation (v2 sessions only). See
 /// [`rotation`] for the wire message, the v1 gate, and the switch
 /// state machine.
+mod pkcs7_kernel;
 pub mod rotation;
+
+use pkcs7_kernel::Unpadded;
 
 pub use rotation::{
     build_rotation_payload, generate_session_key, recover_rotation_key, rotation_enabled,
@@ -80,6 +83,8 @@ const HMAC_TAG_LEN: usize = 16;
 
 /// AES block size in bytes.
 const AES_BLOCK_SIZE: usize = 16;
+// `pkcs7_kernel` pads to this block size.
+const _: () = assert!(AES_BLOCK_SIZE == 16);
 
 /// v2 IV length in bytes (one AES block).
 const V2_IV_LEN: usize = 16;
@@ -520,41 +525,29 @@ impl MercuryEncryption {
 
 /// Apply PKCS7 padding to make `data` a multiple of `AES_BLOCK_SIZE`.
 fn pkcs7_pad(data: &[u8]) -> Vec<u8> {
-    let pad_len = AES_BLOCK_SIZE - (data.len() % AES_BLOCK_SIZE);
-    let mut padded = Vec::with_capacity(data.len() + pad_len);
+    let pad = pkcs7_kernel::pad_len(data.len());
+    let mut padded = Vec::with_capacity(data.len() + usize::from(pad));
     padded.extend_from_slice(data);
-    padded.extend(std::iter::repeat_n(pad_len as u8, pad_len));
+    padded.extend(std::iter::repeat_n(pad, usize::from(pad)));
     padded
 }
 
 /// Validate and strip PKCS7 padding.
 fn pkcs7_unpad(data: &[u8]) -> Result<&[u8]> {
-    if data.is_empty() {
-        return Err(CimmeriaError::Encryption("cannot unpad empty data".into()));
-    }
-
-    let pad_byte = *data.last().unwrap();
-    let pad_len = pad_byte as usize;
-
-    if pad_len == 0 || pad_len > AES_BLOCK_SIZE || pad_len > data.len() {
-        return Err(CimmeriaError::Encryption(format!(
+    let reason = match pkcs7_kernel::unpad(data) {
+        Unpadded::Plain(len) => return Ok(&data[..len]),
+        Unpadded::Empty => "cannot unpad empty data".to_owned(),
+        Unpadded::BadLength(pad_byte) => format!(
             "invalid PKCS7 padding byte: {pad_byte:#04x} (data len: {})",
             data.len()
-        )));
-    }
-
-    // Verify all padding bytes are equal.
-    let padding_start = data.len() - pad_len;
-    for (i, &b) in data[padding_start..].iter().enumerate() {
-        if b != pad_byte {
-            return Err(CimmeriaError::Encryption(format!(
-                "invalid PKCS7 padding at offset {}: expected {pad_byte:#04x}, got {b:#04x}",
-                padding_start + i
-            )));
-        }
-    }
-
-    Ok(&data[..padding_start])
+        ),
+        Unpadded::BadByte(offset) => format!(
+            "invalid PKCS7 padding at offset {offset}: expected {:#04x}, got {:#04x}",
+            data[data.len() - 1],
+            data[offset]
+        ),
+    };
+    Err(CimmeriaError::Encryption(reason))
 }
 
 impl std::fmt::Debug for MercuryEncryption {
@@ -568,5 +561,7 @@ impl std::fmt::Debug for MercuryEncryption {
     }
 }
 
+#[cfg(test)]
+mod pkcs7_kernel_tests;
 #[cfg(test)]
 mod tests;

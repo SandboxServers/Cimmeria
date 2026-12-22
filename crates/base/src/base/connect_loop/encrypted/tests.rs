@@ -20,7 +20,7 @@ use super::*;
 /// Correct behavior: after reading the 0x0B + its 4-byte body,
 /// `offset` lands at 5, pointing exactly at the next msg_id
 /// (`0x07`, REQUEST_ENTITY_UPDATE). Reverting to
-/// `read_word_length_payload` lands at 3 (1 msg_id + 2 length
+/// a length-prefixed read lands at 3 (1 msg_id + 2 length
 /// prefix), reads `0x00` as next msg_id, and the assertion at
 /// the bottom trips.
 #[test]
@@ -149,7 +149,7 @@ fn constant_length_dispatch_widths_match_spec() {
 ///   `0x80..0xFE` byte as WORD_LENGTH per
 ///   `ServerConnection_startEntityMessage` (0x00dd6a60) and
 ///   `ServerConnection_startProxyMessage` (0x00dd6980). The
-///   `_ => read_word_length_payload` wildcard arm handles
+///   length-prefixed default of `client_message_framing` handles
 ///   the whole range, so one representative msg_id is enough
 ///   to pin the contract.
 ///

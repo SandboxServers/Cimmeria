@@ -6,6 +6,10 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use super::alignment_rules_kernel::{
+    add_points, bonus_seconds, goals_met, judge_tick, judge_victory, piece_points, takes, Command,
+    TickVerdict, VictoryVerdict,
+};
 use super::moves::{self, Cell};
 use super::setup::{neighbour, number, number_list};
 use super::{AlignmentGame, Phase};
@@ -15,10 +19,6 @@ use crate::sfs_vars;
 
 /// One countdown step: the stored time drops by a quarter second per tick.
 const TICK: f64 = 0.25;
-/// The most ticks a bit 2 pause may last (60 s). Past it the game ends as a
-/// Loss, so a client that never answers cannot hold the session open
-/// (authority F1).
-pub(super) const PAUSE_CAP_TICKS: u32 = 240;
 /// The offset of the stored time: every outbound copy subtracts it.
 const TIME_OFFSET: f64 = 0.25;
 /// Seconds the wall clock allows past the countdown, for the client's latency.
@@ -33,9 +33,6 @@ pub(super) const FIRST_HINT_GAP: f64 = 5.0;
 /// The score slots (spec section 6): types 4, 5, 6 and 8. Types 1, 2, 3 and 7
 /// have no slot and never score.
 const SCORE_SLOTS: [(u8, usize); 4] = [(4, 0), (5, 1), (6, 2), (8, 3)];
-/// `doScore`'s multiplier and time bonus, per `min(cascadeCount, 4)`.
-const MULTIPLIER: [f64; 5] = [1.0, 1.5, 3.0, 5.0, 10.0];
-const BONUS: [f64; 5] = [0.0, 2.0, 5.0, 8.0, 12.0];
 
 /// A frame that carries only its command name.
 fn command(name: &str) -> HashMap<String, SfsValue> {
@@ -107,16 +104,11 @@ impl AlignmentGame {
     /// One countdown step (the 250 ms tick) and the Loss check; then the idle
     /// hint prompt. Runs in every phase, so a stuck board still ends.
     pub(super) fn run_tick(&mut self) -> Vec<GameOutput> {
-        if self.clock_expired() {
-            return self.time_out();
-        }
-        if self.timer_state == 1 {
-            self.time_remaining -= TICK;
-        } else {
-            self.paused_ticks += 1;
-            if self.paused_ticks >= PAUSE_CAP_TICKS {
-                return self.time_out();
-            }
+        let running = self.timer_state == 1;
+        match judge_tick(self.clock_expired(), running, self.paused_ticks) {
+            TickVerdict::TimeUp => return self.time_out(),
+            TickVerdict::CountsDown => self.time_remaining -= TICK,
+            TickVerdict::Paused(ticks) => self.paused_ticks = ticks,
         }
         if self.timer_state >= 1 && self.shown_time() <= 0.0 {
             return self.time_out();
@@ -148,12 +140,7 @@ impl AlignmentGame {
         if self.armed {
             return vec![];
         }
-        let met = self
-            .goal_scores
-            .iter()
-            .zip(&self.goal_totals)
-            .all(|(score, total)| score >= total);
-        if !met {
+        if !goals_met(&self.goal_scores, &self.goal_totals) {
             return vec![];
         }
         self.armed = true;
@@ -166,21 +153,19 @@ impl AlignmentGame {
     /// board. The client's fields are ignored. A second call finds the phase
     /// `Ready` and is refused.
     pub(super) fn do_score(&mut self) -> Vec<GameOutput> {
-        if self.phase != Phase::AwaitScore {
+        if !takes(self.phase, Command::Score) {
             self.refuse("doscore", "not_awaiting_score");
             return vec![];
         }
-        let step = (self.cascade_count as usize).min(MULTIPLIER.len() - 1);
-        let mult = MULTIPLIER[step];
         for (kind, slot) in SCORE_SLOTS {
             let count = self
                 .current_scores
                 .iter()
                 .filter(|piece| piece.power == 0 && piece.kind == kind)
                 .count();
-            let points = (count as f64 * mult).floor() as u32;
+            let points = piece_points(count as u32, self.cascade_count);
             if let Some(goal) = self.goal_scores.get_mut(slot) {
-                *goal += points;
+                *goal = add_points(*goal, points);
             }
         }
         let mut out = self.check_for_victory();
@@ -192,8 +177,8 @@ impl AlignmentGame {
         }));
         self.current_scores.clear();
         self.current_matches.clear();
+        self.adjust_time(f64::from(bonus_seconds(self.cascade_count)));
         self.cascade_count = 0;
-        self.adjust_time(BONUS[step]);
         // A pause from bit 2 ends with the score: the clock resumes and is re-anchored.
         if self.timer_state == 0 {
             self.timer_state = 1;
@@ -210,17 +195,17 @@ impl AlignmentGame {
     /// `dovictory` (spec section 6, Win): only after `activate` and in `Ready`.
     /// Sends `victory` and ends the game; any other call is refused.
     pub(super) fn do_victory(&mut self) -> Vec<GameOutput> {
-        if !self.armed {
-            self.refuse("dovictory", "victory_not_earned");
-            return vec![];
-        }
-        if self.phase != Phase::Ready {
-            self.refuse("dovictory", "not_ready");
-            return vec![];
-        }
-        self.outcome = Some("victory");
-        self.phase = Phase::Ended;
-        vec![GameOutput::Send(command("victory")), GameOutput::Victory]
+        let reason = match judge_victory(self.armed, self.phase) {
+            VictoryVerdict::Won => {
+                self.outcome = Some("victory");
+                self.phase = Phase::Ended;
+                return vec![GameOutput::Send(command("victory")), GameOutput::Victory];
+            }
+            VictoryVerdict::NotEarned => "victory_not_earned",
+            VictoryVerdict::NotReady => "not_ready",
+        };
+        self.refuse("dovictory", reason);
+        vec![]
     }
 
     /// `callhint` (spec section 8, `getHint`): only in `Ready`. The scan uses
@@ -228,7 +213,7 @@ impl AlignmentGame {
     /// `hintIndex 0` finds `(1,1,4)` on transcript A's board). A found hint is
     /// sent as `hint`; the call costs 5 s either way, and the countdown is resent.
     pub(super) fn call_hint(&mut self) -> Vec<GameOutput> {
-        if self.phase != Phase::Ready {
+        if !takes(self.phase, Command::Hint) {
             self.refuse("callhint", "not_ready");
             return vec![];
         }

@@ -1,0 +1,88 @@
+// Verified reads from a client's method arguments. A client chooses every
+// byte, so no read may leave the payload, and a claimed count is only good for
+// as many elements as the payload really holds.
+
+/// Where something lies in a payload: from `start` up to but not including `end`.
+pub struct Span {
+    start: usize,
+    end: usize,
+}
+
+/// The place of a field of `size` bytes at `at`, or `None` when the payload of
+/// `len` bytes ends before the field does.
+pub pure fn field_span(len: usize, at: usize, size: usize) -> Option<Span>
+    ensures at + size > len ==> result matches None
+    ensures at + size <= len ==> result matches Some(s) && s.start == at && s.end == at + size
+{
+    if at > len || size > len - at {
+        return None;
+    }
+    Some(Span { start: at, end: at + size })
+}
+
+/// The little-endian `u32` at `at`, or `None` when fewer than four bytes are left.
+pub pure fn read_u32(bytes: &[u8], at: usize) -> Option<u32>
+    ensures at + 4 > bytes.len() ==> result matches None
+    ensures at + 4 <= bytes.len() ==> result matches Some(v)
+        && v == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3]
+{
+    if bytes.len() < 4 || at > bytes.len() - 4 {
+        return None;
+    }
+    Some(u32_from(bytes[at]) + 256 * u32_from(bytes[at + 1]) + 65536 * u32_from(bytes[at + 2]) + 16777216 * u32_from(bytes[at + 3]))
+}
+
+/// A list the payload holds in full.
+pub struct List {
+    count: u32,
+    // The first element's first byte.
+    start: usize,
+    // Just past the last element.
+    end: usize,
+}
+
+/// What a `u32` count and the elements after it turn out to be.
+pub enum ListRead {
+    // Fewer than four bytes are left for the count.
+    NoCount,
+    // The payload is too short for this many elements.
+    TooLong(u32),
+    Fits(List),
+}
+
+/// Whether `count` elements of `size` bytes, and `after` more bytes behind
+/// them, fit in `room` bytes. No element has a size of zero: any count would
+/// fit, and could then claim any amount of memory.
+pub pure fn fits(count: u32, size: u8, after: u8, room: usize) -> bool
+    ensures result == (size > 0 && count * size + after <= room)
+{
+    size > 0 && u64_from(count) * u64_from(size) + u64_from(after) <= u64_from(room)
+}
+
+/// Reads a list at `at`: a little-endian `u32` count, then that many elements
+/// of `size` bytes each. At least `after` bytes must follow the list, for the
+/// fields behind it. A list that fits has at most as many elements as the
+/// payload has bytes, so its count is safe to reserve memory for.
+pub pure fn read_list(bytes: &[u8], at: usize, size: u8, after: u8) -> ListRead
+    ensures (result matches NoCount) == (at + 4 > bytes.len())
+    ensures result matches TooLong(count) ==> at + 4 <= bytes.len()
+        && count == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3]
+        && (size == 0 || at + 4 + count * size + after > bytes.len())
+    ensures result matches Fits(list) ==> at + 4 <= bytes.len() && size > 0
+        && list.count == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3]
+        && list.start == at + 4
+        && list.end == at + 4 + list.count * size
+        && list.end + after <= bytes.len()
+        && list.count <= bytes.len()
+{
+    match read_u32(bytes, at) {
+        None => NoCount,
+        Some(count) => {
+            let start: usize = at + 4;
+            if !fits(count, size, after, bytes.len() - start) {
+                return TooLong(count);
+            }
+            Fits(List { count: count, start: start, end: start + usize_from(count) * usize_from(size) })
+        },
+    }
+}

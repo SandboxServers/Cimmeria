@@ -1,0 +1,93 @@
+{
+  "enums": {
+    "ResendVerdict": {
+      "hash": "6f116e292978d581130d6a50eede437b0893b36a4ccb4f14491cbe19558e4e3f",
+      "variants": [
+        {
+          "name": "Waits",
+          "payload": []
+        },
+        {
+          "name": "Resend",
+          "payload": []
+        },
+        {
+          "name": "GiveUp",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "is_peer_gone": {
+      "ensures": [
+        "result == (most_resent > max_resent || idle_ms > max_idle_ms)"
+      ],
+      "hash": "773dd4d2ed8ba12ddaa97b204ce16bf2a48b10651b3b1ea8561a732ede44e82c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "most_resent",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "max_resent",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "idle_ms",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "max_idle_ms",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "judge_unacked": {
+      "ensures": [
+        "(result matches ResendVerdict::Waits) == !expired",
+        "expired && cap matches None ==> result matches ResendVerdict::Resend",
+        "expired ==> cap matches Some(most) ==> resent < most ==> result matches ResendVerdict::Resend",
+        "expired ==> cap matches Some(most) ==> resent >= most ==> result matches ResendVerdict::GiveUp"
+      ],
+      "hash": "2440858fda8c9fbd7545e4763561b23a75319eea06cdbf6a21260546a188ad17",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "expired",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "resent",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "cap",
+            "type": "Option<u32>"
+          }
+        ],
+        "returns": "ResendVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

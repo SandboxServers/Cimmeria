@@ -1,0 +1,80 @@
+// Verified rules of a Livewire game: which wires a player may cut, what each
+// cut does, and when the last goal wire wins the game.
+
+/// The kind of a wire, from the first letter of its name.
+pub enum WireKind {
+    Goal,
+    Playfield,
+    Moving,
+    Obstacle,
+    Other,
+}
+
+/// What cutting a wire does, or the reason it is refused.
+pub enum CutVerdict {
+    NotStarted,
+    UnknownWire,
+    AlreadyCut,
+    PlayfieldInactive,
+    UnknownKind,
+    // Counts towards the goal.
+    CutsGoal,
+    // Changes nothing else.
+    CutsPlayfield,
+    // Speeds the countdown up, by the moving wires' rate.
+    CutsMoving,
+    // Speeds the countdown up, by the obstacles' rate.
+    CutsObstacle,
+}
+
+/// Judges a cut. `wire` is the wire's kind and whether it is already cut, or
+/// `None` when the game has no such wire. No wire is cut twice, so a goal
+/// counts once.
+pub pure fn judge_cut(started: bool, wire: Option<WireKind>, is_cut: bool, playfield_active: bool) -> CutVerdict
+    ensures (result matches NotStarted) == !started
+    ensures (result matches UnknownWire) == (started && (wire matches None))
+    ensures (result matches AlreadyCut) == (started && (wire matches Some(_)) && is_cut)
+    ensures (result matches PlayfieldInactive) == (started && !is_cut && !playfield_active && (wire matches Some(Playfield)))
+    ensures (result matches UnknownKind) == (started && !is_cut && (wire matches Some(Other)))
+    ensures (result matches CutsGoal) == (started && !is_cut && (wire matches Some(Goal)))
+    ensures (result matches CutsPlayfield) == (started && !is_cut && playfield_active && (wire matches Some(Playfield)))
+    ensures (result matches CutsMoving) == (started && !is_cut && (wire matches Some(Moving)))
+    ensures (result matches CutsObstacle) == (started && !is_cut && (wire matches Some(Obstacle)))
+{
+    if !started {
+        return NotStarted;
+    }
+    match wire {
+        None => UnknownWire,
+        Some(kind) => {
+            if is_cut {
+                return AlreadyCut;
+            }
+            match kind {
+                Goal => CutsGoal,
+                Playfield => if playfield_active { CutsPlayfield } else { PlayfieldInactive },
+                Moving => CutsMoving,
+                Obstacle => CutsObstacle,
+                Other => UnknownKind,
+            }
+        },
+    }
+}
+
+/// The goal count after a cut, and whether that wins.
+pub struct GoalProgress {
+    cut: u32,
+    won: bool,
+}
+
+/// The goal count after a wire was cut. The game is won exactly when every
+/// goal wire is cut, whichever wire was cut last.
+pub pure fn after_cut(goals_cut: u32, goals: u32, is_goal: bool) -> GoalProgress
+    ensures is_goal && goals_cut < 4294967295 ==> result.cut == goals_cut + 1
+    ensures is_goal && goals_cut == 4294967295 ==> result.cut == goals_cut
+    ensures !is_goal ==> result.cut == goals_cut
+    ensures result.won == (result.cut == goals)
+{
+    let cut: u32 = if is_goal { goals_cut.saturating_add(1) } else { goals_cut };
+    GoalProgress { cut: cut, won: cut == goals }
+}

@@ -15,6 +15,8 @@
 //! `[1][idx][1][qty]` as one pair `(idx, 1)` plus a trailing "template id"
 //! `qty`, and refused every real request as a template mismatch.
 
+use cimmeria_entity::arg_reader_kernel::{read_list, ListRead};
+
 /// Why a vendor payload was refused. [`WireReject::reason`] is the `reason`
 /// field of the `malformed_args` refusal row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,26 +48,20 @@ impl WireReject {
 
 /// One `ARRAY<INT32>` at `*offset`.
 fn read_i32_array(args: &[u8], offset: &mut usize) -> Result<Vec<i32>, WireReject> {
-    let Some(prefix) = args.get(*offset..*offset + 4) else {
-        return Err(WireReject::TruncatedCount);
-    };
-    let count = u32::from_le_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
-    *offset += 4;
-
-    // Bound the count against the remaining bytes BEFORE allocating: a forged
+    // The count is bounded by the remaining bytes BEFORE allocating: a forged
     // count of u32::MAX would otherwise reserve ~16 GiB up front.
-    let remaining = args.len() - *offset;
-    if count > remaining / 4 {
-        return Err(WireReject::CountExceedsPayload);
-    }
-    let values = args[*offset..*offset + count * 4]
+    let list = match read_list(args, *offset, 4, 0) {
+        ListRead::Fits(list) => list,
+        ListRead::NoCount => return Err(WireReject::TruncatedCount),
+        ListRead::TooLong(_) => return Err(WireReject::CountExceedsPayload),
+    };
+    *offset = list.end;
+    Ok(args[list.start..list.end]
         .as_chunks::<4>()
         .0
         .iter()
         .map(|c| i32::from_le_bytes(*c))
-        .collect();
-    *offset += count * 4;
-    Ok(values)
+        .collect())
 }
 
 fn expect_end(args: &[u8], offset: usize) -> Result<(), WireReject> {
