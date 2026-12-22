@@ -21,9 +21,9 @@ test('notice: its only trigger is workflow_call', () => {
   assert.deepEqual(block.filter((l) => /^ {2}[A-Za-z_]+:/.test(l)), ['  workflow_call:']);
 });
 
-test('notice: the token step asks only permission-issues: write', () => {
+test('notice: the token step asks for permission-issues write and actions-variables read, and no other', () => {
   const perms = noticeLines.filter((l) => /permission-/.test(l));
-  assert.deepEqual(perms, ['          permission-issues: write']);
+  assert.deepEqual(perms, ['          permission-issues: write', '          permission-actions-variables: read']);
 });
 
 test('notice: no CLAUDE_CODE_OAUTH_TOKEN and no secrets: inherit', () => {

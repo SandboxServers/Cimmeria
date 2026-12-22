@@ -42,6 +42,7 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
+          permission-actions-variables: read
 
       - id: notice
         env:

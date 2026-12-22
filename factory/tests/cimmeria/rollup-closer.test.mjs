@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runRollup } from '../../cimmeria/rollup-run.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const REPO = 'fixture/cimmeria';
@@ -31,7 +32,7 @@ async function roll({ parent = 2, author, closer, repo = REPO, fail = {} }) {
   });
   const reads = [];
   const sent = [];
-  const gh = {
+  const gh = withLive({
     repo: REPO,
     async req(method, path, body) {
       const p = path.replace('/repos/{repo}', '');
@@ -53,7 +54,7 @@ async function roll({ parent = 2, author, closer, repo = REPO, fail = {} }) {
         ? [{ id: 501, user: { login: 'alice' }, body: 'wave-review: ship', created_at: '2026-01-02T00:00:00Z', html_url: 'https://example.invalid/c/501' }]
         : [];
     },
-  };
+  });
   const lines = [];
   const env = { ...ENV, ROLLUP_ISSUE: String(parent) };
   const { action } = await runRollup({ env, event: { name: 'workflow_dispatch', payload: {} }, gh, say: (line) => lines.push(line) });

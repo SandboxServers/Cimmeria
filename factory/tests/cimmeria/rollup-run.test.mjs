@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { guardGh, runRollup, summarySay } from '../../cimmeria/rollup-run.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const REPO = 'fixture/cimmeria';
@@ -104,10 +105,10 @@ function stubGh(w, { failPaged = [], failPermission = null } = {}) {
       throw new Error(`unexpected paged ${path}`);
     },
   };
-  return gh;
+  return withLive(gh);
 }
 
-async function run(w, { env = {}, event = issueEvent(12), failPaged, failPermission } = {}) {
+async function run(w,{ env = {}, event = issueEvent(12), failPaged, failPermission } = {}) {
   const gh = stubGh(w, { failPaged, failPermission });
   const lines = [];
   const result = await runRollup({ env: { ...ENV, ...env }, event, gh, say: (line) => lines.push(line) });
@@ -156,6 +157,54 @@ test('a replay after a full sync writes nothing', async () => {
   assert.deepEqual(second.sent, []);
   assert.equal(second.result.action, 'unchanged');
   assert.deepEqual(second.result.writes, []);
+});
+
+test('paused before the run, with the snapshot 0: action off and no write', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'closed', 'completed');
+  approvedShip(w);
+  const gh = stubGh(w);
+  gh.vars.FACTORY_PAUSED = '1';
+  const result = await runRollup({ env: { ...ENV }, event: issueEvent(12), gh, say: () => {} });
+  assert.equal(result.action, 'off');
+  assert.deepEqual(result.writes, []);
+  assert.deepEqual(gh.calls.filter(([method]) => ['POST', 'PATCH'].includes(method)), []);
+});
+
+test('a pause set after the first write: exactly one write is recorded and the run is off', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'closed', 'completed');
+  approvedShip(w);
+  const gh = stubGh(w);
+  const inner = gh.req;
+  gh.req = async (method, path, body) => {
+    const reply = await inner(method, path, body);
+    if (method !== 'GET') gh.vars.FACTORY_PAUSED = '1';
+    return reply;
+  };
+  const lines = [];
+  const result = await runRollup({ env: { ...ENV }, event: issueEvent(12), gh, say: (line) => lines.push(line) });
+  assert.equal(result.action, 'off');
+  assert.equal(result.writes.length, 1);
+  assert.equal(result.writes[0].method, 'PATCH');
+  assert.ok(lines.some((line) => line.includes('paused, stopped before')));
+});
+
+test('a dry run lists its writes and reads no pause variable', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'closed', 'completed');
+  approvedShip(w);
+  const gh = stubGh(w);
+  gh.vars.FACTORY_PAUSED = '1';
+  const lines = [];
+  const result = await runRollup({ env: { ...ENV, FACTORY_ROLLUP: undefined }, event: issueEvent(12), gh, say: (line) => lines.push(line) });
+  assert.notEqual(result.action, 'off');
+  assert.ok(result.writes.length > 0);
+  assert.ok(lines.some((line) => line.startsWith('dry run:')));
+  assert.deepEqual(w.issues.get(2).state, 'open');
 });
 
 test('without FACTORY_ROLLUP=1 nothing is written and each planned write is logged as a dry run', async () => {

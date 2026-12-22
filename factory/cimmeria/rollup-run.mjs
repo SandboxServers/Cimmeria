@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
 import { approverOk, loadPolicy } from './policy.mjs';
+import { pauseVerdict } from './pause.mjs';
 import { parseSections, singleRef } from './sections.mjs';
 import {
   assertBoxOnlyDiff, childState, closingText, lastReopenedAt, parentState, parseRollupMarker, progressText, ROLLUP_MARKER,
@@ -53,6 +54,7 @@ export function guardGh(gh) {
 export async function runRollup({ env, event, gh, map = loadMap(), say = console.log }) {
   const ctx = {
     api: guardGh(gh),
+    raw: gh,
     repo: gh?.repo,
     map,
     say,
@@ -106,7 +108,13 @@ export async function runRollup({ env, event, gh, map = loadMap(), say = console
       return out('no-parent');
     }
   }
-  return out(await rollupParent(parent, ctx, 0));
+  try {
+    return out(await rollupParent(parent, ctx, 0));
+  } catch (err) {
+    if (!(err instanceof RollupPaused)) throw err;
+    say(`rollup: paused, stopped before: ${err.message}`);
+    return out('off');
+  }
 }
 
 /** The parent of a child: the native link, else its `Part of` field. A mismatch is logged and the native link wins. */
@@ -348,8 +356,12 @@ async function cascade(number, ctx, depth) {
   await rollupParent(parent, ctx, depth + 1);
 }
 
+/** Thrown by send() when the factory was paused after the run started. */
+class RollupPaused extends Error {}
+
 /** One planned write: recorded in the result, then sent when live, else logged as a dry run. */
 async function send(ctx, method, path, body, label) {
+  if (ctx.live && await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
   ctx.writes.push({ method, path, body });
   if (ctx.live) {
     ctx.say(`rollup: ${label}`);
