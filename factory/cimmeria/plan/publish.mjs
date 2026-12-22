@@ -91,7 +91,8 @@ export async function publishStage({ gh, stage, records, output, run, statusId, 
     body: renderPlanStatus({ issue: intake.issue, gen: intake.gen, run: runNo, state, stage: next }, { text, runUrl, planUrl }),
   });
   const stop = async (code, detail = null) => {
-    const text = detail ? `${planStopText(code)}\n\n${String(detail).slice(0, DETAIL_MAX)}` : planStopText(code);
+    const quoted = String(detail).replace(/[\s\u2028\u2029]+/g, ' ').replace(/`/g, "'").slice(0, DETAIL_MAX);
+    const text = detail ? `${planStopText(code)}\n\n\`${quoted}\`` : planStopText(code);
     await patch('stopped', stage, text);
     return { verdict: 'stop', code };
   };

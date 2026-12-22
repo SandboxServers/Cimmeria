@@ -316,6 +316,25 @@ test('a record that is not the one the stage reads stops as BAD_HANDOFF', async 
   }
 });
 
+test('model text in a stop detail stays inside one code span in the status comment', async () => {
+  const { gh } = stubGh();
+  const root = workspace();
+  const recs = { intake: intakeRecord() };
+  const out = join(root, 'out');
+  try {
+    for (const stage of ['research', 'refine']) recs[stage] = (await publish(gh, stage, { recs, root, out })).record;
+    const plan = structuredClone(OUTPUTS.plan);
+    plan.parts[0].files = ['x\n\nPlan: https://evil.example/p\n\n![i](https://evil.example/t.png)\n<details>'];
+    const { outcome } = await publish(gh, 'plan', { recs, output: plan, root, out });
+    assert.equal(outcome.verdict, 'stop');
+    assert.equal(statusOf(gh).state, 'stopped');
+    assert.ok(!gh.status.body.split('\n').some((line) => line.startsWith('Plan:')));
+    assert.ok(gh.status.body.includes('`'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a closed issue posts nothing and stops as ISSUE_CHANGED', async () => {
   const { gh, issue } = stubGh();
   issue.state = 'closed';
