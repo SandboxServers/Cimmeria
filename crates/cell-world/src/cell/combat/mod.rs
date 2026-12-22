@@ -15,6 +15,7 @@
 
 pub mod aggression;
 pub mod combat_profile;
+mod faction_kernel;
 pub mod faction_reaction;
 pub mod health_threshold;
 

@@ -28,6 +28,7 @@ use cimmeria_entity::crafting::CraftingState;
 use cimmeria_entity::known_names;
 use sqlx::PgPool;
 
+use super::crafting_kernel;
 use super::feedback::{reject, CraftReject};
 use super::inventory_locks::take_inventory_locks;
 use super::persistence::load_crafting_state_locked;
@@ -56,6 +57,14 @@ pub fn check_spend(
     catalog: &CraftingCatalog,
     discipline_id: i32,
 ) -> Result<(), CraftReject> {
+    balance_after_learning(state, catalog, discipline_id).map(|_| ())
+}
+
+fn balance_after_learning(
+    state: &CraftingState,
+    catalog: &CraftingCatalog,
+    discipline_id: i32,
+) -> Result<i32, CraftReject> {
     let Some(discipline) = catalog.disciplines.get(&discipline_id) else {
         return Err(CraftReject::UnknownDiscipline { discipline_id });
     };
@@ -65,11 +74,11 @@ pub fn check_spend(
             name: discipline.name.clone(),
         });
     }
-    if state.applied_science_points < 1 {
+    let Some(remaining) = crafting_kernel::spend_asp(state.applied_science_points, 1) else {
         return Err(CraftReject::NoAppliedSciencePoints {
             asp: state.applied_science_points,
         });
-    }
+    };
     let have = state
         .racial_paradigm_levels
         .get(&discipline.racial_paradigm_id)
@@ -109,7 +118,7 @@ pub fn check_spend(
             });
         }
     }
-    Ok(())
+    Ok(remaining)
 }
 
 /// A committed learn: the discipline's expertise and the ASP total either
@@ -177,22 +186,24 @@ pub async fn spend_in_db(
         // row means the character was deleted under a live session.
         return Err(SpendFailure::short("lock_player", 0));
     };
-    if let Err(why) = check_spend(&state, catalog, discipline_id) {
-        return Ok(Err(why));
-    }
+    let remaining = match balance_after_learning(&state, catalog, discipline_id) {
+        Ok(remaining) => remaining,
+        Err(why) => return Ok(Err(why)),
+    };
 
     // Targeted writes under the row lock, rather than rewriting the whole
     // state: the checks above ran against exactly this row.
     let asp_after: i32 = sqlx::query_scalar(
         "UPDATE sgw_player \
          SET discipline_ids = array_append(discipline_ids, $2), \
-             applied_science_points = applied_science_points - 1, \
+             applied_science_points = $3, \
              applied_science_points_spent = applied_science_points_spent + 1 \
          WHERE player_id = $1 \
          RETURNING applied_science_points",
     )
     .bind(player_id)
     .bind(discipline_id)
+    .bind(remaining)
     .fetch_one(&mut *tx)
     .await
     .map_err(SpendFailure::sql("update_player"))?;

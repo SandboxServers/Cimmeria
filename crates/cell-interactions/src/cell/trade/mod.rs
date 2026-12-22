@@ -18,6 +18,7 @@
 //!   and the `stub_inv_items_for` info-leak-mitigating stub builder.
 
 pub mod state;
+mod trade_state_kernel;
 pub mod wire;
 
 #[cfg(test)]

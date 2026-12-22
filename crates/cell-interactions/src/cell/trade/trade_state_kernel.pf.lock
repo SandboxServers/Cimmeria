@@ -1,0 +1,229 @@
+{
+  "enums": {
+    "BeginTradeDecision": {
+      "hash": "453274f66f8f0c35bfe45769c749c9faf4dd9dcaa0063768f9fbb44d2d7a8d90",
+      "variants": [
+        {
+          "name": "Accept",
+          "payload": []
+        },
+        {
+          "name": "InvalidPartnerId",
+          "payload": []
+        },
+        {
+          "name": "SelfTrade",
+          "payload": []
+        },
+        {
+          "name": "CallerMissing",
+          "payload": []
+        },
+        {
+          "name": "CallerNotPlayer",
+          "payload": []
+        },
+        {
+          "name": "CallerAlreadyTrading",
+          "payload": []
+        },
+        {
+          "name": "PartnerMissing",
+          "payload": []
+        },
+        {
+          "name": "PartnerNotPlayer",
+          "payload": []
+        },
+        {
+          "name": "SpaceMismatch",
+          "payload": []
+        },
+        {
+          "name": "OutOfRange",
+          "payload": []
+        },
+        {
+          "name": "PartnerAlreadyTrading",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "begin_trade_admission": {
+      "ensures": [
+        "partner_entity_id <= 0 ==> result matches BeginTradeDecision::InvalidPartnerId",
+        "partner_entity_id > 0 && partner_entity_id == entity_id ==> result matches BeginTradeDecision::SelfTrade",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && !caller.found ==> result matches BeginTradeDecision::CallerMissing",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && !caller.is_player ==> result matches BeginTradeDecision::CallerNotPlayer",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && caller.in_trade ==> result matches BeginTradeDecision::CallerAlreadyTrading",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && !partner.found ==> result matches BeginTradeDecision::PartnerMissing",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && !partner.is_player ==> result matches BeginTradeDecision::PartnerNotPlayer",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && !same_space ==> result matches BeginTradeDecision::SpaceMismatch",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && out_of_range ==> result matches BeginTradeDecision::OutOfRange",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && partner.in_trade ==> result matches BeginTradeDecision::PartnerAlreadyTrading",
+        "partner_entity_id > 0 && partner_entity_id != entity_id && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && !partner.in_trade ==> result matches BeginTradeDecision::Accept",
+        "result matches BeginTradeDecision::Accept ==> partner_entity_id > 0 && partner_entity_id != entity_id",
+        "result matches BeginTradeDecision::Accept ==> caller.found && caller.is_player && !caller.in_trade",
+        "result matches BeginTradeDecision::Accept ==> partner.found && partner.is_player && !partner.in_trade",
+        "result matches BeginTradeDecision::Accept ==> same_space && !out_of_range"
+      ],
+      "hash": "0024d48d87c4fdf325177e2970da480c9d3ec1c5e0e3a865ca8c6a40ea82f6b3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "entity_id",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "partner_entity_id",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "caller",
+            "type": "TradeParty"
+          },
+          {
+            "mode": "value",
+            "name": "partner",
+            "type": "TradeParty"
+          },
+          {
+            "mode": "value",
+            "name": "same_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "out_of_range",
+            "type": "bool"
+          }
+        ],
+        "returns": "BeginTradeDecision"
+      }
+    },
+    "both_confirmed": {
+      "ensures": [
+        "result == (my_lock_state == 2 && their_lock_state == 2)",
+        "result ==> my_lock_state == their_lock_state"
+      ],
+      "hash": "5db32577912d5870aecaceb9e7177f2d08023af6177746530d0a9d463294ede9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "my_lock_state",
+            "type": "i8"
+          },
+          {
+            "mode": "value",
+            "name": "their_lock_state",
+            "type": "i8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "expected_proposal_version": {
+      "ensures": [
+        "!has_proposal ==> result == 0",
+        "has_proposal && current < 2147483647 ==> result == current + 1",
+        "has_proposal && current == 2147483647 ==> result == 2147483647"
+      ],
+      "hash": "6a195166b2afdd5589e92b95e0faf5dc66e8db00c85c8e2465687bfe15cb6f94",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_proposal",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "lock_state_after_proposal_change": {
+      "ensures": [
+        "result == 0"
+      ],
+      "hash": "544335509e691c74b64774c0a70c6af5aba1389a6b1d78522dbddecf5f5416af",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [],
+        "returns": "i8"
+      }
+    },
+    "proposal_version_accepted": {
+      "ensures": [
+        "!has_proposal ==> result == (offered == 0)",
+        "has_proposal && current < 2147483647 ==> result == (offered == current + 1)",
+        "has_proposal && current == 2147483647 ==> !result",
+        "has_proposal && result ==> offered > current"
+      ],
+      "hash": "93222b9381ecf7bcb97101a1927aca01894955e41e1278e882e3141e4d3e0fea",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_proposal",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "offered",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "TradeParty": {
+      "fields": [
+        {
+          "name": "found",
+          "type": "bool"
+        },
+        {
+          "name": "is_player",
+          "type": "bool"
+        },
+        {
+          "name": "in_trade",
+          "type": "bool"
+        }
+      ],
+      "hash": "bdeb95f34e19c8dbbc548a49512409cd9ef526a33b84c0763f9f2d421d5c36f1",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

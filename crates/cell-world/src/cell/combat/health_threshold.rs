@@ -17,6 +17,8 @@
 use cimmeria_entity::cell_entity::CellEntity;
 use cimmeria_entity::stats::HEALTH;
 
+use super::faction_kernel::health_pct_inputs;
+
 /// A target's health at one instant, as a percentage of its maximum.
 ///
 /// `None` when the entity has no HEALTH stat or a non-positive maximum —
@@ -45,10 +47,7 @@ pub struct HealthPct(pub f64);
 /// the `pct_before > threshold` half of the crossing test more true,
 /// which is the correct reading of "the entity was above the threshold".
 pub fn health_pct_from(cur: i32, max: i32) -> Option<HealthPct> {
-    if max <= 0 {
-        return None;
-    }
-    let cur = cur.max(0);
+    let (cur, max) = health_pct_inputs(cur, max)?;
     Some(HealthPct(f64::from(cur) * 100.0 / f64::from(max)))
 }
 
@@ -110,6 +109,18 @@ mod tests {
     fn non_positive_max_has_no_percentage() {
         assert_eq!(health_pct_from(10, 0), None);
         assert_eq!(health_pct_from(10, -5), None);
+    }
+
+    #[test]
+    fn extreme_stats_preserve_overheal_and_reject_undefined_ratios() {
+        assert_eq!(health_pct_from(0, 0), None);
+        assert_eq!(health_pct_from(i32::MAX, i32::MIN), None);
+        assert_eq!(health_pct_from(i32::MIN, i32::MAX), Some(HealthPct(0.0)));
+        assert_eq!(health_pct_from(i32::MAX, i32::MAX), Some(HealthPct(100.0)));
+        assert_eq!(
+            health_pct_from(i32::MAX, 1),
+            Some(HealthPct(f64::from(i32::MAX) * 100.0))
+        );
     }
 
     /// Overkill drives `cur` negative; the percentage floors at zero so

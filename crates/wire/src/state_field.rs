@@ -75,6 +75,11 @@ pub const BSF_PLAYING_MINIGAME: u32 = 1 << 4;
 /// From python `Atrea.enums.BSF_MovementLock = 6`.
 pub const BSF_MOVEMENT_LOCK: u32 = 1 << 6;
 
+/// The `onStateFieldUpdate` word world entry sends: no flags set.
+pub fn world_entry_state_field() -> u32 {
+    crate::wire_kernel::world_entry_state_field()
+}
+
 /// Every `EStateField` token, as a mask, for log lines (`state_flags_names`,
 /// NT-31). Bit 8 (`BSF_Holster`) is named though the client ignores it and
 /// the server no longer sets it: a log that shows it points at whatever
@@ -135,5 +140,15 @@ mod tests {
             "BSF_Dead|BSF_MovementLock"
         );
         assert_eq!(STATE_FLAGS.render(1u32 << 9).to_string(), "0x200");
+    }
+
+    /// The bundle sends the kernel's word, and the world-entry log row reports
+    /// the constant, so the two must not drift.
+    #[test]
+    fn world_entry_word_matches_the_logged_constant() {
+        assert_eq!(
+            super::world_entry_state_field(),
+            crate::mercury::WORLD_ENTRY_STATE_FIELD
+        );
     }
 }

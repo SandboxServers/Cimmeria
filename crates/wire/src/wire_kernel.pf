@@ -1,0 +1,114 @@
+/// Verified wire-crate integer rules for the game clock, inventory containers,
+/// WSTRING slice bounds, and the world-entry stateField word.
+/// Convert elapsed milliseconds to wrapping u32 game ticks.
+/// The result is the exact quotient modulo 2^32, matching a u32 tick counter.
+pub pure fn elapsed_ms_to_ticks(elapsed_ms: u64, tick_period_ms: u64) -> u64
+    requires tick_period_ms > 0
+    ensures result < 4294967296
+    ensures result == elapsed_ms / tick_period_ms % 4294967296
+    ensures elapsed_ms / tick_period_ms < 4294967296 ==> result == elapsed_ms / tick_period_ms
+    ensures elapsed_ms / tick_period_ms == 4294967296 ==> result == 0
+{
+    let ticks: u64 = elapsed_ms / tick_period_ms;
+    ticks % 4294967296
+}
+
+/// True when `container_id` is a declared inventory bag (ids 1 through 20).
+pub pure fn is_declared_container(container_id: i32) -> bool
+    ensures result == (container_id >= 1 && container_id <= 20)
+    ensures container_id >= 1 && container_id <= 20 ==> result
+    ensures container_id < 1 || container_id > 20 ==> !result
+{
+    container_id >= 1 && container_id <= 20
+}
+
+/// True when `container_id` is a player-carried bag (ids 1 through 16).
+pub pure fn is_carried_container(container_id: i32) -> bool
+    ensures result == (container_id >= 1 && container_id <= 16)
+    ensures container_id >= 1 && container_id <= 16 ==> result
+    ensures container_id < 1 || container_id > 16 ==> !result
+{
+    container_id >= 1 && container_id <= 16
+}
+
+/// True for the personal vault (17), Team vault (19), or Command vault (20).
+pub pure fn is_vault_container(container_id: i32) -> bool
+    ensures result == (container_id == 17 || container_id == 19 || container_id == 20)
+    ensures container_id == 17 || container_id == 19 || container_id == 20 ==> result
+    ensures container_id != 17 && container_id != 19 && container_id != 20 ==> !result
+{
+    container_id == 17 || container_id == 19 || container_id == 20
+}
+
+/// True only for the personal vault container (17).
+pub pure fn is_personal_vault_container(container_id: i32) -> bool
+    ensures result == (container_id == 17)
+    ensures container_id == 17 ==> result
+    ensures container_id != 17 ==> !result
+{
+    container_id == 17
+}
+
+/// True for the Team vault (19) or Command vault (20).
+pub pure fn is_org_vault_container(container_id: i32) -> bool
+    ensures result == (container_id == 19 || container_id == 20)
+    ensures container_id == 19 || container_id == 20 ==> result
+    ensures container_id != 19 && container_id != 20 ==> !result
+{
+    container_id == 19 || container_id == 20
+}
+
+/// Ceiling capacity for a container id. Unknown ids return 0.
+/// Values match BAG_SIZES / bag_max_slots: carried bags vary, vaults and auction are 100.
+pub pure fn bag_max_slots(container_id: i32) -> i32
+    ensures result >= 0
+    ensures result <= 100
+    ensures container_id < 1 || container_id > 20 ==> result == 0
+    ensures container_id == 1 ==> result == 40
+    ensures container_id == 2 ==> result == 100
+    ensures container_id == 3 ==> result == 4
+    ensures container_id >= 4 && container_id <= 14 ==> result == 1
+    ensures container_id == 15 ==> result == 100
+    ensures container_id == 16 ==> result == 12
+    ensures container_id >= 17 && container_id <= 20 ==> result == 100
+    ensures container_id >= 1 && container_id <= 20 ==> result > 0
+{
+    if !is_declared_container(container_id) {
+        return 0;
+    }
+    if is_carried_container(container_id) {
+        match container_id {
+            1 => 40,
+            2 => 100,
+            3 => 4,
+            15 => 100,
+            16 => 12,
+            _ => 1,
+        }
+    } else if is_vault_container(container_id) || container_id == 18 {
+        100
+    } else {
+        0
+    }
+}
+
+/// Overflow-free remaining-bytes check: `needed` bytes fit at `offset` in `buf_len`.
+pub pure fn has_bytes(buf_len: u64, offset: u64, needed: u64) -> bool
+    ensures result ==> offset + needed <= buf_len
+    ensures result ==> offset <= buf_len
+    ensures offset > buf_len ==> !result
+    ensures offset <= buf_len && needed <= (buf_len - offset) ==> result
+    ensures offset <= buf_len && needed > (buf_len - offset) ==> !result
+{
+    if offset > buf_len {
+        return false;
+    }
+    needed <= (buf_len - offset)
+}
+
+/// World-entry onStateFieldUpdate word: no flags set.
+pub pure fn world_entry_state_field() -> u32
+    ensures result == 0
+{
+    0
+}

@@ -5,6 +5,7 @@ use sqlx::{Postgres, Transaction};
 
 use super::failure::{at, expect_rows};
 use super::{ConsumedStack, CraftApplied, CraftTxError, NamedItem, CRAFTING_INPUT_BAGS};
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::telemetry::JobIds;
 
@@ -125,7 +126,8 @@ pub(super) async fn consume_instance(
             reason: "unnamed_instance",
         });
     };
-    if stack.stack_size < quantity {
+    let (taken, after, _) = crafting_kernel::take_stack(stack.stack_size, quantity);
+    if taken != quantity {
         return Err(CraftReject::NotEnoughComponents {
             design_id: stack.type_id,
             needed: quantity,
@@ -134,7 +136,7 @@ pub(super) async fn consume_instance(
         .into());
     }
     let player_id = ids.player_id;
-    let done = if quantity == stack.stack_size {
+    let done = if after == 0 {
         sqlx::query("DELETE FROM sgw_inventory WHERE character_id = $1 AND item_id = $2")
             .bind(player_id)
             .bind(item_id)
@@ -142,10 +144,10 @@ pub(super) async fn consume_instance(
             .await
     } else {
         sqlx::query(
-            "UPDATE sgw_inventory SET stack_size = stack_size - $1 \
+            "UPDATE sgw_inventory SET stack_size = $1 \
              WHERE character_id = $2 AND item_id = $3",
         )
-        .bind(quantity)
+        .bind(after)
         .bind(player_id)
         .bind(item_id)
         .execute(&mut **tx)
@@ -158,9 +160,9 @@ pub(super) async fn consume_instance(
         type_id: stack.type_id,
         container_id: stack.container_id,
         before: stack.stack_size,
-        after: stack.stack_size - quantity,
+        after,
     });
-    stack.stack_size -= quantity;
+    stack.stack_size = after;
     Ok(())
 }
 
@@ -220,8 +222,14 @@ pub(super) async fn consume_design(
         if remaining <= 0 {
             break;
         }
-        let take = remaining.min(stack.stack_size);
-        let done = if take == stack.stack_size {
+        let (take, after, unfilled) = crafting_kernel::take_stack(stack.stack_size, remaining);
+        if take == 0 {
+            return Err(CraftTxError::Invalid {
+                phase: "consume",
+                reason: "bad_stack_size",
+            });
+        }
+        let done = if after == 0 {
             sqlx::query("DELETE FROM sgw_inventory WHERE character_id = $1 AND item_id = $2")
                 .bind(player_id)
                 .bind(stack.item_id)
@@ -229,10 +237,10 @@ pub(super) async fn consume_design(
                 .await
         } else {
             sqlx::query(
-                "UPDATE sgw_inventory SET stack_size = stack_size - $1 \
+                "UPDATE sgw_inventory SET stack_size = $1 \
                  WHERE character_id = $2 AND item_id = $3",
             )
-            .bind(take)
+            .bind(after)
             .bind(player_id)
             .bind(stack.item_id)
             .execute(&mut **tx)
@@ -240,13 +248,13 @@ pub(super) async fn consume_design(
         }
         .map_err(at("consume"))?;
         expect_rows(ids, "consume", done, 1)?;
-        remaining -= take;
+        remaining = unfilled;
         applied.consumed.push(ConsumedStack {
             item_id: stack.item_id,
             type_id: design_id,
             container_id: stack.container_id,
             before: stack.stack_size,
-            after: stack.stack_size - take,
+            after,
         });
     }
     Ok(())

@@ -4,6 +4,7 @@
 use cimmeria_cell_catalog::crafting::racial_paradigm_name;
 use cimmeria_entity::crafting::CraftingState;
 
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 
 /// The highest racial paradigm level. A Guide says "to a maximum of 10"
@@ -128,15 +129,16 @@ pub fn decide(
                 .get(&paradigm_id)
                 .copied()
                 .unwrap_or(0);
-            if level_before >= MAX_RACIAL_PARADIGM_LEVEL {
+            let Some(level_after) =
+                crafting_kernel::raise_paradigm(level_before, MAX_RACIAL_PARADIGM_LEVEL)
+            else {
                 return Err(CraftReject::ParadigmAtMax {
                     type_id,
                     paradigm_id,
                     paradigm: racial_paradigm_name(paradigm_id).unwrap_or("that"),
                     level: level_before,
                 });
-            }
-            let level_after = level_before + 1;
+            };
             state
                 .racial_paradigm_levels
                 .insert(paradigm_id, level_after);

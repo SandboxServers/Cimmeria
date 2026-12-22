@@ -14,6 +14,7 @@ use cimmeria_cell_catalog::crafting::{shared_crafting_catalog, CraftingCatalog};
 use cimmeria_entity::known_names;
 
 use super::{caller_is_gm, gm_line, lookup_failed, GrantIds};
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::request::CraftCtx;
 use crate::base::crafting::session::InductionEnv;
 use crate::base::crafting::telemetry::JobIds;
@@ -90,9 +91,7 @@ pub fn kit_grants(
         .ok_or(KitRefusal::NoComponents)?;
     let mut grants: Vec<(i32, i32)> = Vec::with_capacity(set.components.len());
     for c in &set.components {
-        // A seeded quantity is small and `count` is capped, so the
-        // product cannot overflow; saturate rather than trust that.
-        let quantity = c.quantity.max(1).saturating_mul(count);
+        let quantity = crafting_kernel::kit_quantity(c.quantity, count);
         match grants.iter_mut().find(|(item_id, _)| *item_id == c.item_id) {
             Some((_, q)) => *q = q.saturating_add(quantity),
             None => grants.push((c.item_id, quantity)),
@@ -108,7 +107,7 @@ pub fn granted_text(
     count: i32,
     applied: &CraftApplied,
 ) -> String {
-    let items: i32 = applied.granted.iter().map(|g| g.quantity()).sum();
+    let items = applied.granted_units();
     format!(
         "craftkit [{entity_id}]: blueprint {blueprint_id} x{count}, {items} items granted \
          ({}).",

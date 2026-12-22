@@ -86,7 +86,9 @@ pub mod hex;
 pub mod mercury;
 /// Names for Mercury message ids and entity-method indices, for logs.
 pub mod names;
+mod proofc_prelude;
 pub mod state_field;
+mod wire_kernel;
 
 // Generic helpers come from `cimmeria-test-support` (a dev-dependency); tests
 // import them from `crate::test_support`, as in every service crate.

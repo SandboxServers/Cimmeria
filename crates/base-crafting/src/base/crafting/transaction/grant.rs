@@ -11,6 +11,7 @@ use sqlx::{Postgres, Transaction};
 
 use super::failure::{at, expect_rows};
 use super::{CraftApplied, CraftTxError, GrantedStack, CRAFTING_INPUT_BAGS};
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::inventory_locks::take_inventory_locks;
 use crate::base::crafting::telemetry::JobIds;
@@ -123,7 +124,7 @@ pub(super) async fn place(
         let merge: Option<MergeRow> = sqlx::query_as(
             "SELECT item_id, slot_id, stack_size FROM sgw_inventory \
              WHERE character_id = $1 AND container_id = $2 AND type_id = $3 \
-               AND bound = false AND stack_size + $4 <= $5 \
+               AND bound = false AND stack_size BETWEEN 0 AND ($5::int - $4::int) \
              ORDER BY slot_id LIMIT 1 FOR UPDATE",
         )
         .bind(player_id)
@@ -135,14 +136,17 @@ pub(super) async fn place(
         .await
         .map_err(at("place"))?;
         if let Some(target) = merge {
-            let done = sqlx::query(
-                "UPDATE sgw_inventory SET stack_size = stack_size + $1 WHERE item_id = $2",
-            )
-            .bind(p.quantity)
-            .bind(target.item_id)
-            .execute(&mut **tx)
-            .await
-            .map_err(at("place"))?;
+            let after = crafting_kernel::merge_stack(target.stack_size, p.quantity, p.max_stack)
+                .ok_or(CraftTxError::Invalid {
+                    phase: "place",
+                    reason: "invalid_merge",
+                })?;
+            let done = sqlx::query("UPDATE sgw_inventory SET stack_size = $1 WHERE item_id = $2")
+                .bind(after)
+                .bind(target.item_id)
+                .execute(&mut **tx)
+                .await
+                .map_err(at("place"))?;
             expect_rows(ids, "place", done, 1)?;
             applied.granted.push(GrantedStack {
                 item_id: target.item_id,
@@ -150,7 +154,7 @@ pub(super) async fn place(
                 container_id: p.container_id,
                 slot_id: target.slot_id,
                 before: target.stack_size,
-                after: target.stack_size + p.quantity,
+                after,
             });
             return Ok(());
         }
@@ -178,8 +182,8 @@ pub(super) async fn place(
 
     let mut remaining = p.quantity;
     for slot_id in slots {
-        let count = remaining.min(p.max_stack);
-        remaining -= count;
+        let (count, left, _) = crafting_kernel::take_stack(remaining, p.max_stack);
+        remaining = left;
         // Same row shape as the generic grant: the item's own charges and
         // ammo configuration, and `bound` from the same BIND_ON_ACQUIRE
         // flag `resolve` already read into `p.is_bound`.
