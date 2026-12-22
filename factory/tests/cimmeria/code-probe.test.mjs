@@ -199,7 +199,10 @@ function fakeRaw({ comment = NO_COMMENT, workflow = null, at = '/git/trees', lan
         assert.equal(body.tree[0].path.startsWith('.github/workflows/'), second, 'the docs commit first, then the workflow commit');
         return { sha: 'd'.repeat(40) };
       }
-      if (path.endsWith('/git/commits')) return { sha: second ? WORKFLOW_SHA : DOCS_SHA };
+      if (path.endsWith('/git/commits')) {
+        assert.deepEqual(body.parents, [second ? DOCS_SHA : 'a'.repeat(40)], 'each commit sits on the tip of the branch');
+        return { sha: second ? WORKFLOW_SHA : DOCS_SHA };
+      }
       if (method === 'PATCH') tip = body.sha;
       return {};
     },
@@ -245,7 +248,7 @@ test('an error that is not a missing permission is no refusal of the workflow co
   const others = [
     new TypeError('fetch failed'), httpError(500, NOT_ACCESSIBLE), httpError(502, NO_WORKFLOWS), httpError(401, 'Bad credentials'),
     httpError(403, 'You have exceeded a secondary rate limit'), httpError(403, 'Forbidden: workflow'), httpError(404, 'Not Found'),
-    httpError(409, 'Conflict'), httpError(422, 'path .github/workflows/probe-refused.yml is malformed'),
+    httpError(409, 'Conflict'), httpError(403, `Blocked: ${NOT_ACCESSIBLE}`), httpError(422, 'path .github/workflows/probe-refused.yml is malformed'),
   ];
   for (const workflow of others) {
     const verdict = await pushWith({ workflow });
@@ -255,6 +258,22 @@ test('an error that is not a missing permission is no refusal of the workflow co
   }
   // The blob holds no path, so a refusal there says nothing about the workflow file.
   assert.equal((await pushWith({ workflow: httpError(403, NOT_ACCESSIBLE), at: '/git/blobs' })).reason, 'write_errored');
+});
+
+test('a failed docs commit fails the push probe, says why, and proves nothing about the workflow write', async () => {
+  const raw = {
+    async req(method, path) {
+      if (method === 'GET') return path.includes('/git/commits/') ? { tree: { sha: 'b'.repeat(40) } } : { object: { sha: 'a'.repeat(40) } };
+      if (path.endsWith('/comments')) throw NO_COMMENT;
+      if (path.endsWith('/git/trees')) throw httpError(403, NOT_ACCESSIBLE);
+      return {};
+    },
+  };
+  const verdict = await pushProbe({ raw, runId: '7' });
+  assert.deepEqual(
+    [verdict.pass, verdict.reason, verdict.docs_http, verdict.docs_said, verdict.workflow, verdict.workflow_landed],
+    [false, 'docs_commit_failed', 403, 'resource_not_accessible_by_integration', 'errored', null],
+  );
 });
 
 test('the push probe fails when the comment gets past the permission check (422 means the App may write)', async () => {
