@@ -86,10 +86,11 @@
       "ensures": [
         "msg_id >= 128 ==> result matches Some(ServerMessageFraming::Word)",
         "msg_id >= 56 && msg_id < 128 ==> result matches None",
-        "msg_id < 56 ==> result matches Some(_)",
+        "msg_id == 0 || 5 <= msg_id && msg_id <= 7 || msg_id == 9 || msg_id == 10 || msg_id == 12 || 51 <= msg_id && msg_id <= 54 ==> result matches Some(ServerMessageFraming::Word)",
+        "1 <= msg_id && msg_id <= 4 || msg_id == 8 || msg_id == 11 || 13 <= msg_id && msg_id <= 50 || msg_id == 55 ==> result matches Some(ServerMessageFraming::Constant(_))",
         "result matches Some(ServerMessageFraming::Constant(len)) ==> 1 <= len && len <= 49"
       ],
-      "hash": "015a4a8cfff72445041a917f355425975e9467997ba1a2d222beb202babc5410",
+      "hash": "f24a9e24af211bf226b1eb1cb47291e282d8a4c91c5dfd6ddd140c5feb0a8974",
       "requires": [],
       "signature": {
         "flavor": "pure",

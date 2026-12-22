@@ -26,9 +26,10 @@
         "distance <= max && min <= distance ==> result matches RangeVerdict::InRange",
         "distance <= max && !enforce_min ==> result matches RangeVerdict::InRange",
         "distance > max ==> result matches RangeVerdict::TooFar",
+        "enforce_min && distance < min && distance <= max ==> result matches RangeVerdict::TooClose",
         "result matches RangeVerdict::TooClose ==> enforce_min && distance < min && distance <= max"
       ],
-      "hash": "49023144daae28ff9b8f8bf66d59867a5b2123ab73f20a61f943a4abd15e5797",
+      "hash": "6652e6fd497e35d4b91fb2cf084438065c090a2bd4323a93f31a620496d7272b",
       "requires": [],
       "signature": {
         "flavor": "pure",
