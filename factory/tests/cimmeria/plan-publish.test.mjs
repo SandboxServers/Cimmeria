@@ -125,6 +125,7 @@ test('each stage posts a record that reads back, and the status moves on', async
       const { outcome, record } = await publish(gh, stage, { recs, root, out });
       assert.deepEqual(outcome, { verdict: 'go', code: null });
       assert.equal(readRecord(gh.posted.at(-1).body).stage, stage);
+      assert.deepEqual([statusOf(gh).state, statusOf(gh).stage], { research: ['running', 'refine'], refine: ['running', 'plan'], plan: ['done', 'plan'] }[stage]);
       recs[stage] = record;
     }
     assert.equal(gh.posted.length, 3);
