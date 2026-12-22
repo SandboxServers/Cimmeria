@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LANE, laneRefusal, stopText } from './lane.mjs';
+import { orStop } from './live.mjs';
 import { gradeContract } from './criteria.mjs';
 import { cleanText, renderStatus } from './status.mjs';
 import { codeClient, rawClient } from './client.mjs';
@@ -250,36 +251,43 @@ export async function stopNote({ gh, brief, round, pr, code, detail, result, run
 }
 
 /** The CLI: `finish` closes a round, `stop` stops a build. Expected stops exit 0 with `state` and `code` set. */
-async function main(argv) {
+export async function main(argv, { raw, env = process.env, emit = setOutput } = {}) {
   const a = args(argv);
-  const refusal = laneRefusal(process.env);
+  const refusal = laneRefusal(env);
   if (refusal) {
-    setOutput('state', 'stop');
-    setOutput('code', refusal.code);
+    emit('state', 'stop');
+    emit('code', refusal.code);
     return;
   }
   const brief = readJson(a.brief);
   const round = Number(a.round);
   const pr = a.pr && a.pr !== true ? Number(a.pr) : null;
   const job = a._[0] === 'stop' ? 'note' : 'outcome';
-  const gh = codeClient(rawClient(), job, { issue: brief.issue, statusId: brief.status_id, pr });
+  const gh = codeClient(raw ?? rawClient(), job, { issue: brief.issue, statusId: brief.status_id, pr });
+  // A refused write posts nothing, so it ends as state=stop; state=stopped means a note was posted.
+  const stopped = (stop) => {
+    emit('state', 'stop');
+    emit('code', stop.code);
+  };
   if (a._[0] === 'stop') {
-    const detail = readOptional(a.detail, undefined);
-    const result = readOptional(a.result, undefined);
-    await stopNote({ gh, brief, round, pr, code: a.code, detail, result });
-    setOutput('state', 'stopped');
-    setOutput('code', a.code);
-    return;
+    return orStop(async () => {
+      const detail = readOptional(a.detail, undefined);
+      const result = readOptional(a.result, undefined);
+      await stopNote({ gh, brief, round, pr, code: a.code, detail, result });
+      emit('state', 'stopped');
+      emit('code', a.code);
+    }, stopped);
   }
   if (a._[0] === 'finish') {
-    const review = readOptional(a.review, null);
-    const ci = readJson(a.ci);
-    const log = readOptional(a.log, '', (p) => readFileSync(p, 'utf8'));
-    const files = { briefFile: a.brief, codeDir: a['code-dir'], reviewDir: a['review-dir'] };
-    const decision = await finishRound({ gh, brief, round, pr, review, ci, log, outDir: a.out, files });
-    setOutput('state', decision.outcome);
-    if (decision.code) setOutput('code', decision.code);
-    return;
+    return orStop(async () => {
+      const review = readOptional(a.review, null);
+      const ci = readJson(a.ci);
+      const log = readOptional(a.log, '', (p) => readFileSync(p, 'utf8'));
+      const files = { briefFile: a.brief, codeDir: a['code-dir'], reviewDir: a['review-dir'] };
+      const decision = await finishRound({ gh, brief, round, pr, review, ci, log, outDir: a.out, files });
+      emit('state', decision.outcome);
+      if (decision.code) emit('code', decision.code);
+    }, stopped);
   }
   throw new Error('usage: outcome.mjs finish|stop --brief <file> ...');
 }

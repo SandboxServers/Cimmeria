@@ -10,6 +10,7 @@ import { setOutput } from '../../commands/shared.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { gateChange, parseNumstat, parseRaw } from './change-gate.mjs';
 import { LANE, laneRefusal } from './lane.mjs';
+import { orStop } from './live.mjs';
 import { safeText } from './status.mjs';
 import { buildTree, gitPlain } from './tree.mjs';
 
@@ -165,15 +166,19 @@ function writeJson(file, value) {
  * Returns the outputs { state, code, head_sha? } and writes pushed.json or stop.json into push-r<round>.
  */
 export async function runStep({ mode, raw, env, root, round, repoDir, lane = LANE }) {
+  // A stop writes stop.json first: the upload step fails when the folder is empty.
+  const stopWith = (code, detail) => {
+    writeJson(join(root, `push-r${round}`, 'stop.json'), { code, detail });
+    return { state: 'stop', code };
+  };
   const refused = laneRefusal(env, lane);
-  if (refused) return { state: 'stop', code: refused.code };
+  if (refused) return stopWith(refused.code, refused.reason);
   const brief = readJson(join(root, 'code-brief', 'brief.json'));
 
   if (mode === 'check') {
     const unchanged = await issueUnchanged({ raw, brief });
     if (unchanged) return { state: 'done', code: '' };
-    writeJson(join(root, `push-r${round}`, 'stop.json'), { code: 'ISSUE_CHANGED', detail: '' });
-    return { state: 'stop', code: 'ISSUE_CHANGED' };
+    return stopWith('ISSUE_CHANGED', '');
   }
 
   const outDir = join(root, `push-r${round}`);
@@ -181,13 +186,11 @@ export async function runStep({ mode, raw, env, root, round, repoDir, lane = LAN
   const result = readJson(join(codeDir, 'result.json'));
   const previousHead = round > 0 ? readJson(join(root, `push-r${round - 1}`, 'pushed.json')).head_sha : undefined;
   const gh = codeClient(raw, 'push', { branch: brief.branch });
-  const outcome = await pushChange({
-    gh, repoDir, brief, patchFile: join(codeDir, 'changes.patch'), result, round, previousHead, lane, env,
-  });
-  if (!outcome.ok) {
-    writeJson(join(outDir, 'stop.json'), { code: outcome.code, detail: outcome.detail });
-    return { state: 'stop', code: outcome.code };
-  }
+  const outcome = await orStop(
+    () => pushChange({ gh, repoDir, brief, patchFile: join(codeDir, 'changes.patch'), result, round, previousHead, lane, env }),
+    (stop) => ({ ok: false, code: stop.code, detail: stop.reason }),
+  );
+  if (!outcome.ok) return stopWith(outcome.code, outcome.detail);
   writeJson(join(outDir, 'pushed.json'), outcome.pushed);
   return { state: 'done', code: '', head_sha: outcome.pushed.head_sha };
 }
