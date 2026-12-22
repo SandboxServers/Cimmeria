@@ -94,6 +94,26 @@ class LiveDbScript(unittest.TestCase):
         self.assertIn("--workspace", result.stdout)
         self.assertNotIn(" -E ", result.stdout)
 
+    @unittest.skipUnless(BASH, "needs bash; runs in CI")
+    def test_crate_builds_only_the_named_crates(self):
+        result = dry_run("--db-only", "--skip-slow", "--crate", "cimmeria-names", "--crate", "cimmeria-auth", "some_test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("-p cimmeria-names -p cimmeria-auth --lib", result.stdout)
+        self.assertEqual(result.stdout.count(" -p "), 2)
+        self.assertIn("test(~live_db)", result.stdout)
+        self.assertTrue(result.stdout.rstrip().endswith("some_test"), result.stdout)
+
+    @unittest.skipUnless(BASH, "needs bash; runs in CI")
+    def test_crate_refuses_a_name_outside_the_list(self):
+        self.assertEqual(dry_run("--crate", "cimmeria-defs").returncode, 2)
+        self.assertEqual(dry_run("--crate").returncode, 2)
+
+    @unittest.skipUnless(BASH, "needs bash; runs in CI")
+    def test_crate_refuses_the_flags_that_pick_other_tests(self):
+        for flag in ("--wireclient", "--workspace-build", "--slow-only"):
+            result = dry_run(flag, "--crate", "cimmeria-names", WORKSPACE_EXCLUDES="--exclude cimmeria-app")
+            self.assertEqual(result.returncode, 2, flag)
+
 
 if __name__ == "__main__":
     unittest.main()

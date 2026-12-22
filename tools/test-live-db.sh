@@ -14,6 +14,7 @@
 #   tools/test-live-db.sh [--db-only|--build-only] --workspace-build [args...]   # CI: the workspace build's selection
 #   tools/test-live-db.sh --db-only --workspace-build --skip-slow [args...]   # CI: every live-DB test except the listed slow ones
 #   tools/test-live-db.sh [--build-only] --slow-only [args...]   # CI: only the listed slow tests
+#   tools/test-live-db.sh [flags...] --crate <name> [--crate <name>...] [args...]   # build and run only these crates of the list
 #   tools/test-live-db.sh --dry-run [flags...]   # print the nextest command and exit (tests)
 # Extra args pass through to nextest, e.g. a test-name substring or `--no-fail-fast`.
 #
@@ -37,6 +38,9 @@
 # Why --skip-slow and --slow-only: CI runs the listed slow tests in a parallel job; one list
 # (tools/ci-runners/slow-live-db-tests.txt) builds both filters, so the two runs are exact
 # complements (docs/analysis/ci-review/README.md §6.5).
+#
+# Why --crate: a test-name filter alone still compiles every crate of the list. One crate's
+# live-DB tests need only that crate and what it depends on.
 set -euo pipefail
 
 # Crates whose lib tests include live-DB tests (`require_db_or_skip!`), one per line.
@@ -91,6 +95,7 @@ dry_run=0
 workspace_build=0
 skip_slow=0
 slow_only=0
+only=()
 while :; do
   case "${1:-}" in
     --llvm-cov) llvm_cov=1; shift ;;
@@ -101,9 +106,25 @@ while :; do
     --workspace-build) workspace_build=1; shift ;;
     --skip-slow) skip_slow=1; shift ;;
     --slow-only) slow_only=1; shift ;;
+    --crate)
+      if [ -z "${2:-}" ]; then echo "test-live-db: --crate needs a crate name" >&2; exit 2; fi
+      only+=("$2"); shift 2 ;;
     *) break ;;
   esac
 done
+if [ ${#only[@]} -gt 0 ]; then
+  if [ $wireclient -eq 1 ] || [ $workspace_build -eq 1 ] || [ $slow_only -eq 1 ]; then
+    echo "test-live-db: --crate does not combine with --wireclient, --workspace-build or --slow-only" >&2
+    exit 2
+  fi
+  for crate in "${only[@]}"; do
+    case " ${LIVE_DB_CRATES[*]} " in
+      *" $crate "*) ;;
+      *) echo "test-live-db: $crate is not in LIVE_DB_CRATES" >&2; exit 2 ;;
+    esac
+  done
+  LIVE_DB_CRATES=("${only[@]}")
+fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 SLOW_LIST="${SLOW_LIVE_DB_TESTS:-$ROOT/tools/ci-runners/slow-live-db-tests.txt}"
