@@ -1,7 +1,7 @@
 # factory-r4: dispatch rules, contract and wave 1
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
-> **Companions:** [ledger](README.md), [wave 2](work-packets-w2.md), [waves 3 and 4](work-packets-w3.md), [threat model](worknotes/threat-model.md), [UAT](worknotes/uat.md)
+> **Companions:** [ledger](README.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [threat model](worknotes/threat-model.md), [UAT](worknotes/uat.md)
 
 ## Dispatch rules
 
