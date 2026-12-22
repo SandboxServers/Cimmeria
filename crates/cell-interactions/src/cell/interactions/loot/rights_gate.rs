@@ -10,6 +10,7 @@ use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK
 use cimmeria_wire::cell::client_methods::communicator::ON_PLAYER_COMMUNICATION;
 use tokio::sync::mpsc;
 
+use cimmeria_cell_world::cell::ownership::loot_kernel::TakeVerdict;
 use cimmeria_cell_world::cell::ownership::LootRights;
 
 use crate::cell::messages::CellToBaseMsg;
@@ -39,11 +40,17 @@ pub(in crate::cell::interactions) fn refusal(
         .get_entity(target_eid)?
         .extensions
         .get::<LootRights>()?;
+    if let Some(i) = index {
+        return match rights.take_verdict(player_id, i, Instant::now()) {
+            TakeVerdict::Allowed => None,
+            TakeVerdict::NotEligible => Some("not_eligible"),
+            TakeVerdict::HeldForOther => Some("assigned_to_other"),
+        };
+    }
     if !rights.may_see(player_id) {
         return Some("not_eligible");
     }
     match index {
-        Some(i) if !rights.may_take(player_id, i, Instant::now()) => Some("assigned_to_other"),
         None if space_mgr.loot_view(target_eid, Some(player_id)).is_empty()
             && space_mgr.corpse_loot_remaining(target_eid) =>
         {

@@ -1,11 +1,16 @@
 //! The pure ownership rules (OWNER DECISION D-NM63; RECONSTRUCTED, NOT TESTED
 //! LIVE). Nothing here reads the space manager or the clock: the caller passes
-//! `now`, and the facts the kill needs, so each rule is a plain function.
+//! `now`, and the facts the kill needs, so each rule is a plain function. The
+//! decisions are in `ownership_kernel.pf`; this module applies them.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use super::{Contribution, EncounterOwnership, ExceptionMode, Holder, TapOutcome};
+use super::ownership_kernel::{
+    credit_role, hold_expired, plan_tap, split_xp, CreditRole, CurrentHold, TapOutcome,
+};
+use super::{Contribution, EncounterOwnership, ExceptionMode, Holder};
+use crate::cell::duel::kernel_time::nanos;
 
 /// The attacker as the tap sees it, already mapped (pet/summon -> owner).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,77 +42,53 @@ pub fn on_damaging_hit_in_squad(
     now: Instant,
     same_squad_as_holder: bool,
 ) -> TapOutcome {
-    let own = match state {
-        None => {
-            let (own, outcome) = first_hit(attacker, damage, now);
-            *state = Some(own);
-            return outcome;
-        }
-        Some(own) => own,
+    let hold = match state.as_ref().map(|own| own.holder) {
+        None => CurrentHold::Unheld,
+        Some(Holder::Npc { .. }) => CurrentHold::ByNpc,
+        Some(Holder::Player { .. }) => CurrentHold::ByPlayer,
     };
-    match (own.holder, attacker) {
-        (
-            Holder::Npc { .. },
-            Attacker::Player {
-                entity_id,
-                player_id,
-            },
-        ) => {
-            own.holder = Holder::Player {
-                entity_id,
-                player_id,
-            };
-            own.tapped_at = now;
-            own.last_holder_damage = now;
-            own.last_presence = now;
-            record(&mut own.contributors, entity_id, player_id, damage);
-            TapOutcome::Replaced
-        }
-        (_, Attacker::Npc { entity_id }) => {
-            // Only the NPC that holds the target refreshes its own damage time.
-            if own.holder == (Holder::Npc { entity_id }) {
-                own.last_holder_damage = now;
-            }
-            TapOutcome::Ignored
-        }
-        (
-            Holder::Player {
-                player_id: holder_pid,
-                ..
-            },
-            Attacker::Player {
-                entity_id,
-                player_id,
-            },
-        ) => {
-            record(&mut own.contributors, entity_id, player_id, damage);
-            if player_id == holder_pid || same_squad_as_holder {
-                own.last_holder_damage = now;
-            }
-            TapOutcome::Contributed
-        }
-    }
-}
+    let by_holder = state
+        .as_ref()
+        .is_some_and(|own| match (own.holder, attacker) {
+            // A relogged player has a new entity id, so players match by id.
+            (Holder::Player { player_id: a, .. }, Attacker::Player { player_id: b, .. }) => a == b,
+            (Holder::Npc { entity_id: a }, Attacker::Npc { entity_id: b }) => a == b,
+            _ => false,
+        });
+    let by_player = matches!(attacker, Attacker::Player { .. });
+    let plan = plan_tap(hold, by_player, by_holder, same_squad_as_holder);
 
-/// The state a first hit on an untapped NPC creates, and its outcome.
-fn first_hit(attacker: Attacker, damage: f32, now: Instant) -> (EncounterOwnership, TapOutcome) {
-    match attacker {
+    let holder = match attacker {
         Attacker::Player {
             entity_id,
             player_id,
-        } => {
-            let mut own = fresh(
-                Holder::Player {
-                    entity_id,
-                    player_id,
-                },
-                now,
-            );
-            record(&mut own.contributors, entity_id, player_id, damage);
-            (own, TapOutcome::Tapped)
-        }
-        Attacker::Npc { entity_id } => (fresh(Holder::Npc { entity_id }, now), TapOutcome::NpcHeld),
+        } => Holder::Player {
+            entity_id,
+            player_id,
+        },
+        Attacker::Npc { entity_id } => Holder::Npc { entity_id },
+    };
+    // `Unheld` always takes the hold, so the new state starts as the attacker's.
+    let own = state.get_or_insert_with(|| fresh(holder, now));
+    if plan.takes_hold {
+        own.holder = holder;
+        own.tapped_at = now;
+        own.last_presence = now;
     }
+    if plan.refreshes_hold {
+        own.last_holder_damage = now;
+    }
+    if let (
+        true,
+        Attacker::Player {
+            entity_id,
+            player_id,
+        },
+    ) = (plan.counts_damage, attacker)
+    {
+        record(&mut own.contributors, entity_id, player_id, damage);
+    }
+    plan.outcome
 }
 
 /// A new ownership with no contributors, every clock set to `now`.
@@ -139,11 +120,13 @@ fn record(
 /// Item 6/7/9: a player hold expires when neither damage nor presence was
 /// seen for `expiry`. An NPC hold expires `expiry` after its last damage.
 pub fn is_expired(state: &EncounterOwnership, now: Instant, expiry: Duration) -> bool {
-    let idle_since = match state.holder {
-        Holder::Player { .. } => state.last_holder_damage.max(state.last_presence),
-        Holder::Npc { .. } => state.last_holder_damage,
-    };
-    now.saturating_duration_since(idle_since) >= expiry
+    let since = |at: Instant| nanos(now.saturating_duration_since(at));
+    hold_expired(
+        matches!(state.holder, Holder::Player { .. }),
+        since(state.last_holder_damage),
+        since(state.last_presence),
+        nanos(expiry),
+    )
 }
 
 /// The kill's facts, gathered by the caller (O03e). `members_in_range` are the
@@ -176,44 +159,46 @@ pub fn credit_set(holder: Holder, facts: &CreditFacts) -> Option<CreditSet> {
     else {
         return None;
     };
-    let owner = facts.owner_in_space.then_some((owner_eid, owner_pid));
-    let mut members: BTreeMap<i32, u32> = BTreeMap::new();
-    for &(eid, pid) in facts
-        .members_in_range
-        .iter()
-        .filter(|(_, pid)| *pid != owner_pid)
-    {
-        members.entry(pid).or_insert(eid);
+    // player_id -> (entity_id, in the squad, did damage). Squad members come
+    // first, so a player on both lists keeps the squad's entity id.
+    let mut people: BTreeMap<i32, (u32, bool, bool)> = BTreeMap::new();
+    for &(eid, pid) in &facts.members_in_range {
+        people.entry(pid).or_insert((eid, false, false)).1 = true;
     }
-    let mut contributors: BTreeMap<i32, u32> = BTreeMap::new();
     for &(eid, pid) in &facts.contributors_in_range {
-        if pid != owner_pid && !members.contains_key(&pid) {
-            contributors.entry(pid).or_insert(eid);
+        people.entry(pid).or_insert((eid, false, false)).2 = true;
+    }
+    people.entry(owner_pid).or_default().0 = owner_eid;
+    let shared = facts.mode == Some(ExceptionMode::Shared);
+    let mut set = CreditSet {
+        owner: None,
+        members: Vec::new(),
+        contributors: Vec::new(),
+    };
+    for (pid, (eid, in_squad, did_damage)) in people {
+        match credit_role(
+            pid == owner_pid,
+            facts.owner_in_space,
+            in_squad,
+            did_damage,
+            shared,
+        ) {
+            CreditRole::Owner => set.owner = Some((eid, pid)),
+            CreditRole::Member => set.members.push((eid, pid)),
+            CreditRole::Contributor => set.contributors.push((eid, pid)),
+            CreditRole::Uncredited => {}
         }
     }
-    if facts.mode == Some(ExceptionMode::Shared) {
-        members.append(&mut contributors);
-    }
-    Some(CreditSet {
-        owner,
-        members: members.into_iter().map(|(pid, eid)| (eid, pid)).collect(),
-        contributors: contributors
-            .into_iter()
-            .map(|(pid, eid)| (eid, pid))
-            .collect(),
-    })
+    Some(set)
 }
 
 /// floor(base / n) for n = owner(0|1) + members.len(); 0 recipients -> empty.
 /// The owner comes first, then the members. A `base_xp` of 0 gives nothing.
 pub fn xp_shares(base_xp: u64, set: &CreditSet) -> Vec<(u32, u64)> {
-    let n = set.owner.is_some() as u64 + set.members.len() as u64;
-    if n == 0 || base_xp == 0 {
+    if base_xp == 0 {
         return Vec::new();
     }
-    set.owner
-        .iter()
-        .chain(set.members.iter())
-        .map(|&(eid, _)| (eid, base_xp / n))
-        .collect()
+    let recipients = set.owner.iter().chain(set.members.iter());
+    let share = split_xp(base_xp, recipients.clone().count() as u32).each;
+    recipients.map(|&(eid, _)| (eid, share)).collect()
 }

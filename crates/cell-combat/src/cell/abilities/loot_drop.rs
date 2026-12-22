@@ -8,6 +8,7 @@
 
 use super::super::space_manager::SpaceManager;
 use super::death::owner_credit::{kill_credit, KillCredit};
+use crate::cell::ownership::loot_kernel::rolled_quantity;
 use crate::cell::ownership::stamp_loot_rights;
 
 /// INT_NormalLoot interaction type flag (1 << 62).
@@ -146,12 +147,8 @@ pub fn roll_loot_entries(
         if roll > entry.probability {
             continue;
         }
-        // Guard against malformed DB rows where min > max -- the
-        // subtraction would wrap as u32 and produce wildly out-of-range
-        // quantities. Log and fall back to min in that case.
-        let quantity = if entry.min_quantity == entry.max_quantity {
-            entry.min_quantity
-        } else if entry.min_quantity > entry.max_quantity {
+        // A malformed row with min > max drops its min.
+        if entry.min_quantity > entry.max_quantity {
             tracing::warn!(
                 target: "abilities",
                 event = "loot_entry_bad_quantity",
@@ -167,11 +164,8 @@ pub fn roll_loot_entries(
                 max = entry.max_quantity,
                 "loot entry has min_quantity > max_quantity; using min as fallback"
             );
-            entry.min_quantity
-        } else {
-            let range = (entry.max_quantity - entry.min_quantity + 1) as u32;
-            entry.min_quantity + (rand::random::<u32>() % range) as i32
-        };
+        }
+        let quantity = rolled_quantity(entry.min_quantity, entry.max_quantity, rand::random());
         if quantity > 0 {
             tracing::debug!(
                 target: "abilities",
