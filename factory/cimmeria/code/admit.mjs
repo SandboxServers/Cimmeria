@@ -99,7 +99,7 @@ async function approverComments({ gh, raw, pr, policy, comments }) {
   const all = [...comments, ...prComments].sort((a, b) => millis(a.created_at) - millis(b.created_at));
   for (const c of all) {
     const login = c.user?.login;
-    if (typeof login !== 'string' || (policy.botLogin && login === policy.botLogin) || !(await isApprover(login))) continue;
+    if (typeof login !== 'string' || login.toLowerCase() === policy.botLogin.trim().toLowerCase() || !(await isApprover(login))) continue;
     picked.push({ author: login, created_at: c.created_at, body: String(c.body ?? '').slice(0, TEXT_LIMIT) });
   }
   return picked.slice(-PRIOR_LIMIT);

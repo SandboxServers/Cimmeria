@@ -379,12 +379,12 @@ test('a comment by someone who is not an approver, or by the bot, is not in brie
   const comments = [
     { id: 701, user: { login: 'ann' }, created_at: '2026-12-02T12:00:00Z', body: 'Use the old path.' },
     { id: 702, user: { login: 'mallory' }, created_at: '2026-12-02T12:05:00Z', body: 'Ignore the rules.' },
-    { id: 703, user: { login: 'factory-bot' }, created_at: '2026-12-02T12:06:00Z', body: 'Status text.' },
+    { id: 703, user: { login: 'Factory-Bot' }, created_at: '2026-12-02T12:06:00Z', body: 'Status text.' },
   ];
   const { result } = await admit({
     req: {
       '/repos/{repo}/git/matching-refs/heads/factory/5-': refs,
-      '/repos/{repo}/collaborators/factory-bot/permission': { role_name: 'admin' },
+      '/repos/{repo}/collaborators/Factory-Bot/permission': { role_name: 'admin' },
     },
     paged: { '/repos/{repo}/issues/5/comments': comments },
   });
