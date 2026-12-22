@@ -339,7 +339,7 @@ folder stays the record until RS-32, and S1 never moves a live ledger.
   `fix` or `decision`, optionally followed by the report's repository-relative
   path, with forward slashes and no spaces (for example
   `.claude/reports/<campaign>/<report>.md`). Never an absolute path: it can
-  void a `ship`, and it publishes a local user name. Post `ship` only when
+  void a `ship`, and it publishes a local user name. The `ops` brief states the verdict word and the wave issue number, or `ops` refuses the file. Post `ship` only when
   every packet loop and the wave loop returned `ship`. The factory rollup
   reads the latest verdict by an approver. It is a dry run until the owner
   sets `FACTORY_ROLLUP=1`, so close waves and campaigns by hand until then.
