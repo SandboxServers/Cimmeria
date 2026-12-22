@@ -10,17 +10,69 @@ The generated Rust depends only on the crate-local `proofc_prelude` module. Call
 
 ## Kernels
 
-| Kernel | Used by | What the contracts prove |
-| --- | --- | --- |
-| [footer_kernel.pf](../crates/mercury/src/packet/footer_kernel.pf) | `parse_incoming` | For a datagram of any length and content, no read leaves the datagram. An accepted packet's body and footers account for every byte, each value is the little-endian number at its position, and its own sequence is inside the 28-bit space. A datagram is refused only for a named reason, and one of 15 bytes or more without ACKs is never called too short. |
-| [fragment_seq_kernel.pf](../crates/mercury/src/packet/fragment_seq_kernel.pf) | `FragmentAssembler` | A fragment's index is below its total, the total is at most 64, and both land back on the packet's sequence and the bundle's end across the 28-bit wrap. Two bundles overlap exactly when they share a sequence number. A sequence is newer exactly when it is ahead by less than half the ring. |
-| [ack_budget_kernel.pf](../crates/mercury/src/packet/ack_budget_kernel.pf) | `ack_budget`, `encrypted_len` | A packet that takes its full ACK budget encrypts to at most the 1472 bytes the client can read. The budget is the largest that does, up to 255. |
+A dash means the change that added the kernel named no edge case it removed.
 
-What the proofs do not cover:
+| Kernel | Used by | What the contracts prove | Edge cases removed |
+| --- | --- | --- | --- |
+| [session_ticket_kernel.pf](../crates/auth/src/session_ticket_kernel.pf) | the SID, Phase 2 ticket and launch ticket expiry checks | A lifetime is expired exactly when the age has reached it, and stays expired. A launch ticket follows the unredeemed lifetime before redemption and the absolute and idle ones after. | — |
+| [crafting_kernel.pf](../crates/base-crafting/src/base/crafting/crafting_kernel.pf) | expertise, science points and stack math in crafting | Expertise stays in 0..=100. Spending points conserves them and never goes negative. Stack takes and merges never lose, create or overfill units. | Overflow in expertise gains, component counts, merge tests and grant totals. |
+| [black_market_kernel.pf](../crates/base-methods/src/base/world_entry/methods/economy/black_market_kernel.pf) | Black Market bid and listing paths | Listing tiers and time-left buckets match their thresholds. A later bid is above the standing one. An accepted bid is affordable and never charges more than was offered. Escrow moves conserve cash. | Overflow in the next minimum bid and in a self-raise; an over-bid buyout charging more than the buyout price. |
+| [economy_types.pf](../crates/base-methods/src/base/world_entry/methods/economy/economy_types.pf) | the vendor handlers, and imported by the trade and vendor kernels | A debit never overdraws, and the new balance plus the amount is the old one. A credit is the exact sum or nothing. | Negative amounts that would turn a debit into a credit; a wallet passing `i32::MAX`. |
+| [trade_swap_kernel.pf](../crates/base-methods/src/base/world_entry/methods/economy/trade_swap_kernel.pf) | the player trade swap | A cash exchange leaves both wallets non-negative with the same total. Refusals come in a fixed order. Parked items never share a slot. | A wallet passing `i32::MAX` on receipt; a negative offer draining the partner. |
+| [vendor_kernel.pf](../crates/base-methods/src/base/world_entry/methods/economy/vendor_kernel.pf) | vendor buy, sell, buyback, repair and recharge | Line quantities and prices are exact products or nothing. A running total is the exact sum or nothing. | Overflow in quantity, price and total; a negative list price lowering a sale's total. |
+| [rate_limit_kernel.pf](../crates/base-session/src/base/rate_limit/rate_limit_kernel.pf) | the session token bucket | A bucket never holds more than its burst. A refill credits exactly one token per whole period and keeps the remainder. The wait for the next token is never longer than one period. | `Instant + Duration` overflow on a huge refill period; a wait longer than the period when `now` is earlier than the last credit. |
+| [ability_gate_kernel.pf](../crates/cell-catalog/src/ability_tree/gates/ability_gate_kernel.pf) | the level, spend, cost and trainer gates of `evaluate_train` | Each comparison matches its threshold. Branch credit and effective spend cannot wrap. Only a live trainer in reach passes both trainer gates. | — |
+| [absorb_kernel.pf](../crates/cell-combat/src/cell/combat/damage/absorb_kernel.pf) | shield absorption in combat damage | Draining the three shield pools never goes negative, incoming damage equals leftover plus absorbed, and the per-pool drains add up to the total absorbed. | Shield drain overflow; absorbing more than the incoming damage; losing or inventing damage across pools. |
+| [wander_dwell_kernel.pf](../crates/cell-combat/src/cell/service/npc_ai/wander_dwell_kernel.pf) | the NPC wander pause | A wander pause is drawn from `[min_ms, max(min_ms, max_ms)]` with a 500 ms floor, for every seed and every pair of bounds. | `random_range` panic in the NPC AI tick on a NaN or infinite dwell column, which the `entity_templates` CHECK lets through. |
+| [trade_state_kernel.pf](../crates/cell-interactions/src/cell/trade/trade_state_kernel.pf) | trade admission, proposals and confirmation | A trade opens only between two distinct, idle players in the same space and in range, with refusals in a fixed order. An accepted proposal version is always newer than the current one. Commit needs both sides confirmed. | Proposal version overflow at `i32::MAX`. |
+| [pet_stance_kernel.pf](../crates/cell-pets/src/cell/cell_methods/player/pet/pet_stance_kernel.pf) | pet stance requests | A stance request resolves only to a stance in the pet's list: a listed id first, then a 1-based slot. Passive drops the deferred order. | — |
+| [faction_kernel.pf](../crates/cell-world/src/cell/combat/faction_kernel.pf) | faction reaction and aggression | Unknown factions are neutral, a faction is never hostile to itself, a pet is never hostile to players, and an override can only disarm an NPC against other NPCs. | A bad matrix cell turning a faction hostile to itself. |
+| [duel_rules_kernel.pf](../crates/cell-world/src/cell/duel/duel_rules_kernel.pf) | the duel registry | A challenge opens exactly when it is not against oneself, neither side is busy and the pair has no cooldown. Opponent lookup is symmetric. Harm is allowed exactly between the two players of an engaged duel. Engage and withdraw work only in the countdown. Deadline and range grace match their thresholds. | — |
+| [squad_rules_kernel.pf](../crates/cell-world/src/cell/squad/squad_rules_kernel.pf) | the squad registry | A squad is full at 6 members. Only the leader changes the loot mode, to a known mode, or kicks, and never kicks themselves. A departure disbands a squad left with one member before it would promote anyone. | — |
+| [permissions_kernel.pf](../crates/commands/src/permissions_kernel.pf) | `AccessLevel::can_execute` | Ranks run from 0 to 4. A command runs exactly when the actor's rank is at least the required one, and that relation is reflexive, transitive, monotone in the actor and antitone in the requirement. | — |
+| [absorb_pool_kernel.pf](../crates/entity/src/cell_entity/absorb_pool_kernel.pf) | the shield absorb pool ledger | Absorb room, release, spent and settle amounts are non-negative. A settle step conserves spent and remaining capacity. | Shield ledger overflow; returning more capacity than the stat holds; charging a pool past what remains. |
+| [bandolier_kernel.pf](../crates/entity/src/cell_entity/bandolier_kernel.pf) | bandolier ammo and its sync | Clamped ammo is in `[0, max(0, clip_size)]`. All five `AmmoSlot` stats are built from their own slot with `0 <= loaded <= capacity` and no out-of-bounds access. The ammo stat id is a checked add. | `clamp` panic when `clip_size < 0`; `i32` overflow on the stat id; a bandolier sync writing `cur > max` or a negative value to an ammo stat. |
+| [stat_buff_kernel.pf](../crates/entity/src/cell_entity/stat_buff_kernel.pf) | stat buff apply, refit, restore and unshift | `min <= cur <= max` holds across buff apply, refit, restore and unshift. Shift deltas saturate. | A buff leaving `cur` outside its bounds; `i32` overflow in shift deltas; restore when `base_max < base_min`. |
+| [inventory_kernel.pf](../crates/entity/src/inventory_kernel.pf) | bag slot counts and crafting expertise | Bag slot counts stay in `[0, max(0, max_slots)]`. Crafting expertise stays in `[0, 100]`. | `clamp` panic on a negative `max_slots`; out-of-range expertise. |
+| [org_route_kernel.pf](../crates/entity/src/organization/org_route_kernel.pf) | `route_org_id` | Every `i32` id routes to exactly one of nowhere, the base or the squad registry, at the D-ORG05 boundaries. | — |
+| [stat_kernel.pf](../crates/entity/src/stats/stat_kernel.pf) | `Stat` and `StatList::scale_for_level` | `min <= cur <= max` holds after every stat operation. Level-scaled maxima are never negative. | `i32` overflow in stat deltas and level scaling; `clamp` panic when `min > max`; `u32` level wrapping negative. |
+| [progression_kernel.pf](../crates/game/src/progression_kernel.pf) | XP thresholds and level-ups on `Player` | Level-ups never pass the cap or go backwards, and the points gained equal the levels gained. XP and point totals saturate. | Overflow when granting XP to a large total. |
+| [rto_kernel.pf](../crates/mercury/src/channel/rto_kernel.pf) | the channel's retransmit timeout | `min <= rto <= max` holds for every timeout. First-sample and later smoothing equal the exact RFC 6298 formulas for every `u64` input, and backoff never shrinks a timeout that is inside the range. | `Duration` panic on `initial_srtt * 3`; samples past `u64::MAX` ns wrapping to small values; an inverted `min > max` range exceeding the ceiling; the `unreachable!` for a smoothed RTT without a variance. |
+| [rx_order_kernel.pf](../crates/mercury/src/channel/rx_order_kernel.pf) | receive ordering on a channel | Sequence masking, advance and offset are exact in the 28-bit space. A buffered packet's slot is strictly inside the receive window. The stall warning fires only on its thresholds. | An anchor sequence stored with bits above the 28th; stall milliseconds wrapping in an `as u64` cast. |
+| [tx_ack_kernel.pf](../crates/mercury/src/channel/tx_ack_kernel.pf) | sent-packet ACK tracking | ACK ordering is exact across the 28-bit wrap and never holds both ways. `highest_acked` only moves forward. The hole test and stall-warning cadence hold for every input. | Stall and hole milliseconds wrapping in `as u64` casts; a silent change to `SEQUENCE_MASK` (now a build error). |
+| [ack_budget_kernel.pf](../crates/mercury/src/packet/ack_budget_kernel.pf) | `ack_budget`, `encrypted_len` | A packet that takes its full ACK budget encrypts to at most the 1472 bytes the client can read. The budget is the largest that does, up to 255. | — |
+| [footer_kernel.pf](../crates/mercury/src/packet/footer_kernel.pf) | `parse_incoming` | For a datagram of any length and content, no read leaves the datagram. An accepted packet's body and footers account for every byte, each value is the little-endian number at its position, and its own sequence is inside the 28-bit space. A datagram is refused only for a named reason, and one of 15 bytes or more without ACKs is never called too short. | — |
+| [fragment_seq_kernel.pf](../crates/mercury/src/packet/fragment_seq_kernel.pf) | `FragmentAssembler` | A fragment's index is below its total, the total is at most 64, and both land back on the packet's sequence and the bundle's end across the 28-bit wrap. Two bundles overlap exactly when they share a sequence number. A sequence is newer exactly when it is ahead by less than half the ring. | — |
+| [livewire_rng_kernel.pf](../crates/minigame/src/minigame/games/livewire/livewire_rng_kernel.pf) | Livewire board setup | Seeded Livewire board draws stay in bounds: timer formula, wire suffix in `[1, 4]`, table index `< len`, wire depth in `[min, max)` from a generator whose bounds never change. | `random_range` panic when `min >= max`; `len - 1` underflow on an empty table (neither is reachable with the current constants). |
+| [wire_kernel.pf](../crates/wire/src/wire_kernel.pf) | game ticks, inventory containers, WSTRING bounds, `stateField` | Game ticks are the exact quotient modulo 2^32. The container classes and capacities hold for every `i32` id. A passing length check means the bytes are inside the buffer. | `offset + length` overflowing in the WSTRING bounds check; a zero tick period reaching the division. |
+
+All four economy kernels are in `crates/base-methods/src/base/world_entry/methods/economy/`. `trade_swap_kernel.pf` and `vendor_kernel.pf` import `economy_types.pf`. The vendor handlers also call `debit_naquadah` and `credit_naquadah` from `economy_types` directly, so the vendor and the trade share one debit rule and one credit rule. The Black Market works in `i64` and imports nothing.
+
+`progression_kernel.pf`'s applied-science award (`compute_asp_after_level_up`) and `wire_kernel.pf`'s personal and organization vault predicates are proven and tested but have no production caller yet.
+
+What the proofs do not cover, in the packet parsing kernels (footer, fragment slot, ACK budget):
 
 - **Constants written in the kernels.** The flag bits, the 28-bit limit, 64 fragments and 1472 bytes must match the Rust constants. `footer_kernel_tests.rs` and the ACK budget tests check them.
 - **ACK values.** The kernel refuses a packet with an out-of-range ACK, but the contract doesn't promise it, because a packet can hold up to 255 ACKs and a contract can range over at most 64 values. Tests compare it with the parser it replaced.
 - **Encryption.** That padding and overhead have the sizes used here is checked against the real cipher by a unit test.
+
+What the proofs do not cover, in the permission, ability gate, organization routing and ticket expiry kernels:
+
+- **Constants kept in Rust.** The lifetimes are passed in, and `session_expiry_tests.rs` checks they are whole seconds. The organization boundaries are written in the kernel and must match `MAX_ORG_ID` and `SQUAD_ORG_ID_MIN`.
+- **Secret formatting.** `session_ticket_kernel.pf` also declares a `SealedTicket` that holds a `Secret<u64>`. `--deny-secret-exposure` rejects a kernel that reveals it. That it prints `[REDACTED]` comes from the generated wrapper and is checked by a unit test, not by Z3, and Rust code can still call `expose_secret`. No production path holds a `SealedTicket` yet.
+
+## Cross-file imports
+
+A kernel can use another kernel's public items:
+
+```text
+use economy_types::{credit_naquadah, debit_naquadah};
+```
+
+- **Where it resolves:** in the importing file's directory or below. `..` is rejected, which is why the economy kernels share one directory.
+- **What is proven:** the importer sees only the imported contracts, never the bodies. A contract that does not state its result leaves the importer nothing to prove with.
+- **What is checked:** verifying the importer verifies its imports too, and its lockfile records their contracts under `imports`. A changed contract in `economy_types.pf` fails `--locked` in every importer until it is approved and re-locked.
+- **Compile-time pins:** each generated module defines a `__PF_IFACE_<hash>` constant for its exported interface, and each importer names the constant it was built against (`const _: () = super::economy_types::__PF_IFACE_<hash>;`). If `economy_types.rs` is rebuilt with a different interface and an importer is not, the crate does not compile. This holds in a plain `cargo build`, with no `proofc` installed.
 
 ## Change a kernel
 
@@ -33,6 +85,8 @@ proofc build crates/<crate>/src/<path>/<name>.pf \
   --prelude-out crates/<crate>/src/proofc_prelude.rs \
   --prelude-rng auto
 ```
+
+After a change to `economy_types.pf`, re-lock and rebuild it first, then each kernel that imports it.
 
 A crate has one prelude, shared by all its kernels. Pass `--prelude-rng always` if any kernel in that crate uses `Rng<T>`, and `auto` otherwise. `--emit-tests` adds contract smoke tests to the generated `.rs`, which run under `cargo test`.
 
@@ -60,7 +114,7 @@ It also fails if generated Rust or a `.pf.lock` has lost its `.pf` source.
 
 | Flag or step | What it rejects |
 | --- | --- |
-| `--locked` | A changed exported signature, contract or invariant that the lockfile does not record (`ContractChanged [E208]`). Without it, deleting a postcondition would still verify. |
+| `--locked` | A changed exported signature, contract or invariant that the lockfile does not record (`ContractChanged [E208]`), including one in an imported module. Without it, deleting a postcondition would still verify. |
 | `--strict-all` | `unchecked fn`, which skips the overflow proofs. |
 | `--deny-assumptions` | `assume` statements, which take a fact on trust. |
 | `--deny-secret-exposure` | A kernel that reveals a `Secret<T>`. |

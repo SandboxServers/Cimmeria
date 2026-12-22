@@ -1,3 +1,5 @@
+use crate::permissions_kernel::{self, AccessTier};
+
 /// Access levels for GM/admin commands, ordered from least to most privileged.
 ///
 /// The ordering is used for permission checks: a command requiring `GameMaster`
@@ -22,7 +24,8 @@ impl AccessLevel {
     /// Check whether this access level is sufficient to execute a command
     /// that requires the given `required` level.
     ///
-    /// Returns `true` if `self >= required`.
+    /// Returns `true` if `self >= required`. The rank comparison is the
+    /// verified rule in `permissions_kernel.pf`.
     ///
     /// # Examples
     ///
@@ -34,7 +37,18 @@ impl AccessLevel {
     /// assert!(!AccessLevel::Moderator.can_execute(AccessLevel::GameMaster));
     /// ```
     pub fn can_execute(&self, required: AccessLevel) -> bool {
-        *self >= required
+        permissions_kernel::can_execute(self.rank(), required.rank())
+    }
+
+    /// The verified rank of this level, equal to its discriminant.
+    fn rank(self) -> u8 {
+        permissions_kernel::access_rank(match self {
+            AccessLevel::Player => AccessTier::Player,
+            AccessLevel::Moderator => AccessTier::Moderator,
+            AccessLevel::GameMaster => AccessTier::GameMaster,
+            AccessLevel::Admin => AccessTier::Admin,
+            AccessLevel::Developer => AccessTier::Developer,
+        })
     }
 }
 
@@ -60,6 +74,25 @@ mod tests {
         assert!(AccessLevel::Admin > AccessLevel::GameMaster);
         assert!(AccessLevel::GameMaster > AccessLevel::Moderator);
         assert!(AccessLevel::Moderator > AccessLevel::Player);
+    }
+
+    /// The verified ranks must agree with the discriminants and with the
+    /// derived ordering, or the kernel would gate on a different ladder.
+    #[test]
+    fn kernel_rank_matches_the_derived_order_for_every_pair() {
+        let levels = [
+            AccessLevel::Player,
+            AccessLevel::Moderator,
+            AccessLevel::GameMaster,
+            AccessLevel::Admin,
+            AccessLevel::Developer,
+        ];
+        for actor in levels {
+            assert_eq!(actor.rank(), actor as u8);
+            for required in levels {
+                assert_eq!(actor.can_execute(required), actor >= required);
+            }
+        }
     }
 
     #[test]

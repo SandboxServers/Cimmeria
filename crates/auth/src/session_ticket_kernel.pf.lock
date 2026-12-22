@@ -1,0 +1,180 @@
+{
+  "enums": {},
+  "functions": {
+    "expiry_is_permanent": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "227fb88a853a11b54d1cc689527d6bde57d8c29c5c5385ce402428097b001658",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "earlier_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "later_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "ttl_secs",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "launch_ticket_expired": {
+      "ensures": [
+        "!redeemed ==> result == (age_secs >= unredeemed_ttl_secs)",
+        "redeemed ==> result == (age_secs >= absolute_ttl_secs || idle_secs >= idle_ttl_secs)",
+        "redeemed && age_secs >= absolute_ttl_secs ==> result"
+      ],
+      "hash": "49a6a4824cc167ad7e4d95e149ff02cdea2242063f3666ac5324827dcab45fa2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "redeemed",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "age_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "idle_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "unredeemed_ttl_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "idle_ttl_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "absolute_ttl_secs",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "seal_ticket": {
+      "ensures": [
+        "result.issued_secs == issued_secs",
+        "result.ttl_secs == ttl_secs"
+      ],
+      "hash": "ffd6dd2487e8a285b554694037f80ed87d97e46ab33b28fe62c6d8abb533bf2b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "secret",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "issued_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "ttl_secs",
+            "type": "u64"
+          }
+        ],
+        "returns": "SealedTicket"
+      }
+    },
+    "sealed_ticket_expired": {
+      "ensures": [
+        "now_secs >= ticket.issued_secs ==> result == (now_secs - ticket.issued_secs >= ticket.ttl_secs)",
+        "now_secs < ticket.issued_secs ==> result == (ticket.ttl_secs == 0)"
+      ],
+      "hash": "5862b299ae0b7932681e2647bff2136cebf6b61cceb0b7e25d2152040fc8d414",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "ticket",
+            "type": "SealedTicket"
+          },
+          {
+            "mode": "value",
+            "name": "now_secs",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "ttl_expired": {
+      "ensures": [
+        "result == (age_secs >= ttl_secs)",
+        "ttl_secs == 0 ==> result"
+      ],
+      "hash": "9cdefb5883da9b75d1887c6882d94527b87c59bc42374c02ec7784e23fe21f9e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "age_secs",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "ttl_secs",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "SealedTicket": {
+      "fields": [
+        {
+          "name": "secret",
+          "type": "Secret<u64>"
+        },
+        {
+          "name": "issued_secs",
+          "type": "u64"
+        },
+        {
+          "name": "ttl_secs",
+          "type": "u64"
+        }
+      ],
+      "hash": "7beb7f451020094df303bb3dfc84e66892723809612c733cd7242a2b314e403c",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

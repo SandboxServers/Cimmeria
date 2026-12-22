@@ -19,6 +19,8 @@
 pub mod audit;
 pub mod auth;
 pub mod credential_redaction;
+mod proofc_prelude;
+mod session_ticket_kernel;
 
 pub use auth::{AuthRouteDeps, IdentityRoutes};
 

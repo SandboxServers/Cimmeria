@@ -5,6 +5,8 @@
 //! types, and one `INT32` request id for every invite, so the server splits
 //! each space by value to route without a lookup.
 
+use super::org_route_kernel::{self, OrgSpace};
+
 /// Highest Team or Command id. The schema pins
 /// `CHECK (org_id BETWEEN 1 AND 1073741823)` on `sgw_organizations`, so a
 /// database id can never reach the squad range (D-ORG05).
@@ -46,15 +48,13 @@ pub enum OrgRoute {
 
 /// Route an organization id from the wire. Zero and negative ids route
 /// nowhere (`None`) and the caller rejects them. Routing is not
-/// authorization: the handler still checks membership.
+/// authorization: the handler still checks membership. The split is the
+/// verified rule in `org_route_kernel.pf`.
 pub fn route_org_id(org_id: i32) -> Option<OrgRoute> {
-    if org_id <= 0 {
-        None
-    } else if org_id >= SQUAD_ORG_ID_MIN {
-        Some(OrgRoute::Squad)
-    } else {
-        Some(OrgRoute::Base)
-    }
+    org_route_kernel::route_org_id(org_id).map(|space| match space {
+        OrgSpace::Base => OrgRoute::Base,
+        OrgSpace::Squad => OrgRoute::Squad,
+    })
 }
 
 /// Where an invite response (CM 8) is matched (D-ORG06).

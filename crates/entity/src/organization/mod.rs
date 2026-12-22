@@ -14,6 +14,7 @@
 //! - [`org_text`]: the one implementation of the D-ORG10 text rules.
 
 pub mod limits;
+mod org_route_kernel;
 pub mod org_text;
 pub mod permissions;
 pub mod types;

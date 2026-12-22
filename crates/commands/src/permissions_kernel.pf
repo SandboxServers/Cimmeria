@@ -1,0 +1,73 @@
+// Verified RBAC rules for GM and admin commands. A rank is the access level's
+// position, from 0 (player) to 4 (developer). A command runs when the actor's
+// rank is at least the rank the command requires.
+
+/// The access tiers, least privileged first.
+pub enum AccessTier {
+    Player,
+    Moderator,
+    GameMaster,
+    Admin,
+    Developer,
+}
+
+/// The rank of a tier. Ranks rise strictly with privilege.
+pub pure fn access_rank(tier: AccessTier) -> u8
+    ensures result <= 4
+    ensures tier matches Player ==> result == 0
+    ensures tier matches Moderator ==> result == 1
+    ensures tier matches GameMaster ==> result == 2
+    ensures tier matches Admin ==> result == 3
+    ensures tier matches Developer ==> result == 4
+{
+    match tier {
+        Player => 0,
+        Moderator => 1,
+        GameMaster => 2,
+        Admin => 3,
+        Developer => 4,
+    }
+}
+
+/// Whether an actor of `actor_rank` may run a command that requires
+/// `required_rank`.
+pub pure fn can_execute(actor_rank: u8, required_rank: u8) -> bool
+    ensures result == (actor_rank >= required_rank)
+{
+    actor_rank >= required_rank
+}
+
+/// Proof that every rank may run a command of its own rank.
+pub pure fn execute_is_reflexive(rank: u8) -> bool
+    ensures result
+{
+    can_execute(rank, rank)
+}
+
+/// Proof that if `a` covers `b` and `b` covers `c`, then `a` covers `c`.
+pub pure fn execute_is_transitive(a: u8, b: u8, c: u8) -> bool
+    ensures result
+{
+    let a_covers_b: bool = can_execute(a, b);
+    let b_covers_c: bool = can_execute(b, c);
+    let a_covers_c: bool = can_execute(a, c);
+    !(a_covers_b && b_covers_c) || a_covers_c
+}
+
+/// Proof that raising the actor's rank never removes a permission.
+pub pure fn execute_is_monotone_in_actor(lower: u8, higher: u8, required_rank: u8) -> bool
+    ensures result
+{
+    let low: bool = can_execute(lower, required_rank);
+    let high: bool = can_execute(higher, required_rank);
+    !(higher >= lower && low) || high
+}
+
+/// Proof that raising a command's requirement never grants a permission.
+pub pure fn execute_is_antitone_in_requirement(actor_rank: u8, lower: u8, higher: u8) -> bool
+    ensures result
+{
+    let low: bool = can_execute(actor_rank, lower);
+    let high: bool = can_execute(actor_rank, higher);
+    !(higher >= lower && high) || low
+}
