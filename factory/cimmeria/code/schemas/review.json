@@ -11,11 +11,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["criterion", "met", "evidence"],
+        "required": ["id", "status", "evidence"],
         "properties": {
-          "criterion": {"type": "string", "description": "the acceptance criterion, as the issue words it"},
-          "met": {"type": "boolean", "description": "true when the change meets the criterion"},
-          "evidence": {"type": "string", "description": "the quoted evidence for the verdict on this criterion"}
+          "id": {"type": "string", "description": "the criterion's number from the prompt, such as AC1"},
+          "status": {"type": "string", "enum": ["met", "not_met", "cannot_check"], "description": "met, not_met, or cannot_check when this run cannot see the check"},
+          "evidence": {"type": "string", "description": "the file and line or the quoted text that shows it; for cannot_check, what a person must do to check it"}
         }
       }
     },

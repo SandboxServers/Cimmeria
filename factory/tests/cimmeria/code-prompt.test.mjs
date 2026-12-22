@@ -90,11 +90,8 @@ test('a body with a fake block close stays in its block, and the real nonce thro
 test('the approvers comments go in their own block', () => {
   const brief = makeBrief({
     ...INPUT,
-    prior: {
-      pr: null,
-      head_sha: SHA,
-      comments: [{ author: 'example-approver', created_at: '2026-12-01T00:00:00Z', body: 'Please keep it small.' }],
-    },
+    prior: { pr: null, head_sha: SHA },
+    comments: [{ author: 'example-approver', created_at: '2026-12-01T00:00:00Z', body: 'Please keep it small.' }],
   });
   const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
   assert.match(blockText(prompt, NONCE, 'comments'), /Please keep it small\./);
