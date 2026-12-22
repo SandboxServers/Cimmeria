@@ -14,7 +14,7 @@ It is **off**, and **nothing described here has run on GitHub**. The code is tes
 1. **Write the issue with a work form.** Use the **Packet**, **Bug report** or **Chore** form and fill in every required section. The issue text is the specification. A chore goes the same way as the others; when it changes no behaviour, the coder gives no revert proof and says why in the pull request.
 2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
 3. **Get a plan.** An approver adds `factory:plan`, and you [read the plan](factory-plan-lane.md#how-to-use-it). Every build needs one.
-4. **Start a build.** An approver adds `factory:build`, which [approves that exact plan](factory-plan-lane.md#what-factorybuild-approves). Don't edit the title, body or plan comments, or the run stops.
+4. **Start a build.** An approver adds `factory:build`, which [approves that exact plan](factory-plan-lane.md#what-factorybuild-approves). Don't edit the title or body after that, or the run stops. Don't edit the plan comments before the run has started, or the build is refused; an edit after that changes nothing, because the build already holds the plan.
 5. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
    - "writing the change (round N of 3)"
    - "the pull request is ready for a person to review"
@@ -34,7 +34,7 @@ The plan's criteria are numbered `AC1`, `AC2` and so on: yours from the issue fi
 |---|---|
 | `met` | The evidence shows it. A `met` with no evidence counts as not met. |
 | `not_met` | It is not done. The build is not ready. |
-| `cannot_check` | This run cannot see the check, for example it needs the game client or a lab. It does **not** block the build. The evidence says what a person must do, and the round comment lists it under "A person must check before merging". |
+| `cannot_check` | This run cannot see the check, for example it needs the game client or a lab. It does **not** block the build. The evidence, in the round comment's table, says what a person must do. When the build is ready, that comment also lists each such criterion under "A person must check before merging". |
 
 A criterion with no answer counts as not met.
 
@@ -70,7 +70,7 @@ Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/wo
 
 Details worth knowing:
 
-- **The plan comes from the bot's comments.** `admit` reads the research, criteria and plan back, refuses a build whose plan is missing, changed, old or too big, and puts them in the brief with their hashes. The status comment starts with "Building plan" and the plan's short hash.
+- **The plan comes from the bot's comments.** `admit` reads the research, criteria and plan back, refuses a build whose plan is missing, changed, old or too big, and puts them in the brief with their hashes. While the first round runs, the status comment says "Building plan" with the plan's short hash and a link to the plan; later updates replace that text, so look in the pull request or a round comment after that.
 - **Admission is one shared queue** (`factory-code-admit`, nothing cancelled), so two labels can't both pass the "is anything else running?" check. One gap remains: a live build whose issue was closed, or lost its label, is not counted.
 - **The model never works in the runner's checkout.** `code` and `review` copy it to a work folder and lock the unprivileged user into that copy; `code` then collects the change as that user. This has not been tried on a hosted runner, including whether the disk holds the copy.
 - **The push job rebuilds the change** from the patch, gates it, and creates it through the GitHub API. It never forces and never targets `main`.

@@ -27,7 +27,7 @@ Removing `factory:plan` does not stop a run that has started.
 
 ## What `factory:build` approves
 
-It approves **the exact plan**, identified by a hash. The label carries no hash itself. The build reads the research, criteria and plan back from the bot's own comments, checks that they belong to one planning run and chain to each other by hash, and writes the plan's hash into its status comment, the pull request and each round comment.
+It approves **the exact plan**, identified by a hash. The label carries no hash itself. The build reads the research, criteria and plan back from the bot's own comments, checks that they belong to one planning run and chain to each other by hash, and writes the plan's short hash into the pull request and each round comment (the status comment shows it only while the first round runs).
 
 The approval does not survive these:
 
@@ -39,7 +39,7 @@ The approval does not survive these:
 | A newer planning run exists and is unfinished or stopped | `PLAN_MISSING` |
 | The plan is more than 14 days old | `PLAN_OLD` (not checked when the build continues earlier factory work) |
 
-The hash covers the issue's title and body, **not comments**. A comment added after the plan does not cancel it, and the coder still reads approvers' comments. The sentences for these codes are in the [code lane's stop table](factory-code-lane.md#stop-codes).
+The hash covers the issue's title and body, **not comments**. A comment added after the plan does not cancel it, and the coder still reads approvers' comments. The sentences for these codes are in the [code lane's stop table](factory-code-lane.md#stop-codes). These checks are made when the build starts. After that, only a change to the title or body stops the run, with `ISSUE_CHANGED`, before anything is pushed.
 
 ## Who reads, writes and posts what
 
@@ -83,7 +83,7 @@ A run refused at the start gets a plain comment with the sentence below. A run t
 | `PLAN_QUESTIONS` | Planning stopped because a person must answer a question first. Answer in the issue text or a comment, then add factory:plan again. |
 | `RUN_DIED` | Planning stopped unexpectedly before it finished. Add `factory:plan` again to start a new planning run. |
 
-A run that dies without writing its stop keeps a "working on" comment until the [sweep](../../.github/workflows/factory-code-sweep.yml) marks it `RUN_DIED`. The sweep does not run while the lane is off.
+A run that dies without writing its stop keeps a "working on" comment until the [sweep](../../.github/workflows/factory-code-sweep.yml) marks it `RUN_DIED`. The sweep looks only at open issues that still have `factory:plan`, and does nothing while `FACTORY_CODE` is not `on` or planning is switched off.
 
 ## What planning cannot do
 
