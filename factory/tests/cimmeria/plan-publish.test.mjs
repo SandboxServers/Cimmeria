@@ -280,6 +280,20 @@ test('a mention, a marker and a closing keyword are defused in the comment, and 
   }
 });
 
+test('a record that is not the one the stage reads stops as BAD_HANDOFF', async () => {
+  const { gh } = stubGh();
+  const root = workspace();
+  try {
+    const recs = { intake: { ...intakeRecord(), run: RUN + 1 } };
+    const { outcome } = await publish(gh, 'research', { recs, root, out: join(root, 'out') });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'BAD_HANDOFF' });
+    assert.equal(gh.posted.length, 0);
+    assert.equal(gh.patches.length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a read-back that differs by one character stops the run as BAD_RESULT', async () => {
   const { gh } = stubGh();
   gh.readBack = (body) => body.replace('The pin is in one file.', 'The pin is in one files.');
