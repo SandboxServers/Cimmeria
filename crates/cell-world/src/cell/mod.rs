@@ -29,6 +29,9 @@ pub mod ring_transport;
 pub mod service;
 pub mod space_manager;
 pub mod squad;
+mod summon_life_kernel;
+#[cfg(test)]
+mod summon_life_kernel_tests;
 
 /// Seed-vs-navmesh guard for the Free Jaffa start on Dakara_E1 and its
 /// plaza respawner (Class Start v6 CS-02).

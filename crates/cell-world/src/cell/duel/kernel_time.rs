@@ -1,15 +1,15 @@
-//! Clock values as the whole nanoseconds `duel_rules_kernel` compares.
+//! Clock values as the whole nanoseconds the proven kernels compare.
 
 use std::time::{Duration, Instant};
 
 /// `d` in nanoseconds. A `u64` holds more than 500 years of them; anything
 /// longer is held at the largest value.
-pub(super) fn nanos(d: Duration) -> u64 {
+pub(in crate::cell) fn nanos(d: Duration) -> u64 {
     u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// Nanoseconds from `now` to `deadline`: 0 once the deadline is here or past.
-pub(super) fn nanos_left(deadline: Instant, now: Instant) -> u64 {
+pub(in crate::cell) fn nanos_left(deadline: Instant, now: Instant) -> u64 {
     nanos(deadline.saturating_duration_since(now))
 }
 

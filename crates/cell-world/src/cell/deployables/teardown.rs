@@ -29,8 +29,10 @@ use cimmeria_entity::cell_entity::PlayerIdentity;
 use cimmeria_wire::state_field::BSF_DEAD;
 use tokio::sync::mpsc;
 
+use super::super::duel::kernel_time::nanos_left;
 use super::super::messages::CellToBaseMsg;
 use super::super::space_manager::{DespawnOutcome, SpaceManager};
+use super::super::summon_life_kernel::{self, deployable_step, SummonStep};
 
 /// Why a deployable was removed: the `reason` of the
 /// `deployables.lifecycle` `event = "despawned"` row.
@@ -90,30 +92,32 @@ pub fn deployable_verdict(
     let Some(state) = space_mgr.deployables.get(deployable) else {
         return DeployableVerdict::Hold;
     };
-    let Some(space) = space_mgr.get_entity_space_id(deployable) else {
-        return DeployableVerdict::Scrub;
-    };
-    if !owner_holds(space_mgr, state.owner, state.owner_identity) {
-        return DeployableVerdict::Despawn(DeployableDespawnReason::OwnerGone);
-    }
-    if space_mgr.get_entity_space_id(state.owner) != Some(space) {
-        return DeployableVerdict::Despawn(DeployableDespawnReason::OwnerLeftSpace);
-    }
-    // The state bit, not HEALTH: a player corpse can be healed during the
-    // Defeat Window.
-    if space_mgr
-        .get_entity(state.owner)
-        .is_some_and(|o| o.state_field & BSF_DEAD != 0)
-    {
-        return DeployableVerdict::Despawn(DeployableDespawnReason::OwnerDead);
-    }
-    if state.is_spent() {
-        return DeployableVerdict::Despawn(DeployableDespawnReason::Expired);
-    }
-    if now >= state.next_pulse_at {
-        DeployableVerdict::Pulse
-    } else {
-        DeployableVerdict::Hold
+    let space = space_mgr.get_entity_space_id(deployable);
+    match deployable_step(
+        space.is_some(),
+        owner_holds(space_mgr, state.owner, state.owner_identity),
+        space_mgr.get_entity_space_id(state.owner) == space,
+        // The state bit, not HEALTH: a player corpse can be healed during the
+        // Defeat Window.
+        space_mgr
+            .get_entity(state.owner)
+            .is_some_and(|o| o.state_field & BSF_DEAD != 0),
+        state.totals.pulses,
+        state.pulses_total,
+        nanos_left(state.next_pulse_at, now),
+    ) {
+        SummonStep::Scrub => DeployableVerdict::Scrub,
+        SummonStep::OwnerGone => DeployableVerdict::Despawn(DeployableDespawnReason::OwnerGone),
+        SummonStep::OwnerLeftSpace => {
+            DeployableVerdict::Despawn(DeployableDespawnReason::OwnerLeftSpace)
+        }
+        SummonStep::OwnerDead => DeployableVerdict::Despawn(DeployableDespawnReason::OwnerDead),
+        SummonStep::TimeUp => DeployableVerdict::Despawn(DeployableDespawnReason::Expired),
+        SummonStep::PulseDue => DeployableVerdict::Pulse,
+        // The last two belong to pets; the kernel proves they never come back.
+        SummonStep::Keep | SummonStep::CorpseTimeUp | SummonStep::StartCorpseTimer => {
+            DeployableVerdict::Hold
+        }
     }
 }
 
@@ -121,9 +125,13 @@ pub fn deployable_verdict(
 /// deployable: a player, with the identity captured at placement. Entity
 /// ids are reused after a logout, so the id alone is never enough.
 fn owner_holds(space_mgr: &SpaceManager, owner: u32, identity: PlayerIdentity) -> bool {
-    space_mgr
-        .get_entity(owner)
-        .is_some_and(|o| o.is_player && (!identity.is_known() || o.identity() == identity))
+    let o = space_mgr.get_entity(owner);
+    summon_life_kernel::owner_holds(
+        o.is_some(),
+        o.is_some_and(|o| o.is_player),
+        identity.is_known(),
+        o.is_some_and(|o| o.identity() == identity),
+    )
 }
 
 /// Remove `deployable` visibly (`LeftAoI` to every witness), drop it from
