@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { withLive } from './live-vars.mjs';
 
 /** git: run one git command in `dir`, with an optional stdin buffer and environment. Returns stdout as a string. */
 function git(dir, args, { input, env = {} } = {}) {
@@ -218,5 +219,5 @@ export function createCodeChainGitHub({ repoDir }) {
     },
   };
 
-  return { raw, db, tempDir, close: () => rmSync(tempDir, { recursive: true, force: true }) };
+  return { raw: withLive(raw), db, tempDir, close: () => rmSync(tempDir, { recursive: true, force: true }) };
 }

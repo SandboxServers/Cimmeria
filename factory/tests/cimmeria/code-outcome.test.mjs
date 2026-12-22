@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { decide, finishRound, makeFeedback, readOptional, stopNote } from '../../cimmeria/code/outcome.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
+import { withLive } from './live-vars.mjs';
 
 const CRITERIA = [
   { id: 'AC1', text: 'Keep the old path.', origin: 'author' },
@@ -62,7 +63,7 @@ function stubRaw() {
     },
     gql: async () => ({}),
   };
-  return { calls, raw };
+  return { calls, raw: withLive(raw) };
 }
 
 const writes = (calls) => calls.filter((c) => c.method && c.method !== 'GET');

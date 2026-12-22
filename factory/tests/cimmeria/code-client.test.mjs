@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { codeClient } from '../../cimmeria/code/client.mjs';
+import { withLive } from './live-vars.mjs';
 
 const SHA = 'a'.repeat(40);
 const BIND = { issue: 5, statusId: 900, branch: 'factory/12-1', pr: 7 };
@@ -25,7 +26,7 @@ function stubRaw() {
       return {};
     },
   };
-  return { calls, raw };
+  return { calls, raw: withLive(raw) };
 }
 
 const refused = (err) => err instanceof Error && err.message.startsWith('write refused:');

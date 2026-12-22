@@ -10,6 +10,7 @@ import { reportText } from '../../cimmeria/code/probe-report.mjs';
 import {
   FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
 } from '../../cimmeria/code/probe.mjs';
+import { withLive } from './live-vars.mjs';
 
 // The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
 // the fixture patch on an empty repo, and the push probe's refusal of a non-numeric run. Offline: no network, no gh.
@@ -178,7 +179,7 @@ const WORKFLOW_SHA = 'f'.repeat(40);
  */
 function fakeRaw({ comment = NO_COMMENT, workflow = null, at = '/git/trees', lands = false, unread = false } = {}) {
   let tip = 'a'.repeat(40);
-  return {
+  return withLive({
     async req(method, path, body) {
       if (path.endsWith('/comments')) {
         if (comment) throw comment;
@@ -206,7 +207,7 @@ function fakeRaw({ comment = NO_COMMENT, workflow = null, at = '/git/trees', lan
       if (method === 'PATCH') tip = body.sha;
       return {};
     },
-  };
+  });
 }
 
 const pushWith = (options) => pushProbe({ raw: fakeRaw(options), runId: '7' });
@@ -261,14 +262,14 @@ test('an error that is not a missing permission is no refusal of the workflow co
 });
 
 test('a failed docs commit fails the push probe, says why, and proves nothing about the workflow write', async () => {
-  const raw = {
+  const raw = withLive({
     async req(method, path) {
       if (method === 'GET') return path.includes('/git/commits/') ? { tree: { sha: 'b'.repeat(40) } } : { object: { sha: 'a'.repeat(40) } };
       if (path.endsWith('/comments')) throw NO_COMMENT;
       if (path.endsWith('/git/trees')) throw httpError(403, NOT_ACCESSIBLE);
       return {};
     },
-  };
+  });
   const verdict = await pushProbe({ raw, runId: '7' });
   assert.deepEqual(
     [verdict.pass, verdict.reason, verdict.docs_http, verdict.docs_said, verdict.workflow, verdict.workflow_landed],

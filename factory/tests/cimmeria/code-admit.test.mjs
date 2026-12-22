@@ -9,6 +9,7 @@ import { checkBrief } from '../../cimmeria/code/brief.mjs';
 import { formatStatus, parseStatus } from '../../cimmeria/code/status.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { authorCriteria } from '../../cimmeria/code/criteria.mjs';
+import { withLive } from './live-vars.mjs';
 import { approvedComments } from './plan-fixture.mjs';
 import { recordSha, stageComments } from '../../cimmeria/plan/record.mjs';
 
@@ -111,7 +112,7 @@ async function admit(patch = {}) {
   if (patch.paged?.[COMMENTS_PATH] && !patch.planless) paged[COMMENTS_PATH] = [...PLAN, ...patch.paged[COMMENTS_PATH]];
   const writes = patch.writes ?? [];
   const asked = [];
-  const raw = {
+  const raw = withLive({
     repo: REPO,
     req: async (method, path, body) => {
       if (method !== 'GET') {
@@ -132,7 +133,7 @@ async function admit(patch = {}) {
       if (patch.gql instanceof Error) throw patch.gql;
       return patch.gql ?? base.gql;
     },
-  };
+  });
   const result = await admitCode({
     gh: codeClient(raw, 'admit', { issue: 5 }),
     raw,
