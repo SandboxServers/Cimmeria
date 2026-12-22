@@ -7,7 +7,7 @@
 - **Packets:** [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave4.md](work-packets-wave4.md) (current: wave 4 and the close-out), and the merged [work-packets-wave3.md](work-packets-wave3.md) and [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** waves 1 (#2400), 2 (#2412) and 3 (#2417) are merged. Wave 4 (docs, plus the IT-24 fix) is sliced; every packet but IT-18b is Ready. `factory-rollup.yml` is active on `main` with no runs yet (checked 2026-12-22T01:46Z), and `FACTORY_ROLLUP` is unset, so its first run is a dry run. W5-04 belongs to the factory-wiring session and has not merged: `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so IT-14a and IT-14b are BlockedDependency and no lab gate exists. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
+**Status (2026-12-21):** campaign closed. Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) are merged. The campaign review (three passes, ship at pass 3) and its fixes ship in the IT-21 PR, which is the last. IT-14a and IT-14b are BlockedDependency: W5-04 has not merged, `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so no lab gate exists, and IT-14b needs amending before dispatch (`lab` and `partOf` can come from hidden text, the IT-13b ruling). `factory-rollup.yml` is active on `main` with no job ever run (its two runs, from issue comments at 2026-12-22T02:10Z and 02:19Z, were both skipped); its sub-issue and parent routes have never run live; `FACTORY_ROLLUP` is unset, so its first run is a dry run. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live. Still open: IT-14a, IT-14b, D-IT21, FU-1, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6 and IT-U7 (UAT in [unified-uat.md](../../guides/unified-uat.md#event-factory-live-run-owed)); owner UAT U1-U3 owed.
 
 ## Findings
 
@@ -63,18 +63,18 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 
 - W5-04 ships as its own PR first, and adds `factory/cimmeria/admin.mjs` (`adminOk`), which IT-14a reuses, so the admin check exists once.
 - Re-sliced for the 40k cap: IT-10 into IT-10a (runner) and IT-10b (workflow); IT-13 into IT-13a (facts) and IT-13b (overlay); IT-14 into IT-14a (gate module) and IT-14b (admission and label wiring).
-- The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live; the first dry run proves them (UAT U2).
+- The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live. A dispatched dry run on a wave (UAT IT-U2) proves only the sub-issue route; the run from a closed sub-issue with no `Part of` section (UAT IT-U4) proves the parent route.
 - IT-15 review D1: the REST issue object has no `reopened_at`, so IT-16 reads each child's `/events` when the verdict is `ship` and takes the latest `reopened`. A failed read writes nothing. `verdictOf` keeps its arguments, voids `ship` on an unknown time, and returns the winning comment's `url` for the closing text. `lastReopenedAt` and `closingText` join IT-15, which keeps IT-16 at one packet.
 - IT-15 review O1: IT-23 replaces the slow `HEADING` regex in the merged `sections.mjs` with one shared `headingText`, used by `rollup.mjs` too. It merges after IT-15 and before IT-16.
 - Wave 3 shipped without IT-14a and IT-14b. They ship as a follow-up integration PR from `origin/main` once W5-04 has merged. Until then no lab gate exists and nothing adds `needs-lab-slot`, so the PR body, the wave-4 docs and UAT U3 must not claim one.
 
-**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling), still true at 088a6c7d5; it is now packet IT-24.
+**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling), still true at 088a6c7d5; it was packet IT-24, merged in #2419.
 
 **Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (only after the IT-14a/IT-14b follow-up PR; wave 3 ships no lab gate).
 
 ## Packets
 
-Waves 1 (#2400), 2 (#2412) and 3 (#2417) each merged as one integration PR. Wave 4 ships as one integration PR, `factory-issue-templates/wave4`, merge order IT-24, IT-18a, IT-18b, IT-19a, IT-19b, IT-20. The campaign review loop follows, and its fixes ship as one PR. IT-21 ships last, as its own PR. W5-04 ships alone, from the factory-wiring session; IT-14a and IT-14b follow it as one PR. A server-authority-enforcer pass runs beside the review of IT-24, IT-20, IT-14a and IT-14b.
+Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) each merged as one integration PR. Wave 4 merge order was IT-24, IT-18a, IT-18b, IT-19a, IT-19b, IT-20. The campaign review fixes and IT-21 ship as one PR, last. W5-04 ships alone, from the factory-wiring session; IT-14a and IT-14b follow it as one PR. A server-authority-enforcer pass runs beside the review of IT-24, IT-20, IT-14a and IT-14b.
 
 | Packet | Wave | Size (tokens) | Depends | Status |
 |---|---|---|---|---|
@@ -97,15 +97,15 @@ Waves 1 (#2400), 2 (#2412) and 3 (#2417) each merged as one integration PR. Wave
 | IT-13a form facts | 3 | ~30k | W2 | Done |
 | IT-13b form overlay | 3 | ~35k | IT-13a | Done |
 | IT-14a lab gate module | follow-up PR | ~35k | W3, W5-04 | BlockedDependency (W5-04) |
-| IT-14b lab wiring + needs-lab-slot | follow-up PR | ~35k | IT-14a | BlockedDependency (W5-04) |
+| IT-14b lab wiring + needs-lab-slot | follow-up PR | ~35k | IT-14a | BlockedDependency (W5-04); amend first: `lab` and `partOf` can come from hidden text |
 | IT-15 rollup logic | 3 | ~40k | W2 | Done |
 | IT-23 one linear heading reader | 3 | ~15k | IT-15 | Done |
 | IT-16 rollup runner | 3 | ~40k | IT-15, IT-23 | Done |
 | IT-17 rollup workflow | 3 | ~30k | IT-16 | Done |
-| IT-24 notice honours a policy pause (was FU-2) | 4 | ~12k | - | Ready |
-| IT-18a issue-forms architecture doc | 4 | ~30k | - | Ready |
-| IT-18b factory.md update | 4 | ~30k | IT-24, IT-18a | BlockedDependency |
-| IT-19a issue tracker + label docs | 4 | ~25k | - | Ready |
-| IT-19b doc-update map + contributor docs | 4 | ~20k | - | Ready |
-| IT-20 skill + ops | 4 | ~30k | - | Ready |
-| IT-21 close-out | own PR | ~25k | W4, the campaign review loop | BlockedDependency |
+| IT-24 notice honours a policy pause (was FU-2) | 4 | ~12k | - | Done |
+| IT-18a issue-forms architecture doc | 4 | ~30k | - | Done |
+| IT-18b factory.md update | 4 | ~30k | IT-24, IT-18a | Done |
+| IT-19a issue tracker + label docs | 4 | ~25k | - | Done |
+| IT-19b doc-update map + contributor docs | 4 | ~20k | - | Done |
+| IT-20 skill + ops | 4 | ~30k | - | Done |
+| IT-21 close-out | own PR | ~25k | W4, the campaign review loop | Done |

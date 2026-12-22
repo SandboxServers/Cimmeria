@@ -1286,6 +1286,7 @@ PR 2 of the NPC combat campaigns ([V1.1](../analysis/npc-combat-v1-1/README.md) 
 **Things only a human can check:** every sound row, on-screen sync and hitch feel (D-NY8, NY-52); the D-NX7 beats (NCV-U3).
 
 Source: [V1.1 ledger](../analysis/npc-combat-v1-1/README.md), [V1.2 ledger](../analysis/npc-combat-v1-2/README.md), [V2 ledger](../analysis/npc-combat-v2/README.md).
+
 ## Minigames
 
 The minigames campaign ([ledger](../analysis/minigames/README.md)) ported CrystalGame, Alignment, GoauldCrystals and ConverseBasicHumanoid to server-validated games beside Livewire, and added six reusable terminals to the Debug Area. Design: [minigame-system.md](../gameplay/minigame-system.md). The terminals: [debug-area.md](../content/debug-area.md#minigame-terminals).
@@ -1878,6 +1879,17 @@ The factory-replacement campaign ([ledger](../analysis/factory-replacement/READM
 | FA-U3 | Set `FACTORY_PAUSED`, then redeliver an event | 0 wakes and 0 writes; unpause and redeliver wakes once | NOT RUN. Pause is tested against the fake only |
 | FA-U4 | In live mode, triage one opted-in issue and count API requests | At most 15 reads plus writes for a fresh triage (D-FR29); the labels converge and the completion marker is last | NOT RUN. The offline count is 12 reads and 3 writes at the budget with no headroom |
 | FA-U5 | Interrupt a live publication after the labels, then redeliver | Recovery publishes the preserved result with 0 model calls; the claim ends Completed | NOT RUN. Tested with the five fake-server injections only |
+
+**Issue forms** ([ledger](../analysis/factory-issue-templates/README.md)). Owner-run, on a test issue.
+
+| # | Do | Expect | Notes / known issues |
+|---|---|---|---|
+| IT-U1 | On a test packet with an empty required field, have an approver add `factory:opt-in`. Then edit the issue so one gap remains and re-apply the label | One needs-info comment that names the field. After the re-apply, the same comment is edited, not a second one | NOT RUN |
+| IT-U2 | Run `factory rollup` by `workflow_dispatch` on a test wave with `FACTORY_ROLLUP` unset | A dry run that lists the wave's children and writes nothing | NOT RUN |
+| IT-U4 | With `FACTORY_ROLLUP` unset, `FACTORY_MODE=triage` and `FACTORY_PAUSED=0`, add a test issue with no `Part of` section to a test wave as a sub-issue, then close it | A `factory rollup` run whose log names the wave with the child as `done`, and only `dry run:` writes. `#<child> has no parent` means the native parent route does not work | NOT RUN |
+| IT-U5 | With `FACTORY_ROLLUP=1`, on a test wave with one sub-issue whose `Packets` section holds the line `- [ ] #<child>`, close the child as completed and post `wave-review: ship` as an approver. Then reopen the child | One progress comment, a ticked box and the wave closed. After the reopen, the wave is reopened | BLOCKED on D-IT21. NOT RUN |
+| IT-U6 | Opt in a bug report that fills only `What happened`, with `FACTORY_TRIAGE_LABELS=1` | `needs-spec` is among the labels triage adds | NOT RUN |
+| IT-U7 | Open New issue in the browser | All eight forms. File one Bug and one Packet and expect the issue types `Bug` and `Packet` | NOT RUN |
 
 ## Recording results
 

@@ -1,6 +1,6 @@
 // Factory issue templates (campaign factory-issue-templates, IT-03): issue-form validator and refusal gate (contract C3).
 // Builds on the section parser (sections.mjs, C1) and the map (issue-forms.json, C2). The only I/O is the map read in
-// loadMap and the one GET in checkDecision, made through the caller's `gh`. Nothing calls this module before wave 2.
+// loadMap and the one GET in checkDecision, made through the caller's `gh`.
 import { readFileSync } from 'node:fs';
 import { isEmpty, normHeading, parseChecks, parseRefs, parseSections, sectionValue, singleRef } from './sections.mjs';
 
@@ -231,6 +231,8 @@ function checkValue(field, text, raw, { map, opts }) {
 }
 
 function checkDropdown(field, text, map) {
+  // GitHub rejects a dropdown option spelled "None", so the web option is "No lab". The stored value stays `none`.
+  if (field.key === 'lab' && ['none', 'no lab'].includes(text.toLowerCase())) return pass('none');
   const options = fieldOptions(field, map);
   const parts = field.multiple ? splitList(text, options) : [text];
   const picked = parts.map((part) => matchOption(part, options));

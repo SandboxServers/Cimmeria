@@ -1,0 +1,141 @@
+# The factory code lane
+
+> **Type:** Explanation (with reference tables) · **Audience:** contributors who have never seen the factory, approvers, and whoever reviews or operates the lane · **Updated:** 2026-12-21
+> **Companions:** [factory.md](factory.md) (the factory as a whole), [factory/README.md](../../factory/README.md), [factory-issue-forms.md](factory-issue-forms.md), [the R4 ledger](../analysis/factory-r4/README.md), [threat model](../analysis/factory-r4/worknotes/threat-model.md), [UAT and rollback](../analysis/factory-r4/worknotes/uat.md)
+
+## What it does
+
+The code lane lets you hand an issue to the factory and get a pull request back. You label the issue, a model writes the change on GitHub Actions, a second model reviews it, CI checks it, and a person reads it and queues it. The factory never merges, queues or approves.
+
+It is **off**, and **nothing described here has run on GitHub**. The code is tested only offline, with a fake GitHub and no model. Two keys keep it off: `enabled: false` in [lane.json](../../factory/cimmeria/code/lane.json), and the repository variable `FACTORY_CODE`, which must be `on`. It also needs `FACTORY_MODE=triage` and a factory that is not paused. Turning it on is the owner's decision, after the probes in [UAT phase A](../analysis/factory-r4/worknotes/uat.md#phase-a-probes).
+
+One thing to fix before any probe or enable: `factory-code-probe.yml` still locks down the runner's own checkout and hands it to the unprivileged user. The build workflows work on a copy instead. Reviews flagged the probe for the same change.
+
+## How to use it
+
+1. **Write the issue with a work form.** Use the **Packet** or **Bug report** form and fill in every required section. The issue text is the specification.
+2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
+3. **Start a build.** An approver adds `factory:build`. Don't edit the title or body after that, or the run stops.
+4. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
+   - "writing the change (round N of 3)"
+   - "the pull request is ready for a person to review"
+   - "stopped", with one of the reasons below
+5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, the checks the coder ran, what is not done, decisions needed and sensitive files, and says "Refs" instead of "Closes" when criteria remain. The round comment gives the review verdict, the findings and the CI result. A person queues the pull request.
+
+**To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request, brings in the current `main`, and reads approvers' comments since the last build (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
+
+**To stop a build,** see [Turning it off](#turning-it-off). Removing the label does not stop a run that has started.
+
+## How a run works
+
+```mermaid
+flowchart LR
+  L["Approver adds factory:build"] --> A["admit<br/>first App"]
+  A --> C["code<br/>model token only"]
+  C --> P["push<br/>second App only"]
+  P --> PR["pr<br/>first App"]
+  PR --> R["review<br/>model token only"]
+  PR --> CI["wait for CI<br/>read only"]
+  R --> O["outcome<br/>first App"]
+  CI --> O
+  O -->|"changes needed, at most twice"| C
+  O -->|"review passed and CI green"| H["Person reviews and queues"]
+```
+
+| Job | Environment | Credential it holds | Runs changed code? |
+|---|---|---|---|
+| `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents) | no |
+| `code` | `factory-inference` | model token | **yes**, as an unprivileged user |
+| `push` | `factory-push` | workflow token read only, then the second App: contents write | no |
+| `pr` | `factory-app` | first App: issues write, pull requests write | no |
+| `review` | `factory-inference` | model token | it can, as an unprivileged user |
+| `ci-wait` | none | the workflow token, read only | no |
+| `outcome` and the two stop notes | `factory-app` | first App: issues write | no |
+
+Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/workflows/factory-code.yml) calls [factory-code-round.yml](../../.github/workflows/factory-code-round.yml) up to three times. Round 0 builds; rounds 1 and 2 fix, and each starts only when the one before it ended in `changes`.
+
+Details worth knowing:
+
+- **Admission is one shared queue** (`factory-code-admit`, nothing cancelled), so two labels can't both pass the "is anything else running?" check. One gap remains: a live build whose issue was closed, or lost its label, is not counted.
+- **The model never works in the runner's checkout.** `code` and `review` copy it to a work folder and lock the unprivileged user into that copy; `code` then collects the change as that user. This has not been tried on a hosted runner, including whether the disk holds the copy.
+- **The push job rebuilds the change** from the patch, gates it, and creates it through the GitHub API. It never forces and never targets `main`.
+- **CI is the proof.** The `pr` job adds `full-ci`, then closes and reopens the pull request once so CI sees the label. A change under `crates/` or `db/`, or to the root Cargo files, is green only if the full build job passed.
+- **A dead run** can't clean up after itself. [factory-code-sweep.yml](../../.github/workflows/factory-code-sweep.yml) marks its status comment as stopped, every 30 minutes, only while `FACTORY_CODE` is `on` and only on open issues that still have the label.
+- **The coder's repo rules** come from [coding.md](../../plugins/cimmeria-factory/rules/coding.md). Hosted runs have no MCP servers, lab or game client, and six crates don't build on Linux (`cimmeria-app`, `content-editor`, `scene-editor`, `client-telemetry`, `client-patches`, `lab`).
+
+## Protected paths
+
+The push job refuses a change that touches a protected path, before it writes anything. Both the owner's list and the five extra groups (other agent setups, written agent rules, tools CI runs with a secret, files that decide what CI checks, and paths existing repo rules keep out) are refused. The patterns live in [protected.json](../../factory/cimmeria/code/protected.json); that file is the list. The ledger explains [why each group is there](../analysis/factory-r4/README.md#protected-paths).
+
+`protected.json` also names "sensitive" paths. Those are allowed, and the pull request body lists them so you read them closely.
+
+The gate also refuses symlinks, submodules, new executable files, mode changes, binary files and disallowed path names. Note what this means for docs: `docs/agents/` and `TESTING.md` are protected, so a change that must update them needs a person.
+
+## Stop codes
+
+Each stop code has one sentence, below. A build refused before it starts gets a new plain comment with that sentence. A build that stops after it started changes its status comment to "stopped" with the sentence; a stop in the `code` or `push` job also posts a second comment with the code and details, and a stop decided at the end of a round is also in that round's comment on the pull request. Five codes are silent: nothing is posted on the issue, and the job log may not name the code. They are `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. All codes live in [lane.mjs](../../factory/cimmeria/code/lane.mjs), and a test fails if this table misses a code that is not silent, or words it differently.
+
+| Code | Sentence |
+|---|---|
+| `LANE_DISABLED` | The code lane is switched off, so this run did nothing. No action is needed. |
+| `LANE_OFF` | The code lane is not turned on for this factory mode, so this run did nothing. Ask a maintainer to turn it on, then add the label again. |
+| `PAUSED` | The factory is paused, so this run did nothing. Wait until it is resumed, then add the label again. |
+| `RERUN` | This run is a re-run of an earlier attempt, so it did nothing. Add the label again to start a new build. |
+| `NOT_APPROVED` | The label was not added by an approver, so this run did nothing. Ask an approver to add the label. |
+| `NOT_OPTED_IN` | This issue is not opted in to automated builds. Opt it in, then add the label again. |
+| `ISSUE_CLOSED` | The issue is closed, so no build was started. Reopen the issue, then add the label again. |
+| `FORM_INCOMPLETE` | The issue does not use a complete packet or bug form, so no build was started. Use one of those two forms and fill in every required section, then add the label again. |
+| `EDITED_AFTER_LABEL` | The issue changed after the label was added. Read it again, then remove and re-add `factory:build`. |
+| `ALREADY_RUNNING` | A build for this issue is already running. Wait for it to finish, then add the label again. |
+| `RUN_UNREADABLE` | The saved state of an earlier build could not be read, so this build stopped. Remove and re-add `factory:build` to start again. |
+| `BUSY` | Another build is using the code lane, so this one did not start. Wait for it to finish, then add the label again. |
+| `MODEL_FAILED` | A model run did not finish, so the build stopped. Add the label again to retry. |
+| `MODEL_BLOCKED` | The coding model could not make the change, so the build stopped. Make the issue clearer or smaller, then add the label again. |
+| `BAD_RESULT` | A model run returned a result the factory could not read, so the build stopped. Add the label again to retry. |
+| `BAD_HANDOFF` | A build step handed over data the next step could not read, so the build stopped. Add the label again to retry. |
+| `PROTECTED_PATH` | The change touches a protected path, so nothing was pushed. Narrow the issue so it does not need protected files, then add the label again. |
+| `BAD_PATH` | The change uses a file path the factory does not allow, so nothing was pushed. Rename the path in the issue, then add the label again. |
+| `FILE_MODE` | The change adds a symlink, a submodule or an executable file, or changes the type or mode of a file, which the factory does not allow, so nothing was pushed. Leave those changes out of the issue, then add the label again. |
+| `BINARY_FILE` | The change adds or edits a binary file, which the factory does not allow, so nothing was pushed. Leave binary files out of the issue, then add the label again. |
+| `TOO_LARGE` | The change is larger than the factory limit, so nothing was pushed. Split the issue into smaller parts, then add the label again. |
+| `EMPTY_CHANGE` | The coding model made no change, so there was nothing to push. Make the request more specific, then add the label again. |
+| `PATCH_FAILED` | The change could not be applied to the branch, so nothing was pushed. Add the label again to rebuild from the current code. |
+| `TREE_MISMATCH` | The tree GitHub built did not match the one the factory checked, so nothing was pushed. Add the label again to rebuild. |
+| `BRANCH_MOVED` | The factory branch or pull request for this issue is not what the build expected, so nothing was pushed. Close any extra factory pull request for this issue, then add the label again. |
+| `ISSUE_CHANGED` | The issue changed while the build ran, so nothing was pushed. Read it again, then remove and re-add `factory:build`. |
+| `CI_TIMEOUT` | The checks did not finish within the wait limit. Look at the checks on the pull request, then add the label again if needed. |
+| `CI_NOT_FULL` | The checks ran but not the full set, so the result is not trusted. Re-run the checks on the pull request, then add the label again if needed. |
+| `ROUNDS_EXHAUSTED` | The build used all its fix rounds and the review or the checks still do not pass. Read the review and check notes, then finish the change by hand. |
+| `RUN_DIED` | The build stopped unexpectedly before it finished. Add the label again to start a new build. |
+
+## Limits
+
+These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing one is a reviewed diff.
+
+| Limit | Value |
+|---|---|
+| Builds at a time | 1 |
+| Fix rounds after the first build | 2 |
+| Files changed | 10 |
+| Lines changed (added plus deleted) | 300 |
+| Patch size | 20 MiB |
+| Wait for CI | 60 minutes |
+| Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |
+| Reviewer | `change-reviewer`, Sonnet, medium effort, 120 turns |
+| Accepted forms | `packet`, `bug` |
+
+The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
+
+## Turning it off
+
+Fastest first:
+
+1. Set the repository variable `FACTORY_CODE` to `off`. No new run starts, and running jobs stop at their next check. A coder that is already running carries on, but nothing is pushed. Triage keeps working.
+2. Cancel the run in GitHub.
+3. Comment `/factory pause`. This stops builds and triage.
+4. Close the pull request and delete its `factory/` branch.
+5. Correct the status comment by hand if it still says "writing the change". The sweep does not run while the lane is off.
+6. Suspend the push App's installation.
+7. Revert the pull request that turned the lane on.
+
+A change that already merged is reverted like any other, with a revert pull request through the queue. To start again, fix the cause, rerun the phase A probe that covers it, then set `FACTORY_CODE` to `on`. The full procedure is in [UAT § Rollback](../analysis/factory-r4/worknotes/uat.md#rollback).

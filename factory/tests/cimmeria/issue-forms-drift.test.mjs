@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fieldOptions, loadMap } from '../../cimmeria/form-check.mjs';
+import { fieldOptions, loadMap, validateForm } from '../../cimmeria/form-check.mjs';
+import { parseSections } from '../../cimmeria/sections.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const TEMPLATE_DIR = join(ROOT, '.github', 'ISSUE_TEMPLATE');
@@ -83,6 +84,23 @@ test('fields: ids, types, labels, required, multiple, default and options match 
         assert.deepEqual(element.options, fieldOptions(field, map), `${where}: options`);
       }
     });
+  }
+});
+
+test('options: no dropdown offers a word GitHub reserves', () => {
+  for (const [id, form] of forms) {
+    for (const field of form.fields.filter((f) => f.type === 'dropdown')) {
+      for (const option of fieldOptions(field, map)) {
+        assert.ok(!['none', 'n/a'].includes(option.toLowerCase()), `${id}.${field.key}: ${option}`);
+      }
+    }
+  }
+});
+
+test('lab: the web option and the old word both store none', () => {
+  for (const word of ['No lab', 'none']) {
+    const parsed = parseSections(`### What happened\n\nThe door does not open for anyone.\n\n### Lab usage\n\n${word}\n`);
+    assert.equal(validateForm('bug', parsed, map).fields.lab, 'none', word);
   }
 });
 
