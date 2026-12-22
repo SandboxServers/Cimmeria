@@ -8,6 +8,7 @@ import { LANE, STOPS, stopText } from '../../cimmeria/code/lane.mjs';
 import { checkBrief } from '../../cimmeria/code/brief.mjs';
 import { formatStatus, parseStatus } from '../../cimmeria/code/status.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { authorCriteria } from '../../cimmeria/code/criteria.mjs';
 import { approvedComments } from './plan-fixture.mjs';
 
 const REPO = 'fixture/cimmeria';
@@ -520,4 +521,19 @@ test('an approver comment written after the plan is in brief.comments', async ()
   const { result } = await admit({ paged: { '/repos/{repo}/issues/5/comments': [...PLAN, note] } });
   assert.equal(result.state, 'start');
   assert.ok(result.brief.comments.some((c) => c.body === 'Approved, go.'));
+});
+
+test('the author rows of brief.criteria are the issue text, unchanged by the plan comments', async () => {
+  const body = packetBody().replace('### Acceptance criteria\n\nTests pass.', '### Acceptance criteria\n\n- Pin actions/checkout@v4.\n- Keep <!-- x --> as text.\n- The note says fixes #12.');
+  const criteria = [
+    ...authorCriteria(body).map((c) => ({ ...c, check: 'Run them' })),
+    { id: 'AC4', text: 'The plan is read back.', origin: 'added', check: 'Run the admit test' },
+  ];
+  const comments = approvedComments({ issue: 5, title: ISSUE.title, body, botLogin: 'factory-bot', criteria });
+  const { result } = await admit({
+    req: { '/repos/{repo}/issues/5': { ...ISSUE, body } }, planless: true, paged: { [COMMENTS_PATH]: comments },
+  });
+  assert.equal(result.state, 'start');
+  assert.equal(authorCriteria(body).length, 3);
+  assert.deepEqual(result.brief.criteria.filter((c) => c.origin === 'author'), authorCriteria(body));
 });
