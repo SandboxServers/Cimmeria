@@ -10,7 +10,7 @@ The donor is pinned. `factory/upstream/manifest.json` records the donor commit `
 
 The factory is merged. The R1.5 live run on 2026-12-20 exercised it with the fake model, and the R2 UAT on 2026-12-21 ran live Haiku triage with zero writes (see [Workflows](#workflows)). Nothing in the repository sets its mode. Activation is owner-only (see [Activation](#activation)).
 
-A second path, the code lane, can turn a labelled issue into a reviewed pull request. It has its own two keys, is switched off and has never run; see [factory-code-lane.md](factory-code-lane.md). Before it, the planning lane posts research, acceptance criteria and a plan for a person to approve. It has its own switch, is off too and has never run; see [factory-plan-lane.md](factory-plan-lane.md).
+A second path, the code lane, can turn a labelled issue into a reviewed pull request. It has two keys: its switch in `lane.json` is on, and it stays off until `FACTORY_CODE` is `on`. It has built no issue; see [factory-code-lane.md](factory-code-lane.md). Before it, the planning lane posts research, acceptance criteria and a plan for a person to approve. It has its own switch, also on, needs the same `FACTORY_CODE`, and has planned no issue; see [factory-plan-lane.md](factory-plan-lane.md).
 
 ## Modes and the default
 

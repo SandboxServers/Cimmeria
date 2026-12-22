@@ -7,7 +7,7 @@
 
 Before the factory writes any code, you read what it is going to do. You label an issue, three models research it, write its acceptance criteria and plan the change, and each posts its result as a comment. If the plan is right, you add `factory:build` and the [code lane](factory-code-lane.md) builds that plan. If it is wrong, you fix the issue and plan again, before any code exists.
 
-The planning lane is **off until the owner sets the repository variable `FACTORY_CODE` to `on`**, and **nothing described here has run on GitHub**. It is tested only offline, with a fake GitHub and no model. It needs `plan.enabled: true` in [lane.json](../../factory/cimmeria/code/lane.json) (it is `true` since R4-21), the repository variable `FACTORY_CODE` set to `on`, `FACTORY_MODE=triage`, and a factory that is not paused. The planning switch is separate from the code lane's `enabled`, so planning can be tried before coding is.
+The planning lane is **off until the owner sets the repository variable `FACTORY_CODE` to `on`**, and **it has planned no issue**. It is tested offline, with a fake GitHub and no model, and its [`plan` probe](../analysis/factory-r4/worknotes/r4-20-probes.md) passed on GitHub on 2026-12-22. It needs `plan.enabled: true` in [lane.json](../../factory/cimmeria/code/lane.json) (it is `true` since R4-21), the repository variable `FACTORY_CODE` set to `on`, `FACTORY_MODE=triage`, and a factory that is not paused. The planning switch is separate from the code lane's `enabled`, so planning can be tried before coding is.
 
 ## How to use it
 
@@ -90,4 +90,4 @@ A run that dies without writing its stop keeps a "working on" comment until the 
 - **It is read only.** The planning models can read and search the repository, and nothing else. They run no code and no tests.
 - **It does not split an issue.** When the plan is too big, you split it.
 - **It is not proof that the plan is right.** The checks confirm that named files exist, that every criterion is in a part and that no protected file is named. They cannot tell whether the approach works. Read it.
-- **It is not proven live.** No planning run has happened on GitHub, so model quality, run times and cost are unknown.
+- **It is not proven on a real issue.** Only the `plan` probe has run on GitHub, on a fixture issue ([results](../analysis/factory-r4/worknotes/r4-20-probes.md)), so model quality, run times and cost on real issues are unknown.

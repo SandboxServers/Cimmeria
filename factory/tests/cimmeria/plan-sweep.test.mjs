@@ -10,7 +10,7 @@ import { planStopText } from '../../cimmeria/plan/stops.mjs';
 
 const BOT = 'factory-bot';
 const POLICY = { botLogin: BOT };
-// lane.json ships with planning off; these tests turn planning on in memory only.
+// These tests set planning on in memory, whatever lane.json says.
 const LIVE = { ...LANE, plan: { ...LANE.plan, enabled: true } };
 
 const planMarker = (issue, run, state, stage = 'plan') =>

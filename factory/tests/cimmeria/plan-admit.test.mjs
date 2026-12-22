@@ -19,7 +19,7 @@ const ENV = {
 };
 const POLICY = loadPolicy(ENV, { optInLabel: 'factory:opt-in', approverRoles: ['admin'] });
 const NO_BOT = loadPolicy({ ...ENV, FACTORY_BOT_LOGIN: '' }, { optInLabel: 'factory:opt-in', approverRoles: ['admin'] });
-// The committed lane has planning switched off; this copy switches it on for the plan section only.
+// This copy switches planning on for the plan section, whatever lane.json says.
 const LANE_ON = { ...LANE, plan: { ...LANE.plan, enabled: true } };
 
 // The packet labels with a valid value each (the same shape the admit tests use).

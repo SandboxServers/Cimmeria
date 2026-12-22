@@ -25,7 +25,7 @@ const CRITERIA = [
 const ENV = {
   GITHUB_RUN_ID: String(RUN), GITHUB_RUN_ATTEMPT: '1', FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0',
 };
-// lane.json ships with planning off; these tests turn it on in memory only.
+// These tests set planning on in memory, whatever lane.json says.
 const LIVE = { ...LANE, plan: { ...LANE.plan, enabled: true } };
 const DONE = { state: 'done', code: null, detail: null };
 const READS = { research: ['intake'], refine: ['intake', 'research'], plan: ['intake', 'research', 'refine'] };

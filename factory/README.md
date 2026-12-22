@@ -32,9 +32,9 @@ recorded in `upstream/manifest.json`.
 ## Code lane
 
 `cimmeria/code/` and the `factory-code*.yml` workflows turn a labelled issue
-into a reviewed pull request. It is switched off (`enabled` is false in
-`cimmeria/code/lane.json`, and `FACTORY_CODE` must be `on`) and it has never
-run. How to use it, its stop codes and how to turn it off are in
+into a reviewed pull request. Its switches in `cimmeria/code/lane.json` are on. It stays off until the
+repository variable `FACTORY_CODE` is `on`, and it has worked on no issue.
+How to use it, its stop codes and how to turn it off are in
 [factory-code-lane.md](../docs/architecture/factory-code-lane.md).
 
 ## Finalize
