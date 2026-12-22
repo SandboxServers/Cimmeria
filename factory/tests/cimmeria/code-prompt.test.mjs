@@ -163,3 +163,38 @@ test('every owner and extra pattern in protected.json matches a path coding.md n
     assert.ok(paths.some((path) => re.test(path)), `coding.md names no path that matches ${pattern}`);
   }
 });
+
+test('both prompts name the fence after the rules and before the first block', () => {
+  const brief = makeBrief(INPUT);
+  const impl = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  const rev = reviewerPrompt({ brief, patch: 'diff', result: RESULT, rules: RULES, nonce: NONCE });
+  for (const prompt of [impl, rev]) {
+    const at = prompt.indexOf(`ends only at the line "DATA ${NONCE}>>>"`);
+    assert.ok(at >= RULES.length && at < prompt.indexOf(`<<<DATA ${NONCE} title\n`));
+  }
+});
+
+test('the limits and the conflicted paths come before the first block, one quoted line a path', () => {
+  const brief = makeBrief(INPUT);
+  const conflicts = ['a.rs', 'b\nc.rs'];
+  const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, conflicts, nonce: NONCE });
+  const limits = prompt.indexOf('at most 10 files and 300 changed lines');
+  const paths = prompt.indexOf('- "a.rs"\n- "b\\nc.rs"');
+  assert.ok(limits > 0 && limits < paths);
+  assert.ok(paths < prompt.indexOf(`<<<DATA ${NONCE} title\n`));
+  assert.throws(() => implementerPrompt({
+    brief, rules: RULES, caps: CAPS, conflicts: [`x-${NONCE}`], nonce: NONCE,
+  }), /nonce/);
+});
+
+test('the reviewer gets the coder result in blocks, and a long body is cut to 100,000', () => {
+  const brief = makeBrief({ ...INPUT, body: 'b'.repeat(100001) });
+  const result = { ...RESULT, remaining_criteria: ['one', 'two'] };
+  const prompt = reviewerPrompt({ brief, patch: 'p', result, rules: RULES, nonce: NONCE });
+  assert.equal(blockText(prompt, NONCE, 'title'), TITLE);
+  assert.equal(blockText(prompt, NONCE, 'coder-title'), TITLE);
+  assert.equal(blockText(prompt, NONCE, 'coder-body'), 'Done.');
+  assert.equal(blockText(prompt, NONCE, 'coder-tests'), 'npm run test:factory');
+  assert.equal(blockText(prompt, NONCE, 'coder-remaining'), 'one\ntwo');
+  assert.equal(blockText(prompt, NONCE, 'body'), `${'b'.repeat(100000)}\n[the text was cut to 100000 characters]`);
+});
