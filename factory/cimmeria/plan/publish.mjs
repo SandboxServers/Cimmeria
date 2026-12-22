@@ -159,6 +159,17 @@ export async function publishStage({ gh, stage, records, output, run, statusId, 
   return { verdict, code };
 }
 
+/**
+ * recordsForPublish: the records the CLI publishes with. When a later record cannot be read, only the intake comes back,
+ * so publishStage stops as BAD_HANDOFF on the issue. An unreadable intake throws.
+ */
+export function recordsForPublish(folder, stage) {
+  const read = readRecords(folder, stage);
+  const { records } = read.records ? read : readRecords(folder, 'research');
+  if (!records) throw new TypeError(read.handoffError);
+  return records;
+}
+
 /** The optional file, or null when it is missing or not JSON. */
 const optionalJson = (path) => {
   try {
@@ -177,10 +188,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     const env = process.env;
     const policy = loadPolicy(env);
-    const read = readRecords(a.records, stage);
-    // A later record that cannot be read still stops on the issue: with only the intake, publishStage reports BAD_HANDOFF.
-    const { records } = read.records ? read : readRecords(a.records, 'research');
-    if (!records) throw new TypeError(read.handoffError);
+    const records = recordsForPublish(a.records, stage);
     const raw = rawClient();
     const gh = codeClient(raw, 'plan', { issue: records.intake.issue });
     const status = latestPlanStatus(await gh.paged(`/repos/{repo}/issues/${records.intake.issue}/comments`), policy.botLogin);
