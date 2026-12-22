@@ -1,0 +1,197 @@
+{
+  "enums": {},
+  "functions": {
+    "change_stat": {
+      "ensures": [
+        "s.min == old(s.min) && s.max == old(s.max)",
+        "delta >= 0 ==> s.cur >= old(s.cur)",
+        "delta <= 0 ==> s.cur <= old(s.cur)",
+        "s.cur == old(s.cur) ==> result == 0"
+      ],
+      "hash": "ceb555f446ac7a9ea080136a5147db3508fb450052753e7f253db41eeaad909c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "s",
+            "type": "StatBounds"
+          },
+          {
+            "mode": "value",
+            "name": "delta",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "normalize_bounds": {
+      "ensures": [
+        "result.min <= result.cur && result.cur <= result.max",
+        "raw_min <= raw_max ==> result.min == raw_min && result.max == raw_max",
+        "raw_min > raw_max ==> result.min == raw_max && result.cur == raw_max && result.max == raw_max",
+        "raw_min <= raw_cur && raw_cur <= raw_max ==> result.cur == raw_cur"
+      ],
+      "hash": "f3478a3f3545d6878556a0e54902fe78371c0cc1d60910c506473abc56f10b8a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "raw_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "raw_cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "raw_max",
+            "type": "i32"
+          }
+        ],
+        "returns": "StatBounds"
+      }
+    },
+    "scale_stat_max": {
+      "ensures": [
+        "result >= 0",
+        "level <= 1 && base >= 0 ==> result == base",
+        "level <= 1 && base < 0 ==> result == 0",
+        "base >= 0 && per_level >= 0 ==> result >= base"
+      ],
+      "hash": "12aabcef0600ad6434624492ff68d5ac84d1b85cea8dca59d9c0d2cfd2db0bfa",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "base",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "per_level",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "set_current": {
+      "ensures": [
+        "s.min == old(s.min) && s.max == old(s.max)",
+        "result == s.cur",
+        "value < s.min ==> s.cur == s.min",
+        "value > s.max ==> s.cur == s.max",
+        "value >= s.min && value <= s.max ==> s.cur == value"
+      ],
+      "hash": "a1981d5f565d3d43579385209112d015dee75bc6d66da7eb8fbb349f9a5a5af7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "s",
+            "type": "StatBounds"
+          },
+          {
+            "mode": "value",
+            "name": "value",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "set_max": {
+      "ensures": [
+        "s.max == new_max",
+        "old(s.min) > new_max ==> s.min == new_max",
+        "old(s.min) <= new_max ==> s.min == old(s.min)",
+        "s.min <= s.cur && s.cur <= s.max"
+      ],
+      "hash": "1f65b0f558e40ad368c36e1f907ed9ae22fafa9ff6289f9e348ccc4499a6b93b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "s",
+            "type": "StatBounds"
+          },
+          {
+            "mode": "value",
+            "name": "new_max",
+            "type": "i32"
+          }
+        ],
+        "returns": "()"
+      }
+    },
+    "set_min": {
+      "ensures": [
+        "s.min == new_min",
+        "old(s.max) < new_min ==> s.max == new_min",
+        "old(s.max) >= new_min ==> s.max == old(s.max)",
+        "s.min <= s.cur && s.cur <= s.max"
+      ],
+      "hash": "9e9b4834cb59ef74081246263fd5aa153d812822f582ceebaf3aa14e6db68e79",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "s",
+            "type": "StatBounds"
+          },
+          {
+            "mode": "value",
+            "name": "new_min",
+            "type": "i32"
+          }
+        ],
+        "returns": "()"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "StatBounds": {
+      "fields": [
+        {
+          "name": "min",
+          "type": "i32"
+        },
+        {
+          "name": "cur",
+          "type": "i32"
+        },
+        {
+          "name": "max",
+          "type": "i32"
+        }
+      ],
+      "hash": "0342480478d81312ad238fa2d1f958dd500ccd4023d366ffe3960ae60183e4d7",
+      "invariant": "min <= cur && cur <= max"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -322,10 +322,10 @@ impl StatList {
     /// Reference: Missing `setLevel()` in Python — this is the implementation
     /// that `python/cell/SGWPlayer.py:794` called but never defined.
     pub fn scale_for_level(&mut self, level: u32, arch: &ArchetypeStatValues) {
-        let level = level.max(1);
+        let safe_level = level.min(i32::MAX as u32) as i32;
 
-        let bonus_health = arch.health_per_level * (level as i32 - 1);
-        let new_health_max = arch.health + bonus_health;
+        let new_health_max =
+            super::stat_kernel::scale_stat_max(arch.health, arch.health_per_level, safe_level);
         let stat = self
             .stats
             .get_mut(&HEALTH)
@@ -333,8 +333,8 @@ impl StatList {
         stat.update(0, new_health_max, new_health_max);
         stat.set_base(0, new_health_max, new_health_max);
 
-        let bonus_focus = arch.focus_per_level * (level as i32 - 1);
-        let new_focus_max = arch.focus + bonus_focus;
+        let new_focus_max =
+            super::stat_kernel::scale_stat_max(arch.focus, arch.focus_per_level, safe_level);
         let stat = self
             .stats
             .get_mut(&FOCUS)

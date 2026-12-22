@@ -31,6 +31,7 @@ pub mod movement_validation;
 pub mod name_intern;
 pub mod navigation;
 pub mod organization;
+mod proofc_prelude;
 pub mod properties;
 pub mod space;
 pub mod stats;

@@ -1,5 +1,7 @@
 //! Single-stat dynamic/base value pair with dirty tracking.
 
+use super::stat_kernel;
+
 /// A single combat stat with dynamic and base value sets.
 ///
 /// Mirrors `python/cell/SGWBeing.py:40 class Stat`.
@@ -49,18 +51,25 @@ impl Stat {
     /// Set the dynamic current value, clamping to [min, max].
     /// Returns the new current value.
     pub fn set_current(&mut self, value: i32) -> i32 {
-        self.cur = value.clamp(self.min, self.max);
+        let mut bounds = stat_kernel::normalize_bounds(self.min, self.cur, self.max);
+        let cur = stat_kernel::set_current(&mut bounds, value);
+        self.min = bounds.min();
+        self.cur = bounds.cur();
+        self.max = bounds.max();
         self.dirty = true;
-        self.cur
+        cur
     }
 
     /// Change the current value by a relative amount, clamping to [min, max].
-    /// Returns the actual change applied.
+    /// Returns the actual change applied (saturating on extreme i32 spans).
     pub fn change(&mut self, delta: i32) -> i32 {
-        let old = self.cur;
-        self.cur = (self.cur + delta).clamp(self.min, self.max);
+        let mut bounds = stat_kernel::normalize_bounds(self.min, self.cur, self.max);
+        let applied = stat_kernel::change_stat(&mut bounds, delta);
+        self.min = bounds.min();
+        self.cur = bounds.cur();
+        self.max = bounds.max();
         self.dirty = true;
-        self.cur - old
+        applied
     }
 
     /// Change current by a percentage of current value.
@@ -79,11 +88,11 @@ impl Stat {
     /// exceed the new max, then clamps `cur` into the resulting `[min, max]`.
     /// Preserves the `min ≤ cur ≤ max` invariant the wire format depends on.
     pub fn set_max(&mut self, max: i32) {
-        self.max = max;
-        if self.min > self.max {
-            self.min = self.max;
-        }
-        self.cur = self.cur.clamp(self.min, self.max);
+        let mut bounds = stat_kernel::normalize_bounds(self.min, self.cur, self.max);
+        stat_kernel::set_max(&mut bounds, max);
+        self.min = bounds.min();
+        self.cur = bounds.cur();
+        self.max = bounds.max();
         self.dirty = true;
     }
 
@@ -91,11 +100,11 @@ impl Stat {
     /// fall below the new min, then clamps `cur` into the resulting
     /// `[min, max]`. Preserves the `min ≤ cur ≤ max` invariant.
     pub fn set_min(&mut self, min: i32) {
-        self.min = min;
-        if self.max < self.min {
-            self.max = self.min;
-        }
-        self.cur = self.cur.clamp(self.min, self.max);
+        let mut bounds = stat_kernel::normalize_bounds(self.min, self.cur, self.max);
+        stat_kernel::set_min(&mut bounds, min);
+        self.min = bounds.min();
+        self.cur = bounds.cur();
+        self.max = bounds.max();
         self.dirty = true;
     }
 
