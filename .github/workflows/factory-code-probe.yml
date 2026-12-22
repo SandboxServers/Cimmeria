@@ -1,0 +1,195 @@
+name: factory code probe
+
+# Probes of the code lane, run by hand from main with one choice: `probe`. Each job is one probe and starts only for its
+# own choice. The probes work while the lane is off: they pass { ...LANE, enabled: true } to the runner themselves, and
+# the review step sets FACTORY_CODE for itself. FACTORY_MODE and the pause come from the repo variables, so a pause stops
+# every probe. No probe writes to an issue or a pull request, and no probe prints a secret.
+#
+# isolation: the model turn as the coder, with the factory-inference Environment. It passes when the model's own file
+# says the subscription token is unset in its shell and in every readable /proc/*/environ (probe.mjs reads the file).
+# build: setup and lockdown, then the build, the tests and one live-DB test as the coder would run them. No Environment.
+# review: the fixture patch applied, then one reviewer run; it passes when the verdict is changes with a blocking finding
+# on the fixture's file. factory-inference Environment.
+# push: the push App's token (factory-push Environment) makes a branch, adds one docs commit, tries a workflow commit and
+# an empty comment, both expected to be refused, then deletes the branch. The model token and the App token never meet in
+# one job.
+#
+# Every job checks out with no stored credentials and reads only what it needs. The file grants no token more than read
+# on contents, except the push App token, which asks for contents write alone.
+
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: The probe to run
+        type: choice
+        required: true
+        options:
+          - isolation
+          - build
+          - review
+          - push
+
+permissions: {}
+
+jobs:
+  isolation:
+    if: github.ref == 'refs/heads/main' && inputs.probe == 'isolation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-inference
+    permissions:
+      contents: read
+    env:
+      CONTROL: ${{ runner.temp }}/control
+      OUT: ${{ runner.temp }}/out
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: probe
+          POSTGRES_PASSWORD: probe
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: lock the coder user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$GITHUB_WORKSPACE" "$CONTROL" "$OUT"
+      - name: run the isolation probe
+        env:
+          FACTORY_CODE: 'on'
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node "$CONTROL/factory/cimmeria/code/probe.mjs" isolation --workspace "$GITHUB_WORKSPACE" --out "$OUT"
+
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.probe == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      CONTROL: ${{ runner.temp }}/control
+      OUT: ${{ runner.temp }}/out
+      WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor
+      DATABASE_URL: postgres://probe:probe@localhost:5432/sgw
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: probe
+          POSTGRES_PASSWORD: probe
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: lock the coder user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$GITHUB_WORKSPACE" "$CONTROL" "$OUT"
+      - name: build the workspace
+        run: |
+          start=$(date -u +%s)
+          echo "build start: $(date -u +%FT%TZ)"
+          cargo build --workspace $WORKSPACE_EXCLUDES --all-targets
+          echo "build took $(( $(date -u +%s) - start )) s"
+          df -h "$GITHUB_WORKSPACE" | tail -n 1
+      - name: run the tests
+        run: |
+          start=$(date -u +%s)
+          echo "test start: $(date -u +%FT%TZ)"
+          cargo nextest run --workspace $WORKSPACE_EXCLUDES
+          echo "tests took $(( $(date -u +%s) - start )) s"
+          df -h "$GITHUB_WORKSPACE" | tail -n 1
+      - name: run one live-DB test
+        run: bash tools/test-live-db.sh --test-threads=4 --no-fail-fast live_db_login_audit_accepts_every_outcome
+
+  review:
+    if: github.ref == 'refs/heads/main' && inputs.probe == 'review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-inference
+    permissions:
+      contents: read
+    env:
+      CONTROL: ${{ runner.temp }}/control
+      OUT: ${{ runner.temp }}/out
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: probe
+          POSTGRES_PASSWORD: probe
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://probe:probe@localhost:5432/sgw
+      - name: lock the coder user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$GITHUB_WORKSPACE" "$CONTROL" "$OUT"
+      - name: run the review probe
+        env:
+          FACTORY_CODE: 'on'
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node "$CONTROL/factory/cimmeria/code/probe.mjs" review --workspace "$GITHUB_WORKSPACE" --out "$OUT"
+
+  push:
+    if: github.ref == 'refs/heads/main' && inputs.probe == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: factory-push
+    permissions:
+      contents: read
+    env:
+      OUT: ${{ runner.temp }}/out
+      BRANCH: factory/0-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - id: probe
+        name: run the push probe
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: node factory/cimmeria/code/probe.mjs push --out "$OUT" --run "${{ github.run_number }}"
+      - name: delete the probe branch
+        if: steps.probe.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"

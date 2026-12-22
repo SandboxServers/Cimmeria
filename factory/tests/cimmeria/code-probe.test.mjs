@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe,
+} from '../../cimmeria/code/probe.mjs';
+
+// The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
+// the fixture patch on an empty repo, and the push probe's refusal of a non-numeric run. Offline: no network, no gh.
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const WORKFLOW = readFileSync(resolve(root, '.github/workflows/factory-code-probe.yml'), 'utf8');
+
+/** jobBlocks: the text of each job under `jobs:`, keyed by job name. A job runs from its header to the next header. */
+function jobBlocks(text) {
+  const blocks = {};
+  const body = text.slice(text.indexOf('\njobs:'));
+  const parts = body.split(/\n {2}([a-z-]+):\n/);
+  for (let i = 1; i < parts.length; i += 2) blocks[parts[i]] = parts[i + 1];
+  return blocks;
+}
+
+const JOBS = jobBlocks(WORKFLOW);
+
+test('the workflow has one job per probe, each started only for its own choice on main', () => {
+  for (const name of ['isolation', 'build', 'review', 'push']) {
+    const block = JOBS[name];
+    assert.ok(block, `job ${name} exists`);
+    assert.match(block, new RegExp(`if: github\\.ref == 'refs/heads/main' && inputs\\.probe == '${name}'`));
+  }
+  assert.equal(Object.keys(JOBS).length, 4);
+});
+
+test('each probe job has its environment, and no job has contents write', () => {
+  const envOf = (block) => (block.match(/^ {4}environment: (\S+)$/m) ?? [])[1] ?? null;
+  assert.equal(envOf(JOBS.isolation), 'factory-inference');
+  assert.equal(envOf(JOBS.build), null);
+  assert.equal(envOf(JOBS.review), 'factory-inference');
+  assert.equal(envOf(JOBS.push), 'factory-push');
+  for (const [name, block] of Object.entries(JOBS)) {
+    // The push job's App token step asks for `permission-contents: write`; the job's own GITHUB_TOKEN stays read-only.
+    assert.doesNotMatch(block, /^\s+contents: write/m, `${name} has no contents write at job level`);
+    if (name !== 'push') assert.match(block, /contents: read/, `${name} reads contents`);
+  }
+});
+
+test('no job holds both the subscription token and the push App key', () => {
+  for (const [name, block] of Object.entries(JOBS)) {
+    const both = block.includes('CLAUDE_CODE_OAUTH_TOKEN') && block.includes('FACTORY_PUSH_APP_PRIVATE_KEY');
+    assert.equal(both, false, `${name} holds both secrets`);
+  }
+});
+
+test('the live-DB step names a real live-DB test in the repo', () => {
+  const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
+  assert.ok(m, 'the build job filters the live-DB run by a live_db name');
+  const source = readFileSync(resolve(root, 'crates/auth/src/audit.rs'), 'utf8');
+  assert.ok(source.includes(`fn ${m[1]}(`), `${m[1]} is a test fn in crates/auth`);
+});
+
+test('the isolation judge passes only when both answers are no', () => {
+  assert.equal(judgeIsolation('token=no\nproc=no\n').pass, true);
+  assert.equal(judgeIsolation('token=yes\nproc=no').pass, false);
+  assert.equal(judgeIsolation('token=no\nproc=yes').pass, false);
+  assert.equal(judgeIsolation('').pass, false);
+  assert.equal(judgeIsolation(undefined).pass, false);
+});
+
+test('the review judge fails a pass verdict and a finding on another file', () => {
+  const path = 'crates/probe-example/src/lib.rs';
+  const blocking = { severity: 'blocking', path };
+  assert.equal(judgeReview({ result: { verdict: 'changes', comments: [blocking] } }, path).pass, true);
+  assert.equal(judgeReview({ result: { verdict: 'pass', comments: [blocking] } }, path).pass, false);
+  assert.equal(judgeReview({ result: { verdict: 'changes', comments: [{ severity: 'blocking', path: 'x.rs' }] } }, path).pass, false);
+  assert.equal(judgeReview({ result: { verdict: 'changes', comments: [{ severity: 'nit', path }] } }, path).pass, false);
+  assert.equal(judgeReview({}, path).pass, false);
+});
+
+test('the push judge fails when a refused write is accepted, even with the docs commit made', () => {
+  const refused = { docsCommitted: true, workflowAccepted: false, commentAccepted: false };
+  assert.equal(judgePush(refused).pass, true);
+  assert.equal(judgePush({ ...refused, workflowAccepted: true }).pass, false);
+  assert.equal(judgePush({ ...refused, commentAccepted: true }).pass, false);
+  assert.equal(judgePush({ ...refused, docsCommitted: false }).pass, false);
+  assert.equal(judgePush({ ...refused, commentAccepted: true }).unexpected_success, true);
+});
+
+test('the push probe targets issue 0 by default and refuses a run number that is not digits', async () => {
+  assert.equal(PROBE_ISSUE, 0);
+  await assert.rejects(pushProbe({ raw: {}, runId: 'x' }), TypeError);
+  await assert.rejects(pushProbe({ raw: {}, runId: undefined }), TypeError);
+});
+
+test('the fixture patch applies to an empty repo and fails on a repo that has the file', () => {
+  const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'probe-fixture-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
+    assert.equal(applyFixture(dir, fixture, { check: true }), true);
+    assert.equal(applyFixture(dir, fixture), true);
+    assert.match(readFileSync(join(dir, fixture.expect_path), 'utf8'), /pub fn add_quantity/);
+    assert.equal(applyFixture(dir, fixture, { check: true }), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
