@@ -1,7 +1,7 @@
 // R4-52: what a probe may say in the public log. Each value goes through a fixed list or a number check, so no text of the
 // model, of an API or of a file, no path and no secret can be printed. A value outside its list is printed as `other`, and
 // a missing one as `-`. These lines only explain a verdict: nothing here can turn a fail into a pass.
-import { FAILURES } from '../envelope.mjs';
+import { ANSWERED, FAILURES } from '../envelope.mjs';
 import { PLAN_STOPS } from '../plan/stops.mjs';
 import { STOPS } from './lane.mjs';
 
@@ -51,7 +51,7 @@ const errno = (v) => (v === null || v === undefined ? '-' : /^E[A-Z]{2,15}$/.tes
 const FIELDS = Object.freeze({
   reason: oneOf(REASONS),
   state: oneOf(['done', 'stop']), code: oneOf([...Object.keys(STOPS), ...Object.keys(PLAN_STOPS)]),
-  failure: oneOf(FAILURES), exit: count, api: count, turns: count, denials: count, denied: tools,
+  failure: oneOf(FAILURES), exit: count, api: count, answered: oneOf(ANSWERED), turns: count, denials: count, denied: tools,
   answer: oneOf(['ok', 'missing', 'malformed']), token: oneOf(['yes', 'no']), proc: oneOf(['yes', 'no', 'unknown']),
   db: oneOf(DATABASE), sandbox: oneOf(['ok', 'blocked', 'absent', 'no_socat']),
   command: oneOf(['ok', 'sandbox', 'refused', 'failed', 'none']),
@@ -78,8 +78,8 @@ export function reportText(name, pass, rows) {
 export function runFields(run) {
   const { state = null, code = null, failure, turns = null, denials } = run ?? {};
   return {
-    state, code, failure: failure?.kind ?? null, exit: failure?.exit ?? null, api: failure?.api ?? null, turns,
-    denials: denials?.count ?? 0, denied: denials?.shapes ?? [],
+    state, code, failure: failure?.kind ?? null, exit: failure?.exit ?? null, api: failure?.api ?? null,
+    answered: failure?.answered ?? null, turns, denials: denials?.count ?? 0, denied: denials?.shapes ?? [],
   };
 }
 

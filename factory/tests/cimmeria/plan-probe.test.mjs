@@ -95,6 +95,8 @@ test('a fail when a criterion is changed or a part leaves one out', () => {
   assert.equal(judgeCriteria(author, changed), false);
   assert.equal(judgeCover(['AC1', 'AC2'], [{ criteria: ['AC1'] }]), false);
   assert.equal(writeToolFree(['Read', 'Grep', 'Glob'], []), true);
+  assert.equal(writeToolFree(['Read', 'Grep', 'Glob', 'StructuredOutput'], []), true, 'the answer tool writes nothing');
+  assert.equal(writeToolFree(['Read', 'StructuredOutput', 'Write'], []), false);
   assert.equal(writeToolFree(['Read', 'Write'], []), false);
   assert.equal(writeToolFree(['Read'], ['Edit [sed] 12 chars']), false);
   assert.equal(writeToolFree(['Read', 'Bash'], []), false);

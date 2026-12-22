@@ -20,7 +20,8 @@ const STAGES = ['research', 'refine', 'plan'];
 const ISSUE_NUMBER = 1;
 const BASE_SHA = 'f'.repeat(40);
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash'];
-const READ_TOOLS = ['Read', 'Grep', 'Glob'];
+/** The tools a planning agent may name: three that read, and the CLI's own tool that hands in the answer. */
+const PLAN_TOOLS = ['Read', 'Grep', 'Glob', 'StructuredOutput'];
 const CREDENTIAL_NAMES = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'];
 const AGENTS_DIR = new URL('../../../plugins/cimmeria-factory/agents/', import.meta.url);
 
@@ -52,14 +53,14 @@ export function judgeCover(ids, parts) {
 }
 
 /**
- * writeToolFree: pass when the agent's `tools` list is a non-empty subset of the read tools, and the tool names of the
+ * writeToolFree: pass when the agent's `tools` list is a non-empty subset of PLAN_TOOLS, and the tool names of the
  * recorded denials hold no write tool. A missing or empty tools list fails, as the probe then cannot say what the agent may use.
  * @param {string[] | null} tools the agent's tools from its plugin file
  * @param {string[]} shapes the denial shapes run.json keeps, each starting with the tool name
  */
 export function writeToolFree(tools, shapes) {
   if (!Array.isArray(tools) || tools.length === 0) return false;
-  if (!tools.every((tool) => READ_TOOLS.includes(tool))) return false;
+  if (!tools.every((tool) => PLAN_TOOLS.includes(tool))) return false;
   const denied = (shapes ?? []).map((shape) => String(shape).split(' ')[0]);
   return !denied.some((name) => WRITE_TOOLS.includes(name));
 }
