@@ -13,6 +13,7 @@ use tokio::sync::mpsc;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+use super::fight_rules_kernel::{target_step, TargetStep};
 use super::leash::policy as leash_policy;
 use super::target_update::show_target;
 
@@ -110,50 +111,40 @@ pub(super) async fn select_target(
             return None;
         };
 
-        let dropped = match space_mgr.get_entity(target_id) {
-            None => Dropped::Gone,
-            // `BSF_DEAD` as well as HEALTH (NA24, UAT-1 A): a player corpse
-            // healed during the Defeat Window reads as alive by HEALTH alone,
-            // and the guard kept it as its target through the respawn.
-            Some(t)
-                if crate::cell::combat::is_dead_state(t.state_field)
-                    || t.stats
-                        .get(cimmeria_entity::stats::HEALTH)
-                        .is_none_or(|s| s.cur <= 0) =>
-            {
-                Dropped::Dead
-            }
-            Some(t) => {
-                let target_pos = t.position;
-                let out = leash_policy::target_out_of_perception(
-                    npc_pos.distance_to(&target_pos),
-                    aoi_radius,
-                );
-                match (out, lost_since) {
-                    (true, Some(since)) if leash_policy::target_lost_for_grace(since, now) => {
-                        Dropped::OutOfPerception
-                    }
-                    (true, _) => {
-                        let e = engagement(target_id, target_pos);
-                        if lost_since.is_none() {
-                            if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                                npc.leash.target_lost_since = Some(now);
-                            }
-                        }
-                        show_target(npc_id, Some(target_id), false, tx, space_mgr).await;
-                        return Some(e);
-                    }
-                    (false, _) => {
-                        let e = engagement(target_id, target_pos);
-                        if lost_since.is_some() {
-                            if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                                npc.leash.target_lost_since = None;
-                            }
-                        }
-                        show_target(npc_id, Some(target_id), false, tx, space_mgr).await;
-                        return Some(e);
+        let target = space_mgr.get_entity(target_id);
+        // `BSF_DEAD` as well as HEALTH (NA24, UAT-1 A): a player corpse healed
+        // during the Defeat Window reads as alive by HEALTH alone, and the
+        // guard kept it as its target through the respawn.
+        let dead = target.is_some_and(|t| {
+            crate::cell::combat::is_dead_state(t.state_field)
+                || t.stats
+                    .get(cimmeria_entity::stats::HEALTH)
+                    .is_none_or(|s| s.cur <= 0)
+        });
+        let out = target.is_some_and(|t| {
+            leash_policy::target_out_of_perception(npc_pos.distance_to(&t.position), aoi_radius)
+        });
+        let step = target_step(
+            target.is_some(),
+            dead,
+            out,
+            lost_since.map(|since| super::nanos_since(since, now)),
+            super::nanos(leash_policy::TARGET_LOST_GRACE),
+        );
+        let kept = target.map(|t| engagement(target_id, t.position));
+        let dropped = match step {
+            TargetStep::DropGone => Dropped::Gone,
+            TargetStep::DropDead => Dropped::Dead,
+            TargetStep::DropOutOfSight => Dropped::OutOfPerception,
+            TargetStep::KeepTarget | TargetStep::StartGrace | TargetStep::EndGrace => {
+                if step != TargetStep::KeepTarget {
+                    if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+                        npc.leash.target_lost_since =
+                            (step == TargetStep::StartGrace).then_some(now);
                     }
                 }
+                show_target(npc_id, Some(target_id), false, tx, space_mgr).await;
+                return kept;
             }
         };
 

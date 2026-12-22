@@ -19,7 +19,7 @@
 //!   its post, which the horizontal distance cannot see.
 //! - A target beyond the NPC's AoI radius for a grace period is lost.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use cimmeria_common::Vector3;
 
@@ -125,12 +125,6 @@ pub fn target_out_of_perception(dist_to_target: f32, aoi_radius: f32) -> bool {
     dist_to_target > aoi_radius
 }
 
-/// Whether a target first seen out of perception at `since` has been gone
-/// for the whole grace period at `now`.
-pub fn target_lost_for_grace(since: Instant, now: Instant) -> bool {
-    now.saturating_duration_since(since) >= TARGET_LOST_GRACE
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,12 +207,9 @@ mod tests {
     }
 
     #[test]
-    fn lost_target_needs_the_whole_grace_period() {
-        let t0 = Instant::now();
+    fn a_target_is_out_of_perception_beyond_the_aoi_radius() {
         assert!(target_out_of_perception(100.5, 100.0));
         assert!(!target_out_of_perception(99.0, 100.0));
-        assert!(!target_lost_for_grace(t0, t0 + Duration::from_secs(4)));
-        assert!(target_lost_for_grace(t0, t0 + TARGET_LOST_GRACE));
     }
 
     #[test]

@@ -1,0 +1,290 @@
+{
+  "enums": {
+    "EngageCheck": {
+      "hash": "424cd204506b7adca53e578513461424e8c1b58e1d8b683905f4ed0fdaa17454",
+      "variants": [
+        {
+          "name": "MayEngage",
+          "payload": []
+        },
+        {
+          "name": "TargetDead",
+          "payload": []
+        },
+        {
+          "name": "TargetLeaving",
+          "payload": []
+        },
+        {
+          "name": "TargetNotReady",
+          "payload": []
+        }
+      ]
+    },
+    "HomeStep": {
+      "hash": "60526041ea298b9f1a85580f42cd014c089bbe4a731e30cc97720b3ca89dfa7a",
+      "variants": [
+        {
+          "name": "StayInPlace",
+          "payload": []
+        },
+        {
+          "name": "Arrive",
+          "payload": []
+        },
+        {
+          "name": "SnapTimeout",
+          "payload": []
+        },
+        {
+          "name": "SnapPartialRoute",
+          "payload": []
+        },
+        {
+          "name": "KeepWalking",
+          "payload": []
+        },
+        {
+          "name": "PlanRoute",
+          "payload": []
+        }
+      ]
+    },
+    "PhaseStep": {
+      "hash": "c8fd5ac794c4975459caea650d71ae4d27a6712e7a47643f584d905e9637688e",
+      "variants": [
+        {
+          "name": "NothingDue",
+          "payload": []
+        },
+        {
+          "name": "SwitchPhase",
+          "payload": []
+        },
+        {
+          "name": "SendEffects",
+          "payload": []
+        }
+      ]
+    },
+    "TargetStep": {
+      "hash": "d7500d8c734632cd0a67223a952474eae7b28b0d934d8e4dd93f67671be4109d",
+      "variants": [
+        {
+          "name": "KeepTarget",
+          "payload": []
+        },
+        {
+          "name": "StartGrace",
+          "payload": []
+        },
+        {
+          "name": "EndGrace",
+          "payload": []
+        },
+        {
+          "name": "DropGone",
+          "payload": []
+        },
+        {
+          "name": "DropDead",
+          "payload": []
+        },
+        {
+          "name": "DropOutOfSight",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "engage_check": {
+      "ensures": [
+        "(result matches EngageCheck::TargetDead) == (dead_state || !(health matches Some(h1) && h1 > 0))",
+        "(result matches EngageCheck::TargetLeaving) == (!dead_state && (health matches Some(h2) && (h2 > 0 && leaving)))",
+        "(result matches EngageCheck::TargetNotReady) == (!dead_state && (health matches Some(h3) && (h3 > 0 && (!leaving && (not_ready && !ordered)))))",
+        "(result matches EngageCheck::MayEngage) == (!dead_state && (health matches Some(h4) && (h4 > 0 && (!leaving && (!not_ready || ordered)))))"
+      ],
+      "hash": "2e894e627a7184742f158fb15250b5fd0a6483d1710c34a7d6f742fa70a0022f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "dead_state",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "health",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "leaving",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "not_ready",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "ordered",
+            "type": "bool"
+          }
+        ],
+        "returns": "EngageCheck"
+      }
+    },
+    "home_step": {
+      "ensures": [
+        "(result matches HomeStep::StayInPlace) == !has_home",
+        "(result matches HomeStep::Arrive) == (has_home && !has_route && at_home)",
+        "(result matches HomeStep::SnapTimeout) == (has_home && (has_route || !at_home) && walked_for >= timeout)",
+        "(result matches HomeStep::SnapPartialRoute) == (has_home && !has_route && !at_home && walked_for < timeout && partial)",
+        "(result matches HomeStep::KeepWalking) == (has_home && has_route && walked_for < timeout && (partial || route_ends_home))",
+        "(result matches HomeStep::PlanRoute) == (has_home && (has_route || !at_home) && walked_for < timeout && !partial && !(has_route && route_ends_home))"
+      ],
+      "hash": "c9959c4f1968123c3109e1b7b533b577fc8783910aba702efac174aa87f487b8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "has_home",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "has_route",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "at_home",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "partial",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "route_ends_home",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "walked_for",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "timeout",
+            "type": "u64"
+          }
+        ],
+        "returns": "HomeStep"
+      }
+    },
+    "phase_step": {
+      "ensures": [
+        "(result matches PhaseStep::SwitchPhase) == (!second_phase && max_health > 0 && health * 2 <= max_health)",
+        "(result matches PhaseStep::SendEffects) == (second_phase && effects_on && !(sent_ago matches Some(ago) && ago < period))",
+        "(result matches PhaseStep::NothingDue) == (second_phase && !(effects_on && !(sent_ago matches Some(a2) && a2 < period)) || !second_phase && !(max_health > 0 && health * 2 <= max_health))"
+      ],
+      "hash": "04f68dd2f5933ff8ff5479e6eee483b73d55370b5c90138f8a677d9fa3547332",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "second_phase",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "health",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max_health",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "effects_on",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "sent_ago",
+            "type": "Option<u64>"
+          },
+          {
+            "mode": "value",
+            "name": "period",
+            "type": "u64"
+          }
+        ],
+        "returns": "PhaseStep"
+      }
+    },
+    "target_step": {
+      "ensures": [
+        "(result matches TargetStep::DropGone) == !present",
+        "(result matches TargetStep::DropDead) == (present && dead)",
+        "(result matches TargetStep::DropOutOfSight) == (present && !dead && out_of_perception && (lost_for matches Some(l1) && l1 >= grace))",
+        "(result matches TargetStep::StartGrace) == (present && !dead && out_of_perception && lost_for matches None)",
+        "(result matches TargetStep::EndGrace) == (present && !dead && !out_of_perception && !(lost_for matches None))",
+        "(result matches TargetStep::KeepTarget) == (present && !dead && (out_of_perception && (lost_for matches Some(l2) && l2 < grace) || !out_of_perception && lost_for matches None))"
+      ],
+      "hash": "4cfa41d3e95e284adafdb063fdad3409f66fb63c0ea0d2f6410bae27cd2e1f3a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "present",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "out_of_perception",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "lost_for",
+            "type": "Option<u64>"
+          },
+          {
+            "mode": "value",
+            "name": "grace",
+            "type": "u64"
+          }
+        ],
+        "returns": "TargetStep"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}
