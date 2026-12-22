@@ -7,6 +7,9 @@
 
 use super::{bandolier_kernel, CellEntity};
 
+/// Number of `AmmoSlot{N}` stats (`AMMO_SLOT_1..=AMMO_SLOT_5`).
+const AMMO_SLOT_STATS: usize = 5;
+
 impl CellEntity {
     /// Read the active slot's current ammo, or 0 if no item equipped.
     pub fn active_ammo(&self) -> i32 {
@@ -44,6 +47,30 @@ impl CellEntity {
         }
         self.bandolier_ammo_dirty.insert(slot_id);
         Some(clamped)
+    }
+
+    /// Rebuild every `AmmoSlot{N}` stat from the current bandolier set, after
+    /// the set has been replaced.
+    ///
+    /// Each stat reads `0 / current_ammo / clip_size` from the item in its
+    /// slot, with the ammo clamped into `[0, max(0, clip_size)]`. A slot with
+    /// no item reads `0 / 0 / 0`, so its bar clears. The items themselves are
+    /// not changed.
+    pub fn reseed_ammo_stats(&mut self) {
+        let items: [_; AMMO_SLOT_STATS] =
+            std::array::from_fn(|slot| self.bandolier_items.get(&(slot as i32)));
+        let current = items.map(|item| item.map_or(0, |i| i.current_ammo));
+        let clip_size = items.map(|item| item.map_or(0, |i| i.clip_size));
+        let table = bandolier_kernel::ammo_slot_table(&current, &clip_size);
+        for (slot_id, slot) in (0i32..).zip(table) {
+            if let Some(stat_id) =
+                bandolier_kernel::ammo_stat_id(crate::stats::AMMO_SLOT_1, slot_id)
+            {
+                if let Some(stat) = self.stats.get_mut(stat_id) {
+                    stat.update(0, slot.loaded(), slot.capacity());
+                }
+            }
+        }
     }
 
     /// Refill the active slot's magazine to its `clip_size`. Returns the new

@@ -1,6 +1,80 @@
 {
   "enums": {},
   "functions": {
+    "ammo_slot": {
+      "ensures": [
+        "clip_size <= 0 ==> result.capacity == 0",
+        "clip_size > 0 ==> result.capacity == clip_size",
+        "current < 0 ==> result.loaded == 0",
+        "current >= 0 && current <= result.capacity ==> result.loaded == current",
+        "current > result.capacity ==> result.loaded == result.capacity"
+      ],
+      "hash": "4ff4475f9a301db7d16d5aacf0f5075837fe517ba29d2521e5bb8c68bb2f88e3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "clip_size",
+            "type": "i32"
+          }
+        ],
+        "returns": "AmmoSlot"
+      }
+    },
+    "ammo_slot_table": {
+      "ensures": [
+        "clip_size[0] <= 0 ==> result[0].capacity == 0",
+        "clip_size[0] > 0 ==> result[0].capacity == clip_size[0]",
+        "current[0] < 0 ==> result[0].loaded == 0",
+        "current[0] >= 0 && current[0] <= result[0].capacity ==> result[0].loaded == current[0]",
+        "current[0] > result[0].capacity ==> result[0].loaded == result[0].capacity",
+        "clip_size[1] <= 0 ==> result[1].capacity == 0",
+        "clip_size[1] > 0 ==> result[1].capacity == clip_size[1]",
+        "current[1] < 0 ==> result[1].loaded == 0",
+        "current[1] >= 0 && current[1] <= result[1].capacity ==> result[1].loaded == current[1]",
+        "current[1] > result[1].capacity ==> result[1].loaded == result[1].capacity",
+        "clip_size[2] <= 0 ==> result[2].capacity == 0",
+        "clip_size[2] > 0 ==> result[2].capacity == clip_size[2]",
+        "current[2] < 0 ==> result[2].loaded == 0",
+        "current[2] >= 0 && current[2] <= result[2].capacity ==> result[2].loaded == current[2]",
+        "current[2] > result[2].capacity ==> result[2].loaded == result[2].capacity",
+        "clip_size[3] <= 0 ==> result[3].capacity == 0",
+        "clip_size[3] > 0 ==> result[3].capacity == clip_size[3]",
+        "current[3] < 0 ==> result[3].loaded == 0",
+        "current[3] >= 0 && current[3] <= result[3].capacity ==> result[3].loaded == current[3]",
+        "current[3] > result[3].capacity ==> result[3].loaded == result[3].capacity",
+        "clip_size[4] <= 0 ==> result[4].capacity == 0",
+        "clip_size[4] > 0 ==> result[4].capacity == clip_size[4]",
+        "current[4] < 0 ==> result[4].loaded == 0",
+        "current[4] >= 0 && current[4] <= result[4].capacity ==> result[4].loaded == current[4]",
+        "current[4] > result[4].capacity ==> result[4].loaded == result[4].capacity"
+      ],
+      "hash": "72dea263ab17a086e36b80a8aa8002ce1852075e2181e4bccdc1e46c21f4df1a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "current",
+            "type": "[i32; 5]"
+          },
+          {
+            "mode": "ref",
+            "name": "clip_size",
+            "type": "[i32; 5]"
+          }
+        ],
+        "returns": "[AmmoSlot; 5]"
+      }
+    },
     "ammo_stat_id": {
       "ensures": [],
       "hash": "c1c0d99dd8354aa3feec42c590785e46c648daa1c9f92d2a0b9956e10b1c40f8",
@@ -54,7 +128,22 @@
   "lock_version": 3,
   "refinements": {},
   "rng_algorithm": null,
-  "structs": {},
-  "target_pointer_bits": null,
+  "structs": {
+    "AmmoSlot": {
+      "fields": [
+        {
+          "name": "loaded",
+          "type": "i32"
+        },
+        {
+          "name": "capacity",
+          "type": "i32"
+        }
+      ],
+      "hash": "73643852309f556295ca28389eccec450c4a9a4ad6eb6b2dda51bb743603bdd4",
+      "invariant": "0 <= loaded && loaded <= capacity"
+    }
+  },
+  "target_pointer_bits": 64,
   "type_aliases": {}
 }

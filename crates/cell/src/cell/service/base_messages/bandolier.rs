@@ -217,24 +217,7 @@ pub(in crate::cell::service) async fn handle_sync_bandolier_items(
             // client's bandolier UI reflects the actual ammo of any newly-
             // equipped weapon. Without this, post-vendor-buy or post-grant
             // bars show stale stats from the previous weapon.
-            //
-            // Slots that disappeared from `bandolier_items` get reset to
-            // (0, 0, 0) so an empty slot's bar clears.
-            let new_states: Vec<(i32, i32, i32)> = (0..5)
-                .map(|slot_id| {
-                    let (cur, max) = entity
-                        .bandolier_items
-                        .get(&slot_id)
-                        .map_or((0, 0), |item| (item.current_ammo, item.clip_size));
-                    (slot_id, cur, max)
-                })
-                .collect();
-            for (slot_id, cur, max) in new_states {
-                let stat_id = cimmeria_entity::stats::AMMO_SLOT_1 + slot_id;
-                if let Some(stat) = entity.stats.get_mut(stat_id) {
-                    stat.update(0, cur, max);
-                }
-            }
+            entity.reseed_ammo_stats();
             (prev, new)
         } else {
             (None, None)

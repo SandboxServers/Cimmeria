@@ -316,3 +316,49 @@ async fn sync_bandolier_items_active_slot_unchanged_does_not_re_animate() {
         }
     }
 }
+
+/// A bandolier resync reseeds the ammo bars from the new set, and persisted
+/// ammo that does not fit the clip reads as a full clip, not `cur > max`.
+#[tokio::test]
+async fn sync_bandolier_items_reseeds_ammo_stats_inside_the_clip() {
+    use cimmeria_entity::stats::{AMMO_SLOT_1, AMMO_SLOT_2};
+
+    let mut mgr = SpaceManager::new(1);
+    let xml = r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle_CellBlock" Instanced="true" MinX="-800" MaxX="800" MinY="-800" MaxY="800" /></Spaces>"#;
+    mgr.parse_spaces_xml(xml).unwrap();
+    mgr.create_startup_spaces(r#"<?xml version="1.0"?><Spaces></Spaces>"#)
+        .unwrap();
+    mgr.create_entity(1, "Castle_CellBlock", [0.0; 3], [0.0; 3])
+        .unwrap();
+    mgr.connect_entity(1);
+
+    let item = BandolierItem {
+        instance_id: 0,
+        item_id: 55,
+        clip_size: 15,
+        default_ammo_type: 2,
+        current_ammo: 40,
+        cur_ammo_type: 2,
+    };
+
+    let (tx, _rx) = mpsc::channel(16);
+    let engine = ChainEngine::new();
+
+    handle_base_message(
+        BaseToCellMsg::SyncBandolierItems {
+            entity_id: 1,
+            active_bandolier_slot: 0,
+            bandolier_items: vec![(1, item)],
+        },
+        &tx,
+        &mut mgr,
+        &engine,
+        &[],
+    )
+    .await;
+
+    let e = mgr.get_entity(1).unwrap();
+    let bar = |id| e.stats.get(id).map(|s| (s.min, s.cur, s.max));
+    assert_eq!(bar(AMMO_SLOT_1), Some((0, 0, 0)));
+    assert_eq!(bar(AMMO_SLOT_2), Some((0, 15, 15)));
+}
