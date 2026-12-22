@@ -3,16 +3,21 @@
 //! An invite is keyed by the invitee's `player_id` **and** the request id
 //! together, so guessing another player's request id finds nothing. It is
 //! consumed by the first response, accept or decline, and answers for 60 s.
-//! Request ids count up from 1 with [`BASE_INVITE_REQUEST_FLAG`] clear, so
+//! Request ids count up from 1 with `BASE_INVITE_REQUEST_FLAG` clear, so
 //! `organizationInviteResponse` (CM 8) routes on that bit; they are never
-//! reused within a server run.
+//! reused within a server run. The rules are verified in
+//! `invite_rules_kernel.pf`, which the base uses too.
 
+use std::collections::VecDeque;
 use std::time::Instant;
 
-use cimmeria_entity::organization::BASE_INVITE_REQUEST_FLAG;
+use cimmeria_entity::organization::duration_ns;
+use cimmeria_entity::organization::invite_rules_kernel::{
+    self as rules, InviteAnswer, InviteSide, InviteVerdict, InviterSquad,
+};
 
 use super::registry::SquadRegistry;
-use super::{INVITE_RATE_MAX, INVITE_RATE_WINDOW, INVITE_TTL, MAX_PENDING_PER_INVITEE};
+use super::INVITE_TTL;
 
 /// One pending squad invite.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,10 +78,10 @@ pub enum InviteReject {
     SquadFull,
     /// This inviter already has a pending invite to this player.
     DuplicatePending,
-    /// The invitee already holds [`MAX_PENDING_PER_INVITEE`] invites.
+    /// The invitee already holds [`super::MAX_PENDING_PER_INVITEE`] invites.
     InviteeInboxFull,
-    /// The inviter sent [`INVITE_RATE_MAX`] invites in the last
-    /// [`INVITE_RATE_WINDOW`].
+    /// The inviter sent [`super::INVITE_RATE_MAX`] invites in the last
+    /// [`super::INVITE_RATE_WINDOW`].
     RateLimited,
     /// The cell's request-id range is spent (2^29 - 1 invites).
     RequestIdsExhausted,
@@ -141,10 +146,9 @@ impl SquadRegistry {
             live
         });
         self.sent.retain(|_, times| {
-            while times
-                .front()
-                .is_some_and(|&t| now.saturating_duration_since(t) >= INVITE_RATE_WINDOW)
-            {
+            while times.front().is_some_and(|&t| {
+                !rules::send_counts(duration_ns(now.saturating_duration_since(t)))
+            }) {
                 times.pop_front();
             }
             !times.is_empty()
@@ -164,44 +168,41 @@ impl SquadRegistry {
         now: Instant,
     ) -> Result<IssuedInvite, InviteReject> {
         self.purge_expired(now);
-        if self.member_of.contains_key(&invitee_player_id) {
-            return Err(InviteReject::TargetInSquad);
-        }
         let squad_id = self.squad_of(inviter_player_id);
-        if let Some(squad) = squad_id.and_then(|id| self.squads.get(&id)) {
-            if squad.leader_player_id() != inviter_player_id {
-                return Err(InviteReject::InviterNotLeader);
-            }
-            if squad.is_full() {
-                return Err(InviteReject::SquadFull);
-            }
-        }
-        let mut held = 0;
-        for (&(invitee, _), inv) in &self.invites {
-            if invitee != invitee_player_id {
-                continue;
-            }
-            if inv.inviter_player_id == inviter_player_id {
-                return Err(InviteReject::DuplicatePending);
-            }
-            held += 1;
-        }
-        if held >= MAX_PENDING_PER_INVITEE {
-            return Err(InviteReject::InviteeInboxFull);
-        }
-        if self
-            .sent
-            .get(&inviter_player_id)
-            .is_some_and(|t| t.len() >= INVITE_RATE_MAX)
-        {
-            return Err(InviteReject::RateLimited);
-        }
-        let Some(request_id) = self.next_request_id else {
-            return Err(InviteReject::RequestIdsExhausted);
+        let held = || {
+            self.invites
+                .iter()
+                .filter(|&(&(invitee, _), _)| invitee == invitee_player_id)
+                .map(|(_, inv)| inv)
         };
-        self.next_request_id = request_id
-            .checked_add(1)
-            .filter(|&n| n < BASE_INVITE_REQUEST_FLAG);
+        let id = rules::issue_request_id(InviteSide::Cell, self.next_request_id);
+        let verdict = rules::squad_invite(
+            self.member_of.contains_key(&invitee_player_id),
+            squad_id
+                .and_then(|id| self.squads.get(&id))
+                .map(|squad| InviterSquad {
+                    leads: squad.leader_player_id() == inviter_player_id,
+                    full: squad.is_full(),
+                }),
+            held().any(|inv| inv.inviter_player_id == inviter_player_id),
+            held().count(),
+            self.sent.get(&inviter_player_id).map_or(0, VecDeque::len),
+            id.is_some(),
+        );
+        let id = match (verdict, id) {
+            (InviteVerdict::Allowed, Some(id)) => id,
+            (InviteVerdict::TargetInSquad, _) => return Err(InviteReject::TargetInSquad),
+            (InviteVerdict::InviterNotLeader, _) => return Err(InviteReject::InviterNotLeader),
+            (InviteVerdict::SquadFull, _) => return Err(InviteReject::SquadFull),
+            (InviteVerdict::DuplicatePending, _) => return Err(InviteReject::DuplicatePending),
+            (InviteVerdict::InboxFull, _) => return Err(InviteReject::InviteeInboxFull),
+            (InviteVerdict::RateLimited, _) => return Err(InviteReject::RateLimited),
+            (InviteVerdict::Allowed | InviteVerdict::IdsExhausted, _) => {
+                return Err(InviteReject::RequestIdsExhausted)
+            }
+        };
+        let request_id = id.request_id;
+        self.next_request_id = id.next;
         self.invites.insert(
             (invitee_player_id, request_id),
             PendingInvite {
@@ -236,18 +237,19 @@ impl SquadRegistry {
         now: Instant,
     ) -> Result<PendingInvite, TakeMiss> {
         let key = (invitee_player_id, request_id);
-        let miss = match self.invites.get(&key) {
-            Some(inv) if now < inv.expires_at => None,
-            Some(_) => Some(TakeMiss::Expired),
-            None if self.invites.keys().any(|&(_, id)| id == request_id) => Some(TakeMiss::Foreign),
-            None => Some(TakeMiss::Unknown),
-        };
+        let left = self
+            .invites
+            .get(&key)
+            .map(|inv| duration_ns(inv.expires_at.saturating_duration_since(now)));
+        let elsewhere = left.is_none() && self.invites.keys().any(|&(_, id)| id == request_id);
         // Purge after the lookup, so an expired entry reports as expired
         // rather than unknown.
         self.purge_expired(now);
-        match miss {
-            None => Ok(self.invites.remove(&key).expect("checked live above")),
-            Some(m) => Err(m),
+        match rules::answer_invite(left, elsewhere) {
+            InviteAnswer::Live => Ok(self.invites.remove(&key).expect("checked live above")),
+            InviteAnswer::Expired => Err(TakeMiss::Expired),
+            InviteAnswer::Foreign => Err(TakeMiss::Foreign),
+            InviteAnswer::Unknown => Err(TakeMiss::Unknown),
         }
     }
 

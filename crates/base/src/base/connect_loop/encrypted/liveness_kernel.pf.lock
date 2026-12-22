@@ -1,0 +1,107 @@
+{
+  "enums": {
+    "Receipt": {
+      "hash": "0161d2b81629a166851fedde6cb4e7a24da2922fbbc690ae8a1cf2768a76f0fc",
+      "variants": [
+        {
+          "name": "NewReliable",
+          "payload": []
+        },
+        {
+          "name": "Unreliable",
+          "payload": [
+            "Option<u32>"
+          ]
+        },
+        {
+          "name": "Stale",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "judge": {
+      "ensures": [
+        "receipt matches Receipt::NewReliable ==> result.fresh",
+        "acks_retired > 0 ==> result.fresh",
+        "receipt matches Receipt::Stale ==> result.fresh == (acks_retired > 0)",
+        "receipt matches Receipt::Unreliable(None) ==> result.fresh == (acks_retired > 0)",
+        "receipt matches Receipt::Unreliable(Some(a)) ==> acks_retired == 0 ==> newest matches None ==> result.fresh",
+        "receipt matches Receipt::Unreliable(Some(b)) ==> acks_retired == 0 ==> newest matches Some(c) ==> result.fresh == ((b % 268435456 + 268435456 - c % 268435456) % 268435456 != 0 && (b % 268435456 + 268435456 - c % 268435456) % 268435456 < 134217728)",
+        "!(receipt matches Receipt::Unreliable(Some(_))) ==> result.new_mark matches None",
+        "result.new_mark matches Some(d) ==> result.fresh && (receipt matches Receipt::Unreliable(Some(e)) && d == e % 268435456)",
+        "receipt matches Receipt::Unreliable(Some(_)) && newest matches None ==> result.new_mark matches Some(_)",
+        "receipt matches Receipt::Unreliable(Some(f)) ==> newest matches Some(g) ==> (result.new_mark matches Some(_)) == ((f % 268435456 + 268435456 - g % 268435456) % 268435456 != 0 && (f % 268435456 + 268435456 - g % 268435456) % 268435456 < 134217728)"
+      ],
+      "hash": "12d3b6c575471b7c7a8836c743077abd50a89ece40aec2a76b51d5546050ab13",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "receipt",
+            "type": "Receipt"
+          },
+          {
+            "mode": "value",
+            "name": "acks_retired",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "newest",
+            "type": "Option<u32>"
+          }
+        ],
+        "returns": "Liveness"
+      }
+    },
+    "seq_after": {
+      "ensures": [
+        "result == ((seq % 268435456 + 268435456 - prev % 268435456) % 268435456 != 0 && (seq % 268435456 + 268435456 - prev % 268435456) % 268435456 < 134217728)",
+        "seq % 268435456 == prev % 268435456 ==> !result"
+      ],
+      "hash": "1f204e89186e4fc4ff2bf2e876e5c4377705b8ce11899d015e1f0d33d7ba2cf1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "prev",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "Liveness": {
+      "fields": [
+        {
+          "name": "fresh",
+          "type": "bool"
+        },
+        {
+          "name": "new_mark",
+          "type": "Option<u32>"
+        }
+      ],
+      "hash": "5cf8a0e711c547e740788a38a53dd1f783e93ba92fc9d82a82751fe53543010d",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

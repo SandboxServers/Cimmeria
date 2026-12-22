@@ -1,0 +1,45 @@
+// Verified allocation of space ids. An id is the cell's own id in the high 16
+// bits and a local index in the low 16, so one cell has 65536 ids per run. The
+// index only counts up: an id is never given twice, even after its space is
+// destroyed, because the client and the logs may still name the old one.
+
+/// The ids one cell has left. `next_local` counts those already given; at
+/// 65536 there are none left.
+pub struct SpaceIds {
+    cell_id: u16,
+    next_local: u32,
+} invariant next_local <= 65536
+
+/// A cell's ids before any is given.
+pub pure fn fresh_ids(cell_id: u16) -> SpaceIds
+    ensures result.cell_id == cell_id && result.next_local == 0
+{
+    SpaceIds { cell_id: cell_id, next_local: 0 }
+}
+
+/// The smallest id of a cell. Every id it has given is at or above this, and
+/// below this plus `next_local`.
+pub pure fn first_id(cell_id: u16) -> u32
+    ensures result == cell_id * 65536
+{
+    u32_from(cell_id) * 65536
+}
+
+/// Gives the next id, or `None` when all 65536 are gone. The new id is one past
+/// the last one given, so it differs from every earlier id, and its high half
+/// is always the cell's own.
+pub pure fn take_id(ids: &mut SpaceIds) -> Option<u32>
+    ensures (result matches None) == (old(ids.next_local) == 65536)
+    ensures result matches Some(id) ==> id == old(ids.cell_id) * 65536 + old(ids.next_local)
+    ensures result matches Some(id) ==> id / 65536 == old(ids.cell_id)
+    ensures result matches Some(taken) ==> ids.next_local == old(ids.next_local) + 1 && taken < ids.cell_id * 65536 + ids.next_local
+    ensures result matches None ==> ids.next_local == old(ids.next_local)
+    ensures ids.cell_id == old(ids.cell_id)
+{
+    if ids.next_local >= 65536 {
+        return None;
+    }
+    let id: u32 = first_id(ids.cell_id) + ids.next_local;
+    ids.next_local = ids.next_local + 1;
+    Some(id)
+}

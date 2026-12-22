@@ -31,6 +31,7 @@ use cimmeria_wire::cell::client_methods::organization::{
 };
 use sqlx::{Postgres, Transaction};
 
+use super::authority;
 use super::broadcast::broadcast_to_org;
 use super::edit_row::{units, EditRow};
 use super::fanout::{feedback, online_members, send_to_members};
@@ -211,6 +212,7 @@ async fn text_locked(
     if !access.permissions().contains(edit.required()) {
         return Err(OrgReject::MissingPermission);
     }
+    // An officer note has a target to check as well, below.
     let (target, member_player, old) = match edit {
         TextEdit::Motd => (OrgTextTarget::Motd, None, header.motd.clone()),
         TextEdit::Note => {
@@ -232,12 +234,7 @@ async fn text_locked(
             row.target_player_name = label(&t.name);
             row.name_target(ctx);
             row.target_rank = Some(t.rank.as_u8());
-            if t.player_id == player.player_id {
-                return Err(OrgReject::SelfTarget);
-            }
-            if access.rank() <= t.rank {
-                return Err(OrgReject::RankTooLow);
-            }
+            authority::act_on_member(&access, player, edit.required(), Some(&t))?;
             let (_, old) = member_texts(tx, org_id, t.player_id, row).await?;
             (
                 OrgTextTarget::OfficerNote {

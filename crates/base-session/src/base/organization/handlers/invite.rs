@@ -27,7 +27,7 @@ use super::fanout::{feedback, send_to_player};
 use super::log_names::label;
 use super::targets::{actor_may_send, online_target, with_actor_session, OnlineTarget};
 use super::telemetry::{ActionRow, OrgReject};
-use super::{OrgCtx, OrgPlayer};
+use super::{authority, OrgCtx, OrgPlayer};
 use crate::base::organization::api::{lock_org, member_access_locked};
 use crate::base::organization::invites::IssueReject;
 use crate::base::organization::persistence::OrgStoreError;
@@ -280,7 +280,8 @@ async fn check_locked(
         .ok_or(OrgReject::NotMember)?;
     row.actor_rank = Some(access.rank().as_u8());
     if !access.permissions().contains(OrgPermission::INVITE) {
-        return Err(OrgReject::MissingPermission);
+        // Refused before the invitee's membership is read.
+        authority::invite(&access, None)?;
     }
     let held: Option<i32> = sqlx::query_scalar(
         "SELECT org_id FROM sgw_organization_members WHERE player_id = $1 AND org_type = $2",
@@ -290,15 +291,12 @@ async fn check_locked(
     .fetch_optional(&mut **tx)
     .await
     .map_err(|e| db(row, &OrgStoreError::from(e)))?;
-    match held {
-        Some(id) if id == org_id => Err(OrgReject::AlreadyMember),
-        Some(_) => Err(OrgReject::AlreadyInOrgType),
-        None => Ok(Checked {
-            org_id,
-            org_type: header.org_type,
-            org_name: header.name,
-        }),
-    }
+    authority::invite(&access, held)?;
+    Ok(Checked {
+        org_id,
+        org_type: header.org_type,
+        org_name: header.name,
+    })
 }
 
 /// The `OrgType` whose [`OrgType::name`] is `name`.

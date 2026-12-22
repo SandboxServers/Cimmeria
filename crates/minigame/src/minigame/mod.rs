@@ -12,6 +12,9 @@ pub mod server;
 pub mod session;
 mod session_claim;
 mod session_offline;
+mod session_rules_kernel;
+#[cfg(test)]
+mod session_rules_tests;
 mod session_snapshot;
 
 pub use session::SessionRegistry;

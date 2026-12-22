@@ -1,0 +1,63 @@
+// Verified rule of which client datagrams prove the client is alive. Sequence
+// numbers are 28 bits and wrap. A replayed datagram must never count.
+
+/// What the receive gate made of a datagram: a new reliable packet (in order or
+/// buffered), an unreliable one with its sequence number if it has one, or
+/// nothing new (a duplicate, one outside the window, or one the gate rejected).
+pub enum Receipt {
+    NewReliable,
+    Unreliable(Option<u32>),
+    Stale,
+}
+
+/// Whether a datagram refreshes the session, and the mark to store when it is
+/// the newest unreliable packet so far.
+pub struct Liveness {
+    fresh: bool,
+    new_mark: Option<u32>,
+}
+
+/// Whether `seq` comes after `prev`: ahead of it by less than half the space.
+pub pure fn seq_after(seq: u32, prev: u32) -> bool
+    ensures result == ((seq % 268435456 + 268435456 - prev % 268435456) % 268435456 != 0 && (seq % 268435456 + 268435456 - prev % 268435456) % 268435456 < 134217728)
+    ensures seq % 268435456 == prev % 268435456 ==> !result
+{
+    let ahead = (seq % 268435456 + 268435456 - prev % 268435456) % 268435456;
+    ahead != 0 && ahead < 134217728
+}
+
+/// A datagram is fresh exactly when it is a new reliable packet, or its ACKs
+/// retired one of ours, or it is an unreliable packet newer than any before it.
+/// Only the last kind moves the mark, so the same packet cannot count twice.
+pub pure fn judge(receipt: Receipt, acks_retired: usize, newest: Option<u32>) -> Liveness
+    ensures receipt matches NewReliable ==> result.fresh
+    ensures acks_retired > 0 ==> result.fresh
+    ensures receipt matches Stale ==> result.fresh == (acks_retired > 0)
+    ensures receipt matches Unreliable(None) ==> result.fresh == (acks_retired > 0)
+    ensures receipt matches Unreliable(Some(a)) && acks_retired == 0 && (newest matches None) ==> result.fresh
+    ensures receipt matches Unreliable(Some(b)) && acks_retired == 0 && newest matches Some(c) ==> result.fresh == ((b % 268435456 + 268435456 - c % 268435456) % 268435456 != 0 && (b % 268435456 + 268435456 - c % 268435456) % 268435456 < 134217728)
+    ensures !(receipt matches Unreliable(Some(_))) ==> result.new_mark matches None
+    ensures result.new_mark matches Some(d) ==> result.fresh && receipt matches Unreliable(Some(e)) && d == e % 268435456
+    ensures receipt matches Unreliable(Some(_)) && (newest matches None) ==> result.new_mark matches Some(_)
+    ensures receipt matches Unreliable(Some(f)) && newest matches Some(g) ==> (result.new_mark matches Some(_)) == ((f % 268435456 + 268435456 - g % 268435456) % 268435456 != 0 && (f % 268435456 + 268435456 - g % 268435456) % 268435456 < 134217728)
+{
+    let acked = acks_retired > 0;
+    match receipt {
+        NewReliable => Liveness { fresh: true, new_mark: None },
+        Stale => Liveness { fresh: acked, new_mark: None },
+        Unreliable(given) => match given {
+            None => Liveness { fresh: acked, new_mark: None },
+            Some(seq) => {
+                let advanced = match newest {
+                    Some(high) => seq_after(seq, high),
+                    None => true,
+                };
+                if advanced {
+                    Liveness { fresh: true, new_mark: Some(seq % 268435456) }
+                } else {
+                    Liveness { fresh: acked, new_mark: None }
+                }
+            },
+        },
+    }
+}

@@ -1,0 +1,225 @@
+{
+  "enums": {},
+  "functions": {
+    "count_request": {
+      "ensures": [
+        "result.restart == (elapsed_ns >= window_ns)",
+        "(result.wait_secs == 0) == (elapsed_ns >= window_ns && limit > 0 || elapsed_ns < window_ns && count < limit)",
+        "result.wait_secs == 0 && elapsed_ns >= window_ns ==> result.count == 1",
+        "result.wait_secs == 0 && elapsed_ns < window_ns ==> result.count == count + 1",
+        "result.wait_secs == 0 ==> result.count <= limit",
+        "result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.count == 0",
+        "result.wait_secs > 0 && elapsed_ns < window_ns ==> result.count == count",
+        "result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + result.wait_secs * 1000000000 >= window_ns",
+        "result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + (result.wait_secs - 1) * 1000000000 < window_ns",
+        "result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.wait_secs * 1000000000 >= window_ns",
+        "result.wait_secs > 1 && elapsed_ns >= window_ns ==> (result.wait_secs - 1) * 1000000000 < window_ns"
+      ],
+      "hash": "f916a9ef02467760e526df472a909ab0e11b36b323c1406755f5a70a107a57b0",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "count",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "elapsed_ns",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "window_ns",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "limit",
+            "type": "u32"
+          }
+        ],
+        "returns": "WindowStep"
+      }
+    },
+    "may_change_methods": {
+      "ensures": [
+        "result == (via_code && age_ns <= 600000000000)"
+      ],
+      "hash": "a8e7b5e3be3bc8fcc7c67d95cc448f4bbb758cecda0c122a5e500f541c4893d4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "via_code",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "age_ns",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "old_enough": {
+      "ensures": [
+        "!result == (min_days > 0 && (created_ms matches Some(a) && now_ms - a < min_days * 86400000))"
+      ],
+      "hash": "52c588508d1ab443faf55701b2c58cbc8042c78bc78cd6010f62fd60a2790e28",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "created_ms",
+            "type": "Option<i64>"
+          },
+          {
+            "mode": "value",
+            "name": "now_ms",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "min_days",
+            "type": "u32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "revoke_all_but": {
+      "ensures": [
+        "result.seq_except == seq",
+        "same_kept ==> result.seq_all == held.seq_all",
+        "!same_kept ==> result.seq_all >= held.seq_all && result.seq_all >= held.seq_except",
+        "!same_kept ==> result.seq_all == held.seq_all || result.seq_all == held.seq_except"
+      ],
+      "hash": "dde18e1311de77f45e6a673610c1bcf686b4a3adf98b40dbe490ed16f512bca7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "AccountRevokes"
+          },
+          {
+            "mode": "value",
+            "name": "same_kept",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "seq",
+            "type": "u64"
+          }
+        ],
+        "returns": "AccountRevokes"
+      }
+    },
+    "revoked_since": {
+      "ensures": [
+        "result == (family_seq matches Some(a) && a > fence || account matches Some(b) && (b.seq_all > fence || b.seq_except > fence && !is_kept))"
+      ],
+      "hash": "762632787c35def4e8f55c149d7ba5b271c25c1b0bb413b4488f83bfa7c83417",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "family_seq",
+            "type": "Option<u64>"
+          },
+          {
+            "mode": "value",
+            "name": "account",
+            "type": "Option<AccountRevokes>"
+          },
+          {
+            "mode": "value",
+            "name": "is_kept",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "fence",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "within_life": {
+      "ensures": [
+        "result == (age_ns < life_ns)"
+      ],
+      "hash": "893d83a95efa935ae5028647e265cd007aafe9145abeb6b552f95327dba9f1a1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "age_ns",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "life_ns",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "AccountRevokes": {
+      "fields": [
+        {
+          "name": "seq_all",
+          "type": "u64"
+        },
+        {
+          "name": "seq_except",
+          "type": "u64"
+        }
+      ],
+      "hash": "1752951d6f1aeee2be48e606865a6e118be8bf9f2102f235e64082f2315cc0fa",
+      "invariant": null
+    },
+    "WindowStep": {
+      "fields": [
+        {
+          "name": "restart",
+          "type": "bool"
+        },
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "wait_secs",
+          "type": "u64"
+        }
+      ],
+      "hash": "194414f15b183f8d9f74a1c6b2a95b8d5e876dec7dde6ca11090a990cab76b07",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

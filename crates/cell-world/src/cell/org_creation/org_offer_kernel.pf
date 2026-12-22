@@ -1,0 +1,91 @@
+// Verified rules of a registrar's offer to found an organization (ORG-05). The
+// offer lasts 5 minutes and allows 3 refused names. Only one name may be at the
+// base at a time. Times are nanoseconds.
+
+/// The offer a player holds. `age_ns` is the time since it was opened.
+pub struct Offer {
+    age_ns: u64,
+    space_id: u32,
+    attempts_left: u8,
+    in_flight: bool,
+}
+
+/// The attempts an offer keeps and whether a name is still at the base.
+pub struct Budget {
+    attempts_left: u8,
+    in_flight: bool,
+}
+
+/// What asking the registrar does: `Create` a new offer with that many attempts,
+/// `Refresh` the open one (it now names this registrar; budget and expiry stay),
+/// or refuse because every attempt of the open one is `Spent`.
+pub enum OpenPlan {
+    Create(u8),
+    Refresh,
+    Spent,
+}
+
+/// Whether a name may be sent, or the first reason it may not.
+pub enum NameVerdict {
+    Send,
+    NoOffer,
+    Expired,
+    SpaceChanged,
+    InFlight,
+    Exhausted,
+}
+
+/// Asking again never refills an open offer, so a player gets at most three
+/// names in any window.
+pub pure fn open_offer(held: Option<Offer>) -> OpenPlan
+    ensures (result matches Create(_)) == !(held matches Some(a) && a.age_ns < 300000000000)
+    ensures result matches Create(n) ==> n == 3
+    ensures (result matches Refresh) == (held matches Some(b) && b.age_ns < 300000000000 && b.attempts_left > 0)
+    ensures (result matches Spent) == (held matches Some(c) && c.age_ns < 300000000000 && c.attempts_left == 0)
+{
+    match held {
+        Some(offer) => if offer.age_ns >= 300000000000 {
+            Create(3)
+        } else if offer.attempts_left == 0 {
+            Spent
+        } else {
+            Refresh
+        },
+        None => Create(3),
+    }
+}
+
+/// The checks on a name, in the order the variants of `NameVerdict` are
+/// declared. `space_id` is where the player is now.
+pub pure fn send_name(held: Option<Offer>, space_id: u32) -> NameVerdict
+    ensures (result matches NoOffer) == (held matches None)
+    ensures (result matches Expired) == (held matches Some(a) && a.age_ns >= 300000000000)
+    ensures (result matches SpaceChanged) == (held matches Some(b) && b.age_ns < 300000000000 && b.space_id != space_id)
+    ensures (result matches InFlight) == (held matches Some(c) && c.age_ns < 300000000000 && c.space_id == space_id && c.in_flight)
+    ensures (result matches Exhausted) == (held matches Some(d) && d.age_ns < 300000000000 && d.space_id == space_id && !d.in_flight && d.attempts_left == 0)
+    ensures (result matches Send) == (held matches Some(e) && e.age_ns < 300000000000 && e.space_id == space_id && !e.in_flight && e.attempts_left > 0)
+{
+    match held {
+        Some(offer) => if offer.age_ns >= 300000000000 {
+            Expired
+        } else if offer.space_id != space_id {
+            SpaceChanged
+        } else if offer.in_flight {
+            InFlight
+        } else if offer.attempts_left == 0 {
+            Exhausted
+        } else {
+            Send
+        },
+        None => NoOffer,
+    }
+}
+
+/// A refused name costs one attempt and frees the offer for the next name.
+pub pure fn charge_refusal(attempts_left: u8) -> Budget
+    ensures !result.in_flight
+    ensures attempts_left > 0 ==> result.attempts_left == attempts_left - 1
+    ensures attempts_left == 0 ==> result.attempts_left == 0
+{
+    Budget { attempts_left: attempts_left.saturating_sub(1), in_flight: false }
+}

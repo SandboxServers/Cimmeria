@@ -32,6 +32,7 @@ use super::space_manager::SpaceResources;
 mod invites;
 mod ping;
 mod registry;
+mod squad_join_kernel;
 mod squad_rules_kernel;
 
 pub use invites::{
@@ -44,6 +45,8 @@ pub use registry::{
 
 #[cfg(test)]
 mod ping_and_join_tests;
+#[cfg(test)]
+mod squad_join_tests;
 #[cfg(test)]
 mod tests;
 

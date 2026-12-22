@@ -1,0 +1,474 @@
+{
+  "enums": {
+    "LeavePlan": {
+      "hash": "ca59d6d3bf0f1353b59b05e58dceb2e746000c0926534c45e8e4a6bf36659eec",
+      "variants": [
+        {
+          "name": "Leave",
+          "payload": []
+        },
+        {
+          "name": "Disband",
+          "payload": []
+        },
+        {
+          "name": "LeaderMustStay",
+          "payload": []
+        }
+      ]
+    },
+    "MaskEdit": {
+      "hash": "5a9d4f873da42d3b33facfc1c05319071c602fcdb1fb8597616c82d01b690082",
+      "variants": [
+        {
+          "name": "Store",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Unheld",
+          "payload": [
+            "u32"
+          ]
+        }
+      ]
+    },
+    "OrgKind": {
+      "hash": "14fe220a96afa96e370e5e2b980552e86c15a764ef4e812ae5396134301bb87d",
+      "variants": [
+        {
+          "name": "Squad",
+          "payload": []
+        },
+        {
+          "name": "Team",
+          "payload": []
+        },
+        {
+          "name": "Command",
+          "payload": []
+        }
+      ]
+    },
+    "OrgVerdict": {
+      "hash": "40d7b34e5a5a8f34e7359b29db067e8cfdfce64e11fb684b553cc839644b9ba3",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "MissingPermission",
+          "payload": []
+        },
+        {
+          "name": "NoTarget",
+          "payload": []
+        },
+        {
+          "name": "SelfTarget",
+          "payload": []
+        },
+        {
+          "name": "RankTooLow",
+          "payload": []
+        },
+        {
+          "name": "OwnRank",
+          "payload": []
+        },
+        {
+          "name": "RankNotInType",
+          "payload": []
+        },
+        {
+          "name": "RankUnchanged",
+          "payload": []
+        },
+        {
+          "name": "LeaderPinned",
+          "payload": []
+        },
+        {
+          "name": "NeedsLeader",
+          "payload": []
+        },
+        {
+          "name": "AlreadyMember",
+          "payload": []
+        },
+        {
+          "name": "AlreadyInType",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "act_on_member": {
+      "ensures": [
+        "(result matches OrgVerdict::MissingPermission) == (mask & needed != needed)",
+        "(result matches OrgVerdict::NoTarget) == (mask & needed == needed && target matches None)",
+        "mask & needed == needed ==> target matches Some(a) ==> a.player_id == actor_id ==> result matches OrgVerdict::SelfTarget",
+        "mask & needed == needed ==> target matches Some(b) ==> b.player_id != actor_id ==> b.rank >= actor_rank ==> result matches OrgVerdict::RankTooLow",
+        "mask & needed == needed ==> target matches Some(c) ==> c.player_id != actor_id ==> c.rank < actor_rank ==> result matches OrgVerdict::Allowed"
+      ],
+      "hash": "8429807f42123ad6d88bc858d95e4ed81f74ee1f18ffc1a9929de8f1060e7149",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "mask",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "needed",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "actor_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "actor_rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "Option<MemberRef>"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "add_at_rank": {
+      "ensures": [
+        "kind matches OrgKind::Squad ==> (result matches OrgVerdict::RankNotInType) == (rank != 2 && rank != 8)",
+        "kind matches OrgKind::Team ==> (result matches OrgVerdict::RankNotInType) == (rank != 2 && rank != 3 && rank != 8)",
+        "kind matches OrgKind::Command ==> (result matches OrgVerdict::RankNotInType) == (rank < 1 || rank > 8)",
+        "(result matches OrgVerdict::NeedsLeader) == (!(result matches OrgVerdict::RankNotInType) && memberless && rank != 8)",
+        "(result matches OrgVerdict::LeaderPinned) == (!memberless && rank == 8)",
+        "(result matches OrgVerdict::Allowed) == (!(result matches OrgVerdict::RankNotInType) && memberless == (rank == 8))"
+      ],
+      "hash": "fa1a0f9f59c83bb1bdb3236f006b62c0cc7866e14fbf1f78640a51b277743594",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "OrgKind"
+          },
+          {
+            "mode": "value",
+            "name": "rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "memberless",
+            "type": "bool"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "change_rank": {
+      "ensures": [
+        "(result matches OrgVerdict::SelfTarget) == is_self",
+        "kind matches OrgKind::Squad ==> (result matches OrgVerdict::RankNotInType) == (!is_self && wanted != 2 && wanted != 8)",
+        "kind matches OrgKind::Team ==> (result matches OrgVerdict::RankNotInType) == (!is_self && wanted != 2 && wanted != 3 && wanted != 8)",
+        "kind matches OrgKind::Command ==> (result matches OrgVerdict::RankNotInType) == (!is_self && (wanted < 1 || wanted > 8))",
+        "(result matches OrgVerdict::LeaderPinned) == (!is_self && wanted == 8)",
+        "(result matches OrgVerdict::RankUnchanged) == (!is_self && !(result matches OrgVerdict::RankNotInType) && wanted != 8 && wanted == current)",
+        "(result matches OrgVerdict::MissingPermission) == (!is_self && !(result matches OrgVerdict::RankNotInType) && wanted != 8 && (wanted > current && mask & promote != promote || wanted < current && mask & demote != demote))",
+        "(result matches OrgVerdict::Allowed) == (!is_self && !(result matches OrgVerdict::RankNotInType) && wanted != 8 && (wanted > current && mask & promote == promote || wanted < current && mask & demote == demote) && actor_rank > current && actor_rank > wanted)",
+        "(result matches OrgVerdict::RankTooLow) == (!is_self && !(result matches OrgVerdict::RankNotInType) && wanted != 8 && (wanted > current && mask & promote == promote || wanted < current && mask & demote == demote) && (actor_rank <= current || actor_rank <= wanted))",
+        "result matches OrgVerdict::Allowed && actor_rank <= 8 ==> current < 8 && wanted < 8"
+      ],
+      "hash": "664908af4c0095429a7778e3fd5614b305e1c515ad20347f39bc0e069ae6a5ef",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "OrgKind"
+          },
+          {
+            "mode": "value",
+            "name": "mask",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "promote",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "demote",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "actor_rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "is_self",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "wanted",
+            "type": "u8"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "edit_mask": {
+      "ensures": [
+        "(result matches MaskEdit::Unheld(_)) == ((stored ^ asked) & editable & ~held != 0)",
+        "result matches MaskEdit::Unheld(lacking) ==> lacking == (stored ^ asked) & editable & ~held",
+        "result matches MaskEdit::Store(a) ==> a & editable == asked & editable",
+        "result matches MaskEdit::Store(b) ==> b & ~editable == stored & ~editable",
+        "result matches MaskEdit::Store(c) ==> c & ~held == stored & ~held"
+      ],
+      "hash": "24947dd2c5cc34d36293a175de17354dd58171995519860c4f8b552c74b97ae5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stored",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "asked",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "editable",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "u32"
+          }
+        ],
+        "returns": "MaskEdit"
+      }
+    },
+    "edit_rank_row": {
+      "ensures": [
+        "kind matches OrgKind::Squad ==> (result matches OrgVerdict::RankNotInType) == (rank != 2 && rank != 8)",
+        "kind matches OrgKind::Team ==> (result matches OrgVerdict::RankNotInType) == (rank != 2 && rank != 3 && rank != 8)",
+        "kind matches OrgKind::Command ==> (result matches OrgVerdict::RankNotInType) == (rank < 1 || rank > 8)",
+        "(result matches OrgVerdict::LeaderPinned) == (leader_pinned && rank == 8)",
+        "(result matches OrgVerdict::MissingPermission) == (!(result matches OrgVerdict::RankNotInType) && !(leader_pinned && rank == 8) && mask & needed != needed)",
+        "(result matches OrgVerdict::OwnRank) == (!(result matches OrgVerdict::RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank == actor_rank)",
+        "(result matches OrgVerdict::RankTooLow) == (!(result matches OrgVerdict::RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank > actor_rank)",
+        "(result matches OrgVerdict::Allowed) == (!(result matches OrgVerdict::RankNotInType) && !(leader_pinned && rank == 8) && mask & needed == needed && rank < actor_rank)"
+      ],
+      "hash": "d055930e10dbb11086210b32ab32333a64d5e99fa69eaaffd0ce3c3dbc70c2ab",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "OrgKind"
+          },
+          {
+            "mode": "value",
+            "name": "mask",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "needed",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "actor_rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "rank",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "leader_pinned",
+            "type": "bool"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "gm_change_rank": {
+      "ensures": [
+        "kind matches OrgKind::Squad ==> (result matches OrgVerdict::RankNotInType) == (wanted != 2 && wanted != 8)",
+        "kind matches OrgKind::Team ==> (result matches OrgVerdict::RankNotInType) == (wanted != 2 && wanted != 3 && wanted != 8)",
+        "kind matches OrgKind::Command ==> (result matches OrgVerdict::RankNotInType) == (wanted < 1 || wanted > 8)",
+        "(result matches OrgVerdict::LeaderPinned) == (!(result matches OrgVerdict::RankNotInType) && (wanted == 8 || current == 8))",
+        "(result matches OrgVerdict::RankUnchanged) == (!(result matches OrgVerdict::RankNotInType) && wanted != 8 && wanted == current)",
+        "(result matches OrgVerdict::Allowed) == (!(result matches OrgVerdict::RankNotInType) && wanted != 8 && current != 8 && wanted != current)"
+      ],
+      "hash": "74634ad6d9ef2bfe15fe35bddfa401a14d001a2427c13fbaf01d77f8d2707bce",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "OrgKind"
+          },
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "wanted",
+            "type": "u8"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "invite": {
+      "ensures": [
+        "(result matches OrgVerdict::MissingPermission) == (mask & needed != needed)",
+        "mask & needed == needed && in_org matches None ==> result matches OrgVerdict::Allowed",
+        "mask & needed == needed ==> in_org matches Some(a) ==> a == org_id ==> result matches OrgVerdict::AlreadyMember",
+        "mask & needed == needed ==> in_org matches Some(b) ==> b != org_id ==> result matches OrgVerdict::AlreadyInType"
+      ],
+      "hash": "c94fcbf616cefc88f05b47cc31de664af22c5f53e2818de897089a152fc9443a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "mask",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "needed",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "org_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "in_org",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "OrgVerdict"
+      }
+    },
+    "leave_plan": {
+      "ensures": [
+        "(result matches LeavePlan::Disband) == (member_count <= 1)",
+        "(result matches LeavePlan::LeaderMustStay) == (member_count > 1 && rank == 8)",
+        "(result matches LeavePlan::Leave) == (member_count > 1 && rank != 8)"
+      ],
+      "hash": "b9db8db32ec6a7e9e6bdc436977dadd2f87b8a010f4162eeef7ce8eabec73681",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "member_count",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "rank",
+            "type": "u8"
+          }
+        ],
+        "returns": "LeavePlan"
+      }
+    },
+    "rank_in_type": {
+      "ensures": [
+        "kind matches OrgKind::Squad ==> result == (rank == 2 || rank == 8)",
+        "kind matches OrgKind::Team ==> result == (rank == 2 || rank == 3 || rank == 8)",
+        "kind matches OrgKind::Command ==> result == (rank >= 1 && rank <= 8)"
+      ],
+      "hash": "2c8d2c294bc1b20cd5df49a159b8e82e8efbba9a2957cfd801742349e98b3c52",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "OrgKind"
+          },
+          {
+            "mode": "value",
+            "name": "rank",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "MemberRef": {
+      "fields": [
+        {
+          "name": "player_id",
+          "type": "i32"
+        },
+        {
+          "name": "rank",
+          "type": "u8"
+        }
+      ],
+      "hash": "4803aa7892e9c6d8ef1fbc8dbab26a77a8c5463140ed730467ec562ab97dcc41",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

@@ -1,4 +1,5 @@
 //! Opt-in reliable Mercury sends bound to one Base connection and character.
+//! The matching rules are verified in `session_match_kernel.pf`.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -7,7 +8,18 @@ use std::sync::{Arc, Mutex};
 use cimmeria_mercury::encryption::EncryptionVersion;
 use cimmeria_mercury::transport::Transport;
 
+use super::session_match_kernel::{self as rules, LiveOwner};
 use super::{reliable_fit, ConnectedClientState, WitnessSendOutcome};
+
+impl LiveOwner {
+    /// The entity and character `state` has now.
+    pub fn of(state: &ConnectedClientState) -> Self {
+        Self {
+            entity_id: state.player_entity_id,
+            player_id: state.active_player_id,
+        }
+    }
+}
 
 /// Owner observed before registering a minigame or closing its UI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,10 +32,13 @@ pub struct RecipientSnapshot {
 
 impl RecipientSnapshot {
     pub(super) fn matches(self, state: &ConnectedClientState) -> bool {
-        self.session_instance_id != 0
-            && state.session_instance_id == self.session_instance_id
-            && state.player_entity_id == Some(self.entity_id)
-            && state.active_player_id == Some(self.player_id)
+        rules::same_login(
+            self.session_instance_id,
+            state.session_instance_id,
+            self.entity_id,
+            self.player_id,
+            LiveOwner::of(state),
+        )
     }
 }
 
@@ -34,15 +49,15 @@ pub fn snapshot_recipient(
     entity_id: u32,
     player_id: i32,
 ) -> Option<RecipientSnapshot> {
-    if player_id <= 0 {
-        return None;
-    }
     let addr = entity_to_addr.lock().ok()?.get(&entity_id).copied()?;
     let clients = connected.lock().ok()?;
     let state = clients.get(&addr)?;
-    (state.session_instance_id != 0
-        && state.player_entity_id == Some(entity_id)
-        && state.active_player_id == Some(player_id))
+    rules::may_bind(
+        state.session_instance_id,
+        entity_id,
+        player_id,
+        LiveOwner::of(state),
+    )
     .then_some(RecipientSnapshot {
         entity_id,
         player_id,
@@ -83,3 +98,7 @@ where
     )
     .await
 }
+
+#[cfg(test)]
+#[path = "session_match_tests.rs"]
+mod match_tests;

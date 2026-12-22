@@ -1,0 +1,237 @@
+{
+  "enums": {
+    "JoinPlan": {
+      "hash": "2e44024e2a4a96da9e9c77a1aea2e09b23a8fd323fed6a674039cfa42129feca",
+      "variants": [
+        {
+          "name": "JoinSquad",
+          "payload": [
+            "i32"
+          ]
+        },
+        {
+          "name": "FoundSquad",
+          "payload": [
+            "i32"
+          ]
+        },
+        {
+          "name": "SelfTarget",
+          "payload": []
+        },
+        {
+          "name": "AlreadyInSquad",
+          "payload": []
+        },
+        {
+          "name": "SquadGone",
+          "payload": []
+        },
+        {
+          "name": "HostLeft",
+          "payload": []
+        },
+        {
+          "name": "HostNotLeader",
+          "payload": []
+        },
+        {
+          "name": "SquadFull",
+          "payload": []
+        },
+        {
+          "name": "HostOffline",
+          "payload": []
+        },
+        {
+          "name": "IdsExhausted",
+          "payload": []
+        }
+      ]
+    },
+    "PingVerdict": {
+      "hash": "71b59cd37c2ae53fd94763a0244906b618903f8ef05e4d4e174c8d3a2be7f685",
+      "variants": [
+        {
+          "name": "Accepted",
+          "payload": []
+        },
+        {
+          "name": "NotInSquad",
+          "payload": []
+        },
+        {
+          "name": "WrongSquad",
+          "payload": []
+        },
+        {
+          "name": "TooSoon",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "accept_invite": {
+      "ensures": [
+        "(result matches JoinPlan::AlreadyInSquad) == invitee_in_squad",
+        "(result matches JoinPlan::SquadGone) == (!invitee_in_squad && invited_to matches Some(_) && !invited_exists)",
+        "(result matches JoinPlan::HostLeft) == (!invitee_in_squad && (invited_exists && (invited_to matches Some(a) && !(host matches Some(b) && b.id == a))))",
+        "result matches JoinPlan::HostNotLeader ==> !invitee_in_squad && (host matches Some(c) && !c.host_leads)",
+        "result matches JoinPlan::SquadFull ==> !invitee_in_squad && (host matches Some(d) && (d.host_leads && d.full))",
+        "result matches JoinPlan::JoinSquad(e) ==> !invitee_in_squad && (host matches Some(f) && (f.id == e && (f.host_leads && !f.full)))",
+        "result matches JoinPlan::JoinSquad(g) ==> invited_to matches Some(h) ==> invited_exists && g == h",
+        "!invitee_in_squad ==> invited_to matches None ==> host matches Some(i) ==> !i.host_leads ==> result matches JoinPlan::HostNotLeader",
+        "!invitee_in_squad ==> invited_to matches None ==> host matches Some(j) ==> j.host_leads ==> j.full ==> result matches JoinPlan::SquadFull",
+        "!invitee_in_squad ==> invited_to matches None ==> host matches Some(k) ==> k.host_leads ==> !k.full ==> result matches JoinPlan::JoinSquad(_)",
+        "!invitee_in_squad ==> invited_exists ==> invited_to matches Some(l) ==> host matches Some(m) ==> m.id == l ==> !m.host_leads ==> result matches JoinPlan::HostNotLeader",
+        "!invitee_in_squad ==> invited_exists ==> invited_to matches Some(n) ==> host matches Some(o) ==> o.id == n ==> o.host_leads ==> o.full ==> result matches JoinPlan::SquadFull",
+        "!invitee_in_squad ==> invited_exists ==> invited_to matches Some(p) ==> host matches Some(q) ==> q.id == p ==> q.host_leads ==> !q.full ==> result matches JoinPlan::JoinSquad(_)",
+        "(result matches JoinPlan::HostOffline) == (!invitee_in_squad && invited_to matches None && host matches None && !host_online)",
+        "(result matches JoinPlan::IdsExhausted) == (!invitee_in_squad && invited_to matches None && host matches None && host_online && next_id matches None)",
+        "(result matches JoinPlan::FoundSquad(_)) == (!invitee_in_squad && invited_to matches None && host matches None && host_online && next_id matches Some(_))",
+        "result matches JoinPlan::FoundSquad(r) ==> next_id matches Some(s) && r == s",
+        "!(result matches JoinPlan::SelfTarget)"
+      ],
+      "hash": "b4ff4e3db8ab8a9c22f8dc2e00b9c5770f9132f7ac6de54b0c2030bf74243c26",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "invitee_in_squad",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "invited_to",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "invited_exists",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "host",
+            "type": "Option<HostSquad>"
+          },
+          {
+            "mode": "value",
+            "name": "host_online",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "next_id",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "JoinPlan"
+      }
+    },
+    "check_ping": {
+      "ensures": [
+        "(result matches PingVerdict::NotInSquad) == (own_squad matches None)",
+        "(result matches PingVerdict::WrongSquad) == (own_squad matches Some(a) && a != named)",
+        "(result matches PingVerdict::TooSoon) == (own_squad matches Some(b) && (b == named && (since_last_ns matches Some(c) && c < 1000000000)))",
+        "(result matches PingVerdict::Accepted) == (own_squad matches Some(d) && (d == named && !(since_last_ns matches Some(e) && e < 1000000000)))"
+      ],
+      "hash": "f64f01a395a585bf1494f21a898e7d55bb46a81b5722895a9c7ec04e0691df86",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "own_squad",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "named",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "since_last_ns",
+            "type": "Option<u64>"
+          }
+        ],
+        "returns": "PingVerdict"
+      }
+    },
+    "gm_join": {
+      "ensures": [
+        "(result matches JoinPlan::SelfTarget) == (joiner_id == host_id)",
+        "(result matches JoinPlan::AlreadyInSquad) == (joiner_id != host_id && joiner_in_squad)",
+        "(result matches JoinPlan::SquadFull) == (joiner_id != host_id && !joiner_in_squad && (host matches Some(a) && a.full))",
+        "(result matches JoinPlan::JoinSquad(_)) == (joiner_id != host_id && !joiner_in_squad && (host matches Some(b) && !b.full))",
+        "result matches JoinPlan::JoinSquad(c) ==> host matches Some(d) && c == d.id",
+        "(result matches JoinPlan::FoundSquad(_)) == (joiner_id != host_id && !joiner_in_squad && host matches None && next_id matches Some(_))",
+        "result matches JoinPlan::FoundSquad(e) ==> next_id matches Some(f) && e == f",
+        "(result matches JoinPlan::IdsExhausted) == (joiner_id != host_id && !joiner_in_squad && host matches None && next_id matches None)"
+      ],
+      "hash": "f3fbcfb41a83559a321789b94c4e2afecc274b917f7b6330c86a6f9f5a7e9cac",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "joiner_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "host_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "joiner_in_squad",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "host",
+            "type": "Option<HostSquad>"
+          },
+          {
+            "mode": "value",
+            "name": "next_id",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "JoinPlan"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "HostSquad": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "i32"
+        },
+        {
+          "name": "host_leads",
+          "type": "bool"
+        },
+        {
+          "name": "full",
+          "type": "bool"
+        }
+      ],
+      "hash": "793f87418577811759a6f88a909ca979978ec72d60234d9fa3a0fedf60f9beb5",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -39,6 +39,7 @@ use cimmeria_wire::cell::client_methods::organization::{
 };
 use sqlx::{Postgres, Transaction};
 
+use super::authority;
 use super::broadcast::broadcast_to_org;
 use super::edit_row::{units, EditRow};
 use super::fanout::feedback;
@@ -71,29 +72,6 @@ impl PermEdit {
     }
 }
 
-/// The rank the wire names, if the type uses it.
-fn rank_in_type(access: &OrgAccess, rank: i32) -> Result<OrgRank, OrgReject> {
-    u8::try_from(rank)
-        .ok()
-        .and_then(|r| OrgRank::try_from(r).ok())
-        .filter(|r| r.is_valid_for(access.org_type()))
-        .ok_or(OrgReject::RankNotInType)
-}
-
-/// D-ORG09 (1)-(3) for an edit of `rank`'s row by `access`.
-fn may_edit_rank(access: &OrgAccess, rank: OrgRank, bit: OrgPermission) -> Result<(), OrgReject> {
-    if !access.permissions().contains(bit) {
-        return Err(OrgReject::MissingPermission);
-    }
-    if access.rank() == rank {
-        return Err(OrgReject::OwnRank);
-    }
-    if access.rank() <= rank {
-        return Err(OrgReject::RankTooLow);
-    }
-    Ok(())
-}
-
 /// The permission edit, inside the caller's ORG-LOCK transaction, for a
 /// member's `access` or a GM's `OrgAccess::system`. `rank` and `wire_mask`
 /// are the client's values. Fills the masks into `row`.
@@ -105,11 +83,7 @@ pub(super) async fn rank_permissions_locked(
     row: &mut EditRow,
 ) -> Result<PermEdit, OrgReject> {
     let org_id = access.org_id();
-    let rank = rank_in_type(access, rank)?;
-    if rank == OrgRank::LEADER {
-        return Err(OrgReject::LeaderRowPinned);
-    }
-    may_edit_rank(access, rank, OrgPermission::ALTER_PERMS)?;
+    let rank = authority::edit_rank_permissions(access, rank)?;
     let ranks = load_ranks(&mut **tx, org_id)
         .await
         .map_err(|e| row.db_failed(&e))?;
@@ -328,8 +302,7 @@ async fn name_locked(
     row: &mut EditRow,
 ) -> Result<(OrgRank, bool, Vec<(OrgRank, String)>), OrgReject> {
     let access = member_locked(tx, player, org_id, row).await?;
-    let rank = rank_in_type(&access, rank)?;
-    may_edit_rank(&access, rank, OrgPermission::RANK_NAMES)?;
+    let rank = authority::edit_rank_name(&access, rank)?;
     let ranks: Vec<RankRow> = load_ranks(&mut **tx, org_id)
         .await
         .map_err(|e| row.db_failed(&e))?;

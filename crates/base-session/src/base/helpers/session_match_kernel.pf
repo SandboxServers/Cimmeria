@@ -1,0 +1,73 @@
+// Verified rules of when work started for one session may still act on the
+// session now at its address. Entity ids, addresses and characters are all
+// reused, so every part of the identity must agree. Nothing here authorizes a
+// player; it only stops one session's packets from reaching the next.
+
+/// The entity and character the live session has now, if any.
+pub struct LiveOwner {
+    entity_id: Option<u32>,
+    player_id: Option<i32>,
+}
+
+/// The rest of what a world entry is bound to, compared with the live session.
+/// `epoch` is the live session's current world entry, if it has one.
+pub struct EntryFacts {
+    same_connection: bool,
+    canceled: bool,
+    same_login_time: bool,
+    same_key: bool,
+    epoch: Option<u64>,
+}
+
+/// Whether the live session is the login `bound` and still plays this character
+/// with this entity. Login 0 means none was assigned and never matches.
+pub pure fn same_login(bound: u64, live: u64, entity_id: u32, player_id: i32, owner: LiveOwner) -> bool
+    ensures result == (bound != 0 && live == bound && (owner.entity_id matches Some(a) && a == entity_id) && (owner.player_id matches Some(b) && b == player_id))
+{
+    bound != 0 && live == bound && is_owner(entity_id, player_id, owner)
+}
+
+/// Whether the live session plays this character with this entity.
+pub pure fn is_owner(entity_id: u32, player_id: i32, owner: LiveOwner) -> bool
+    ensures result == ((owner.entity_id matches Some(a) && a == entity_id) && (owner.player_id matches Some(b) && b == player_id))
+{
+    let entity_ok = match owner.entity_id {
+        Some(live_entity) => live_entity == entity_id,
+        None => false,
+    };
+    let player_ok = match owner.player_id {
+        Some(live_player) => live_player == player_id,
+        None => false,
+    };
+    entity_ok && player_ok
+}
+
+/// Whether work may be bound to the live session at all: only for a real
+/// character that owns the entity, in a numbered login.
+pub pure fn may_bind(live: u64, entity_id: u32, player_id: i32, owner: LiveOwner) -> bool
+    ensures result == (player_id > 0 && live != 0 && (owner.entity_id matches Some(a) && a == entity_id) && (owner.player_id matches Some(b) && b == player_id))
+{
+    player_id > 0 && same_login(live, live, entity_id, player_id, owner)
+}
+
+/// Whether the live session is still in the world entry numbered `bound_epoch`:
+/// the same connection, not canceled, with the same login time, key, entity,
+/// character and entry number. A relog or a gate travel changes at least one.
+pub pure fn same_entry(facts: EntryFacts, bound_epoch: u64, entity_id: u32, player_id: i32, owner: LiveOwner) -> bool
+    ensures result == (facts.same_connection && !facts.canceled && facts.same_login_time && facts.same_key && (facts.epoch matches Some(a) && a == bound_epoch) && (owner.entity_id matches Some(b) && b == entity_id) && (owner.player_id matches Some(c) && c == player_id))
+{
+    let epoch_ok = match facts.epoch {
+        Some(live) => live == bound_epoch,
+        None => false,
+    };
+    facts.same_connection && !facts.canceled && facts.same_login_time && facts.same_key && epoch_ok && is_owner(entity_id, player_id, owner)
+}
+
+/// The number of the next world entry. It only grows, so no two entries share
+/// one; at the end of the range there is none, and no entry can be bound.
+pub pure fn next_epoch(last: u64) -> Option<u64>
+    ensures (result matches None) == (last == 18446744073709551615)
+    ensures result matches Some(n) ==> n == last + 1
+{
+    if last == 18446744073709551615 { None } else { Some(last + 1) }
+}

@@ -1,0 +1,155 @@
+{
+  "enums": {
+    "QuotaStep": {
+      "hash": "6013d380a66974a4a5c613f04a079c74e026c13e3f4fe80fd05d637eb01c63d5",
+      "variants": [
+        {
+          "name": "Unlimited",
+          "payload": []
+        },
+        {
+          "name": "Open",
+          "payload": []
+        },
+        {
+          "name": "Count",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Retry",
+          "payload": [
+            "u64"
+          ]
+        }
+      ]
+    },
+    "RefreshStep": {
+      "hash": "372773d273db25a20e4af36c7bc181ed4b1baf9417b7e1c309beea38b7c1ad78",
+      "variants": [
+        {
+          "name": "Renew",
+          "payload": [
+            "i64"
+          ]
+        },
+        {
+          "name": "SessionOver",
+          "payload": [
+            "i64"
+          ]
+        },
+        {
+          "name": "TokenExpired",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "count_request": {
+      "ensures": [
+        "(result matches QuotaStep::Unlimited) == (limit == 0)",
+        "(result matches QuotaStep::Open) == (limit > 0 && !(held matches Some(a) && a.elapsed_ns < window_ns))",
+        "(result matches QuotaStep::Count(_)) == (limit > 0 && (held matches Some(b) && (b.elapsed_ns < window_ns && b.count < limit)))",
+        "(result matches QuotaStep::Retry(_)) == (limit > 0 && (held matches Some(c) && (c.elapsed_ns < window_ns && c.count >= limit)))",
+        "result matches QuotaStep::Count(n) ==> held matches Some(d) ==> n == d.count + 1 && n <= limit",
+        "result matches QuotaStep::Retry(secs) ==> held matches Some(e) ==> e.elapsed_ns + secs * 1000000000 > window_ns",
+        "result matches QuotaStep::Retry(most) ==> held matches Some(f) ==> f.elapsed_ns + (most - 1) * 1000000000 <= window_ns"
+      ],
+      "hash": "87b02ee4a1693a4fbfae999753f63e00ad43c2b5143bc992fe3eecfb7c4d2347",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "Option<HeldWindow>"
+          },
+          {
+            "mode": "value",
+            "name": "limit",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "window_ns",
+            "type": "u64"
+          }
+        ],
+        "returns": "QuotaStep"
+      }
+    },
+    "refresh_token": {
+      "ensures": [
+        "(result matches RefreshStep::SessionOver(_)) == (now - minted >= max_session_secs || max_session_secs <= 0)",
+        "(result matches RefreshStep::TokenExpired) == (now - minted < max_session_secs && max_session_secs > 0 && expiry <= now)",
+        "(result matches RefreshStep::Renew(_)) == (now - minted < max_session_secs && max_session_secs > 0 && expiry > now)",
+        "result matches RefreshStep::Renew(a) ==> a <= minted + max_session_secs",
+        "result matches RefreshStep::Renew(b) ==> ttl_secs > 0 ==> b > now",
+        "result matches RefreshStep::Renew(c) ==> ttl_secs >= 0 ==> now + ttl_secs <= minted + max_session_secs ==> now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs",
+        "result matches RefreshStep::Renew(d) ==> ttl_secs >= 0 ==> minted + max_session_secs <= now + ttl_secs ==> minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs",
+        "result matches RefreshStep::Renew(e) ==> now + ttl_secs > 9223372036854775807 ==> minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807",
+        "result matches RefreshStep::SessionOver(f) ==> now <= minted ==> f == 0",
+        "result matches RefreshStep::SessionOver(g) ==> now >= minted ==> now - minted <= 9223372036854775807 ==> g == now - minted",
+        "result matches RefreshStep::SessionOver(h) ==> now - minted > 9223372036854775807 ==> h == 9223372036854775807"
+      ],
+      "hash": "9ff3a61fa468b6174022d7d32818347c2921794f93f1a9e8ca48b8dc3620e007",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "minted",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "expiry",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "now",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "ttl_secs",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "max_session_secs",
+            "type": "i64"
+          }
+        ],
+        "returns": "RefreshStep"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "HeldWindow": {
+      "fields": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "elapsed_ns",
+          "type": "u64"
+        }
+      ],
+      "hash": "7d8e4217c2ffc24c8ee455fe547895b01eeb2d2b168a0647f8993c81bb33c3bf",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

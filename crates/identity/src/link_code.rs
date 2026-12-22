@@ -94,7 +94,7 @@ fn matching(codes: &HashMap<u32, (String, Instant)>, code: &str) -> Option<u32> 
 
 /// Whether a code issued at `issued` is still inside [`LINK_CODE_LIFE`].
 fn live(issued: Instant, now: Instant) -> bool {
-    now.saturating_duration_since(issued) < LINK_CODE_LIFE
+    crate::stores::live(issued, now, LINK_CODE_LIFE)
 }
 
 /// Locks the map, ignoring poisoning: a panicked holder leaves it readable.

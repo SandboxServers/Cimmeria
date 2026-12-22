@@ -87,14 +87,16 @@ impl SpaceManager {
     ///
     /// The same two cases [`Self::find_or_create_space`] accepts: a
     /// non-instanced world with a startup space (listed in
-    /// `cell_spaces.xml`), or a world `spaces.xml` marks instanced. Anything
+    /// `cell_spaces.xml`), or a world `spaces.xml` marks instanced while this
+    /// cell still has a space id to give a new instance. Anything
     /// else — most of the 2009 gate list (Hebridan, Pen-Lai, Asgard High
     /// Council, ...), which has a `resources.worlds` row but no map this
     /// server loads — makes `find_or_create_space` fail *after* the
     /// traveller's cell entity is gone, so a caller choosing destinations
     /// asks first.
     pub fn world_is_enterable(&self, world_name: &str) -> bool {
-        self.world_spaces.contains_key(world_name) || self.is_world_instanced(world_name)
+        self.world_spaces.contains_key(world_name)
+            || (self.is_world_instanced(world_name) && self.has_space_id_left())
     }
 
     /// Every world [`Self::world_is_enterable`] accepts, sorted. Sent to the

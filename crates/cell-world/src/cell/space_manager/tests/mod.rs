@@ -21,6 +21,7 @@ mod movement_validation;
 mod npc_spawn;
 mod phase;
 mod player_name_lookup;
+mod space_ids;
 mod spaces;
 mod target_lifetime;
 mod witnesses;

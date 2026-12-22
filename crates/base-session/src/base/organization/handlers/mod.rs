@@ -63,6 +63,7 @@ use crate::base::ConnectedClientState;
 use crate::cell::messages::BaseToCellMsg;
 
 pub mod answer;
+mod authority;
 pub mod broadcast;
 pub mod chat;
 pub mod disband;

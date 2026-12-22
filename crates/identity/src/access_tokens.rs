@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
+use crate::sign_in_rules_kernel::{self as rules, AccountRevokes};
 use crate::stores::{hash_of, live, locked, random_b64url, ACCESS_LIFE, STORE_CAP};
 
 /// The record behind one access token. The store keys it by SHA-256 of the
@@ -42,11 +43,10 @@ struct Inner {
     account_revoked: HashMap<u32, AccountTomb>,
 }
 
-/// What the revokes of one account left behind. `seq_all` refuses every family
-/// of the account; `seq_except` refuses every family but `keep`.
+/// What the revokes of one account left behind. `seqs.seq_all` refuses every
+/// family of the account; `seqs.seq_except` refuses every family but `keep`.
 struct AccountTomb {
-    seq_all: u64,
-    seq_except: u64,
+    seqs: AccountRevokes,
     keep: Option<String>,
     at: Instant,
 }
@@ -145,7 +145,7 @@ impl AccessTokens {
             .by_hash
             .retain(|_, grant| grant.account_id != account_id);
         let tomb = tomb_of(&mut inner, account_id, now);
-        tomb.seq_all = seq;
+        tomb.seqs.seq_all = seq;
         tomb.at = now;
     }
 
@@ -163,10 +163,8 @@ impl AccessTokens {
             .by_hash
             .retain(|_, grant| grant.account_id != account_id || grant.family_id == keep_family);
         let tomb = tomb_of(&mut inner, account_id, now);
-        if tomb.keep.as_deref() != Some(keep_family) {
-            tomb.seq_all = tomb.seq_all.max(tomb.seq_except);
-        }
-        tomb.seq_except = seq;
+        let same_kept = tomb.keep.as_deref() == Some(keep_family);
+        tomb.seqs = rules::revoke_all_but(tomb.seqs, same_kept, seq);
         tomb.keep = Some(keep_family.to_owned());
         tomb.at = now;
     }
@@ -223,8 +221,10 @@ fn tomb_of(inner: &mut Inner, account_id: u32, now: Instant) -> &mut AccountTomb
         .account_revoked
         .entry(account_id)
         .or_insert(AccountTomb {
-            seq_all: 0,
-            seq_except: 0,
+            seqs: AccountRevokes {
+                seq_all: 0,
+                seq_except: 0,
+            },
             keep: None,
             at: now,
         })
@@ -232,16 +232,17 @@ fn tomb_of(inner: &mut Inner, account_id: u32, now: Instant) -> &mut AccountTomb
 
 /// Whether a revoke after `fence` covers `family_id` of `account_id`: the
 /// family itself, every family of the account, or every family but the one the
-/// account's last `revoke_account_except` kept.
+/// account's last `revoke_account_except` kept. Verified in
+/// `sign_in_rules_kernel.pf`.
 fn revoked_since(inner: &Inner, account_id: u32, family_id: &str, fence: u64) -> bool {
-    let family = inner
-        .family_revoked
-        .get(family_id)
-        .is_some_and(|(seq, _)| *seq > fence);
-    let account = inner.account_revoked.get(&account_id).is_some_and(|tomb| {
-        tomb.seq_all > fence || (tomb.seq_except > fence && tomb.keep.as_deref() != Some(family_id))
-    });
-    family || account
+    let family = inner.family_revoked.get(family_id).map(|(seq, _)| *seq);
+    let account = inner.account_revoked.get(&account_id);
+    rules::revoked_since(
+        family,
+        account.map(|tomb| tomb.seqs),
+        account.is_some_and(|tomb| tomb.keep.as_deref() == Some(family_id)),
+        fence,
+    )
 }
 
 /// A candidate for eviction: a grant or a tombstone.

@@ -1,4 +1,5 @@
-//! Ordered, session-bound base-to-cell world-entry handoff.
+//! Ordered, session-bound base-to-cell world-entry handoff. What makes a session
+//! the same world entry is verified in base-session's `session_match_kernel.pf`.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -7,6 +8,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use cimmeria_base_session::base::helpers::derive_letter_turn_in_token;
+use cimmeria_base_session::base::helpers::session_match_kernel::{
+    self as rules, EntryFacts, LiveOwner,
+};
 use cimmeria_wire::cell::messages::{
     BaseToCellMsg, LetterTurnInEntryEpoch, LetterTurnInSession, LetterTurnInToken,
 };
@@ -23,10 +27,10 @@ pub(super) fn assign_entry_epoch(
     state.extensions.remove::<LetterTurnInEntryEpoch>();
     let prior = NEXT_ENTRY_EPOCH
         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-            value.checked_add(1)
+            rules::next_epoch(value)
         })
         .ok()?;
-    let epoch = LetterTurnInEntryEpoch::new(prior + 1);
+    let epoch = LetterTurnInEntryEpoch::new(rules::next_epoch(prior)?);
     state.extensions.insert(epoch);
     Some(epoch)
 }
@@ -47,15 +51,15 @@ impl SessionSnapshot {
     ) -> Option<Self> {
         let pending = pending?;
         let epoch = *state.extensions.get::<LetterTurnInEntryEpoch>()?;
-        (state.player_entity_id == Some(pending.entity_id)
-            && state.active_player_id == Some(pending.player_id)
-            && !state.cancelled.load(Ordering::Acquire))
-        .then(|| Self {
+        let snapshot = Self {
             cancelled: Arc::clone(&state.cancelled),
             generation: state.connected_at,
             token: derive_letter_turn_in_token(&state.key),
             epoch,
-        })
+        };
+        snapshot
+            .matches(state, pending.entity_id, pending.player_id)
+            .then_some(snapshot)
     }
 
     pub(super) fn matches(
@@ -64,13 +68,23 @@ impl SessionSnapshot {
         entity_id: u32,
         player_id: i32,
     ) -> bool {
-        Arc::ptr_eq(&self.cancelled, &state.cancelled)
-            && !state.cancelled.load(Ordering::Acquire)
-            && state.connected_at == self.generation
-            && state.player_entity_id == Some(entity_id)
-            && state.active_player_id == Some(player_id)
-            && state.extensions.get::<LetterTurnInEntryEpoch>() == Some(&self.epoch)
-            && derive_letter_turn_in_token(&state.key) == self.token
+        let facts = EntryFacts {
+            same_connection: Arc::ptr_eq(&self.cancelled, &state.cancelled),
+            canceled: state.cancelled.load(Ordering::Acquire),
+            same_login_time: state.connected_at == self.generation,
+            same_key: derive_letter_turn_in_token(&state.key) == self.token,
+            epoch: state
+                .extensions
+                .get::<LetterTurnInEntryEpoch>()
+                .map(|epoch| epoch.value()),
+        };
+        rules::same_entry(
+            facts,
+            self.epoch.value(),
+            entity_id,
+            player_id,
+            LiveOwner::of(state),
+        )
     }
 
     pub(super) fn is_current(

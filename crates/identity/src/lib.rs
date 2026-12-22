@@ -20,11 +20,15 @@ pub mod limits;
 pub mod link;
 pub mod link_code;
 pub mod names;
+mod proofc_prelude;
 pub mod provider;
 pub mod providers;
 pub mod repo;
 pub mod revoke;
 pub mod routes;
+mod sign_in_rules_kernel;
+#[cfg(test)]
+mod sign_in_rules_tests;
 pub mod stores;
 pub mod telemetry;
 pub mod wiring;

@@ -34,6 +34,8 @@ use std::sync::Mutex;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use super::session_quota_kernel::{self as rules, HeldWindow, QuotaStep};
+
 /// Slots per table. 4096 × ~32 bytes ≈ 128 KiB, allocated once.
 const SLOTS: usize = 4096;
 
@@ -71,7 +73,8 @@ impl WindowTable {
     }
 
     /// Record one request against `key`. A `limit` of 0 disables the
-    /// quota entirely — the operator escape hatch.
+    /// quota entirely — the operator escape hatch. The rule is verified in
+    /// `session_quota_kernel.pf`.
     pub fn check_and_record(
         &self,
         key: u64,
@@ -80,37 +83,41 @@ impl WindowTable {
         scope: &'static str,
         now: Instant,
     ) -> Result<(), QuotaExceeded> {
-        if limit == 0 {
-            return Ok(());
-        }
         let mut slots = self.slots.lock().unwrap_or_else(|p| p.into_inner());
         let idx = (key % slots.len() as u64) as usize;
         let slot = &mut slots[idx];
-        let live = matches!(
-            slot,
-            Some(s) if now.saturating_duration_since(s.start) < window
-        );
-        if !live {
-            *slot = Some(Slot {
-                start: now,
-                count: 1,
-            });
-            return Ok(());
+        let held = slot.as_ref().map(|s| HeldWindow {
+            count: s.count,
+            elapsed_ns: duration_ns(now.saturating_duration_since(s.start)),
+        });
+        match rules::count_request(held, limit, duration_ns(window)) {
+            QuotaStep::Unlimited => {}
+            QuotaStep::Open => {
+                *slot = Some(Slot {
+                    start: now,
+                    count: 1,
+                });
+            }
+            QuotaStep::Count(count) => {
+                if let Some(s) = slot {
+                    s.count = count;
+                }
+            }
+            QuotaStep::Retry(retry_after_secs) => {
+                return Err(QuotaExceeded {
+                    scope,
+                    retry_after_secs,
+                })
+            }
         }
-        let s = slot.as_mut().expect("live implies Some");
-        if s.count >= limit {
-            let elapsed = now.saturating_duration_since(s.start);
-            let remaining = window.saturating_sub(elapsed);
-            return Err(QuotaExceeded {
-                scope,
-                // Round up so a client that honours Retry-After to the
-                // second never comes back inside the same window.
-                retry_after_secs: remaining.as_secs().saturating_add(1),
-            });
-        }
-        s.count += 1;
         Ok(())
     }
+}
+
+/// `d` in nanoseconds, the unit the verified quota rules take. Anything past
+/// `u64::MAX` (584 years) reads as that.
+pub(crate) fn duration_ns(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }
 
 impl Default for WindowTable {
