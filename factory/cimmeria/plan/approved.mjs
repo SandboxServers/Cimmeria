@@ -32,11 +32,12 @@ function stageRefusal(found, issue) {
     }
   }
   const intake = research.from[0].sha;
-  if (refine.from[0].sha !== intake || plan.from[0].sha !== intake) {
-    return missing('the intake text differs between the stages');
-  }
-  if (refine.from[1].sha !== recordSha(research) || plan.from[1].sha !== recordSha(research)) {
-    return missing('the criteria or the plan were made from another research');
+  for (const [stage, record] of [
+    ['refine', refine],
+    ['plan', plan],
+  ]) {
+    if (record.from[0].sha !== intake) return missing(`the ${stage} stage was made from another intake text`);
+    if (record.from[1].sha !== recordSha(research)) return missing(`the ${stage} stage was made from another research`);
   }
   if (plan.from[2].sha !== recordSha(refine)) return missing('the plan was made from other criteria');
   return null;
@@ -44,10 +45,10 @@ function stageRefusal(found, issue) {
 
 /**
  * Checks the approved plan of an issue. The first rule that fails stops it; a refusal never falls back to an older plan.
- * Rules, in order: the stage comments (PLAN_MISSING); a stopped stage or an unfinished newer run (PLAN_MISSING);
- * a too-big plan (PLAN_TOO_BIG); the plan posted before the label and the issue unchanged since (PLAN_CHANGED);
- * the plan not older than `maxAgeDays` (PLAN_OLD), skipped when `continuing` is true. A time that does not parse is
- * refused as PLAN_MISSING.
+ * Rules, in order: the stage comments (PLAN_MISSING); the newest planning status is the plan's own run (PLAN_MISSING);
+ * a too-big plan (PLAN_TOO_BIG); no stage stopped and the status is done (PLAN_MISSING); the plan posted before the
+ * label and the issue unchanged since (PLAN_CHANGED); the plan not older than `maxAgeDays` (PLAN_OLD), skipped when
+ * `continuing` is true. A time that does not parse is refused as PLAN_MISSING.
  * @param {{ comments: unknown[], botLogin: string, issue: number, title: string, body: string | null, labelMs: number,
  *   nowMs: number, maxAgeDays: number, continuing?: boolean }} input
  * @returns {{ ok: true, research: object, criteria: object, plan: object,
@@ -62,14 +63,15 @@ export function approvedPlan({ comments, botLogin, issue, title, body, labelMs, 
   const refine = found.refine.record;
   const plan = found.plan.record;
 
+  const status = latestPlanStatus(comments, botLogin);
+  if (!status || status.issue !== issue || status.gen !== plan.gen || status.run !== plan.run) {
+    return missing('the newest planning run is not the one that made the plan');
+  }
+  // Before the stop rule: the publisher posts a too-big plan with the verdict stop and the status stopped.
+  if (plan.data.too_big === true) return refuse('PLAN_TOO_BIG', 'the plan is too big for one build');
   const stopped = POSTED.find((stage) => found[stage].record.verdict === 'stop');
   if (stopped) return missing(`the ${stopped} stage stopped`);
-  const status = latestPlanStatus(comments, botLogin);
-  if (!status || status.state !== 'done' || status.issue !== issue || status.gen !== plan.gen || status.run !== plan.run) {
-    return missing('the newest planning run is not finished, or is another run');
-  }
-
-  if (plan.data.too_big === true) return refuse('PLAN_TOO_BIG', 'the plan is too big for one build');
+  if (status.state !== 'done') return missing('the planning run is not finished, or it stopped');
 
   const planMs = Date.parse(found.plan.created_at);
   if (!Number.isFinite(planMs) || !Number.isFinite(labelMs)) return missing('a time is not readable');

@@ -7,13 +7,14 @@ import { renderPlanStatus } from '../../cimmeria/plan/status.mjs';
 export const BOT = 'cimmeria-factory[bot]';
 export const BASE_SHA = '3'.repeat(40);
 export const DEFAULT_CRITERIA = [
-  { id: '1', text: 'The check passes', origin: 'author', check: 'Run the test' },
-  { id: '2', text: 'The page says so', origin: 'added', check: 'Read the page' },
+  { id: 'AC1', text: 'The check passes', origin: 'author', check: 'Run the test' },
+  { id: 'AC2', text: 'The page says so', origin: 'added', check: 'Read the page' },
 ];
 
 /**
  * The comments for one approved plan: the planning status (done) and the research, refine and plan records.
  * `change(stage, record)` may alter one record before it is rendered; the `from` links still name the originals.
+ * `state` is the state of the status comment.
  * @param {object} [fields]
  * @returns {object[]} GitHub-shaped comments, oldest first
  */
@@ -22,11 +23,12 @@ export function approvedComments({
   title = 'Fix the reader',
   body = 'The reader drops a line.',
   criteria = DEFAULT_CRITERIA,
-  files = ['factory/cimmeria/example.mjs'],
+  files = ['docs/guides/example.md'],
   gen = 900,
   run = 456,
   createdAt = '2026-12-01T10:00:00Z',
   botLogin = BOT,
+  state = 'done',
   change = (stage, record) => record,
 } = {}) {
   const base = { issue, gen, run, base_sha: BASE_SHA, issue_hash: inputHash(body, title) };
@@ -54,7 +56,7 @@ export function approvedComments({
     stage: 'plan', ...base, from: [intakeFrom, researchFrom, refineFrom], verdict: 'go',
     data: {
       approach: 'Keep the line.',
-      parts: [{ id: 'p1', title: 'Keep it', depends_on: [], criteria: ['1'], files, steps: ['Write it'], tests: ['Run it'] }],
+      parts: [{ id: 'WP1', title: 'Keep it', depends_on: [], criteria: criteria.map((c) => c.id), files, steps: ['Write it'], tests: ['Run it'] }],
       verify: ['node --test'], docs: [], estimate: { files: 1, lines: 10 }, too_big: false, questions: [],
     },
   });
@@ -69,6 +71,6 @@ export function approvedComments({
     return comment(renderRecord(record));
   };
   const stages = ['research', 'refine', 'plan'].map((stage) => stageComment(stage));
-  const status = comment(renderPlanStatus({ issue, gen, run, state: 'done', stage: 'plan' }));
+  const status = comment(renderPlanStatus({ issue, gen, run, state, stage: 'plan' }));
   return [...stages, status];
 }

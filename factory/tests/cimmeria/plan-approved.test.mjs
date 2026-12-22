@@ -1,7 +1,10 @@
 // The approved plan read back from the comments: the stage rules, the label time, the issue text and the age limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { makeBrief } from '../../cimmeria/code/brief.mjs';
+import { LANE } from '../../cimmeria/code/lane.mjs';
 import { approvedPlan } from '../../cimmeria/plan/approved.mjs';
+import { planData } from '../../cimmeria/plan/stages.mjs';
 import { renderPlanStatus } from '../../cimmeria/plan/status.mjs';
 import { BOT, DEFAULT_CRITERIA, approvedComments } from './plan-fixture.mjs';
 
@@ -32,7 +35,7 @@ test('the helper comments pass and give the criteria, the plan and three hashes'
   const result = check(comments);
   assert.equal(result.ok, true);
   assert.deepEqual(result.criteria.criteria, DEFAULT_CRITERIA);
-  assert.equal(result.plan.parts[0].id, 'p1');
+  assert.equal(result.plan.parts[0].id, 'WP1');
   for (const stage of ['research', 'refine', 'plan']) {
     assert.match(result.hashes[stage], /^[0-9a-f]{64}$/);
   }
@@ -67,7 +70,9 @@ test('an edited stage comment is refused as PLAN_MISSING', () => {
 });
 
 test('a stage record for another issue is refused as PLAN_MISSING', () => {
-  refusedWith(check(approvedComments({ issue: 9999 })), 'PLAN_MISSING');
+  const result = check(approvedComments({ issue: 9999 }));
+  refusedWith(result, 'PLAN_MISSING');
+  assert.match(result.details, /for another issue/);
 });
 
 test('a stage that differs in gen, run, base_sha or issue_hash is refused as PLAN_MISSING', () => {
@@ -79,7 +84,9 @@ test('a stage that differs in gen, run, base_sha or issue_hash is refused as PLA
   };
   for (const [key, value] of Object.entries(changes)) {
     const comments = approvedComments({ change: (stage, r) => (stage === 'refine' ? { ...r, [key]: value } : r) });
-    refusedWith(check(comments), 'PLAN_MISSING');
+    const result = check(comments);
+    refusedWith(result, 'PLAN_MISSING');
+    assert.match(result.details, /another run or issue text/);
   }
 });
 
@@ -94,6 +101,11 @@ test('a plan or criteria made from other earlier records is refused as PLAN_MISS
     change: (stage, r) => (stage === 'plan' ? { ...r, from: [r.from[0], r.from[1], otherRefine] } : r),
   });
   refusedWith(check(planFrom), 'PLAN_MISSING');
+  const planFromResearch = approvedComments({
+    change: (stage, r) => (stage === 'plan' ? { ...r, from: [r.from[0], otherResearch, r.from[2]] } : r),
+  });
+  assert.match(check(refineFrom).details, /refine stage was made from another research/);
+  assert.match(check(planFromResearch).details, /plan stage was made from another research/);
 });
 
 test('an intake hash that differs between the stages is refused as PLAN_MISSING', () => {
@@ -121,9 +133,33 @@ test('a newer planning run that is running or stopped blocks the older plan', ()
   }
 });
 
-test('a too-big plan is refused as PLAN_TOO_BIG', () => {
-  const comments = approvedComments({ change: (stage, r) => (stage === 'plan' ? { ...r, data: { ...r.data, too_big: true } } : r) });
-  refusedWith(check(comments), 'PLAN_TOO_BIG');
+// What the publisher posts for a too-big plan: the verdict stop, with too_big set.
+const tooBig = (stage, r) => (stage === 'plan' ? { ...r, verdict: 'stop', data: { ...r.data, too_big: true } } : r);
+
+test('a too-big plan as the publisher posts it is refused as PLAN_TOO_BIG', () => {
+  for (const state of ['stopped', 'running']) {
+    refusedWith(check(approvedComments({ state, change: tooBig })), 'PLAN_TOO_BIG');
+  }
+});
+
+test('a newer planning run blocks an older too-big plan as PLAN_MISSING', () => {
+  const newer = {
+    id: 9000,
+    body: renderPlanStatus({ issue: 2404, gen: 900, run: 457, state: 'running', stage: 'research' }),
+    created_at: '2026-12-01T11:00:00Z',
+    updated_at: '2026-12-01T11:00:00Z',
+    user: { login: BOT },
+  };
+  refusedWith(check([...approvedComments({ state: 'stopped', change: tooBig }), newer]), 'PLAN_MISSING');
+});
+
+test('the status of this run not done, or of another run or issue, blocks the plan', () => {
+  const comments = approvedComments();
+  refusedWith(check(comments.slice(0, 3)), 'PLAN_MISSING');
+  for (const fields of [{ state: 'running' }, { state: 'stopped' }, { run: 457 }, { gen: 901 }, { issue: 2405 }]) {
+    const body = renderPlanStatus({ issue: 2404, gen: 900, run: 456, state: 'done', stage: 'plan', ...fields });
+    refusedWith(check(replaceAt(comments, 3, body)), 'PLAN_MISSING');
+  }
 });
 
 test('a label in the same second as the plan is refused as PLAN_CHANGED', () => {
@@ -160,4 +196,21 @@ test('a broken newest plan does not fall back to an older good one', () => {
     user: { login: BOT },
   };
   refusedWith(check([...comments, broken]), 'PLAN_MISSING');
+});
+
+test('an age limit that does not read is refused as PLAN_MISSING', () => {
+  refusedWith(check(approvedComments(), { nowMs: Number.NaN }), 'PLAN_MISSING');
+  refusedWith(check(approvedComments(), { maxAgeDays: undefined }), 'PLAN_MISSING');
+});
+
+test('the helper records pass planData and makeBrief as real records do', () => {
+  const result = check(approvedComments());
+  const { plan, criteria } = result;
+  assert.equal(planData({ ...plan, verdict: 'go' }, { criteria: criteria.criteria, caps: LANE.caps }).ok, true);
+  const rows = criteria.criteria.map(({ id, text, origin }) => ({ id, text, origin }));
+  const brief = makeBrief({
+    issue: 2404, generation: 1, title: 'Fix the reader', body: 'The reader drops a line.', form: 'chore', kind: 'chore',
+    base_sha: '3'.repeat(40), run_id: 456, status_id: 789, criteria: rows,
+  });
+  assert.deepEqual(brief.criteria, rows);
 });
