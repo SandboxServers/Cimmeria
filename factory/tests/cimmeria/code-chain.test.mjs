@@ -543,6 +543,61 @@ test('R4-15 case 8: with FACTORY_CODE unset no write follows, and with the pause
   }
 });
 
+for (const [name, value, code] of [['FACTORY_PAUSED', '1', 'PAUSED'], ['FACTORY_CODE', 'off', 'LANE_OFF']]) {
+  test(`B4: ${name}=${value} set after the coder stops the push, although the run still carries the old values`, async () => {
+    const w = world();
+    try {
+      const brief = (await admit(w)).brief;
+      w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+      await codeRound(w, 0, brief);
+      const before = w.gh.db.writes.length;
+      w.gh.raw.vars[name] = value;
+      const out = await push(w, 0, brief);
+      assert.deepEqual([out.state, out.code], ['stop', code]);
+      assert.equal(w.gh.db.writes.length, before, 'no write');
+      assert.equal(w.gh.db.refs.has(`heads/${brief.branch}`), false, 'no branch');
+    } finally {
+      w.close();
+    }
+  });
+}
+
+test('B4: a pause set between the commit and the ref stops the push, and no branch exists', async () => {
+  const w = world();
+  try {
+    const brief = (await admit(w)).brief;
+    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+    await codeRound(w, 0, brief);
+    const post = w.gh.raw.req;
+    w.gh.raw.req = async (method, path, body) => {
+      const answer = await post.call(w.gh.raw, method, path, body);
+      if (method === 'POST' && /\/git\/commits$/.test(String(path))) w.gh.raw.vars.FACTORY_PAUSED = '1';
+      return answer;
+    };
+    const out = await push(w, 0, brief);
+    assert.deepEqual([out.state, out.code], ['stop', 'PAUSED']);
+    assert.equal(w.gh.db.refs.has(`heads/${brief.branch}`), false, 'no branch');
+  } finally {
+    w.close();
+  }
+});
+
+test('B4: a pause set between push and pr stops the pull request, and none is opened', async () => {
+  const w = world();
+  try {
+    const brief = (await admit(w)).brief;
+    w.replies.push({ edits: { 'fixture/cimmeria/notes.md': 'The note.\n' }, result: RESULT });
+    await codeRound(w, 0, brief);
+    assert.equal((await push(w, 0, brief)).state, 'done');
+    w.gh.raw.vars.FACTORY_PAUSED = '1';
+    const outputs = await pullRequest(w, 0);
+    assert.deepEqual([outputs.state, outputs.code], ['stop', 'PAUSED']);
+    assert.equal(w.gh.db.pulls.length, 0, 'no pull request');
+  } finally {
+    w.close();
+  }
+});
+
 test('R4-15 case 9: every write of a run with a fix round and an exhausted round is in the R4-01b table', async () => {
   const w = world();
   try {

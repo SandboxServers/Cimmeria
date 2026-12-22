@@ -332,6 +332,7 @@ jobs:
           app-id: ${{ vars.FACTORY_PUSH_APP_ID }}
           private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
           permission-contents: write
+          permission-actions-variables: read
       - name: point the probe at the output directory
         run: printf 'OUT=%s\n' "$RUNNER_TEMP/out" >> "$GITHUB_ENV"
       - id: probe

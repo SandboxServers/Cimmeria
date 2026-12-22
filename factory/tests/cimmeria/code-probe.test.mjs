@@ -48,7 +48,7 @@ test('each probe job has its environment, and no job has contents write', () => 
   assert.equal(envOf(JOBS.review), 'factory-inference');
   assert.equal(envOf(JOBS.push), 'factory-push');
   for (const [name, block] of Object.entries(JOBS)) {
-    // The push job's App token step asks for `permission-contents: write`; the job's own GITHUB_TOKEN stays read-only.
+    // The push job's App token step asks for `permission-contents: write` and `permission-actions-variables: read`; the job's own GITHUB_TOKEN stays read-only.
     assert.doesNotMatch(block, /^\s+contents: write/m, `${name} has no contents write at job level`);
     if (name !== 'push') assert.match(block, /contents: read/, `${name} reads contents`);
   }
