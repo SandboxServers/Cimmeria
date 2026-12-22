@@ -13,6 +13,7 @@ import { codeClient } from '../../cimmeria/code/client.mjs';
 import { commitMessage, issueUnchanged, pushChange, runStep } from '../../cimmeria/code/push.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { gitPlain } from '../../cimmeria/code/tree.mjs';
+import { withLive } from './live-vars.mjs';
 
 const IDENT = ['-c', 'user.name=Factory Test', '-c', 'user.email=factory-test@example.invalid'];
 const BRANCH = 'factory/2404-900';
@@ -111,7 +112,7 @@ function makeStub(stubDir, { refs = {}, lieBlob = false, lieTree = false, reject
       throw new Error(`stub: unexpected ${method} ${path}`);
     },
   };
-  return stub;
+  return withLive(stub);
 }
 
 /**

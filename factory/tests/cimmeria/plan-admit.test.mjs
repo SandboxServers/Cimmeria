@@ -10,6 +10,7 @@ import { checkRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { planStopText } from '../../cimmeria/plan/stops.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { withLive } from './live-vars.mjs';
 
 const REPO = 'fixture/cimmeria';
 const BASE = 'a'.repeat(40);
@@ -87,7 +88,7 @@ async function plan(patch = {}) {
   const paged = { ...base.paged, ...patch.paged };
   const writes = [];
   const reads = [];
-  const raw = {
+  const raw = withLive({
     repo: REPO,
     req: async (method, path, body) => {
       if (method !== 'GET') {
@@ -109,7 +110,7 @@ async function plan(patch = {}) {
       if (patch.gql instanceof Error) throw patch.gql;
       return patch.gql ?? base.gql;
     },
-  };
+  });
   const result = await planAdmit({
     gh: codeClient(raw, 'plan', { issue: 5 }),
     raw,

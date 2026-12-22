@@ -1,6 +1,6 @@
 // Token permissions (D-FW57). Every create-github-app-token step in a factory workflow names at least one permission
-// input, and the only permissions a factory workflow may ask its App token for are issues read and issues write, plus
-// variables write in factory-command.yml. The scanner reads the workflow text line by line: the factory workflows are
+// input, and the only permissions a factory workflow may ask its App token for are issues read and issues write and
+// variables read (the live switch check), plus variables write in factory-command.yml. The scanner reads the workflow text line by line: the factory workflows are
 // plain block YAML, so a step is the lines below its `- ` marker, and its permissions are the lines under its `with:`.
 
 import { test } from 'node:test';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const WORKFLOWS = fileURLToPath(new URL('../../../.github/workflows/', import.meta.url));
 const TOKEN_ACTION = 'actions/create-github-app-token@';
-const ALLOWED = new Set(['permission-issues: read', 'permission-issues: write']);
+const ALLOWED = new Set(['permission-issues: read', 'permission-issues: write', 'permission-actions-variables: read']);
 const indentOf = (line) => line.length - line.trimStart().length;
 const isBlank = (line) => line.trim() === '';
 

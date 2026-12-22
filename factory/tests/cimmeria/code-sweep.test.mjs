@@ -6,6 +6,7 @@ import { sweep } from '../../cimmeria/code/sweep.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'factory-bot';
 const POLICY = { botLogin: BOT };
@@ -49,7 +50,7 @@ function stubRaw({ issues, comments, runs, fresh = {} }) {
     },
     gql: async () => ({}),
   };
-  return { calls, raw };
+  return { calls, raw: withLive(raw) };
 }
 
 const issue = (number, extra = {}) => ({ number, ...extra });

@@ -7,6 +7,9 @@ const BRANCH = /^factory\/[0-9]+-[0-9]+$/;
 const PR_KEYS = new Set(['title', 'body', 'state']);
 const OPEN_PR_KEYS = new Set(['title', 'body', 'head', 'base', 'draft']);
 const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr'];
+const ISSUES = ['issues: write'];
+// A comment or a label on a pull request is an issues path, but GitHub also asks for pull-requests write.
+const ON_PR = ['issues: write', 'pull-requests: write'];
 
 /** The token-bearing client. Every code lane job starts from this, through codeClient. */
 export const rawClient = () => client();
@@ -24,43 +27,55 @@ function sentCopy(body) {
 
 /** A comment on the issue (or PR) named by bind key `key`. */
 const commentRow = (key) => ({
+  needs: key === 'pr' ? ON_PR : ISSUES,
   method: 'POST', re: /^\/repos\/\{repo\}\/issues\/(\d+)\/comments$/,
   ok: (m, _body, b) => isBound(b[key], m[1]),
 });
 
 /** The factory's one status comment, by id. */
 const statusRow = () => ({
+  needs: ISSUES,
   method: 'PATCH', re: /^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/,
   ok: (m, _body, b) => isBound(b.statusId, m[1]),
 });
 
-const ROWS = {
+/** The writes each job may make. needs: the App token permissions the write takes (token-minimum.test.mjs). */
+export const ROWS = {
   admit: [commentRow('issue'), statusRow()],
   outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
+  note: [commentRow('issue'), statusRow()],
   sweep: [commentRow('issue'), statusRow()],
   plan: [commentRow('issue'), statusRow()],
   push: [
-    { method: 'POST', re: /^\/repos\/\{repo\}\/git\/(blobs|trees|commits)$/, ok: () => true },
     {
+      needs: ['contents: write'],
+      method: 'POST', re: /^\/repos\/\{repo\}\/git\/(blobs|trees|commits)$/, ok: () => true,
+    },
+    {
+      needs: ['contents: write'],
       method: 'POST', re: /^\/repos\/\{repo\}\/git\/refs$/,
       ok: (_m, body, b) => isObj(body) && isSet(b.branch) && body.ref === `refs/heads/${b.branch}`,
     },
     {
+      needs: ['contents: write'],
       method: 'PATCH', re: /^\/repos\/\{repo\}\/git\/refs\/heads\/(.+)$/,
       ok: (m, body, b) => isObj(body) && body.force === false && isBound(b.branch, m[1]),
     },
   ],
   pr: [
     {
+      needs: ['pull-requests: write'],
       method: 'POST', re: /^\/repos\/\{repo\}\/pulls$/,
       ok: (_m, body, b) => isObj(body) && isSet(b.branch) && body.head === b.branch && body.base === 'main'
         && Object.keys(body).every((k) => OPEN_PR_KEYS.has(k)),
     },
     {
+      needs: ['pull-requests: write'],
       method: 'PATCH', re: /^\/repos\/\{repo\}\/pulls\/(\d+)$/,
       ok: (m, body, b) => isObj(body) && isBound(b.pr, m[1]) && Object.keys(body).every((k) => PR_KEYS.has(k)),
     },
     {
+      needs: ON_PR,
       method: 'POST', re: /^\/repos\/\{repo\}\/issues\/(\d+)\/labels$/,
       ok: (m, body, b) => isObj(body) && isBound(b.pr, m[1])
         && Array.isArray(body.labels) && body.labels.length === 1 && body.labels[0] === 'full-ci',

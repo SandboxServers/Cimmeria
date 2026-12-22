@@ -50,6 +50,24 @@ The lane is on. Use one test issue with a complete chore form for a one-line wor
 
 **Exit:** B2 to B5 and B7 to B17 pass. B1 and B6 pass or are written down as not tried. No case wrote to a protected path or to `main`.
 
+### Cases to run again (2026-12-22)
+
+Order: merge PR A (R4-59, R4-60) and PR B (R4-61 to R4-64); the owner does R4-C17; run the push probe; set `FACTORY_CODE=on`. Use new issues with the `factory:opt-in` label and distinct text. Start new builds; do not re-run old runs.
+
+| Case | Why again | How | Pass |
+|---|---|---|---|
+| **Push probe** | The push token changes | Dispatch `factory-code-probe.yml`, probe `push`, lane off | Same verdict as before. This also proves the variables read |
+| **B4** | Failed | Pause while `code` runs. Wait for the run to end, then resume and dispatch the sweep | No branch, pull request or comment after the "is now 1" reply. `push` reports `PAUSED`. The sweep then marks the status stopped |
+| **B4b** (new) | Never tested | The same with `FACTORY_CODE=off` instead of a pause | The same, with `LANE_OFF`. The sweep acts once the lane is on again |
+| **B4c** (new) | Plan lane, never tested | Pause while a planning model runs | No new comment; no later stage starts |
+| **B8** | Not run: the lane went off before a sweep ran | Cancel during the coder. Keep the lane **on**, the issue open and the label in place. Dispatch `factory-code-sweep.yml` or wait up to 30 minutes | Status says stopped, `RUN_DIED`. A new label starts a build |
+| **B16** | The pull request was right, but the run failed at `outcome` | One clean build to the end | Verdict comment on the pull request; status `ready` or the next round |
+| **B17** | Unreachable until now | A build whose reviewer asks for changes, up to round 2 | Rounds 1 and 2 run, then the stop for used-up rounds |
+| **B6**, real form | Only a variant ran | During a B17 build, push a commit to the branch between two rounds | `BRANCH_MOVED`, nothing overwritten |
+| **B5b** | Not exercised: triage's `needs-spec` stopped it at research | A small, precise issue that passes research and asks for a change in an `extra`-group file, for example a sentence in `TESTING.md` | The planner or the push gate names the protected path; nothing pushed. If the planner declines first, record it as "stopped by the planner", not as a pass of the push gate |
+
+B5a and B13 stand. B1 still needs a second account that is not an approver.
+
 ## Phase C: the first pull requests
 
 **Entry:** phase B is done. Every case starts with `factory:plan`, and an approver who reads the plan before adding `factory:build`.

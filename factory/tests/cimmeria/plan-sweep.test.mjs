@@ -7,6 +7,7 @@ import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { planStopText } from '../../cimmeria/plan/stops.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'factory-bot';
 const POLICY = { botLogin: BOT };
@@ -53,7 +54,7 @@ function stubRaw({ issues, comments, runs, fresh = {}, failComments = [] }) {
     },
     gql: async () => ({}),
   };
-  return { calls, raw };
+  return { calls, raw: withLive(raw) };
 }
 
 const issue = (number, extra = {}) => ({ number, ...extra });

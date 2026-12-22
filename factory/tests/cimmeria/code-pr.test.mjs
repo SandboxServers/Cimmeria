@@ -9,6 +9,7 @@ import { linkedIssueNumber } from '../../lib/github.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { main, prBody, upsertPr } from '../../cimmeria/code/pr.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const BRANCH = 'factory/2404-900';
@@ -26,7 +27,7 @@ const RUN_URL = 'https://example.invalid/run/456';
 function fakeRaw({ open = [], closed = [], reopenFails = 0, closedBy = BOT } = {}) {
   const calls = [];
   let fails = reopenFails;
-  return {
+  return withLive({
     repo: 'owner/repo',
     calls,
     async req(method, path, body) {
@@ -44,7 +45,7 @@ function fakeRaw({ open = [], closed = [], reopenFails = 0, closedBy = BOT } = {
     },
     async paged() { return []; },
     async gql() { return {}; },
-  };
+  });
 }
 
 const prGh = (raw) => codeClient(raw, 'pr', { issue: BRIEF.issue, branch: BRANCH });
