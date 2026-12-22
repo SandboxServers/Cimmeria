@@ -87,7 +87,8 @@ function world() {
 /**
  * Runs admitCode against the stub. `patch` replaces parts of the world: `req` and `paged` merge per path,
  * `env` and `event` merge; `gql` replaces, and an Error there makes the query throw. An Error value in `req`
- * makes that read throw. `policy`, `baseSha` and `writes` replace the defaults. The result carries the writes
+ * makes that read throw. `postError` makes every write throw after it is recorded. `policy`, `baseSha` and
+ * `writes` replace the defaults. The result carries the writes
  * and the paged paths asked for, so a test can check the query strings.
  */
 async function admit(patch = {}) {
@@ -101,6 +102,7 @@ async function admit(patch = {}) {
     req: async (method, path, body) => {
       if (method !== 'GET') {
         writes.push({ method, path, body });
+        if (patch.postError) throw new Error('the write failed');
         return { id: 900 };
       }
       const value = req[path];
@@ -144,7 +146,7 @@ const STOP_ROWS = [
   ['NOT_APPROVED (sender is not an approver)', { event: { sender: { login: 'mallory', type: 'User' } } }, true],
   ['NOT_APPROVED (a bot sender with an admin role)', {
     event: { sender: { login: 'ci[bot]', type: 'Bot' } },
-    req: { '/repos/{repo}/collaborators/ci[bot]/permission': { role_name: 'admin' } },
+    req: { '/repos/{repo}/collaborators/ci%5Bbot%5D/permission': { role_name: 'admin' } },
   }, true],
   ['NOT_APPROVED (event is not issues)', { env: { GITHUB_EVENT_NAME: 'issue_comment' } }, true],
   ['NOT_APPROVED (another label)', { event: { label: { name: 'bug' } } }, true],
@@ -162,6 +164,9 @@ const STOP_ROWS = [
   ['EDITED_AFTER_LABEL (gql throws)', { gql: new Error('boom') }, false],
   ['EDITED_AFTER_LABEL (renamed after the label)', {
     paged: { '/repos/{repo}/issues/5/events': [...EVENTS, { id: 13, event: 'renamed', created_at: '2026-12-03T00:00:00Z' }] },
+  }, false],
+  ['EDITED_AFTER_LABEL (rename with no time)', {
+    paged: { '/repos/{repo}/issues/5/events': [...EVENTS, { id: 13, event: 'renamed' }] },
   }, false],
   ['ALREADY_RUNNING', { paged: { '/repos/{repo}/issues/5/comments': [statusComment(800)] }, req: { '/repos/{repo}/actions/runs/300': RUN_LIVE } }, false],
   ['RUN_UNREADABLE', { paged: { '/repos/{repo}/issues/5/comments': [statusComment(800, { run: 301 })] }, req: { '/repos/{repo}/actions/runs/301': Object.assign(new Error('boom'), { status: 500 }) } }, false],
@@ -219,6 +224,17 @@ for (const [name, patch, silent, text] of STOP_ROWS) {
     assert.equal(parseStatus(writes[0].body.body), null);
   });
 }
+
+test('an edit after the label refuses even when the refusal write fails, and writes once', async () => {
+  const writes = [];
+  await assert.rejects(admit({
+    writes,
+    postError: true,
+    gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } },
+  }));
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].method, 'POST');
+});
 
 test('a status comment that says running with a finished run starts, whatever the generation', async () => {
   const comments = [statusComment(800, { gen: 3, run: 300 })];
