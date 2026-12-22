@@ -21,6 +21,7 @@ import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
 import { ghClient, setTransportFactory, setSubject } from '../../commands/shared.mjs';
+import { reserve } from '../../cimmeria/outage.mjs';
 import { seedUnpaused } from './pause-seed.mjs';
 
 /** stampedSubject: the issue 12 subject as route admits it, with the approval record route stamps (FR-34.2). */
@@ -392,6 +393,20 @@ test('ghClient: an opt-in label removed while a write waits for a rate limit sto
   await withTriageEnv(recorder, async () => {
     setSubject(subject);
     await assert.rejects(ghClient().req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' }), { code: 'NOT_OPTED_IN' });
+  });
+  assert.equal(writes.length, 1);
+});
+
+test('ghClient: a wait on any read makes the next write read the approval again (D-R4-37)', async () => {
+  const { fake, recorder, writes } = recorderOver({ FACTORY_PAUSED: '0' });
+  const subject = await stampedSubject(fake, loadPolicy(TRIAGE_ENV));
+  await withTriageEnv(recorder, async () => {
+    setSubject(subject);
+    const gh = ghClient();
+    await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'one' });
+    fake.state.issues[12].labels = [];
+    reserve(1);
+    await assert.rejects(gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'two' }), { code: 'NOT_OPTED_IN' });
   });
   assert.equal(writes.length, 1);
 });
