@@ -60,7 +60,8 @@ const launch = (args, opts, command = modelCommand()) => {
     const refused = { code: 'MODE_OFF', reason: command.refused };
     return { error: new PolicyRejection(refused), refused };
   }
-  return checkEnvelope(spawnSync(command.bin, [...command.args, ...args], opts));
+  const { allowDenials = false, ...spawnOpts } = opts ?? {};
+  return checkEnvelope(spawnSync(command.bin, [...command.args, ...args], spawnOpts), { allowDenials });
 };
 
 /**
