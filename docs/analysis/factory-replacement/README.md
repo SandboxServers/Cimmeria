@@ -11,7 +11,7 @@ Replace Cimmeria's Python event factory (`tools/factory/`, `.github/factory/`, `
 - **#2351 safeguards:** extract them on their own.
 - **R1:** port the offline engine with its tests, a fake-GitHub dry-run trace, typed rejections, and review.
 
-R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expand) are later campaigns.
+R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expand) are later campaigns. R4 has its own [ledger](../factory-r4/README.md). Its [code lane](../../architecture/factory-code-lane.md) is switched off and has never run (2026-12-21).
 
 **Authority:** local commits only. No push, no PR, no GitHub settings, no secrets, no live workflows, no closing #2351. Activation stays owner-only.
 

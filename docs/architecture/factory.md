@@ -10,6 +10,8 @@ The donor is pinned. `factory/upstream/manifest.json` records the donor commit `
 
 The factory is merged. The R1.5 live run on 2026-12-20 exercised it with the fake model, and the R2 UAT on 2026-12-21 ran live Haiku triage with zero writes (see [Workflows](#workflows)). Nothing in the repository sets its mode. Activation is owner-only (see [Activation](#activation)).
 
+A second path, the code lane, can turn a labelled issue into a reviewed pull request. It has its own two keys, is switched off and has never run; see [factory-code-lane.md](factory-code-lane.md).
+
 ## Modes and the default
 
 `FACTORY_MODE` selects one of four modes: `off`, `shadow`, `triage` and `pilot`. An unset or empty value means `off`. Inside `loadPolicy` an unknown value also maps to `off`, but the CLI start-up check refuses a set, non-empty value that is not a mode (see [The start-up check](#the-start-up-check)). Pilot is data-gated (`policy.json` `pilot.enabled` is false), so the reachable modes are `off`, `shadow` and `triage`.

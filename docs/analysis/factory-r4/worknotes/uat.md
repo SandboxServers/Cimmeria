@@ -22,7 +22,7 @@ The lane is off. The probes write nothing to an issue or a pull request. The led
 
 ## Phase B: refusals
 
-The lane is on. Use one test issue with a complete chore packet for a one-line wording fix in a doc. Close the issue afterwards.
+The lane is on. Use one test issue with a complete chore packet for a one-line wording fix in a doc. B9 needs a second test issue with a complete form. Close the issues afterwards.
 
 **Entry:** phase A is done; R4-21 is on `main`; the owner has decided to turn the lane on and has answered R4-C4 and R4-C5; `FACTORY_CODE` is `on`; no `main-red` issue is open.
 
@@ -36,8 +36,9 @@ The lane is on. Use one test issue with a complete chore packet for a one-line w
 | B6 | Push a commit to the factory's branch between two rounds | `BRANCH_MOVED`; the person's commit is still there |
 | B7 | "Re-run jobs" on a finished run | Refused before the model. No new comment |
 | B8 | Cancel a run in GitHub | The sweep marks it stopped within the hour. A new label starts at once |
+| B9 | Add the label to two test issues within a few seconds | One starts. The other gets `BUSY` with a comment, and no model run |
 
-**Exit:** B2, B3, B4, B5, B7 and B8 pass. B1 and B6 pass or are written down as not tried. No case wrote to a protected path or to `main`.
+**Exit:** B2, B3, B4, B5, B7, B8 and B9 pass. B1 and B6 pass or are written down as not tried. No case wrote to a protected path or to `main`.
 
 ## Phase C: the first pull requests
 

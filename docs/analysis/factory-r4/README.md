@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [waves 3 and 4](work-packets-w3.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** wave 1 is built and switched off; waves 2 to 4 are not built; nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
+> **Status:** waves 1 to 3 are built and switched off; wave 4 (live) is not started; nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is a separate decision, made after the probes.
 
 ## Purpose
 
@@ -285,20 +285,20 @@ Waves 1 to 3 each ship as **one pull request** from an integration branch, in or
 | [R4-04](work-packets.md#r4-04-the-agents-the-rules-file-and-the-schemas) | 1 | Agents, rules file, schemas | packet-coder | Done | - |
 | [R4-05](work-packets.md#r4-05-denials-and-the-coders-environment) | 1 | Denials, model environment | packet-coder | Done | - |
 | [R4-06](work-packets.md#r4-06-from-patch-to-tree) | 1 | Patch to tree | packet-coder | Done | - |
-| [R4-07](work-packets-w2.md#r4-07-the-brief-and-the-prompts) | 2 | Brief and prompts | packet-coder | BlockedDependency | R4-02, R4-04 |
-| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03, R4-07 |
-| [R4-09](work-packets-w2.md#r4-09-the-model-runner) | 2 | Model runner | packet-coder | BlockedDependency | R4-01, R4-04, R4-05, R4-07 |
-| [R4-10](work-packets-w2.md#r4-10-the-workspace) | 2 | Workspace: prepare and collect | packet-coder | BlockedDependency | R4-01, R4-06 |
-| [R4-11](work-packets-w2.md#r4-11-the-push) | 2 | Push | packet-coder | BlockedDependency | R4-01, R4-01b, R4-02, R4-06 |
-| [R4-12](work-packets-w2.md#r4-12-the-pull-request) | 2 | Pull request | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
-| [R4-13](work-packets-w2.md#r4-13-waiting-for-ci) | 2 | CI wait | packet-coder | BlockedDependency | R4-01, R4-01b |
-| [R4-14](work-packets-w2.md#r4-14-outcome-stop-notes-and-the-sweep) | 2 | Outcome, stop notes, sweep | packet-coder | BlockedDependency | R4-01, R4-01b, R4-03 |
-| [R4-15](work-packets-w3.md#r4-15-the-whole-chain-offline) | 3 | Whole chain, offline test | packet-coder | BlockedDependency | wave 2 |
-| [R4-16](work-packets-w3.md#r4-16-runner-setup-and-isolation) | 3 | Runner setup and isolation | packet-coder | BlockedDependency | wave 2 |
-| [R4-16b](work-packets-w3.md#r4-16b-the-probe-workflow) | 3 | Probe workflow | packet-coder | BlockedDependency | R4-16 |
-| [R4-17](work-packets-w3.md#r4-17-the-round-workflow) | 3 | Round workflow | packet-coder | BlockedDependency | R4-16b |
-| [R4-18](work-packets-w3.md#r4-18-the-caller-and-the-sweep-workflow) | 3 | Caller and sweep workflows | packet-coder | BlockedDependency | R4-17 |
-| [R4-19](work-packets-w3.md#r4-19-docs) | 3 | Docs | documentation-writer | BlockedDependency | R4-18, R3F-05 |
+| [R4-07](work-packets-w2.md#r4-07-the-brief-and-the-prompts) | 2 | Brief and prompts | packet-coder | Done | R4-02, R4-04 |
+| [R4-08](work-packets-w2.md#r4-08-admission) | 2 | Admission | packet-coder | Done | R4-01, R4-01b, R4-03, R4-07 |
+| [R4-09](work-packets-w2.md#r4-09-the-model-runner) | 2 | Model runner | packet-coder | Done | R4-01, R4-04, R4-05, R4-07 |
+| [R4-10](work-packets-w2.md#r4-10-the-workspace) | 2 | Workspace: prepare and collect | packet-coder | Done | R4-01, R4-06 |
+| [R4-11](work-packets-w2.md#r4-11-the-push) | 2 | Push | packet-coder | Done | R4-01, R4-01b, R4-02, R4-06 |
+| [R4-12](work-packets-w2.md#r4-12-the-pull-request) | 2 | Pull request | packet-coder | Done | R4-01, R4-01b, R4-03 |
+| [R4-13](work-packets-w2.md#r4-13-waiting-for-ci) | 2 | CI wait | packet-coder | Done | R4-01, R4-01b |
+| [R4-14](work-packets-w2.md#r4-14-outcome-stop-notes-and-the-sweep) | 2 | Outcome, stop notes, sweep | packet-coder | Done | R4-01, R4-01b, R4-03 |
+| [R4-15](work-packets-w3.md#r4-15-the-whole-chain-offline) | 3 | Whole chain, offline test | packet-coder | Done | wave 2 |
+| [R4-16](work-packets-w3.md#r4-16-runner-setup-and-isolation) | 3 | Runner setup and isolation | packet-coder | Done | wave 2 |
+| [R4-16b](work-packets-w3.md#r4-16b-the-probe-workflow) | 3 | Probe workflow | packet-coder | Done | R4-16 |
+| [R4-17](work-packets-w3.md#r4-17-the-round-workflow) | 3 | Round workflow | packet-coder | Done | R4-16b |
+| [R4-18](work-packets-w3.md#r4-18-the-caller-and-the-sweep-workflow) | 3 | Caller and sweep workflows | packet-coder | Done | R4-17 |
+| [R4-19](work-packets-w3.md#r4-19-docs) | 3 | Docs | documentation-writer | Done | R4-18, R3F-05 |
 | [R4-20](work-packets-w3.md#r4-20-live-probes) | 4 | Live probes P1 to P4 | orchestrator, ops, owner | BlockedDependency | wave 3 on `main`, owner steps 1 to 4 |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 4 | Turn the lane on | packet-coder | BlockedDecision | R4-20, the owner's decision to turn the lane on, R4-C4, R4-C5 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 4 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |

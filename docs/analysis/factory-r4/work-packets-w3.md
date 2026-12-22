@@ -89,7 +89,7 @@ The Postgres service itself belongs in the calling job; a composite action canno
 **Contract: `lockdown.sh <workspace> <control> <out>`** (LF, `set -euo pipefail`), run by the runner's user after `prepare` and before the model:
 
 1. Create the user `coder` with a home folder and no extra group.
-2. Make `coder` the owner of `<workspace>`, `<out>`, `$CARGO_HOME` (default `~/.cargo`) and `$RUSTUP_HOME` (default `~/.rustup`). Give others only the execute bit on the parent folders that need it.
+2. Make `coder` the owner of `<workspace>` and `<out>`. Copy `$CARGO_HOME` (default `~/.cargo`) and `$RUSTUP_HOME` (default `~/.rustup`) into `coder`'s home folder, give `coder` the copies and write their paths to `$GITHUB_ENV`. The originals stay the runner's, and no later step run by the runner's user may run `cargo`, `rustc` or `rustup`. Give others only the execute bit on the parent folders that need it.
 3. Check, as `coder`, and exit 1 with a one-line reason if any is false:
    - `sudo -n true` fails;
    - `/var/run/docker.sock` cannot be read or written;
@@ -219,16 +219,16 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-16b-factory.log"; npm run test:fac
 | `ci_wait` | `pr`, `push` | none, 75 min | `actions: read`, `contents: read`, `pull-requests: read` | `ci-wait.mjs` with the workflow token; `gh run view <id> --log-failed` for each failed id, joined and cut to its last 60,000 characters; upload `ci-r<k>` |
 | `outcome` | `review`, `ci_wait`, `pr` | `factory-app`, 10 min | App: issues write | Download `code-brief` by name and the round's artifacts with `pattern: '*-r<k>'` (a missing one is not an error); `outcome.mjs finish`; upload `feedback-r<k>` |
 
-**Folders.** `ART` is `$RUNNER_TEMP/artifacts` (`${{ runner.temp }}/artifacts` in a `with:`). Every artifact is downloaded by its exact `name:` to `$ART/<artifact name>`, and uploaded from the same folder. With `pattern:` the `path` is `$ART` itself, and the action makes one folder for each artifact. `PREP` is `$RUNNER_TEMP/prep` and `OUT` is `$RUNNER_TEMP/out`; make `OUT` before the lockdown. None of them is inside the checkout, because `prepare` refuses a work tree that is not clean. Steps for an earlier round have `if: inputs.previous_round != ''`.
+**Folders.** `ART` is `$RUNNER_TEMP/artifacts` (`${{ runner.temp }}/artifacts` in a `with:`). Every artifact is downloaded by its exact `name:` to `$ART/<artifact name>`, and uploaded from the same folder. With `pattern:` the `path` is `$ART` itself, and the action makes one folder for each artifact. `PREP` is `$RUNNER_TEMP/prep` and `OUT` is `$RUNNER_TEMP/out`; make `OUT` before the lockdown. None of them is inside the checkout, because `prepare` refuses a work tree that is not clean. Steps for an earlier round have `if: inputs.previous_round != ''`. After `prepare`, `code` and `review` copy the checkout to `$RUNNER_TEMP/work` (`WORK`); the lockdown, the model and `collect` use the copy, so the runner's checkout stays the runner's.
 
 **Commands.** `<k>` is the round and `<p>` is `previous_round`, both from `env:`. Every job checks out `base_sha` to have the programs. `code` and `review` run them from `$CONTROL/factory/cimmeria/code/`, the other jobs from the checkout. Leave out an option that has no value: an empty `--patch` or `--prior` is an error.
 
 | Step | Command |
 |---|---|
 | `prepare` | `workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP"`. Round 0 adds `--prior "$PRIOR_HEAD"` when it is not empty. A later round adds `--patch "$ART/code-r<p>/changes.patch"`. `review` adds `--patch "$ART/code-r<k>/changes.patch"` |
-| model, `code` | `code-run.mjs --role implementer --brief "$ART/code-brief/brief.json" --workspace "$GITHUB_WORKSPACE" --out "$OUT" --conflicts "$PREP/conflicts.json"`. A later round adds `--feedback "$ART/feedback-r<p>/feedback.json"` |
+| model, `code` | `code-run.mjs --role implementer --brief "$ART/code-brief/brief.json" --workspace "$WORK" --out "$OUT" --conflicts "$PREP/conflicts.json"`. A later round adds `--feedback "$ART/feedback-r<p>/feedback.json"` |
 | model, `review` | `code-run.mjs --role reviewer`, the same brief, workspace and out, `--patch "$ART/code-r<k>/changes.patch" --result "$ART/code-r<k>/result.json"` |
-| `collect` | `workspace.mjs collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"`, in the shape of R4-16 |
+| `collect` | `workspace.mjs collect --repo "$WORK" --base "$BASE_SHA" --out "$OUT"`, in the shape of R4-16 |
 | `export` | `workspace.mjs export --from "$OUT" --to "$ART/code-r<k>"`; in `review`, `--role reviewer --to "$ART/review-r<k>"`. The `--to` folder must not exist yet. It sets the job's `state` and `code` |
 | push | `push.mjs check`, then `push.mjs push`, both with `FACTORY_ROUND`, `FACTORY_ARTIFACTS` = `$ART`, and the checkout as `GITHUB_WORKSPACE` (the default). A job output is `steps.push.outputs.<x> \|\| steps.check.outputs.<x>`; `head_sha` comes from `steps.push` |
 | `pr` | `pr.mjs "$ART" <k>`; sets `pr` |
@@ -291,7 +291,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-17-factory.log"; npm run test:fact
 **Contract: `factory-code.yml`**
 
 - `on: issues: types: [labeled]`. `run-name: "factory build #${{ github.event.issue.number }}"`.
-- `concurrency` on the `admit` **job only**: group `factory-code-admit-${{ github.event.issue.number }}`, `cancel-in-progress: false`. It makes two admissions of one issue take turns, so the second sees the first one's status comment. Do not put it on the workflow: a second label would then wait for the whole build and start another one, instead of being refused with `ALREADY_RUNNING`.
+- `concurrency` on the `admit` **job only**: group `factory-code-admit` (one for all issues), `cancel-in-progress: false`, `queue: max`. Admissions take turns, so each one sees the status comment of the one before, and `maxRuns` holds across issues. `queue: max` keeps every waiting admission; the default would cancel all but the newest, with no comment on the issue. Do not put it on the workflow: a second label would then wait for the whole build and start another one, instead of being refused with `ALREADY_RUNNING` or `BUSY`.
 - `admit`: `if: vars.FACTORY_CODE == 'on' && vars.FACTORY_MODE == 'triage' && github.event.label.name == 'factory:build'`; Environment `factory-app`, 10 minutes; checkout of `main`; App token with issues write, pull requests read, actions read, contents read; `admit.mjs --out "$RUNNER_TEMP/artifacts/code-brief/brief.json" --base-sha "$(git rev-parse HEAD)"`; upload `code-brief`. The upload has `if: steps.<id>.outputs.state == 'start'`: a refusal writes no brief, and an upload without a file fails the job. Outputs: `state`, `code`, `status_id`, `branch`, `issue`, `base_sha`, `prior_head`, `pr` (the last two are empty when there is no prior work).
 - `round0`: `needs: admit`, `if: needs.admit.outputs.state == 'start'`, uses the round workflow with `round: '0'`, `previous_round: ''`, and `prior_head` and `pr` from `admit`.
 - `round1`: `needs: [admit, round0]`, `if: needs.round0.outputs.outcome == 'changes'`. `round2` the same after `round1` (`needs: [admit, round1]`). Each passes `previous_round` (`'0'`, `'1'`), an empty `prior_head`, and the last round's `pr`. No head commit is passed: `push.mjs` reads it from `push-r<k-1>/pushed.json`, and refuses with `BRANCH_MOVED` when GitHub's branch differs.
@@ -306,10 +306,11 @@ In `token-permissions.test.mjs`, allow the read permissions above for these two 
 
 1. The conditions, run through the evaluator in `workflow-guards.test.mjs`: `FACTORY_CODE` unset, `off`, `on`; mode `off` and `triage`; label `factory:build`, `factory:opt-in`. Only one combination starts `admit`.
 2. Three rounds, and as many as `lane.json` has `fixRounds + 1`.
-3. The concurrency group is on `admit`, with `cancel-in-progress: false`, and the workflow itself has none.
+3. The concurrency group is on `admit`, is the same for every issue, has `cancel-in-progress: false` and `queue: max`, and the workflow itself has none.
 4. The label in the YAML equals `LANE.label`.
 5. The sweep writes no label and calls no model.
 6. Each round job grants every permission that a job of `factory-code-round.yml` declares, and none of them is a write. The `code-brief` upload runs only on `state == 'start'`.
+7. Each round job passes every input and secret that `factory-code-round.yml` declares, and has the `needs`, `if`, `previous_round`, `prior_head` and `pr` of the contract.
 
 **Fails on revert:** remove the variable from the condition and test 1 fails.
 
@@ -453,7 +454,7 @@ Record every run in `worknotes/r4-22-pilot.md` with the fields in [UAT § What t
 2. `docs/architecture/factory-code-lane.md`: what is proven and what was never tried.
 3. `docs/analysis/factory-replacement/README.md`: rows R4-1 to R4-10.
 4. `docs/project-status.md` and `docs/gap-analysis*`: only the lines on the factory, once.
-5. A list of what goes to the next campaign: automatic start, lab work, the colo controller, larger caps.
+5. A list of what goes to the next campaign: automatic start, lab work, the colo controller, larger caps, and counting the live runs of `factory-code.yml` (not labeled issues) before `maxRuns` is raised.
 6. `ops`: retire the worktrees (`rm-worktree.ps1 --merged-into <PR> <name>...` for packets that merged through an integration branch).
 
 **Commit:** `docs(factory): close out factory-r4 (R4-23)`

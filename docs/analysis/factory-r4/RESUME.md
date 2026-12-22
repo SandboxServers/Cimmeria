@@ -2,13 +2,13 @@
 
 > **Updated:** 2026-12-21 · **Companions:** [ledger](README.md), [packets](work-packets.md), [owner steps](worknotes/owner-steps.md)
 
-**State:** waves 1 (R4-01, 01b, 02 to 06) and 2 (R4-07 to 14) are built and reviewed, switched off. Nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
+**State:** waves 1 to 3 (R4-01 to R4-19) are built and reviewed, switched off. Nothing has run on GitHub. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
 
-**Next action:** wave 3 (R4-15 to 19, with 16b), from `origin/main` once the wave 2 pull request has merged. Retire the wave 2 packet worktrees if any are left.
+**Next action:** ship `factory-r4/wave3` as one pull request, then retire the `r4-*` worktrees. Wave 4 (live) waits for the owner: [owner steps](worknotes/owner-steps.md) 1 to 4 and the go.
 
-**After that:** wave 4 = live. How each wave is run: [dispatch rules](work-packets.md#dispatch-rules).
+**Before turn-on, asked and unanswered:** number and enforce the acceptance criteria; tighten admission and settle the chore form (all five pilot issues are chores, `lane.json` allows packet and bug); pass dropped material on; post each stage's result on the issue.
 
-**In flight:** nothing.
+**In flight:** the wave 3 pull request.
 
 **Watch**
 

@@ -260,7 +260,7 @@ test('config: no needs, nothing needs it, no Environment, no secret', () => {
 // D-FW29: the dispatcher passes the model token by name to inference only.
 test('secrets: the model credential is named only by the dispatcher and factory-inference.yml', (t) => {
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
-  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['cimmeria-factory.yml', 'factory-inference.yml']);
+  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['cimmeria-factory.yml', 'factory-code-probe.yml', 'factory-code-round.yml', 'factory-code.yml', 'factory-inference.yml']);
 });
 
 test('secrets: the dispatcher passes the model token to inference only', (t) => {
@@ -277,9 +277,9 @@ test('secrets: inference requires the model token', (t) => {
 
 // D-FW28: the dispatcher names the App key only in the admission and effects
 // caller jobs, and the called workflows declare it required.
-test('secrets: the App key is named only by the dispatcher, admission, claim, notice, effects and rollup', (t) => {
+test('secrets: the App key is named only by the dispatcher, admission, claim, command, notice, effects, rollup and the code lane (caller, round, sweep)', (t) => {
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
-  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml', 'factory-notice.yml', 'factory-rollup.yml']);
+  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-code-round.yml', 'factory-code-sweep.yml', 'factory-code.yml', 'factory-command.yml', 'factory-effects.yml', 'factory-notice.yml', 'factory-rollup.yml']);
 });
 
 test('secrets: the dispatcher passes the App key to admission, claim, notice and effects only', (t) => {
@@ -306,7 +306,7 @@ test('secrets: admission, claim, notice and effects require the App key', (t) =>
 
 test('environment: factory-inference appears only in factory-inference.yml', (t) => {
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
-  assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-inference.yml']);
+  assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-code-probe.yml', 'factory-code-round.yml', 'factory-inference.yml']);
 });
 
 test('claim: the dispatcher passes the admission wake as admitted', () => {
