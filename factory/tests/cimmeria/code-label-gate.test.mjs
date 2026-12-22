@@ -50,6 +50,7 @@ async function gate(patch = {}, label = PLAN_LABEL) {
       if (path === '/repos/{repo}/issues/5') return issue;
       if (path === '/repos/{repo}/collaborators/ann/permission') return { role_name: 'admin' };
       if (path === '/repos/{repo}/collaborators/mallory/permission') return { role_name: 'read' };
+      if (path === '/repos/{repo}/collaborators/ci%5Bbot%5D/permission') return { role_name: 'admin' };
       throw Object.assign(new Error(`no route ${path}`), { status: 404 });
     },
     paged: async (path) => (path.endsWith('/events') ? events : []),
