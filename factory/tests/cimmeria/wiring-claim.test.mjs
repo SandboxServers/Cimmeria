@@ -25,9 +25,13 @@ test('claim: exactly one factory-app Environment', () => {
   assert.equal(claim.split('environment: factory-app').length - 1, 1);
 });
 
-test('claim: exactly one permission-issues: write and no other permission- line', () => {
+test('claim: the token asks for permission-issues write and actions-variables read, and no other permission- line', () => {
   const perms = claimLines.filter((l) => /permission-/.test(l));
-  assert.deepEqual(perms, ['          permission-issues: write']);
+  assert.deepEqual(perms, ['          permission-issues: write', '          permission-actions-variables: read']);
+});
+
+test('claim: no non-comment line reads the pause snapshot', () => {
+  assert.equal(claimLines.some((l) => !/^\s*#/.test(l) && l.includes('FACTORY_PAUSED_SNAPSHOT')), false);
 });
 
 test('claim: the App key is named once', () => {

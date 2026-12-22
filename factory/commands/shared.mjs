@@ -33,7 +33,8 @@ export function ghClient() {
   const raw = transport ? transport() : client();
   const counted = meter(raw);
   reportRequests(counted.counts);
-  // FW-09 (D-FW12): under Actions the pause is read from the job-start snapshot. The snapshot sits above the meter and
+  // FW-09 (D-FW12): a job that sets FACTORY_PAUSED_SNAPSHOT reads the pause from it; a job that writes does not set
+  // it and reads the variable live before each write (D-R4-33). The snapshot sits above the meter and
   // under the guard: a pause read it answers locally is not counted as a request, and the guard and the live check
   // both read the pause through it.
   const snapshot = process.env.FACTORY_PAUSED_SNAPSHOT;

@@ -2,8 +2,8 @@ name: factory claim
 
 # Claim for the factory. Called only by the dispatcher (cimmeria-factory.yml); it has
 # no trigger of its own. It runs only in triage: the dispatcher's claim gate decides that
-# before this file starts. The pause is read from the job-start snapshot (D-FW12), so a run
-# keeps the value it started with and a later flip applies to the next run only.
+# before this file starts. The pause is read live from GitHub before each write (D-R4-33),
+# so a pause set after the run starts stops the claim's writes.
 # It routes the event again with an issues-write App token and posts the execution claim,
 # so a second claim job for the same generation finds the claim and routes nothing (D-FW47).
 # Residual risk (D-FW2): a writer can push a branch whose workflow uses the factory-app
@@ -54,12 +54,13 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
+          permission-actions-variables: read
 
       - id: route
+        # No pause snapshot here: ghClient() reads the pause live before every write (D-R4-33).
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
           FACTORY_CLAIM_JOB: '1'
           FACTORY_ADMITTED_WAKE: ${{ inputs.admitted }}

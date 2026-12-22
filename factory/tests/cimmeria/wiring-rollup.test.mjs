@@ -84,11 +84,11 @@ test('gate 4b: shadow, triage and pilot all run', () => {
   }
 });
 
-test('token: the only App token permission is permission-issues write', () => {
+test('token: the App token asks for permission-issues write and actions-variables read, and no write on variables', () => {
   const perms = yaml.split(/\r?\n/).map((l) => /^\s*(permission-[a-z-]+):\s*(\S+)/.exec(l)).filter(Boolean).map((m) => `${m[1]}: ${m[2]}`);
-  assert.deepEqual(perms, ['permission-issues: write']);
+  assert.deepEqual(perms, ['permission-issues: write', 'permission-actions-variables: read']);
   assert.equal(yaml.includes('actions/create-github-app-token@'), true);
-  assert.equal(yaml.includes('permission-actions-variables'), false);
+  assert.equal(yaml.includes('permission-actions-variables: write'), false);
   assert.equal(yaml.includes('vartoken'), false);
 });
 

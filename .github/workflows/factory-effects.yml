@@ -45,11 +45,12 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
+          permission-actions-variables: read
       - name: apply
+        # No pause snapshot here: ghClient() reads the pause live before every write (D-R4-33).
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
           FACTORY_TRIAGE_LABELS: ${{ vars.FACTORY_TRIAGE_LABELS }}
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
