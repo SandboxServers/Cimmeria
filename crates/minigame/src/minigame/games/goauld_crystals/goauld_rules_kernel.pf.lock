@@ -1,0 +1,567 @@
+{
+  "enums": {
+    "ClockTick": {
+      "hash": "8bb5d4aa5ea5792111ce00b5432cc493a5963d17a9b647e8fc8508fb2935b5ff",
+      "variants": [
+        {
+          "name": "Stopped",
+          "payload": []
+        },
+        {
+          "name": "CountsDown",
+          "payload": []
+        },
+        {
+          "name": "Held",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Resumes",
+          "payload": []
+        }
+      ]
+    },
+    "Edge": {
+      "hash": "98484f834d8d81d0f974b2116e4ed1bc03ee741eac4e49cf47aa6676643a316f",
+      "variants": [
+        {
+          "name": "Top",
+          "payload": []
+        },
+        {
+          "name": "Bottom",
+          "payload": []
+        },
+        {
+          "name": "Left",
+          "payload": []
+        },
+        {
+          "name": "Right",
+          "payload": []
+        }
+      ]
+    },
+    "MoveKind": {
+      "hash": "bdef6af800e40c85bb3404a1656dede45c1fd8c149b420d01418794e22a3cf97",
+      "variants": [
+        {
+          "name": "AlongPath",
+          "payload": []
+        },
+        {
+          "name": "Swap",
+          "payload": []
+        },
+        {
+          "name": "Refused",
+          "payload": []
+        }
+      ]
+    },
+    "RedClick": {
+      "hash": "44e31c0840c121c18bd9383fb8fcf46ada7b937673a3f8194a8d115556c7d9e7",
+      "variants": [
+        {
+          "name": "Unchanged",
+          "payload": []
+        },
+        {
+          "name": "TurnsYellow",
+          "payload": []
+        },
+        {
+          "name": "Removed",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "after_swap": {
+      "ensures": [
+        "colour != 2 ==> result.colour == colour && result.free_yellow_moves == free_yellow_moves",
+        "colour == 2 && free_yellow_moves > 0 ==> result.colour == 2 && result.free_yellow_moves == free_yellow_moves - 1",
+        "colour == 2 && free_yellow_moves == 0 ==> result.colour == 3 && result.free_yellow_moves == 0"
+      ],
+      "hash": "d651cc28b0d0edc6138fd14a4b321fe00cb9e35df063b7d0d32d16970a33d416",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "colour",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "free_yellow_moves",
+            "type": "u32"
+          }
+        ],
+        "returns": "SwappedCrystal"
+      }
+    },
+    "are_side_by_side": {
+      "ensures": [
+        "result == (a.y == b.y && (a.x + 1 == b.x || b.x + 1 == a.x) || a.x == b.x && (a.y + 1 == b.y || b.y + 1 == a.y))"
+      ],
+      "hash": "500e074cff544ca63b5d97499ff8fd812f0cf73809675475dfa3cf6c47cddb6e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "BoardCell"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "BoardCell"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "click_on_red": {
+      "ensures": [
+        "(result matches RedClick::TurnsYellow) == (colour == 4 && to_yellow > 0)",
+        "(result matches RedClick::Removed) == (colour == 4 && to_yellow == 0 && to_remove > 0)",
+        "(result matches RedClick::Unchanged) == (colour != 4 || to_yellow == 0 && to_remove == 0)"
+      ],
+      "hash": "c0dcaf08381425ffd8296db6da00fa5e687711e9c6b70a12b3095b0629b374eb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "colour",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "to_yellow",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "to_remove",
+            "type": "u32"
+          }
+        ],
+        "returns": "RedClick"
+      }
+    },
+    "clock_tick": {
+      "ensures": [
+        "(result matches ClockTick::Stopped) == (clock == 0 || clock > 3)",
+        "(result matches ClockTick::CountsDown) == (clock == 1)",
+        "(result matches ClockTick::Resumes) == ((clock == 2 || clock == 3) && ticks_left <= 1)",
+        "(clock == 2 || clock == 3) && ticks_left > 1 ==> result matches ClockTick::Held(left) && left == ticks_left - 1"
+      ],
+      "hash": "78b7f1d4b7ed66e93ea23dc8a821130378a13a3ea37d105e6ddcdc0fb4a284f4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "clock",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "ticks_left",
+            "type": "u32"
+          }
+        ],
+        "returns": "ClockTick"
+      }
+    },
+    "edge_is_free": {
+      "ensures": [
+        "edge matches Edge::Top ==> result == (start.y != 0 && finish.y != 0)",
+        "edge matches Edge::Bottom ==> result == (start.y + 1 != h && finish.y + 1 != h)",
+        "edge matches Edge::Left ==> result == (start.x != 0 && finish.x != 0)",
+        "edge matches Edge::Right ==> result == (start.x + 1 != w && finish.x + 1 != w)",
+        "result && start.y < h && (edge matches Edge::Top || edge matches Edge::Bottom) ==> h >= 2",
+        "result && start.x < w && (edge matches Edge::Left || edge matches Edge::Right) ==> w >= 2"
+      ],
+      "hash": "279c0009638a7d8e3217996d6084c5633a8e4b09baea9fd4253d76f187546414",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "edge",
+            "type": "Edge"
+          },
+          {
+            "mode": "value",
+            "name": "w",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "h",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "start",
+            "type": "BoardCell"
+          },
+          {
+            "mode": "value",
+            "name": "finish",
+            "type": "BoardCell"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "edge_to_remove": {
+      "ensures": [
+        "(result matches Some(Edge::Top)) == (top && (top_first || !bottom))",
+        "(result matches Some(Edge::Bottom)) == (bottom && (!top_first || !top))",
+        "(result matches Some(Edge::Left)) == (left && !top && !bottom && (!top_first || !right))",
+        "(result matches Some(Edge::Right)) == (right && !top && !bottom && (top_first || !left))",
+        "(result matches None) == (!top && !bottom && !left && !right)"
+      ],
+      "hash": "944df0b38dda2836bc0585e6363cc8aa18edab1075222c23f7d91a6963ae2750",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "top_first",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "top",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "bottom",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "left",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "right",
+            "type": "bool"
+          }
+        ],
+        "returns": "Option<Edge>"
+      }
+    },
+    "goal_after_removal": {
+      "ensures": [
+        "result.side == goal.side",
+        "row ==> result.x == goal.x && result.y < h - 1",
+        "!row ==> result.y == goal.y && result.x < w - 1",
+        "row && goal.y > removed ==> result.y == goal.y - 1",
+        "row && goal.y < removed ==> result.y == goal.y",
+        "!row && goal.x > removed ==> result.x == goal.x - 1",
+        "!row && goal.x < removed ==> result.x == goal.x",
+        "goal.side == 0 || goal.side == 2 ==> result.offset == result.x",
+        "goal.side == 1 || goal.side == 3 ==> result.offset == result.y"
+      ],
+      "hash": "fada2e881bbc0adbc080bc99e67c500a38be1e8154f919efa74549f2ef35c9b7",
+      "requires": [
+        "w > 0 && h > 0 && goal.side <= 3 && goal.x < w && goal.y < h",
+        "goal.side == 0 ==> goal.x == goal.offset && goal.y == 0",
+        "goal.side == 1 ==> goal.x == w - 1 && goal.y == goal.offset",
+        "goal.side == 2 ==> goal.x == goal.offset && goal.y == h - 1",
+        "goal.side == 3 ==> goal.x == 0 && goal.y == goal.offset",
+        "row ==> removed < h && goal.y != removed",
+        "!row ==> removed < w && goal.x != removed"
+      ],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "goal",
+            "type": "Goal"
+          },
+          {
+            "mode": "value",
+            "name": "w",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "h",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "row",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "removed",
+            "type": "usize"
+          }
+        ],
+        "returns": "Goal"
+      }
+    },
+    "goal_on": {
+      "ensures": [
+        "result.side == side && result.offset == offset",
+        "side == 0 ==> result.x == offset && result.y == 0",
+        "side == 1 && w > 0 ==> result.x == w - 1 && result.y == offset",
+        "side == 1 && w == 0 ==> result.x == 0 && result.y == offset",
+        "side == 2 && h > 0 ==> result.x == offset && result.y == h - 1",
+        "side == 2 && h == 0 ==> result.x == offset && result.y == 0",
+        "side > 2 ==> result.x == 0 && result.y == offset"
+      ],
+      "hash": "764dd8d4b28a95743a5ac764c06c3390d21bca82f9cda8cb4b29ae401bf2d4dd",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "offset",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "w",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "h",
+            "type": "usize"
+          }
+        ],
+        "returns": "Goal"
+      }
+    },
+    "is_out_of_time": {
+      "ensures": [
+        "result == (!ended && (clock == 1 && (countdown_spent || deadline_passed) || !clicked && wait_over))"
+      ],
+      "hash": "dc807b1a522a3b71037787b8b1b929f741d16c1dcc032c8a469203a593f8c57c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ended",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clock",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "countdown_spent",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "deadline_passed",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "clicked",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "wait_over",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "judge_move": {
+      "ensures": [
+        "(result matches MoveKind::AlongPath) == (a == 1 && b == 0 || a == 0 && b == 1)",
+        "(result matches MoveKind::Swap) == (side_by_side && a <= 2 && b <= 2 && !(a == 1 && b == 0) && !(a == 0 && b == 1))",
+        "(result matches MoveKind::Refused) == (a > 2 || b > 2 || !side_by_side && !(a == 1 && b == 0) && !(a == 0 && b == 1))"
+      ],
+      "hash": "07f77b7662d2ce7c52db0c7f8b305507d733014cc81c1082a2c60d399695b8ec",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "side_by_side",
+            "type": "bool"
+          }
+        ],
+        "returns": "MoveKind"
+      }
+    },
+    "line_after_removal": {
+      "ensures": [
+        "line == removed ==> result matches None",
+        "line < removed ==> result matches Some(moved) && moved == line",
+        "line > removed ==> result matches Some(moved) && moved == line - 1"
+      ],
+      "hash": "a085f3163fccd0f395c18ffcf3c454089d85662b386a8ae8144144b68a57cf6d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "line",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "removed",
+            "type": "usize"
+          }
+        ],
+        "returns": "Option<usize>"
+      }
+    },
+    "neighbour": {
+      "ensures": [
+        "x >= w || y >= h || direction > 3 ==> result matches None",
+        "x < w && y < h && direction == 0 && x > 0 ==> result matches Some(c) && (c.x == x - 1 && c.y == y)",
+        "x < w && y < h && direction == 0 && x == 0 ==> result matches None",
+        "x < w && y < h && direction == 1 && y > 0 ==> result matches Some(c) && (c.x == x && c.y == y - 1)",
+        "x < w && y < h && direction == 1 && y == 0 ==> result matches None",
+        "x < w && y < h && direction == 2 && x + 1 < w ==> result matches Some(c) && (c.x == x + 1 && c.y == y)",
+        "x < w && y < h && direction == 2 && x + 1 == w ==> result matches None",
+        "x < w && y < h && direction == 3 && y + 1 < h ==> result matches Some(c) && (c.x == x && c.y == y + 1)",
+        "x < w && y < h && direction == 3 && y + 1 == h ==> result matches None"
+      ],
+      "hash": "5111e450c6ae3a416d7804463c70e18881a3e27f70946d63b6d3ac286b40765c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "x",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "y",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "w",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "h",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "direction",
+            "type": "u8"
+          }
+        ],
+        "returns": "Option<BoardCell>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "BoardCell": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "usize"
+        },
+        {
+          "name": "y",
+          "type": "usize"
+        }
+      ],
+      "hash": "d89396e34f3c3e143f2e31a40020386bff3f8ccbc1738b3dc01f248fc5dcc04a",
+      "invariant": null
+    },
+    "Goal": {
+      "fields": [
+        {
+          "name": "side",
+          "type": "u8"
+        },
+        {
+          "name": "offset",
+          "type": "usize"
+        },
+        {
+          "name": "x",
+          "type": "usize"
+        },
+        {
+          "name": "y",
+          "type": "usize"
+        }
+      ],
+      "hash": "aef30462ff85a32587ed6ef2f8622a93962312f03a9e9744759d9c52d51360a6",
+      "invariant": null
+    },
+    "SwappedCrystal": {
+      "fields": [
+        {
+          "name": "colour",
+          "type": "u8"
+        },
+        {
+          "name": "free_yellow_moves",
+          "type": "u32"
+        }
+      ],
+      "hash": "62fe205738b24e7fdb2dbb81888f6662ce75a7b41923890660bb21e3db8e5325",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

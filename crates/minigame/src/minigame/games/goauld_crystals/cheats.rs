@@ -9,10 +9,13 @@ use std::collections::HashMap;
 
 use rand::RngExt;
 
+use super::super::ability_kernel::spend_ability;
+use super::goauld_rules_kernel::{
+    edge_is_free, edge_to_remove, goal_after_removal, line_after_removal, BoardCell, Edge,
+};
 use super::moves::{
     read_coordinate, selected_update, square_state, trigger_sound, Pos, EMPTY, GREEN, RED, YELLOW,
 };
-use super::setup::goal_on;
 use super::{Cell, GoauldCrystalsGame};
 use crate::minigame::game::GameOutput;
 use crate::minigame::protocol::SfsValue;
@@ -43,15 +46,6 @@ const SOUNDS: [&str; ABILITY_BITS] = [
     "crystalMG/obst/xchng",
 ];
 
-/// A board edge, as the row or column a cheat removes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Edge {
-    Top,
-    Bottom,
-    Left,
-    Right,
-}
-
 impl GoauldCrystalsGame {
     /// Spec 5 `activateabilitycheat`. A cheat whose number is not an integer
     /// 0-14, or whose bit is not held, is refused with no reply.
@@ -63,12 +57,11 @@ impl GoauldCrystalsGame {
             self.warn_refused("activateabilitycheat", "bad_cheat_number");
             return vec![];
         };
-        let mask = 1u32 << bit;
-        if self.ability_bitfield & mask == 0 {
+        let Some(left) = spend_ability(self.ability_bitfield, 1u32 << bit) else {
             self.warn_refused("activateabilitycheat", "ability_not_held");
             return vec![];
-        }
-        self.ability_bitfield &= !mask;
+        };
+        self.ability_bitfield = left;
         let mut out = Vec::new();
         self.start_clock(&mut out);
         out.push(trigger_sound(SOUNDS[bit]));
@@ -108,12 +101,8 @@ impl GoauldCrystalsGame {
             }
             2 => self.set_timer_state(2, out),
             3 => self.set_timer_state(3, out),
-            4 => {
-                self.remove_first_free_edge([Edge::Bottom, Edge::Top, Edge::Left, Edge::Right], out)
-            }
-            5 => {
-                self.remove_first_free_edge([Edge::Top, Edge::Bottom, Edge::Right, Edge::Left], out)
-            }
+            4 => self.remove_first_free_edge(false, out),
+            5 => self.remove_first_free_edge(true, out),
             6 | 8 => self.yellows_without_orange += 5,
             7 => {
                 self.add_random_greens(2, false);
@@ -196,25 +185,26 @@ impl GoauldCrystalsGame {
         self.reds_to_revert = Some(tracked);
     }
 
-    /// Bits 4 and 5: removes the first edge in `order` with no goal on it.
-    /// When no edge qualifies, nothing happens and the bit stays spent.
-    fn remove_first_free_edge(&mut self, order: [Edge; 4], out: &mut Vec<GameOutput>) {
-        if let Some(edge) = order.into_iter().find(|&edge| self.edge_is_free(edge)) {
+    /// Bits 4 and 5: removes the first edge with no goal on it, bottom first
+    /// for bit 4 and top first for bit 5. When no edge qualifies, nothing
+    /// happens and the bit stays spent.
+    fn remove_first_free_edge(&mut self, top_first: bool, out: &mut Vec<GameOutput>) {
+        let [start, finish] = [self.start, self.finish].map(|goal| BoardCell {
+            x: goal.x,
+            y: goal.y,
+        });
+        let free = |edge| edge_is_free(edge, self.w, self.h, start, finish);
+        let edge = edge_to_remove(
+            top_first,
+            free(Edge::Top),
+            free(Edge::Bottom),
+            free(Edge::Left),
+            free(Edge::Right),
+        );
+        if let Some(edge) = edge {
             self.remove_edge(edge);
             self.finish_board_change(out);
         }
-    }
-
-    /// True when neither goal is on `edge` (spec 7: for the bottom row,
-    /// `h-1 > startGoalY` and `h-1 > finishGoalY`).
-    fn edge_is_free(&self, edge: Edge) -> bool {
-        let (w, h) = (self.w, self.h);
-        [self.start, self.finish].iter().all(|goal| match edge {
-            Edge::Top => goal.y != 0,
-            Edge::Bottom => goal.y != h - 1,
-            Edge::Left => goal.x != 0,
-            Edge::Right => goal.x != w - 1,
-        })
     }
 
     /// Removes one free edge: the cells, the goal offsets and coordinates,
@@ -222,6 +212,7 @@ impl GoauldCrystalsGame {
     /// were on the edge are re-added on random empty cells.
     fn remove_edge(&mut self, edge: Edge) {
         let vertical = matches!(edge, Edge::Top | Edge::Bottom);
+        let (w, h) = (self.w, self.h);
         let (index, removed) = if vertical {
             let y = if edge == Edge::Top { 0 } else { self.h - 1 };
             let mut greens = 0;
@@ -238,7 +229,13 @@ impl GoauldCrystalsGame {
             self.w -= 1;
             (x, greens)
         };
-        self.shift_goals(vertical, index);
+        // A free edge has no goal on it, so the kernel's preconditions hold.
+        for goal in [&mut self.start, &mut self.finish] {
+            match goal_after_removal(*goal, w, h, vertical, index) {
+                Ok(moved) => *goal = moved,
+                Err(_) => debug_assert!(false, "removed an edge with a goal on it"),
+            }
+        }
         self.selected = self
             .selected
             .and_then(|pos| shift_pos(pos, vertical, index));
@@ -250,21 +247,6 @@ impl GoauldCrystalsGame {
             self.reds_to_revert = Some(kept);
         }
         self.add_random_greens(removed, true);
-    }
-
-    /// Moves both goals after a row or column at `index` was removed. A goal
-    /// whose offset runs along the removed line shifts its offset; its
-    /// coordinates are then rebuilt from the side and offset.
-    fn shift_goals(&mut self, vertical: bool, index: usize) {
-        let (w, h) = (self.w, self.h);
-        for goal in [&mut self.start, &mut self.finish] {
-            // Sides 1 and 3 run along y; sides 0 and 2 run along x.
-            let offset_runs_along_y = goal.side == 1 || goal.side == 3;
-            if offset_runs_along_y == vertical && goal.offset > index {
-                goal.offset -= 1;
-            }
-            *goal = goal_on(goal.side, goal.offset, w, h);
-        }
     }
 
     /// Spec 7 `addRandomGreenCrystals`: `n` greens on random empty cells,
@@ -322,11 +304,7 @@ impl GoauldCrystalsGame {
 /// Maps a position across the removal of the row or column at `index`.
 /// `None` when the position is on the removed line.
 fn shift_pos(pos: Pos, vertical: bool, index: usize) -> Option<Pos> {
-    let coord = if vertical { pos.1 } else { pos.0 };
-    if coord == index {
-        return None;
-    }
-    let coord = if coord > index { coord - 1 } else { coord };
+    let coord = line_after_removal(if vertical { pos.1 } else { pos.0 }, index)?;
     Some(if vertical {
         (pos.0, coord)
     } else {

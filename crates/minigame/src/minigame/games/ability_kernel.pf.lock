@@ -1,0 +1,36 @@
+{
+  "enums": {},
+  "functions": {
+    "spend_ability": {
+      "ensures": [
+        "bit == 0 || bit > 16384 ==> result matches None",
+        "bit > 0 && bit <= 16384 && held / bit % 2 == 0 ==> result matches None",
+        "bit > 0 && bit <= 16384 && held / bit % 2 == 1 ==> result matches Some(left) && left == held - bit"
+      ],
+      "hash": "3007c53ef52fb4ba52a326b0130fc56266373a092433b11b1b119fd71e46c50c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "bit",
+            "type": "u32"
+          }
+        ],
+        "returns": "Option<u32>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

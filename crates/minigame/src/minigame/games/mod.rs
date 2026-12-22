@@ -3,6 +3,7 @@
 mod kind;
 pub use kind::{GameKind, Validation};
 
+mod ability_kernel;
 mod alignment;
 mod converse_humanoid;
 mod crystal_game;

@@ -1,0 +1,273 @@
+// Verified rules of GoauldCrystals: which click is a move, what it does to
+// yellow and red crystals, which edge an ability removes, and when time is up.
+// Colours are 0 empty, 1 green, 2 yellow, 3 orange and 4 red.
+
+/// A place on the board.
+pub struct BoardCell {
+    x: usize,
+    y: usize,
+}
+
+/// The neighbour of `(x, y)` on a `w` x `h` board. `direction` 0 is left, 1 up,
+/// 2 right and 3 down. `None` when there is none on the board.
+pub pure fn neighbour(x: usize, y: usize, w: usize, h: usize, direction: u8) -> Option<BoardCell>
+    ensures x >= w || y >= h || direction > 3 ==> result matches None
+    ensures x < w && y < h && direction == 0 && x > 0 ==> result matches Some(c) && c.x == x - 1 && c.y == y
+    ensures x < w && y < h && direction == 0 && x == 0 ==> result matches None
+    ensures x < w && y < h && direction == 1 && y > 0 ==> result matches Some(c) && c.x == x && c.y == y - 1
+    ensures x < w && y < h && direction == 1 && y == 0 ==> result matches None
+    ensures x < w && y < h && direction == 2 && x + 1 < w ==> result matches Some(c) && c.x == x + 1 && c.y == y
+    ensures x < w && y < h && direction == 2 && x + 1 == w ==> result matches None
+    ensures x < w && y < h && direction == 3 && y + 1 < h ==> result matches Some(c) && c.x == x && c.y == y + 1
+    ensures x < w && y < h && direction == 3 && y + 1 == h ==> result matches None
+{
+    if x >= w || y >= h {
+        return None;
+    }
+    match direction {
+        0 => if x > 0 { Some(BoardCell { x: x - 1, y: y }) } else { None },
+        1 => if y > 0 { Some(BoardCell { x: x, y: y - 1 }) } else { None },
+        2 => if x + 1 < w { Some(BoardCell { x: x + 1, y: y }) } else { None },
+        3 => if y + 1 < h { Some(BoardCell { x: x, y: y + 1 }) } else { None },
+        _ => None,
+    }
+}
+
+/// What a second click asks for.
+pub enum MoveKind {
+    // A green and an empty cell. It is a move if a path of empty cells joins them.
+    AlongPath,
+    // Two cells side by side trade places.
+    Swap,
+    Refused,
+}
+
+/// Whether two cells share an edge.
+pub pure fn are_side_by_side(a: BoardCell, b: BoardCell) -> bool
+    ensures result == (a.y == b.y && (a.x + 1 == b.x || b.x + 1 == a.x) || a.x == b.x && (a.y + 1 == b.y || b.y + 1 == a.y))
+{
+    let apart_x: usize = if a.x > b.x { a.x - b.x } else { b.x - a.x };
+    let apart_y: usize = if a.y > b.y { a.y - b.y } else { b.y - a.y };
+    apart_x == 1 && apart_y == 0 || apart_x == 0 && apart_y == 1
+}
+
+/// Judges the move between cells of these colours. A green and an empty cell
+/// are always a path move, even side by side. Orange and red never move.
+pub pure fn judge_move(a: u8, b: u8, side_by_side: bool) -> MoveKind
+    ensures (result matches AlongPath) == (a == 1 && b == 0 || a == 0 && b == 1)
+    ensures (result matches Swap) == (side_by_side && a <= 2 && b <= 2 && !(a == 1 && b == 0) && !(a == 0 && b == 1))
+    ensures (result matches Refused) == (a > 2 || b > 2 || !side_by_side && !(a == 1 && b == 0) && !(a == 0 && b == 1))
+{
+    if a > 2 || b > 2 {
+        return Refused;
+    }
+    if a + b == 1 {
+        return AlongPath;
+    }
+    if side_by_side { Swap } else { Refused }
+}
+
+/// A crystal after a swap, and the free yellow moves left.
+pub struct SwappedCrystal {
+    colour: u8,
+    free_yellow_moves: u32,
+}
+
+/// A yellow that is swapped turns orange, unless a free yellow move pays for
+/// it. Any other crystal keeps its colour.
+pub pure fn after_swap(colour: u8, free_yellow_moves: u32) -> SwappedCrystal
+    ensures colour != 2 ==> result.colour == colour && result.free_yellow_moves == free_yellow_moves
+    ensures colour == 2 && free_yellow_moves > 0 ==> result.colour == 2 && result.free_yellow_moves == free_yellow_moves - 1
+    ensures colour == 2 && free_yellow_moves == 0 ==> result.colour == 3 && result.free_yellow_moves == 0
+{
+    if colour != 2 {
+        return SwappedCrystal { colour: colour, free_yellow_moves: free_yellow_moves };
+    }
+    if free_yellow_moves > 0 {
+        SwappedCrystal { colour: 2, free_yellow_moves: free_yellow_moves - 1 }
+    } else {
+        SwappedCrystal { colour: 3, free_yellow_moves: 0 }
+    }
+}
+
+/// What a click does to the crystal under it before the move is judged.
+pub enum RedClick {
+    Unchanged,
+    TurnsYellow,
+    Removed,
+}
+
+/// Abilities let the player click reds away. Turning them yellow is used up
+/// before removing them.
+pub pure fn click_on_red(colour: u8, to_yellow: u32, to_remove: u32) -> RedClick
+    ensures (result matches TurnsYellow) == (colour == 4 && to_yellow > 0)
+    ensures (result matches Removed) == (colour == 4 && to_yellow == 0 && to_remove > 0)
+    ensures (result matches Unchanged) == (colour != 4 || (to_yellow == 0 && to_remove == 0))
+{
+    if colour != 4 {
+        return Unchanged;
+    }
+    if to_yellow > 0 {
+        return TurnsYellow;
+    }
+    if to_remove > 0 { Removed } else { Unchanged }
+}
+
+/// An outer row or column of the board.
+pub enum Edge {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+/// Whether an ability may remove `edge` of a `w` x `h` board: neither goal is
+/// on it. That takes a board at least two cells across, so a board with its
+/// goals on it never vanishes.
+pub pure fn edge_is_free(edge: Edge, w: usize, h: usize, start: BoardCell, finish: BoardCell) -> bool
+    ensures edge matches Top ==> result == (start.y != 0 && finish.y != 0)
+    ensures edge matches Bottom ==> result == (start.y + 1 != h && finish.y + 1 != h)
+    ensures edge matches Left ==> result == (start.x != 0 && finish.x != 0)
+    ensures edge matches Right ==> result == (start.x + 1 != w && finish.x + 1 != w)
+    ensures result && start.y < h && (edge matches Top || edge matches Bottom) ==> h >= 2
+    ensures result && start.x < w && (edge matches Left || edge matches Right) ==> w >= 2
+{
+    match edge {
+        Top => start.y != 0 && finish.y != 0,
+        Bottom => h == 0 || start.y != h - 1 && finish.y != h - 1,
+        Left => start.x != 0 && finish.x != 0,
+        Right => w == 0 || start.x != w - 1 && finish.x != w - 1,
+    }
+}
+
+/// The edge an ability removes: the first free one. The order is bottom, top,
+/// left, right, or top, bottom, right, left if `top_first`.
+pub pure fn edge_to_remove(top_first: bool, top: bool, bottom: bool, left: bool, right: bool) -> Option<Edge>
+    ensures (result matches Some(Top)) == (top && (top_first || !bottom))
+    ensures (result matches Some(Bottom)) == (bottom && (!top_first || !top))
+    ensures (result matches Some(Left)) == (left && !top && !bottom && (!top_first || !right))
+    ensures (result matches Some(Right)) == (right && !top && !bottom && (top_first || !left))
+    ensures (result matches None) == (!top && !bottom && !left && !right)
+{
+    if top && (top_first || !bottom) {
+        return Some(Top);
+    }
+    if bottom {
+        return Some(Bottom);
+    }
+    if left && (!top_first || !right) {
+        return Some(Left);
+    }
+    if right { Some(Right) } else { None }
+}
+
+/// Where row or column `line` ends up once `removed` is taken out: `None` for
+/// the removed one, one less for those after it.
+pub pure fn line_after_removal(line: usize, removed: usize) -> Option<usize>
+    ensures line == removed ==> result matches None
+    ensures line < removed ==> result matches Some(moved) && moved == line
+    ensures line > removed ==> result matches Some(moved) && moved == line - 1
+{
+    if line == removed {
+        return None;
+    }
+    if line > removed { Some(line - 1) } else { Some(line) }
+}
+
+/// A goal on the board's edge. `side` 0 is top, 1 right, 2 bottom and 3 left,
+/// and `offset` runs along it.
+pub struct Goal {
+    side: u8,
+    offset: usize,
+    x: usize,
+    y: usize,
+}
+
+/// The goal at `offset` along `side` of a `w` x `h` board.
+pub pure fn goal_on(side: u8, offset: usize, w: usize, h: usize) -> Goal
+    ensures result.side == side && result.offset == offset
+    ensures side == 0 ==> result.x == offset && result.y == 0
+    ensures side == 1 && w > 0 ==> result.x == w - 1 && result.y == offset
+    ensures side == 1 && w == 0 ==> result.x == 0 && result.y == offset
+    ensures side == 2 && h > 0 ==> result.x == offset && result.y == h - 1
+    ensures side == 2 && h == 0 ==> result.x == offset && result.y == 0
+    ensures side > 2 ==> result.x == 0 && result.y == offset
+{
+    match side {
+        0 => Goal { side: side, offset: offset, x: offset, y: 0 },
+        1 => Goal { side: side, offset: offset, x: w.saturating_sub(1), y: offset },
+        2 => Goal { side: side, offset: offset, x: offset, y: h.saturating_sub(1) },
+        _ => Goal { side: side, offset: offset, x: 0, y: offset },
+    }
+}
+
+/// The goal once row or column `removed` is taken out of a `w` x `h` board. A
+/// goal that was on its edge, but not on the removed line, stays on the same
+/// side and over the same cell, and is still on the smaller board.
+pub pure fn goal_after_removal(goal: Goal, w: usize, h: usize, row: bool, removed: usize) -> Goal
+    requires w > 0 && h > 0 && goal.side <= 3 && goal.x < w && goal.y < h
+    requires goal.side == 0 ==> goal.x == goal.offset && goal.y == 0
+    requires goal.side == 1 ==> goal.x == w - 1 && goal.y == goal.offset
+    requires goal.side == 2 ==> goal.x == goal.offset && goal.y == h - 1
+    requires goal.side == 3 ==> goal.x == 0 && goal.y == goal.offset
+    requires row ==> removed < h && goal.y != removed
+    requires !row ==> removed < w && goal.x != removed
+    ensures result.side == goal.side
+    ensures row ==> result.x == goal.x && result.y < h - 1
+    ensures !row ==> result.y == goal.y && result.x < w - 1
+    ensures row && goal.y > removed ==> result.y == goal.y - 1
+    ensures row && goal.y < removed ==> result.y == goal.y
+    ensures !row && goal.x > removed ==> result.x == goal.x - 1
+    ensures !row && goal.x < removed ==> result.x == goal.x
+    ensures goal.side == 0 || goal.side == 2 ==> result.offset == result.x
+    ensures goal.side == 1 || goal.side == 3 ==> result.offset == result.y
+{
+    let runs_along_y: bool = goal.side == 1 || goal.side == 3;
+    let offset: usize = if runs_along_y == row && goal.offset > removed { goal.offset - 1 } else { goal.offset };
+    let new_w: usize = if row { w } else { w - 1 };
+    let new_h: usize = if row { h - 1 } else { h };
+    goal_on(goal.side, offset, new_w, new_h)
+}
+
+/// Whether the game is lost on time. `clock` is 0 stopped, 1 running, 2 paused
+/// and 3 running backwards, and only a running clock can run out: on its
+/// countdown, or on the wall clock's deadline. Until the first click the
+/// player has a limited wait instead. An ended game is not lost again.
+pub pure fn is_out_of_time(ended: bool, clock: u32, countdown_spent: bool, deadline_passed: bool, clicked: bool, wait_over: bool) -> bool
+    ensures result == (!ended && (clock == 1 && (countdown_spent || deadline_passed) || !clicked && wait_over))
+{
+    if ended {
+        return false;
+    }
+    if clock == 1 && (countdown_spent || deadline_passed) {
+        return true;
+    }
+    !clicked && wait_over
+}
+
+/// What one tick does to the clock.
+pub enum ClockTick {
+    Stopped,
+    CountsDown,
+    // Paused or running backwards, with this many ticks still to go.
+    Held(u32),
+    // The pause or the backwards run is over and the clock counts down again.
+    Resumes,
+}
+
+/// One tick of the clock. A pause or a backwards run lasts exactly as many
+/// ticks as it was given, and at least one.
+pub pure fn clock_tick(clock: u32, ticks_left: u32) -> ClockTick
+    ensures (result matches Stopped) == (clock == 0 || clock > 3)
+    ensures (result matches CountsDown) == (clock == 1)
+    ensures (result matches Resumes) == ((clock == 2 || clock == 3) && ticks_left <= 1)
+    ensures (clock == 2 || clock == 3) && ticks_left > 1 ==> result matches Held(left) && left == ticks_left - 1
+{
+    if clock == 1 {
+        return CountsDown;
+    }
+    if clock != 2 && clock != 3 {
+        return Stopped;
+    }
+    if ticks_left > 1 { Held(ticks_left - 1) } else { Resumes }
+}
