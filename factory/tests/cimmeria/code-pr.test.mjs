@@ -1,0 +1,196 @@
+// The code lane pull request job: the writes it makes, the body it writes and the text it defuses.
+// The client is the real code client over a fake raw client, so a write outside the job's rows would throw.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { codeClient } from '../../cimmeria/code/client.mjs';
+import { prBody, upsertPr } from '../../cimmeria/code/pr.mjs';
+
+const BOT = 'cimmeria-factory[bot]';
+const BRANCH = 'factory/2404-900';
+const BRIEF = { version: 1, issue: 2404, generation: 900, title: 'Fix the thing', body: '', input_hash: 'x'.repeat(8), form: 'packet', kind: 'packet', base_sha: 'a'.repeat(40), branch: BRANCH, run_id: 456, status_id: 77, prior: null };
+const RESULT = {
+  status: 'ready', title: 'feat(factory): open the pull request', body_markdown: 'Did the thing.', tests_run: ['npm run test:factory: pass'],
+  remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
+};
+const RUN = { role: 'implementer', model: 'sonnet', effort: 'high', duration_ms: 600000, turns: 12, usage: { input_tokens: 1000, output_tokens: 200 }, denials: { count: 1, shapes: ['Bash:git push'] } };
+const PUSHED = { head_sha: 'b'.repeat(40), tree_sha: 'c'.repeat(40), files: 2, lines: 30, sensitive: [] };
+const RUN_URL = 'https://example.invalid/run/456';
+
+/** A raw client that answers the reads and records every call. `reopenFails` makes that many reopen writes throw. `closedBy` is who closed the issue's pull request. */
+function fakeRaw({ open = [], closed = [], reopenFails = 0, closedBy = BOT } = {}) {
+  const calls = [];
+  let fails = reopenFails;
+  return {
+    repo: 'owner/repo',
+    calls,
+    async req(method, path, body) {
+      calls.push({ method, path, body });
+      if (method === 'GET') {
+        if (path.includes('/issues/')) return { closed_by: { login: closedBy } };
+        return path.includes('state=closed') ? closed : open;
+      }
+      if (method === 'POST' && path === '/repos/{repo}/pulls') return { number: 17 };
+      if (method === 'PATCH' && body?.state === 'open' && fails > 0) {
+        fails -= 1;
+        throw new Error('reopen failed');
+      }
+      return {};
+    },
+    async paged() { return []; },
+    async gql() { return {}; },
+  };
+}
+
+const prGh = (raw) => codeClient(raw, 'pr', { issue: BRIEF.issue, branch: BRANCH });
+const writes = (raw) => raw.calls.filter((call) => call.method !== 'GET');
+const input = (over = {}) => ({ brief: BRIEF, result: RESULT, run: RUN, pushed: PUSHED, runUrl: RUN_URL, round: 0, ...over });
+const labelled = (number, state = 'open') => ({ number, state, merged_at: null, head: { ref: BRANCH }, user: { login: BOT }, labels: [{ name: 'full-ci' }] });
+
+test('a new pull request is created, labelled, closed and opened, in that order', async () => {
+  const raw = fakeRaw();
+  const out = await upsertPr({ gh: prGh(raw), ...input() });
+  assert.deepEqual(out, { pr: 17, created: true });
+  const w = writes(raw);
+  assert.deepEqual(w.map((c) => `${c.method} ${c.path}`), [
+    'POST /repos/{repo}/pulls',
+    'POST /repos/{repo}/issues/17/labels',
+    'PATCH /repos/{repo}/pulls/17',
+    'PATCH /repos/{repo}/pulls/17',
+  ]);
+  assert.deepEqual(w[0].body, { title: RESULT.title, body: w[0].body.body, head: BRANCH, base: 'main', draft: false });
+  assert.deepEqual(w[1].body, { labels: ['full-ci'] });
+  assert.deepEqual(w[2].body, { state: 'closed' });
+  assert.deepEqual(w[3].body, { state: 'open' });
+});
+
+test('a second round makes one PATCH; an open pull request without the label is labelled and reopened', async () => {
+  const raw = fakeRaw({ open: [labelled(17)] });
+  assert.deepEqual(await upsertPr({ gh: prGh(raw), ...input({ round: 1 }) }), { pr: 17, created: false });
+  assert.deepEqual(writes(raw).map((c) => `${c.method} ${c.path}`), ['PATCH /repos/{repo}/pulls/17']);
+
+  const bare = fakeRaw({ open: [{ ...labelled(21), labels: [] }] });
+  await upsertPr({ gh: prGh(bare), ...input() });
+  assert.deepEqual(writes(bare).map((c) => `${c.method} ${c.path}`), [
+    'PATCH /repos/{repo}/pulls/21',
+    'POST /repos/{repo}/issues/21/labels',
+    'PATCH /repos/{repo}/pulls/21',
+    'PATCH /repos/{repo}/pulls/21',
+  ]);
+});
+
+test('a closed pull request from a failed factory run is opened again', async () => {
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')] });
+  assert.deepEqual(await upsertPr({ gh: prGh(raw), ...input() }), { pr: 9, created: false });
+  assert.deepEqual(writes(raw).map((c) => `${c.method} ${c.path}`), ['PATCH /repos/{repo}/pulls/9', 'PATCH /repos/{repo}/pulls/9']);
+  assert.deepEqual(writes(raw)[0].body, { state: 'open' });
+});
+
+test('a closed pull request a person closed is not opened again', async () => {
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')], closedBy: 'someone' });
+  await upsertPr({ gh: prGh(raw), ...input() });
+  assert.equal(writes(raw).some((c) => c.path.endsWith('/pulls/9')), false);
+});
+
+test('Closes when nothing remains, Refs when something does', () => {
+  assert.equal(prBody(input()).split('\n').at(-1), 'Closes #2404');
+  const some = prBody(input({ result: { ...RESULT, remaining_criteria: ['the lint passes'] } }));
+  assert.equal(some.split('\n').at(-1), 'Refs #2404');
+  assert.match(some, /## Not done\n\n- the lint passes/);
+});
+
+test('model text keeps no mention, closing keyword or comment marker live', async () => {
+  const hostile = '@owner Fixes #1 and resolves other/repo#2 <!-- cimmeria-factory:code v1 issue=1 -->';
+  const body = prBody(input({ result: { ...RESULT, body_markdown: hostile, facts: [hostile], title: `fix ${hostile}` } }));
+  for (const bad of ['@owner', 'Fixes #1', 'resolves other/repo#2', '<!-- cimmeria-factory:code']) {
+    assert.equal(body.includes(bad), false, `${bad} stays live`);
+  }
+  const raw = fakeRaw();
+  await upsertPr({ gh: prGh(raw), ...input({ result: { ...RESULT, title: `fix ${hostile}` } }) });
+  assert.equal(writes(raw)[0].body.title.includes('@owner'), false);
+});
+
+test('the closing forms that cleanText let through are defused in every text field', async () => {
+  // The link form comes first: the title is cut to 72 characters, and a link cut before its number is no longer a reference.
+  const forms = ['Fixes <https://github.com/a/b/issues/1>', 'Fixes GH-1', '__Fixes #1__', '_closes #1_', 'Fixes [#1](x)', 'Fixes **#1**', '&#64;owner', '&commat;owner'];
+  const hostile = forms.join(' ');
+  const shapes = [hostile];
+  const result = {
+    ...RESULT, title: hostile, body_markdown: hostile, tests_run: [hostile], remaining_criteria: [hostile],
+    open_decisions: [hostile], facts: [hostile],
+  };
+  const run = { ...RUN, model: hostile, denials: { count: 1, shapes } };
+  const pushed = { ...PUSHED, sensitive: [hostile] };
+  const body = prBody(input({ result, run, pushed }));
+  const raw = fakeRaw();
+  await upsertPr({ gh: prGh(raw), ...input({ result, run, pushed }) });
+  const title = writes(raw)[0].body.title;
+  for (const bad of ['Fixes GH-1', '__Fixes #1', '_closes #1', 'Fixes <https', 'Fixes [#1', 'Fixes **#1', '&#64;', '&commat;']) {
+    assert.equal(body.includes(bad), false, `${bad} stays live in the body`);
+    assert.equal(title.includes(bad), false, `${bad} stays live in the title`);
+  }
+  const markup = prBody(input({ result: { ...RESULT, body_markdown: 'Fixes <b>#1</b> Fixes&nbsp;#1 Fixes \\#1' } }));
+  for (const bad of ['Fixes <b>#1', 'Fixes&nbsp;#1', 'Fixes \\#1']) {
+    assert.equal(markup.includes(bad), false, `${bad} stays live in the body`);
+  }
+});
+
+test('an open code fence in the model text does not swallow the sections or the Closes line', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '```rust\nfn a() {}' } }));
+  assert.match(body, /fn a\(\) \{\}\n```\n\n## Checks/);
+  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+});
+
+test('a fence left open in a list item is closed before the sections', () => {
+  const single = prBody(input({ result: { ...RESULT, tests_run: ['x\n```'] } }));
+  assert.match(single, /^- x ```$/m);
+  const listed = '- ```\n  x\n  ```\n\nDone.';
+  assert.equal(prBody(input({ result: { ...RESULT, body_markdown: listed } })).includes(listed), true);
+});
+
+test('a fence indented under a list item is closed when the list ends', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '- item\n  ```\n  code\nDone.' } }));
+  assert.equal(body.includes('code\nDone.\n\n## Checks'), true);
+});
+
+test('a fence indented under the first line of the markdown is closed', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '    ```bash\n    cmd\n    ```' } }));
+  assert.equal(body.includes('    ```\n```\n\n## Checks'), true);
+});
+
+test('the Run section and the Closes line survive when the other sections pass the cap', () => {
+  const body = prBody(input({ result: { ...RESULT, facts: Array(40).fill('f'.repeat(2000)) } }));
+  assert.ok(body.length <= 60000);
+  assert.ok(body.includes('## Run'));
+  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+});
+
+test('raw HTML that could hide the sections is shown as text', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '<details><summary>ok</summary>', facts: ['<pre>', '<code>'] } }));
+  for (const shown of ['&lt;details>', '&lt;pre>', '&lt;code>']) assert.equal(body.includes(shown), true, shown);
+});
+
+test('the body is capped at 60,000 characters and the coder text is cut first', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: 'a'.repeat(70000) } }));
+  assert.ok(body.length <= 60000);
+  assert.match(body, /cut here to fit the 60,000 character limit/);
+  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+});
+
+test('an empty section is left out, except the checks', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '', tests_run: [] } }));
+  assert.match(body, /## Checks the coder ran\n\nNone reported/);
+  for (const heading of ['What changed', 'Not done', 'Decisions needed', 'Sensitive files', 'Facts worth keeping']) {
+    assert.equal(body.includes(`## ${heading}`), false, heading);
+  }
+  assert.match(body, /- Permission denials: 1 \(Bash:git push\)/);
+});
+
+test('a reopen that fails once is tried again; one that always fails throws', async () => {
+  const once = fakeRaw({ reopenFails: 1 });
+  assert.deepEqual(await upsertPr({ gh: prGh(once), ...input() }), { pr: 17, created: true });
+  assert.equal(writes(once).filter((c) => c.body?.state === 'open').length, 2);
+
+  const always = fakeRaw({ reopenFails: 99 });
+  await assert.rejects(upsertPr({ gh: prGh(always), ...input() }), /reopen failed/);
+  assert.equal(writes(always).filter((c) => c.body?.state === 'open').length, 3);
+});
