@@ -374,6 +374,11 @@ test('the push probe still runs while the lane is off, and stops at a pause with
   paused.vars.FACTORY_PAUSED = '1';
   await assert.rejects(pushProbe({ raw: paused, runId: '7' }), (err) => err instanceof LiveStop && err.code === 'PAUSED');
   assert.deepEqual(writes, []);
+
+  const midway = fakeRaw(); const sent = []; const through = midway.req;
+  midway.req = async (method, path, body) => { const answer = await through(method, path, body); if (method !== 'GET') { sent.push(path); midway.vars.FACTORY_PAUSED = '1'; } return answer; };
+  await assert.rejects(pushProbe({ raw: midway, runId: '7' }), (err) => err instanceof LiveStop && err.code === 'PAUSED');
+  assert.deepEqual(sent, ['/repos/{repo}/git/refs']);
 });
 
 test('the fixture patch applies to an empty repo and fails on a repo that has the file', () => {

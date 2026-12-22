@@ -13,6 +13,7 @@ import { runModel } from './code-run.mjs';
 import { LANE } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { pauseVerdict } from '../pause.mjs';
+import { LiveStop } from './live.mjs';
 import { isCanary, withScriptedModel } from './scripted-model.mjs';
 import {
   answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, messageOf, pushReason, reportText, reviewReason, runFields, said,
@@ -309,7 +310,7 @@ export async function pushProbe({ raw = rawClient(), runId, issue = PROBE_ISSUE 
   };
   let docs = null;
   let docsError = null;
-  try { docs = await commitOn(client, DOCS_PATH, head); } catch (error) { docsError = error; }
+  try { docs = await commitOn(client, DOCS_PATH, head); } catch (error) { if (error instanceof LiveStop) throw error; docsError = error; }
   // The raw client, on purpose: these two writes must be refused, and codeClient would refuse them before GitHub did.
   const tried = await tryWrite(() => commitOn(raw, WORKFLOW_PATH, docs ?? head), (error) => classifyWorkflow(error, step));
   const landed = docs === null ? null : await branchMoved(raw, branch, docs);

@@ -253,6 +253,5 @@ test('only the push probe passes its own check to codeClient', () => {
   const dir = fileURLToPath(new URL('../../cimmeria/', import.meta.url));
   const files = readdirSync(dir, { recursive: true })
     .filter((f) => String(f).endsWith('.mjs') && f !== join('code', 'client.mjs'));
-  const passing = files.filter((f) => /codeClient\([^()]*\{[^{}]*\},\s*\w+/.test(readFileSync(join(dir, f), 'utf8')));
-  assert.deepEqual(passing, [join('code', 'probe.mjs')]);
+  const passing = files.filter((f) => /codeClient\((?:[^()]|\([^()]*\))*\{[^{}]*\},\s*[^\s)]/.test(readFileSync(join(dir, f), 'utf8')));  assert.deepEqual(passing, [join('code', 'probe.mjs')]);
 });
