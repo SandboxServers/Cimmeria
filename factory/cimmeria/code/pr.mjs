@@ -270,6 +270,7 @@ export async function main({ raw, env = process.env, dir, round, emit = setOutpu
     round,
   }), (stop) => ({ stop }));
   if (pr.stop) {
+    console.error(`factory: pr: ${pr.stop.message}`);
     emit('state', 'stop');
     emit('code', pr.stop.code);
     return;

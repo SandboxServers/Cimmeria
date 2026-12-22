@@ -266,6 +266,7 @@ export async function main(argv, { raw, env = process.env, emit = setOutput } = 
   const gh = codeClient(raw ?? rawClient(), job, { issue: brief.issue, statusId: brief.status_id, pr });
   // A refused write posts nothing, so it ends as state=stop; state=stopped means a note was posted.
   const stopped = (stop) => {
+    console.error(`factory: outcome: ${stop.message}`);
     emit('state', 'stop');
     emit('code', stop.code);
   };

@@ -303,7 +303,16 @@ test('an own closed pull request with a live pause gets no reopen', async (t) =>
   assert.equal(writes(raw).some((c) => c.path.endsWith('/pulls/9')), false);
 });
 
-const PLAN = { sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };
+test('a refused reopen is final: it is not tried again when the next live read would pass', async (t) => {
+  const dir = briefDir(t);
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')] });
+  let reads = 0;
+  Object.defineProperty(raw.vars, 'FACTORY_PAUSED', { get: () => (reads++ === 0 ? '1' : '0') });
+  assert.deepEqual(await liveMain(dir, raw), { state: 'stop', code: 'PAUSED' });
+  assert.equal(writes(raw).length, 0);
+});
+
+const PLAN ={ sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };
 const PLANNED = { ...BRIEF, plan: PLAN };
 const PLAN_LINK = `Plan: [${'d'.repeat(12)}](https://github.com/owner/repo/issues/2404#issuecomment-555), approved by the person who added factory:build.`;
 

@@ -188,7 +188,7 @@ export async function runStep({ mode, raw, env, root, round, repoDir, lane = LAN
   const gh = codeClient(raw, 'push', { branch: brief.branch });
   const outcome = await orStop(
     () => pushChange({ gh, repoDir, brief, patchFile: join(codeDir, 'changes.patch'), result, round, previousHead, lane, env }),
-    (stop) => ({ ok: false, code: stop.code, detail: stop.reason }),
+    (stop) => { console.error(`factory: push: ${stop.message}`); return { ok: false, code: stop.code, detail: stop.reason }; },
   );
   if (!outcome.ok) return stopWith(outcome.code, outcome.detail);
   writeJson(join(outDir, 'pushed.json'), outcome.pushed);
