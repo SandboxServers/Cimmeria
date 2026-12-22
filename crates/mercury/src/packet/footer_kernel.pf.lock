@@ -1,0 +1,120 @@
+{
+  "enums": {
+    "FooterError": {
+      "hash": "c491d246328b578121fcc6e5dd4cf9103f7f9d729ec5aaaa5d291e956a223dcb",
+      "variants": [
+        {
+          "name": "Short",
+          "payload": [
+            "usize",
+            "usize"
+          ]
+        },
+        {
+          "name": "NoAcks",
+          "payload": []
+        },
+        {
+          "name": "BadAck",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "BadSeq",
+          "payload": [
+            "u32"
+          ]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "footer_layout": {
+      "ensures": [
+        "raw.len() == 0 ==> result matches Err(_)",
+        "result matches Err(FooterError::Short(needed, left)) ==> left < needed",
+        "result matches Err(FooterError::Short(_, _)) && raw.len() >= 15 ==> raw[0] & 4 != 0",
+        "result matches Err(FooterError::NoAcks) ==> raw.len() >= 1 && raw[0] & 4 != 0 && raw[raw.len() - 1] == 0",
+        "result matches Err(FooterError::BadAck(ack)) ==> ack >= 268435456 && raw[0] & 4 != 0",
+        "result matches Err(FooterError::BadSeq(seq)) ==> seq >= 268435456 && raw[0] & 64 != 0",
+        "result matches Ok(p) ==> 1 <= p.body_end && p.body_end <= p.frag_at && p.frag_at <= p.seq_at && p.seq_at <= p.acks_at && p.acks_at <= raw.len()",
+        "result matches Ok(p) ==> raw[0] & 4 != 0 ==> p.ack_count >= 1 && p.ack_count == raw[raw.len() - 1] && p.acks_at + 4 * p.ack_count + 1 == raw.len()",
+        "result matches Ok(p) ==> raw[0] & 4 == 0 ==> p.ack_count == 0 && p.acks_at == raw.len()",
+        "result matches Ok(p) ==> raw[0] & 64 != 0 ==> p.seq_at + 4 == p.acks_at && p.seq_id matches Some(_)",
+        "result matches Ok(p) ==> p.seq_id matches Some(seq) ==> p.seq_at + 4 == p.acks_at && seq == u32_from_le_bytes([raw[p.seq_at], raw[p.seq_at + 1], raw[p.seq_at + 2], raw[p.seq_at + 3]])",
+        "result matches Ok(p) ==> p.seq_id matches Some(seq) ==> seq < 268435456",
+        "result matches Ok(p) ==> raw[0] & 64 == 0 ==> p.seq_at == p.acks_at && p.seq_id matches None",
+        "result matches Ok(p) ==> raw[0] & 32 != 0 ==> p.frag_at + 8 == p.seq_at && p.frag_begin matches Some(_) && p.frag_end matches Some(_)",
+        "result matches Ok(p) ==> p.frag_begin matches Some(first) ==> p.frag_at + 8 == p.seq_at && first == u32_from_le_bytes([raw[p.frag_at], raw[p.frag_at + 1], raw[p.frag_at + 2], raw[p.frag_at + 3]])",
+        "result matches Ok(p) ==> p.frag_end matches Some(last) ==> p.frag_at + 8 == p.seq_at && last == u32_from_le_bytes([raw[p.frag_at + 4], raw[p.frag_at + 5], raw[p.frag_at + 6], raw[p.frag_at + 7]])",
+        "result matches Ok(p) ==> raw[0] & 32 == 0 ==> p.frag_at == p.seq_at && p.frag_begin matches None && p.frag_end matches None",
+        "result matches Ok(p) ==> raw[0] & 1 != 0 ==> p.body_end + 2 == p.frag_at && p.first_req_offset matches Some(_)",
+        "result matches Ok(p) ==> p.first_req_offset matches Some(at) ==> p.body_end + 2 == p.frag_at && at == u16_from_le_bytes([raw[p.body_end], raw[p.body_end + 1]])",
+        "result matches Ok(p) ==> raw[0] & 1 == 0 ==> p.body_end == p.frag_at && p.first_req_offset matches None"
+      ],
+      "hash": "5125158d43009a0e4838db13ed6b22bee1490d374e62222f0025f78c58bb6ab4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "raw",
+            "type": "&[u8]"
+          }
+        ],
+        "returns": "Result<FooterLayout, FooterError>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "FooterLayout": {
+      "fields": [
+        {
+          "name": "body_end",
+          "type": "usize"
+        },
+        {
+          "name": "frag_at",
+          "type": "usize"
+        },
+        {
+          "name": "seq_at",
+          "type": "usize"
+        },
+        {
+          "name": "acks_at",
+          "type": "usize"
+        },
+        {
+          "name": "ack_count",
+          "type": "u8"
+        },
+        {
+          "name": "first_req_offset",
+          "type": "Option<u16>"
+        },
+        {
+          "name": "frag_begin",
+          "type": "Option<u32>"
+        },
+        {
+          "name": "frag_end",
+          "type": "Option<u32>"
+        },
+        {
+          "name": "seq_id",
+          "type": "Option<u32>"
+        }
+      ],
+      "hash": "aa97e4d3e19aba388cd7f485e3afe1da81bb67182de022c6d796b26171326a83",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

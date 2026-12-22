@@ -1,0 +1,60 @@
+{
+  "enums": {},
+  "functions": {
+    "acks_that_fit": {
+      "ensures": [
+        "result <= 255",
+        "result > 0 ==> ((plain + 1 + 4 * result) / 16 + 1) * 16 + overhead <= 1472",
+        "result < 255 ==> ((plain + 1 + 4 * (result + 1)) / 16 + 1) * 16 + overhead > 1472"
+      ],
+      "hash": "0e9628a86031f327bab2cb342ba7985bcd9a56917cace6c7ce3d00c5a705b33d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "plain",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "overhead",
+            "type": "usize"
+          }
+        ],
+        "returns": "usize"
+      }
+    },
+    "encrypted_size": {
+      "ensures": [
+        "len <= 1000000000 && overhead <= 1000000000 ==> result == (len / 16 + 1) * 16 + overhead",
+        "len <= 1000000000 && overhead <= 1000000000 ==> len + overhead < result && result <= len + overhead + 16"
+      ],
+      "hash": "1daf1dd46d6c5315bdde6a20b1acafcab579d1b153f3530511002912dfe35b73",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "len",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "overhead",
+            "type": "usize"
+          }
+        ],
+        "returns": "usize"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}
