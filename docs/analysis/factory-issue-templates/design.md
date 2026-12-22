@@ -1,6 +1,6 @@
 # Factory issue templates: design
 
-> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 is open and blocks only `FACTORY_ROLLUP=1`. Wave 1 merged in #2400 ([work-packets-wave1.md](work-packets-wave1.md)); waves 2 and 3 are in [work-packets.md](work-packets.md) and [work-packets-wave3.md](work-packets-wave3.md); the ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
+> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 is open and blocks only `FACTORY_ROLLUP=1`. Waves 1 to 4 merged in #2400, #2412, #2417 and #2419 ([work-packets-wave1.md](work-packets-wave1.md), [work-packets.md](work-packets.md), [work-packets-wave3.md](work-packets-wave3.md), [work-packets-wave4.md](work-packets-wave4.md)). IT-14a and IT-14b, the lab gate of § 5, are not built. The ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
 
 ## 0. Frame
 
@@ -68,7 +68,7 @@ The spine applies to the worked forms (P packet, B bug, R research, D docs, H ch
 | `client` | `Client impact` | dropdown: `Free (server-side only)` / `Needs a client patch` / `Not sure` | req, not `Not sure` | gap | opt | - | opt |
 | `escalation` | `Escalation triggers` | checkboxes, none required: `New opcode or wire message` / `Wire crypto change` / `Client UI or client patch` / `Database migration under db/scripts` / `Touches a path the maintainer protects (list not final)` | opt | opt | opt | - | opt |
 | `decision` | `Approving decision` | input, one `#N` ref to a closed, completed Decision issue | cond | cond | cond | - | cond |
-| `lab` | `Lab usage` | dropdown: `none` / `lab-verify` / `lab-UAT`, default `none` | req | opt | opt | - | opt |
+| `lab` | `Lab usage` | dropdown: `No lab` / `lab-verify` / `lab-UAT`, default `No lab` (stored as `none`; GitHub rejects an option spelled `None`) | req | opt | opt | - | opt |
 | `acceptance` | `Acceptance criteria` | textarea | req | gap | req | req | req |
 | `behaviour` | `Expected behaviour` | textarea | req | gap | - | - | opt |
 | `non-goals` | `Non-goals` | textarea. `none` is a valid answer | req | opt | opt | opt | opt |
@@ -169,7 +169,7 @@ The spine applies to the worked forms (P packet, B bug, R research, D docs, H ch
     "Docs only":              { "advisor": "documentation-writer" },
     "Other or not sure":      { "advisor": null }
   },
-  "options": { "client": ["..."], "escalation": ["..."], "lab": ["none", "lab-verify", "lab-UAT"], "exit": ["..."] },
+  "options": { "client": ["..."], "escalation": ["..."], "lab": ["No lab", "lab-verify", "lab-UAT"], "exit": ["..."] },
   "forms": {
     "packet": {
       "file": "packet.yml", "title": "[Packet] ", "issueType": "Packet", "signature": "Packet ID",
@@ -442,7 +442,7 @@ Packets close when their PRs merge, which comes after the wave review, so the ch
 | Case | Behaviour |
 |---|---|
 | Child reopened | Its box is unticked. A parent the factory closed is reopened, which cascades. A parent a human closed only gets a comment |
-| Child moved to another parent | Each run reads the live sub-issues of the parent it touches, so the new parent is correct at once. The old parent's stale task-list line is left, and the progress comment notes `#N is listed but is not a sub-issue`. `workflow_dispatch` on the old parent re-syncs it |
+| Child moved to another parent | Each run reads the live sub-issues of the parent it touches, so the new parent is correct at once. The old parent's stale task-list line is left as it is, because the rollup ticks only lines whose first reference is a current sub-issue; the progress comment does not mention it. `workflow_dispatch` on the old parent re-syncs it |
 | Cycle or deep chain (body fallback only; GitHub blocks native cycles) | A visited set plus a depth cap of 2 (packet -> wave -> campaign). Beyond that, stop and note it in the summary |
 | Child closed as `not_planned`, `duplicate` or with no reason | `blocking` (D-IT11): the parent is not auto-closed, and the progress comment names the child and how a human resolves it |
 | Parent closed by hand early | Respected. A wave a human closed as completed counts as `done` for the campaign; one closed any other way is `blocking` |
@@ -621,7 +621,7 @@ Runs after wave 3 merges. Packets go to `documentation-writer`.
 | Risk | Mitigation |
 |---|---|
 | Heading drift: a renamed form label breaks parsing without anyone noticing | One map, one drift test and a skeleton CLI for agents. Unknown headings are kept, not fatal |
-| An agent files through the API with the wrong headings and slips past strictness | The issue type Packet forces strict mode. A missing signature is refused |
+| An agent files through the API with the wrong headings and slips past strictness | The issue type Packet forces strict mode, so a typed packet with wrong headings is refused. An issue with no type and no form's signature heading is freeform and is not refused; only the approver's opt-in gates it |
 | Web filings arrive without `intake:untrusted` (D-IT2) | The factory still needs an approver's opt-in bound to `inputHash`; `approval.py` still needs a non-author write-or-higher hash. A maintainer can still set the label by hand |
 | `policy.json` edits stale live approvals | One batched edit (IT-12); the commit and PR body say so; the merge waits on D-IT20 |
 | Ticking a parent races a human's body edit | One rollup run at a time (`queue: max`, so waiting runs are kept); re-read just before the PATCH; `assertBoxOnlyDiff`. Two runs in a few seconds can still clash, and the next event re-syncs |

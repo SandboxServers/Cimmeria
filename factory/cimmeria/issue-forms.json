@@ -29,7 +29,7 @@
       "Database migration under db/scripts",
       "Touches a path the maintainer protects (list not final)"
     ],
-    "lab": ["none", "lab-verify", "lab-UAT"],
+    "lab": ["No lab", "lab-verify", "lab-UAT"],
     "exit": [
       "A guard test fails when the fix is reverted",
       "The doc-update-map rows touched are listed in the PR",
