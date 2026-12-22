@@ -1,5 +1,5 @@
 // The pull request job: opens the factory's pull request for a coding run, or updates the one that exists.
-// Every model text goes through cleanText, so a mention, a closing keyword or a comment marker stays inert.
+// Every model text goes through safeText or bodyText, so a mention, a closing keyword or a comment marker stays inert.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,11 +17,44 @@ const REOPEN_TRIES = 3;
 const CUT_NOTE = '\n\n_The coder\'s text was cut here to fit the 60,000 character limit._';
 const NOTICE = 'The factory wrote this pull request from a model run. A person must review it before it merges.';
 
+// cleanText matches only a bare keyword before a plain reference. These catch a keyword followed by markup, the GH-n form and entities.
+const LOOSE_CLOSING = /((?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[\s:*_~`[\]()<>]*)(?=#[0-9]|GH-[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
+const ENTITY = /&(?=#[0-9]|#x[0-9a-f]|commat;|num;)/gi;
+
+/** cleanText, then the forms it lets through. */
+function safeText(text, max) {
+  return cleanText(text, max).replace(ENTITY, '&amp;').replace(LOOSE_CLOSING, '$1\u200B');
+}
+
+const HIDING_TAG = /<(?=\/?(?:a|code|details|div|plaintext|pre|script|style|summary|table|template|textarea|title|xmp)\b|!|\?)/gi;
+
+/** safeText for the body: a tag that could hide the sections after it is shown as text. */
+const bodyText = (text, max) => safeText(text, max).replace(HIDING_TAG, '&lt;');
+
+const FENCE_OPEN = /^( {0,3}(?:(?:[-+*]|\d{1,9}[.)]) +)?)(`{3,}|~{3,})(.*)$/;
+
+/** `text` with a code fence it leaves open closed, so the sections and the last line after it render. */
+function closeFences(text) {
+  let open = null;
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    const lead = line.length - line.trimStart().length;
+    if (open?.list && line.trim() && lead < open.width) open = null;
+    if (open) {
+      const end = /^ *(`{3,}|~{3,})\s*$/.exec(line);
+      if (end && lead <= open.width + 3 && end[1][0] === open.fence[0] && end[1].length >= open.fence.length) open = null;
+      continue;
+    }
+    const [, prefix, fence, rest] = FENCE_OPEN.exec(line) ?? [];
+    if (fence && (fence[0] === '~' || !rest.includes('`'))) open = { fence, width: prefix.length, list: prefix.trim() !== '' };
+  }
+  return open ? `${text}\n${' '.repeat(open.width)}${open.fence}` : text;
+}
+
 /** The cleaned items of a list field. Anything that is not a string is dropped. */
 function items(list) {
   return (Array.isArray(list) ? list : [])
     .filter((item) => typeof item === 'string')
-    .map((item) => cleanText(item, ITEM_LIMIT));
+    .map((item) => bodyText(item.replace(/\s+/g, ' '), ITEM_LIMIT));
 }
 
 /** A `## heading` block with its content. */
@@ -33,7 +66,7 @@ function denialText(denials) {
   const count = Array.isArray(denials) ? denials.length : Number(denials?.count) || 0;
   if (count === 0) return '0';
   const shapes = Array.isArray(denials?.shapes) ? denials.shapes : [];
-  const text = shapes.map((shape) => cleanText(typeof shape === 'string' ? shape : JSON.stringify(shape), ITEM_LIMIT));
+  const text = shapes.map((shape) => bodyText((typeof shape === 'string' ? shape : JSON.stringify(shape) ?? '').replace(/\s+/g, ' '), ITEM_LIMIT));
   return text.length ? `${count} (${text.join('; ')})` : String(count);
 }
 
@@ -48,7 +81,7 @@ function runLines({ run, runUrl, round }) {
   return [
     `- Link: ${runUrl || 'not available'}`,
     `- Round: ${round}`,
-    `- Model: ${cleanText(run?.model ?? 'not reported', ITEM_LIMIT)}`,
+    `- Model: ${bodyText(String(run?.model ?? 'not reported').replace(/\s+/g, ' '), ITEM_LIMIT)}`,
     `- Minutes: ${minutes}`,
     `- Turns: ${turns}`,
     `- Tokens: ${tokens}`,
@@ -81,16 +114,18 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
  * @returns {string}
  */
 export function prBody(input) {
-  const markdown = cleanText(input.result.body_markdown ?? '', BODY_LIMIT);
-  let body = render(input, markdown);
+  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT);
+  let body = render(input, closeFences(markdown));
   let kept = markdown;
   while (body.length > BODY_LIMIT && kept.length > 0) {
     const excess = body.length - BODY_LIMIT;
     kept = kept.slice(0, Math.max(0, kept.length - excess - CUT_NOTE.length)).replace(/[\uD800-\uDBFF]$/, '');
-    body = render(input, kept + CUT_NOTE);
+    body = render(input, closeFences(kept) + CUT_NOTE);
   }
-  // The other sections are short in practice; this keeps the cap exact even when they are not.
-  return body.length > BODY_LIMIT ? body.slice(0, BODY_LIMIT) : body;
+  if (body.length <= BODY_LIMIT) return body;
+  // The other sections can pass the cap too: cut before "Run", so it and the Closes or Refs line stay.
+  const tail = `${CUT_NOTE}\n\n${body.slice(body.lastIndexOf('\n\n## Run\n\n') + 2)}`;
+  return body.slice(0, BODY_LIMIT - tail.length).replace(/[\uD800-\uDBFF]$/, '') + tail;
 }
 
 const hasLabel = (pr) => (pr.labels ?? []).some((label) => label?.name === LABEL);
@@ -123,7 +158,7 @@ async function relabel(bound, number) {
  * @returns {Promise<{ pr: number, created: boolean }>}
  */
 export async function upsertPr({ gh, brief, result, run, pushed, runUrl, round }) {
-  const title = cleanText(result.title || brief.title || '', TITLE_LIMIT);
+  const title = safeText(result.title || brief.title || '', TITLE_LIMIT);
   const body = prBody({ brief, result, run, pushed, runUrl, round });
   const head = `${String(gh.repo).split('/')[0]}:${brief.branch}`;
   const open = await gh.req('GET', `/repos/{repo}/pulls?state=open&head=${head}`);
@@ -135,10 +170,13 @@ export async function upsertPr({ gh, brief, result, run, pushed, runUrl, round }
     return { pr: current.number, created: false };
   }
   const closed = await gh.req('GET', `/repos/{repo}/pulls?state=closed&head=${head}`);
-  const own = (Array.isArray(closed) ? closed : []).find((pr) => pr.merged_at == null
+  const [newest] = (Array.isArray(closed) ? closed : []).filter((pr) => pr.merged_at == null
     && pr.head?.ref === brief.branch
     && pr.user?.login === factoryBotLogin()
     && hasLabel(pr));
+  // The list does not say who closed it; the issue does. A pull request a person closed stays closed.
+  const closer = newest ? (await gh.req('GET', `/repos/{repo}/issues/${newest.number}`))?.closed_by?.login : null;
+  const own = newest && closer === factoryBotLogin() ? newest : null;
   if (own) {
     const bound = gh.bind({ pr: own.number });
     await reopen(bound, own.number);

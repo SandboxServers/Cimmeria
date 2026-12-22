@@ -16,8 +16,8 @@ const RUN = { role: 'implementer', model: 'sonnet', effort: 'high', duration_ms:
 const PUSHED = { head_sha: 'b'.repeat(40), tree_sha: 'c'.repeat(40), files: 2, lines: 30, sensitive: [] };
 const RUN_URL = 'https://example.invalid/run/456';
 
-/** A raw client that answers the two reads and records every call. `reopenFails` makes that many reopen writes throw. */
-function fakeRaw({ open = [], closed = [], reopenFails = 0 } = {}) {
+/** A raw client that answers the reads and records every call. `reopenFails` makes that many reopen writes throw. `closedBy` is who closed the issue's pull request. */
+function fakeRaw({ open = [], closed = [], reopenFails = 0, closedBy = BOT } = {}) {
   const calls = [];
   let fails = reopenFails;
   return {
@@ -25,7 +25,10 @@ function fakeRaw({ open = [], closed = [], reopenFails = 0 } = {}) {
     calls,
     async req(method, path, body) {
       calls.push({ method, path, body });
-      if (method === 'GET') return path.includes('state=closed') ? closed : open;
+      if (method === 'GET') {
+        if (path.includes('/issues/')) return { closed_by: { login: closedBy } };
+        return path.includes('state=closed') ? closed : open;
+      }
       if (method === 'POST' && path === '/repos/{repo}/pulls') return { number: 17 };
       if (method === 'PATCH' && body?.state === 'open' && fails > 0) {
         fails -= 1;
@@ -82,6 +85,12 @@ test('a closed pull request from a failed factory run is opened again', async ()
   assert.deepEqual(writes(raw)[0].body, { state: 'open' });
 });
 
+test('a closed pull request a person closed is not opened again', async () => {
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')], closedBy: 'someone' });
+  await upsertPr({ gh: prGh(raw), ...input() });
+  assert.equal(writes(raw).some((c) => c.path.endsWith('/pulls/9')), false);
+});
+
 test('Closes when nothing remains, Refs when something does', () => {
   assert.equal(prBody(input()).split('\n').at(-1), 'Closes #2404');
   const some = prBody(input({ result: { ...RESULT, remaining_criteria: ['the lint passes'] } }));
@@ -98,6 +107,52 @@ test('model text keeps no mention, closing keyword or comment marker live', asyn
   const raw = fakeRaw();
   await upsertPr({ gh: prGh(raw), ...input({ result: { ...RESULT, title: `fix ${hostile}` } }) });
   assert.equal(writes(raw)[0].body.title.includes('@owner'), false);
+});
+
+test('the closing forms that cleanText let through are defused in every text field', async () => {
+  // The link form comes first: the title is cut to 72 characters, and a link cut before its number is no longer a reference.
+  const forms = ['Fixes <https://github.com/a/b/issues/1>', 'Fixes GH-1', '__Fixes #1__', '_closes #1_', 'Fixes [#1](x)', 'Fixes **#1**', '&#64;owner', '&commat;owner'];
+  const hostile = forms.join(' ');
+  const shapes = [hostile];
+  const result = {
+    ...RESULT, title: hostile, body_markdown: hostile, tests_run: [hostile], remaining_criteria: [hostile],
+    open_decisions: [hostile], facts: [hostile],
+  };
+  const run = { ...RUN, model: hostile, denials: { count: 1, shapes } };
+  const pushed = { ...PUSHED, sensitive: [hostile] };
+  const body = prBody(input({ result, run, pushed }));
+  const raw = fakeRaw();
+  await upsertPr({ gh: prGh(raw), ...input({ result, run, pushed }) });
+  const title = writes(raw)[0].body.title;
+  for (const bad of ['Fixes GH-1', '__Fixes #1', '_closes #1', 'Fixes <https', 'Fixes [#1', 'Fixes **#1', '&#64;', '&commat;']) {
+    assert.equal(body.includes(bad), false, `${bad} stays live in the body`);
+    assert.equal(title.includes(bad), false, `${bad} stays live in the title`);
+  }
+});
+
+test('an open code fence in the model text does not swallow the sections or the Closes line', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '```rust\nfn a() {}' } }));
+  assert.match(body, /fn a\(\) \{\}\n```\n\n## Checks/);
+  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+});
+
+test('a fence left open in a list item is closed before the sections', () => {
+  const single = prBody(input({ result: { ...RESULT, tests_run: ['x\n```'] } }));
+  assert.match(single, /^- x ```$/m);
+  const listed = '- ```\n  x\n  ```\n\nDone.';
+  assert.equal(prBody(input({ result: { ...RESULT, body_markdown: listed } })).includes(listed), true);
+});
+
+test('the Run section and the Closes line survive when the other sections pass the cap', () => {
+  const body = prBody(input({ result: { ...RESULT, facts: Array(40).fill('f'.repeat(2000)) } }));
+  assert.ok(body.length <= 60000);
+  assert.ok(body.includes('## Run'));
+  assert.equal(body.split('\n').at(-1), 'Closes #2404');
+});
+
+test('raw HTML that could hide the sections is shown as text', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '<details><summary>ok</summary>', facts: ['<pre>', '<code>'] } }));
+  for (const shown of ['&lt;details>', '&lt;pre>', '&lt;code>']) assert.equal(body.includes(shown), true, shown);
 });
 
 test('the body is capped at 60,000 characters and the coder text is cut first', () => {
