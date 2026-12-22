@@ -312,7 +312,7 @@ test('a refused reopen is final: it is not tried again when the next live read w
   assert.equal(writes(raw).length, 0);
 });
 
-const PLAN ={ sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };
+const PLAN = { sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };
 const PLANNED = { ...BRIEF, plan: PLAN };
 const PLAN_LINK = `Plan: [${'d'.repeat(12)}](https://github.com/owner/repo/issues/2404#issuecomment-555), approved by the person who added factory:build.`;
 
