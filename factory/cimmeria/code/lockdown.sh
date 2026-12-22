@@ -78,7 +78,9 @@ done
 CARGO_HOME=/home/coder/.cargo
 RUSTUP_HOME=/home/coder/.rustup
 export CARGO_HOME RUSTUP_HOME
-# The model and collect steps read these two from the job environment.
+# The model and collect steps read these two from the job environment. Every later step
+# sees them too, and coder owns both trees: after this script, the runner's user must
+# never run cargo, rustc or rustup.
 {
   echo "CARGO_HOME=$CARGO_HOME"
   echo "RUSTUP_HOME=$RUSTUP_HOME"
@@ -104,7 +106,8 @@ sudo chmod o-rwx "${CREDENTIALS[@]}"
 NONE_READABLE='for f in "$@"; do if cat "$f" >/dev/null 2>&1; then exit 1; fi; done'
 
 # Passes when coder cannot change anything a later step could find on PATH.
-PATH_SAFE='IFS=:; set -f; for e in $1; do
+PATH_SAFE='case "$1" in *:) exit 1 ;; esac
+IFS=:; set -f; for e in $1; do
   case "$e" in /*) ;; *) exit 1 ;; esac
   d="$e"
   while [ "$d" != "/" ]; do

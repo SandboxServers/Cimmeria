@@ -90,6 +90,14 @@ test('lockdown.sh never gives coder a tree on the runner PATH, and no check pass
   assert.match(script, /^sudo chmod -R o-w \/opt \/usr\/local \/usr\/share$/m);
   assert.match(script, /no runner credential files found/);
   assert.match(script, /for tree in [^\n]*"\$CONTROL"[^\n]*; do\n {2}\[ -e/);
+  assert.match(script, /^ {2}sudo cp -a "\$src" "\$dst"\n {2}sudo chown -R coder "\$dst"$/m);
+  assert.match(script, /^sudo chmod o-rwx "\$\{CREDENTIALS\[@\]\}"$/m);
+  assert.match(script, /^check control_readonly "\$CONTROL_SAFE" "\$CONTROL"$/m);
+  assert.match(script, /find "\$1" -writable ! -type l -print -quit/);
+  for (const name of ['github_env', 'github_output', 'github_path']) {
+    assert.match(script, new RegExp(`^check ${name} '\\[ -e "\\$1" \\] && \\[ ! -w "\\$1" \\]' `, 'm'), name);
+  }
+  assert.match(script, /case "\$1" in \*:\) exit 1 ;; esac/);
 });
 
 test('bash -n accepts lockdown.sh',{ skip: process.platform === 'win32' ? 'needs a POSIX bash; skipped on Windows' : false }, () => {
