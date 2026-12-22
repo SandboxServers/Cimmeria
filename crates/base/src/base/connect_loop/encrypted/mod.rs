@@ -680,6 +680,7 @@ async fn dispatch_client_bundle(
 
 mod decrypt_reject;
 mod liveness;
+mod liveness_kernel;
 mod message_framing;
 mod session_class;
 
