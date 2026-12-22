@@ -38,6 +38,7 @@ const ROWS = {
   admit: [commentRow('issue'), statusRow()],
   outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
   sweep: [commentRow('issue'), statusRow()],
+  plan: [commentRow('issue'), statusRow()],
   push: [
     { method: 'POST', re: /^\/repos\/\{repo\}\/git\/(blobs|trees|commits)$/, ok: () => true },
     {
