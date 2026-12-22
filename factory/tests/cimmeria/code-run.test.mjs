@@ -90,7 +90,9 @@ test('R4-09 a good implementer run writes result.json, runs in the workspace and
     assert.equal(opts.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB, '1', 'the model environment is the scrubbed codeEnv');
     assert.equal(Object.hasOwn(opts.env, 'GH_TOKEN'), false, 'the model environment has no GH_TOKEN');
     const written = readFileSync(join(out, 'run.json'), 'utf8') + readFileSync(join(out, 'result.json'), 'utf8');
-    assert.equal(written.includes(RULES.trim()), false, 'the rules and the prompt are not written');
+    const marker = JSON.stringify(RULES.split('\n')[0].trim()).slice(1, -1);
+    assert.ok(marker.length > 0);
+    assert.equal(written.includes(marker), false, 'the rules and the prompt are not written');
     for (const flag of ['--plugin-dir', '--dangerously-skip-permissions', '--strict-mcp-config']) assert.ok(args.includes(flag), flag);
     assert.equal(argAfter(args, '--setting-sources'), 'user');
     assert.equal(argAfter(args, '--agent'), 'cimmeria-factory:rust-implementer');
