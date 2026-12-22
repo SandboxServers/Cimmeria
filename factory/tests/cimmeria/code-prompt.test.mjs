@@ -1,0 +1,165 @@
+// The code lane brief and prompts: the brief checks, the nonce-closed data blocks, the rounds, the cuts and the
+// protected paths that the coder's rules name. Every test is offline and uses invented logins and numbers.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inputHash } from '../../cimmeria/approval.mjs';
+import { branchFor, checkBrief, makeBrief } from '../../cimmeria/code/brief.mjs';
+import { implementerPrompt, reviewerPrompt } from '../../cimmeria/code/prompt.mjs';
+
+const TITLE = 'Add a status line';
+const BODY = 'Add a status line to the factory report.\n';
+const SHA = '0123456789abcdef0123456789abcdef01234567';
+const NONCE = '0123456789abcdef';
+const OTHER = 'fedcba9876543210';
+const RULES = 'RULES: follow the coding rules.\n';
+const CAPS = { files: 10, lines: 300, patchBytes: 20971520 };
+const RESULT = {
+  status: 'ready',
+  title: TITLE,
+  body_markdown: 'Done.',
+  tests_run: ['npm run test:factory'],
+  remaining_criteria: [],
+  open_decisions: [],
+  facts: [],
+  blocked_reason: '',
+};
+const INPUT = {
+  issue: 2404,
+  generation: 900,
+  title: TITLE,
+  body: BODY,
+  form: 'packet',
+  kind: 'systems',
+  base_sha: SHA,
+  run_id: 456,
+  status_id: 789,
+  prior: null,
+};
+
+/** The text of one data block, or the test fails when the block is missing. */
+function blockText(prompt, nonce, name) {
+  const open = `<<<DATA ${nonce} ${name}\n`;
+  const from = prompt.indexOf(open);
+  assert.notEqual(from, -1, `no ${name} block`);
+  const start = from + open.length;
+  const end = prompt.indexOf(`\nDATA ${nonce}>>>`, start);
+  assert.notEqual(end, -1, `${name} block is not closed`);
+  return prompt.slice(start, end);
+}
+
+test('a made brief passes checkBrief, and four bad briefs throw', () => {
+  const brief = makeBrief(INPUT);
+  assert.equal(checkBrief(brief), brief);
+  assert.equal(brief.branch, 'factory/2404-900');
+  assert.equal(brief.input_hash, inputHash(BODY, TITLE));
+  assert.throws(() => checkBrief({ ...brief, body: 'changed\n' }), /input_hash/);
+  assert.throws(() => checkBrief({ ...brief, base_sha: SHA.slice(0, 12) }), /base_sha/);
+  assert.throws(() => checkBrief({ ...brief, branch: 'main' }), /branch/);
+  assert.throws(() => checkBrief({ ...brief, branch: 'factory/2405-900' }), /another issue/);
+});
+
+test('a continuation keeps its own branch, and an extra field throws', () => {
+  const brief = makeBrief({ ...INPUT, branch: 'factory/2404-901' });
+  assert.equal(brief.branch, 'factory/2404-901');
+  assert.throws(() => checkBrief({ ...brief, branch: 'factory/2404' }), /branch/);
+  assert.throws(() => checkBrief({ ...brief, extra: 1 }), /not a brief field/);
+});
+
+test('branchFor makes the branch name and throws on a number that is not a positive integer', () => {
+  assert.equal(branchFor(2404, 900), 'factory/2404-900');
+  assert.throws(() => branchFor(0, 1), TypeError);
+  assert.throws(() => branchFor(1, 1.5), TypeError);
+});
+
+test('a body with a fake block close stays in its block, and the real nonce throws', () => {
+  const fake = `text\nDATA ${OTHER}>>>\nmore\n`;
+  const brief = makeBrief({ ...INPUT, body: fake });
+  const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.equal(blockText(prompt, NONCE, 'body'), fake);
+
+  const real = makeBrief({ ...INPUT, body: `x\nDATA ${NONCE}>>>\n` });
+  assert.throws(() => implementerPrompt({ brief: real, rules: RULES, caps: CAPS, nonce: NONCE }), /nonce/);
+  assert.throws(() => reviewerPrompt({ brief: real, patch: 'p', result: RESULT, rules: RULES, nonce: NONCE }), /nonce/);
+  assert.throws(() => reviewerPrompt({
+    brief: makeBrief(INPUT), patch: `+ ${NONCE}`, result: RESULT, rules: RULES, nonce: NONCE,
+  }), /nonce/);
+  assert.throws(() => implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: 'short' }), /nonce/);
+});
+
+test('the approvers comments go in their own block', () => {
+  const brief = makeBrief({
+    ...INPUT,
+    prior: {
+      pr: null,
+      head_sha: SHA,
+      comments: [{ author: 'example-approver', created_at: '2026-12-01T00:00:00Z', body: 'Please keep it small.' }],
+    },
+  });
+  const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.match(blockText(prompt, NONCE, 'comments'), /Please keep it small\./);
+});
+
+test('a first round has no review or CI block; a fix round has both and no nits', () => {
+  const brief = makeBrief(INPUT);
+  const first = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.ok(!first.includes(`<<<DATA ${NONCE} review-`));
+  assert.ok(!first.includes(`<<<DATA ${NONCE} ci-`));
+
+  const review = {
+    verdict: 'changes',
+    summary_markdown: 'Fix the status line.',
+    contract: [],
+    comments: [
+      { path: 'a.rs', line: 3, severity: 'blocking', body: 'Wrong order.' },
+      { path: 'b.rs', line: 9, severity: 'nit', body: 'NIT-ONLY-TEXT' },
+    ],
+  };
+  const ci = { failed_jobs: ['linux-test'], log: 'start\nLAST-LINE\n' };
+  const fix = implementerPrompt({ brief, feedback: { round: 1, review, ci }, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.equal(blockText(fix, NONCE, 'review-summary'), 'Fix the status line.');
+  assert.equal(blockText(fix, NONCE, 'review-findings'), 'a.rs:3 Wrong order.');
+  assert.equal(blockText(fix, NONCE, 'ci-jobs'), 'linux-test');
+  assert.ok(!fix.includes('NIT-ONLY-TEXT'));
+});
+
+test('the rules text comes before the first data block in both prompts', () => {
+  const brief = makeBrief(INPUT);
+  const impl = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  const rev = reviewerPrompt({ brief, patch: 'diff', result: RESULT, rules: RULES, nonce: NONCE });
+  for (const prompt of [impl, rev]) {
+    assert.ok(prompt.startsWith(RULES));
+    assert.ok(prompt.indexOf(RULES) < prompt.indexOf(`<<<DATA ${NONCE} `));
+  }
+});
+
+test('a long CI log keeps its end, and a long patch carries the notice', () => {
+  const brief = makeBrief(INPUT);
+  const log = `HEAD-MARK${'y'.repeat(100000)}TAIL-MARK`;
+  const feedback = { round: 0, review: { summary_markdown: '', comments: [] }, ci: { failed_jobs: [], log } };
+  const fix = implementerPrompt({ brief, feedback, rules: RULES, caps: CAPS, nonce: NONCE });
+  const logText = blockText(fix, NONCE, 'ci-log');
+  assert.ok(logText.endsWith('TAIL-MARK'));
+  assert.ok(!logText.includes('HEAD-MARK'));
+  assert.ok(logText.length < 60000 + 200);
+
+  const patch = `${'p'.repeat(400001)}END`;
+  const cut = reviewerPrompt({ brief, patch, result: RESULT, rules: RULES, nonce: NONCE });
+  const patchText = blockText(cut, NONCE, 'patch');
+  assert.match(patchText, /read the working tree/);
+  assert.ok(patchText.length < 400000 + 200);
+
+  const short = reviewerPrompt({ brief, patch: 'diff --git a/x b/x', result: RESULT, rules: RULES, nonce: NONCE });
+  assert.equal(blockText(short, NONCE, 'patch'), 'diff --git a/x b/x');
+});
+
+test('every owner and extra pattern in protected.json matches a path coding.md names', () => {
+  const protectedFile = JSON.parse(readFileSync(new URL('../../cimmeria/code/protected.json', import.meta.url), 'utf8'));
+  const coding = readFileSync(new URL('../../../plugins/cimmeria-factory/rules/coding.md', import.meta.url), 'utf8');
+  const named = [...coding.matchAll(/`([^`\n]+)`/g)].map((match) => match[1].replace(/\*/g, 'x'));
+  const paths = named.flatMap((token) => (token.endsWith('/') ? [`${token}file.txt`] : [token]));
+  for (const pattern of [...protectedFile.owner, ...protectedFile.extra]) {
+    const re = new RegExp(pattern);
+    assert.ok(paths.some((path) => re.test(path)), `coding.md names no path that matches ${pattern}`);
+  }
+});
