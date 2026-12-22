@@ -19,6 +19,7 @@ const WORKFLOWS = [
   '.github/workflows/factory-code-round.yml',
   '.github/workflows/factory-code.yml',
   '.github/workflows/factory-code-sweep.yml',
+  '.github/workflows/factory-plan.yml',
 ];
 
 /** scriptsNamed: the unique factory/*.mjs paths a `node` command names in `text`, sorted. Comment lines are skipped. */
