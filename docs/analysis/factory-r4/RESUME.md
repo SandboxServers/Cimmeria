@@ -4,7 +4,7 @@
 
 **State:** wave 1 (R4-01, 01b, 02 to 06) is merged into `factory-wiring/r4-plan`, worktree `r4-plan`, switched off. Nothing has run. On 2026-12-21 the owner approved building waves 1 to 3, switched off. Turning the lane on is decided after the probes (R4-20).
 
-**Next action:** finish the wave 1 review, then open one pull request from `r4-plan` with the plan and wave 1. After it merges, `ops` retires the packet worktrees with `rm-worktree.ps1 --merged-into <PR> <name>...`.
+**Next action:** wave 2, from `origin/main` once the wave 1 pull request (reviewed, plan included) has merged. Retire the wave 1 packet worktrees if any are left.
 
 **After that:** wave 2 = R4-07 to 14, wave 3 = R4-15 to 19 (with 16b), wave 4 = live. How each is run: [dispatch rules](work-packets.md#dispatch-rules).
 
