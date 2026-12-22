@@ -10,7 +10,7 @@
 
 **Open, and what reopens each:**
 
-- IT-14a and IT-14b (BlockedDependency): W5-04 merged, so `factory/cimmeria/admin.mjs` is on `main`. Amend IT-14b first: `lab` and `partOf` can come from hidden text (IT-13b ruling). Then one follow-up PR, which adds UAT U3 and rewrites every "no lab gate" sentence.
+- IT-14a and IT-14b (BlockedDependency): W5-04 has not merged and `factory/cimmeria/admin.mjs` is not on `main`. The factory-wiring session owns W5-04; do not dispatch it or edit its files. Reopens when `admin.mjs` is on `main`: amend IT-14b first (`lab` and `partOf` can come from hidden text, the IT-13b ruling), then one follow-up PR, which adds UAT U3 and rewrites every "no lab gate" sentence.
 - D-IT21 (owner, BlockedDecision): does a child closed by its own author count as done? Blocks `FACTORY_ROLLUP=1`. Recommended: no.
 - `FACTORY_ROLLUP=1`: the owner sets it, after D-IT21 and UAT IT-U2 and IT-U4. The sub-issue route and the parent route have never run live.
 - FU-1 (let triage propose `needs-info`): only if the notice comment proves not enough. A new packet.
