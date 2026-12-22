@@ -1,11 +1,12 @@
 # Factory issue templates: work packets
 
-Ledger: [README.md](README.md). Design: [design.md](design.md). Wave 1 (IT-00..IT-06) merged in #2400. This file now also holds wave 2 (IT-07..IT-12), the factory-wiring packet W5-04 (D-FW61) and wave 3 (IT-13a..IT-17), written against `origin/main` 646b35c85. Wave 4 is written at the wave-3 boundary. The wave-2 merge waits on D-IT20 (README § Decisions).
+Ledger: [README.md](README.md). Design: [design.md](design.md). Wave 1 (IT-00..IT-06) merged in #2400. This file now also holds wave 2 (IT-07..IT-12), the factory-wiring packet W5-04 (D-FW61) and wave 3 (IT-13a..IT-17), written against `origin/main` 646b35c85. Waves 2 (#2412) and 3 (#2417) are merged. The current packets are in [work-packets-wave4.md](work-packets-wave4.md).
 
 ## Files
 
 - This file: the contract pointer, the wave 2-3 dispatch rules, the common rules, W5-04 and wave 2.
-- [work-packets-wave3.md](work-packets-wave3.md): wave 3 (IT-13a..IT-17).
+- [work-packets-wave4.md](work-packets-wave4.md): wave 4 (IT-24, IT-18a..IT-20) and the close-out IT-21.
+- [work-packets-wave3.md](work-packets-wave3.md): wave 3 (IT-13a..IT-17), merged in #2417 without IT-14a and IT-14b, which wait on W5-04.
 - [work-packets-wave1.md](work-packets-wave1.md): wave 1 (IT-00..IT-06), merged in #2400, kept for the record.
 
 ## Contract
@@ -33,7 +34,7 @@ Written 2026-12-21 at the wave-1 boundary, against `origin/main` 646b35c85 (wave
 - **Golden rule.** Trace goldens are regenerated with `node factory/cli.mjs trace --fixture <fixture> --out <golden>`, never hand-edited. Only IT-12 changes a golden. Any other packet that sees a golden diff returns `blocked`.
 - **Donor rule.** Only IT-13b edits a donor file (`factory/commands/apply.mjs`, one line), and it records it with `node factory/upstream/sync.mjs record-local` (finding F13).
 - **Return contract** for every agent: exactly one line, `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`.
-- **Wave 4** (IT-18..IT-20, docs) and the close-out IT-21 are written at the wave-3 boundary, from design § 8.
+- **Wave 4** (IT-18..IT-20, docs) and the close-out IT-21 are in [work-packets-wave4.md](work-packets-wave4.md).
 
 ### Common rules (every packet below inlines these as rules 1-8)
 
