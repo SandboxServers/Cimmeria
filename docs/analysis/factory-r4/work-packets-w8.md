@@ -5,7 +5,7 @@
 
 Wave 8 adds the planning workflow and makes a build start only from a plan a person approved. The integration branch is `factory-r4/w8`. Both switches stay off: the live wave (wave 9) flips them.
 
-**Order:** R4-42, 43 and 46 in parallel. Then R4-44 (needs 43), then R4-45 (needs 44, 46). Then R4-47 (needs 42, 45), R4-48 (needs 42) and R4-49 (needs 45). Merge order: 42, 43, 44, 46, 45, 47, 48, 49.
+**Order:** R4-42, 43 and 46 in parallel. Then R4-44 (needs 43), then R4-45 (needs 44, 46). Then R4-47 (needs 42, 45), R4-48 (needs 42) and R4-49 (needs 45). Merge order: 42, 43, 46, 44, 45, 47, 48, 49. R4-46 goes in before R4-44 starts, because both edit `code-chain.test.mjs`.
 
 ---
 
@@ -244,23 +244,23 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-45-factory.log"; npm run test:fact
 
 - **Host:** windows · **Agent:** packet-coder · **Size:** S · **Security review:** yes
 - **Worktree, branch, base:** `r4-46`, `factory-r4/r4-46-run-hashes`, from `origin/main`
-- **Files:** `factory/cimmeria/code/code-run.mjs`, `outcome.mjs` in the same folder, `.github/workflows/factory-code-round.yml` (the `outcome` job only, if it does not yet download the files), `factory/tests/cimmeria/code-run.test.mjs`, `code-outcome.test.mjs`, `wiring-code-round.test.mjs`
+- **Files:** `factory/cimmeria/code/code-run.mjs`, `outcome.mjs` in the same folder, `.github/workflows/factory-code-round.yml` (the `outcome` job only, if it does not yet download the files), `factory/tests/cimmeria/code-run.test.mjs`, `code-outcome.test.mjs`, `wiring-code-round.test.mjs`, `code-chain.test.mjs` (only the `inputs` and `files` its helpers pass)
 - **Read:** the two programs, the `outcome` job
 
 **Why:** the review must be about the change that was pushed. Today that rests on artifact names only.
 
 **Contract**
 
-- `run.json` of both roles gets `inputs`: `{ brief, patch, result, feedback }`, each the SHA-256 (64 hex) of the file's bytes as read, or `null` when the role had none. The implementer's `run.json` also gets `outputs: { patch, result }`, hashed after they are written.
-- `finishRound` reads both `run.json` files. When there is a review, the reviewer's `inputs.patch` must equal the hash of the round's `changes.patch`, and its `inputs.brief` the hash of `brief.json`, both computed here from the files. A difference, or a missing hash, stops with `BAD_HANDOFF` and never gives `ready`.
-- The round comment ends with one line: `Built from plan <12>, patch <12>, reviewed patch <12>.` Leave out the plan when `brief.plan` is `null` or absent.
+- `run.json` of both roles gets `inputs`: `{ brief, patch, result, feedback }`, each the SHA-256 (64 hex) of the file's bytes as read, or `null` when the role had none. The implementer's `run.json` also gets `outputs: { result }`, hashed after it is written. It names no patch: `workspace.mjs collect` makes `changes.patch` after this run has ended, so the only patch hash of the round is the one `finishRound` computes from the `code-r<k>` artifact, which is also the one `push` applies.
+- `finishRound` reads both `run.json` files. When there is a review, the reviewer's `inputs.patch` must equal the hash of the round's `changes.patch`, and the `inputs.brief` of both runs the hash of `brief.json`, all computed here from the files. A difference, or a missing hash or `run.json`, stops with `BAD_HANDOFF` and never gives `ready`; `CI_TIMEOUT` and `CI_NOT_FULL` still come first. One log line says which check failed, with no hash and no file text.
+- The round comment ends with one line: `Built from plan <12>, patch <12>, reviewed patch <12>.` The plan's part is the start of `brief.plan.sha`, the hash that the build status comment (R4-44) and the pull request (R4-45) show; never a hash of the `brief.plan` object. Leave out the plan when `brief.plan` is `null` or absent, and the reviewed patch when there is no review. A value that is not 64 hex shows as `none`.
 - The `outcome` job may download more artifacts of the same run. Its token and Environment do not change. Workflow rules: no `${{ }}` in `run:`, no `always()`, pinned actions copied from the file.
 
 **Test**
 
 1. Each role writes the right hashes for files with known bytes; an absent file is `null`.
-2. A review with a different patch hash, a different brief hash or no hash is `BAD_HANDOFF`, also with verdict `pass` and green CI.
-3. The comment has the hashes of the good case.
+2. A review with a different patch hash, a different brief hash or no hash is `BAD_HANDOFF`, also with verdict `pass` and green CI. So is a coder run with another brief hash or no `run.json`. Each logs its own reason.
+3. The comment has the hashes of the good case, and the first 12 characters of `brief.plan.sha` when there is a plan.
 4. The wiring test sees the downloads the program needs.
 
 **Fails on revert:** drop the comparison and case 2 fails.
@@ -270,7 +270,7 @@ Set-Location <worktree>; $log = "$env:TEMP\r4-45-factory.log"; npm run test:fact
 **Commands**
 
 ```powershell
-Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-run.test.mjs factory/tests/cimmeria/code-outcome.test.mjs factory/tests/cimmeria/wiring-code-round.test.mjs
+Set-Location <worktree>; node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/code-run.test.mjs factory/tests/cimmeria/code-outcome.test.mjs factory/tests/cimmeria/wiring-code-round.test.mjs factory/tests/cimmeria/code-chain.test.mjs
 Set-Location <worktree>; $log = "$env:TEMP\r4-46-factory.log"; npm run test:factory *> $log; "exit $LASTEXITCODE"; Select-String -Path $log -Pattern '^not ok|^# (tests|pass|fail) ' | Select-Object -First 30 | ForEach-Object Line
 ```
 

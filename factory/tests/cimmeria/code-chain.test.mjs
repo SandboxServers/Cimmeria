@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -176,6 +177,7 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   const { conflicts } = JSON.parse(readFileSync(join(work, 'conflicts.json'), 'utf8'));
   const done = await withModel(w.exec, () => runModel({
     role: 'implementer', brief, feedback, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, conflicts,
+    inputs: { brief: sha256File(join(w.root, 'code-brief', 'brief.json')) },
   }));
   collect({ repoDir: w.dir, baseSha: w.base, out: work });
   resetTree(w.dir);
@@ -184,14 +186,25 @@ async function codeRound(w, round, brief, { patchFile = null, feedback = null } 
   return { done, exported };
 }
 
+/** The SHA-256 of a file's bytes as hex: the hash a run.json records for that input. */
+function sha256File(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
 /** The reviewer's run over the round's patch, through its files: prepare, the model, export. Returns the run's state and the review. */
 async function reviewRound(w, round, brief) {
   const patch = readFileSync(join(w.root, `code-r${round}`, 'changes.patch'), 'utf8');
   const coderResult = JSON.parse(readFileSync(join(w.root, `code-r${round}`, 'result.json'), 'utf8'));
   const work = join(w.root, `work-review-r${round}`);
   prepare({ repoDir: w.dir, baseSha: w.base, patchFile: join(w.root, `code-r${round}`, 'changes.patch'), out: work });
+  // The input hashes are the bytes the reviewer read, as the CLI's readHandoff records them.
+  const inputs = {
+    brief: sha256File(join(w.root, 'code-brief', 'brief.json')),
+    patch: sha256File(join(w.root, `code-r${round}`, 'changes.patch')),
+    result: sha256File(join(w.root, `code-r${round}`, 'result.json')),
+  };
   const done = await withModel(w.exec, () => runModel({
-    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out: work, env: ENV, lane: LANE_ON,
+    role: 'reviewer', brief, patch, coderResult, workspace: w.dir, out: work, env: ENV, lane: LANE_ON, inputs,
   }));
   resetTree(w.dir);
   const to = join(w.root, `review-r${round}`);
@@ -236,6 +249,7 @@ async function outcome(w, round, brief, prNumber, review, ci) {
   const gh = codeClient(w.gh.raw, 'outcome', { issue: 5, statusId: brief.status_id, pr: prNumber });
   return inJob(w, 'outcome', () => finishRound({
     gh, brief, round, pr: prNumber, review, ci, log: '', outDir: join(w.root, `feedback-r${round}`), runUrl: 'https://stub.invalid/run',
+    files: { briefFile: join(w.root, 'code-brief', 'brief.json'), codeDir: join(w.root, `code-r${round}`), reviewDir: join(w.root, `review-r${round}`) },
   }));
 }
 
