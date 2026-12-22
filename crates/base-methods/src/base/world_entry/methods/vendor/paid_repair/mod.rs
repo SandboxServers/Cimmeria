@@ -15,7 +15,7 @@ use super::store::send_store_update_to_client;
 use super::telemetry::{VendorItem, VendorLog};
 use crate::base::ConnectedClientState;
 
-use super::VENDOR_FILTER_BAGS;
+use super::{cash_refusal_reason, economy_types, vendor_kernel, VENDOR_FILTER_BAGS};
 
 #[cfg(test)]
 mod tests;
@@ -142,7 +142,7 @@ pub async fn handle_paid_repair_inventory_items(
             return;
         };
 
-        total_cost = match total_cost.checked_add(row.cost) {
+        total_cost = match vendor_kernel::accumulate_nonneg_cost(total_cost, row.cost) {
             Some(total) => total,
             None => {
                 let _ = tx.rollback().await;
@@ -173,10 +173,13 @@ pub async fn handle_paid_repair_inventory_items(
         return;
     };
 
-    if balance < total_cost {
+    if let Err(refusal) = economy_types::debit_naquadah(balance, total_cost) {
         let _ = tx.rollback().await;
-        tel.refused("insufficient_cash", only.price(total_cost).cash(balance))
-            .await;
+        tel.refused(
+            cash_refusal_reason(refusal),
+            only.price(total_cost).cash(balance),
+        )
+        .await;
         return;
     }
 

@@ -21,6 +21,7 @@
 use sqlx::{Postgres, Transaction};
 
 use super::super::mail::{SystemItem, SystemMailError};
+use super::black_market_kernel as kernel;
 use super::escrow::{escrowed_item, is_seed_listing, lock_escrow};
 use super::helpers::lock_players;
 use super::payout_mail::{mail_payout, Payout, PayoutReason, PayoutRole};
@@ -126,8 +127,14 @@ pub async fn settle_locked(
     live: &AuctionRow,
     cause: SettleCause,
 ) -> Result<SettledAuction, SettleError> {
-    let buyer = live.current_bidder.filter(|_| live.current_bid > 0);
-    let status = if buyer.is_some() {
+    let seed = is_seed_listing(live);
+    let (sold, seller_cash) = kernel::settlement_payout(
+        live.current_bidder.is_some(),
+        i64::from(live.current_bid),
+        seed,
+    );
+    let buyer = live.current_bidder.filter(|_| sold);
+    let status = if sold {
         auction_status::SOLD
     } else {
         auction_status::EXPIRED
@@ -145,7 +152,6 @@ pub async fn settle_locked(
         return Err(SettleError::Gone);
     };
 
-    let seed = is_seed_listing(live);
     let mut payouts = Vec::new();
     match buyer {
         Some(buyer_id) => {
@@ -161,8 +167,7 @@ pub async fn settle_locked(
             };
             payouts
                 .push(mail_payout(tx, live, buyer_id, reason, PayoutRole::Buyer, 0, item).await?);
-            if !seed {
-                let cash = i64::from(live.current_bid);
+            if seller_cash > 0 {
                 payouts.push(
                     mail_payout(
                         tx,
@@ -170,7 +175,7 @@ pub async fn settle_locked(
                         live.seller_id,
                         reason,
                         PayoutRole::Seller,
-                        cash,
+                        seller_cash,
                         SystemItem::None,
                     )
                     .await?,
@@ -200,7 +205,7 @@ pub async fn settle_locked(
         sequence_id: live.sequence_id,
         seller_id: live.seller_id,
         buyer_id: buyer,
-        sold: buyer.is_some(),
+        sold,
         cause,
         before: live.clone(),
         after,

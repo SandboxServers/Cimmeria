@@ -1,0 +1,267 @@
+// Verified rules kernel for the Black Market: listing durations, the time-left
+// bucket, the minimum next bid, listing prices, the listing cap and bid decisions.
+// Money and clock parameters are `i64` so callers can widen any `i32` column
+// losslessly and no intermediate sum or difference can overflow.
+/// Listing duration tier, shortest first.
+pub enum AuctionTier {
+    VeryShort,
+    Short,
+    Medium,
+    Long,
+    VeryLong,
+}
+
+/// Why a bid is refused.
+pub enum BidRejection {
+    AuctionGone,
+    IsSeller,
+    BidTooLow,
+    NotEnoughFunds,
+}
+
+/// The tier a 1-based length byte asks for, clamped into the five tiers.
+/// The second value is true when the byte was out of range.
+pub pure fn clamp_auction_length(raw: u8) -> (AuctionTier, bool)
+    ensures raw >= 1 && raw <= 5 ==> !result.1
+    ensures raw == 0 ==> result.0 matches VeryShort && result.1
+    ensures raw > 5 ==> result.0 matches VeryLong && result.1
+    ensures raw == 1 ==> result.0 matches VeryShort
+    ensures raw == 2 ==> result.0 matches Short
+    ensures raw == 3 ==> result.0 matches Medium
+    ensures raw == 4 ==> result.0 matches Long
+    ensures raw == 5 ==> result.0 matches VeryLong
+{
+    match raw {
+        0 => (VeryShort, true),
+        1 => (VeryShort, false),
+        2 => (Short, false),
+        3 => (Medium, false),
+        4 => (Long, false),
+        5 => (VeryLong, false),
+        _ => (VeryLong, true),
+    }
+}
+
+/// Hours a listing of the given tier runs.
+pub pure fn tier_hours(tier: AuctionTier) -> i64
+    ensures result >= 12 && result <= 96
+    ensures tier matches VeryShort ==> result == 12
+    ensures tier matches Short ==> result == 24
+    ensures tier matches Medium ==> result == 48
+    ensures tier matches Long ==> result == 72
+    ensures tier matches VeryLong ==> result == 96
+{
+    match tier {
+        VeryShort => 12,
+        Short => 24,
+        Medium => 48,
+        Long => 72,
+        VeryLong => 96,
+    }
+}
+
+/// Seconds a listing of the given tier runs.
+pub pure fn auction_length_seconds(tier: AuctionTier) -> i64
+    ensures result >= 43200 && result <= 345600
+    ensures tier matches VeryShort ==> result == 43200
+    ensures tier matches Short ==> result == 86400
+    ensures tier matches Medium ==> result == 172800
+    ensures tier matches Long ==> result == 259200
+    ensures tier matches VeryLong ==> result == 345600
+{
+    tier_hours(tier) * 3600
+}
+
+/// The smallest tier whose full duration covers the time left. A listing that
+/// is already due is in the shortest tier.
+pub pure fn time_left_bucket(expires_at: i64, now: i64) -> AuctionTier
+    ensures expires_at - now <= 43200 ==> result matches VeryShort
+    ensures expires_at - now > 43200 && expires_at - now <= 86400 ==> result matches Short
+    ensures expires_at - now > 86400 && expires_at - now <= 172800 ==> result matches Medium
+    ensures expires_at - now > 172800 && expires_at - now <= 259200 ==> result matches Long
+    ensures expires_at - now > 259200 ==> result matches VeryLong
+{
+    let left: i64 = expires_at.saturating_sub(now);
+    if left <= auction_length_seconds(VeryShort) {
+        VeryShort
+    } else if left <= auction_length_seconds(Short) {
+        Short
+    } else if left <= auction_length_seconds(Medium) {
+        Medium
+    } else if left <= auction_length_seconds(Long) {
+        Long
+    } else {
+        VeryLong
+    }
+}
+
+/// The minimum next bid over a standing bid: 5% more and at least 1 more,
+/// saturating at the largest `i64`.
+pub pure fn next_min_bid(current: i64) -> i64
+    ensures current >= 0 ==> result >= current
+    ensures current >= 0 && current < 9223372036854775807 ==> result > current
+    ensures current == 9223372036854775807 ==> result == current
+    ensures current < 40 ==> result == (current + 1)
+    ensures current >= 20 && current + current / 20 <= 9223372036854775807 ==> result == (current + current / 20)
+    ensures current >= 20 && current + current / 20 > 9223372036854775807 ==> result == 9223372036854775807
+{
+    let five_percent: i64 = current / 20;
+    let step: i64 = if five_percent < 1 { 1 } else { five_percent };
+    current.saturating_add(step)
+}
+
+/// The lowest bid accepted next: the starting price (at least 1) until someone
+/// bids, then the minimum next bid over the standing bid.
+pub pure fn required_min_bid(has_bidder: bool, current_bid: i64, starting_price: i64) -> i64
+    ensures result >= 1
+    ensures has_bidder && current_bid > 0 && current_bid < 9223372036854775807 ==> result > current_bid
+    ensures has_bidder && current_bid > 0 && current_bid < 40 ==> result == (current_bid + 1)
+    ensures has_bidder && current_bid >= 20 && current_bid + current_bid / 20 <= 9223372036854775807 ==> result == (current_bid + current_bid / 20)
+    ensures !(has_bidder && current_bid > 0) && starting_price >= 1 ==> result == starting_price
+    ensures !(has_bidder && current_bid > 0) && starting_price < 1 ==> result == 1
+{
+    if has_bidder && current_bid > 0 {
+        next_min_bid(current_bid)
+    } else if starting_price < 1 {
+        1
+    } else {
+        starting_price
+    }
+}
+
+/// Listing prices are valid when the starting price is at least 1 and the
+/// buyout is either 0 (none) or at least the starting price.
+pub pure fn validate_prices(starting_price: i32, buyout_price: i32) -> bool
+    ensures result == (starting_price >= 1 && (buyout_price == 0 || buyout_price >= starting_price))
+{
+    starting_price >= 1 && (buyout_price == 0 || buyout_price >= starting_price)
+}
+
+/// Whether a seller with this many active listings may create one more.
+pub pure fn validate_listing_cap(active_listings: i64, max_listings: i64) -> bool
+    ensures result == (active_listings < max_listings)
+{
+    active_listings < max_listings
+}
+
+/// A bid at or above a non-zero buyout price is a buyout.
+pub pure fn is_buyout_bid(buyout_price: i64, bid_amount: i64) -> bool
+    ensures result == (buyout_price > 0 && bid_amount >= buyout_price)
+{
+    buyout_price > 0 && bid_amount >= buyout_price
+}
+
+/// What an accepted bid costs: the buyout price for a buyout, else the bid.
+/// It is never more than the bid.
+pub pure fn bid_charge(buyout_price: i64, bid_amount: i64) -> i64
+    ensures buyout_price > 0 && bid_amount >= buyout_price ==> result == buyout_price
+    ensures !(buyout_price > 0 && bid_amount >= buyout_price) ==> result == bid_amount
+    ensures result <= bid_amount
+{
+    if is_buyout_bid(buyout_price, bid_amount) {
+        buyout_price
+    } else {
+        bid_amount
+    }
+}
+
+/// Decides a bid and returns what to charge. Refusals are checked in order:
+/// auction closed, bidder is the seller, bid too low, not enough funds. A buyout
+/// is exempt from the minimum next bid.
+pub pure fn validate_bid_decision(
+    is_open: bool,
+    is_seller: bool,
+    buyout_price: i64,
+    min_bid: i64,
+    bid_amount: i64,
+    effective_balance: i64,
+) -> Result<i64, BidRejection>
+    ensures !is_open ==> result matches Err(AuctionGone)
+    ensures is_open && is_seller ==> result matches Err(IsSeller)
+    ensures is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount < min_bid ==> result matches Err(BidTooLow)
+    ensures is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance < buyout_price ==> result matches Err(NotEnoughFunds)
+    ensures is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance < bid_amount ==> result matches Err(NotEnoughFunds)
+    ensures is_open && !is_seller && (buyout_price > 0 && bid_amount >= buyout_price) && effective_balance >= buyout_price ==> result matches Ok(_)
+    ensures is_open && !is_seller && !(buyout_price > 0 && bid_amount >= buyout_price) && bid_amount >= min_bid && effective_balance >= bid_amount ==> result matches Ok(_)
+    ensures result matches Ok(_) ==> is_open && !is_seller
+    ensures result matches Ok(_) && (buyout_price > 0 && bid_amount >= buyout_price) ==> buyout_price <= effective_balance
+    ensures result matches Ok(_) && !(buyout_price > 0 && bid_amount >= buyout_price) ==> bid_amount >= min_bid && bid_amount <= effective_balance
+{
+    if !is_open {
+        return Err(AuctionGone);
+    }
+    if is_seller {
+        return Err(IsSeller);
+    }
+    let buyout: bool = is_buyout_bid(buyout_price, bid_amount);
+    if !buyout && bid_amount < min_bid {
+        return Err(BidTooLow);
+    }
+    let charge: i64 = bid_charge(buyout_price, bid_amount);
+    if effective_balance < charge {
+        return Err(NotEnoughFunds);
+    }
+    // The payload of an accepted bid: affordable, and the buyout price on a buyout.
+    assert charge <= effective_balance;
+    assert buyout_price > 0 && bid_amount >= buyout_price ==> charge == buyout_price;
+    assert !(buyout_price > 0 && bid_amount >= buyout_price) ==> charge == bid_amount;
+    Ok(charge)
+}
+
+/// Only the current bidder can reuse the held bid. Clamp the resulting
+/// spending power to the non-negative range of a signed balance.
+pub pure fn effective_bidder_balance(
+    wallet_balance: i64,
+    standing_bid: i64,
+    is_self_raise: bool,
+) -> i64
+    ensures result >= 0
+    ensures !is_self_raise && wallet_balance >= 0 ==> result == wallet_balance
+    ensures !is_self_raise && wallet_balance < 0 ==> result == 0
+    ensures is_self_raise && wallet_balance + standing_bid < 0 ==> result == 0
+    ensures is_self_raise && wallet_balance + standing_bid > 9223372036854775807 ==> result == 9223372036854775807
+    ensures is_self_raise && wallet_balance + standing_bid >= 0 && wallet_balance + standing_bid <= 9223372036854775807 ==> result == (wallet_balance + standing_bid)
+{
+    let available: i64 = if is_self_raise { wallet_balance.saturating_add(standing_bid) } else { wallet_balance };
+    if available < 0 {
+        0
+    } else {
+        available
+    }
+}
+
+/// An accepted bid's new escrow, signed wallet change and outbid mail.
+/// The old escrow funds either the raise or the refund, exactly once.
+pub pure fn bid_escrow_plan(
+    buyout_price: i64,
+    bid_amount: i64,
+    standing_bid: i64,
+    is_self_raise: bool,
+) -> (i64, i64, i64)
+    requires bid_amount > 0 && standing_bid >= 0
+    ensures result.0 > 0 && result.0 <= bid_amount
+    ensures buyout_price > 0 && bid_amount >= buyout_price ==> result.0 == buyout_price
+    ensures !(buyout_price > 0 && bid_amount >= buyout_price) ==> result.0 == bid_amount
+    ensures is_self_raise ==> result.1 == (standing_bid - result.0) && result.2 == 0
+    ensures !is_self_raise ==> result.1 == (0 - result.0) && result.2 == standing_bid
+    ensures result.0 + result.1 + result.2 == standing_bid
+{
+    let charge: i64 = bid_charge(buyout_price, bid_amount);
+    if is_self_raise {
+        (charge, standing_bid - charge, 0)
+    } else {
+        (charge, 0 - charge, standing_bid)
+    }
+}
+
+/// A positive bid with a bidder sells the item. Only player listings
+/// pay the seller, and the whole winning escrow goes into that mail.
+pub pure fn settlement_payout(has_bidder: bool, standing_bid: i64, is_seed: bool) -> (bool, i64)
+    ensures result.0 == (has_bidder && standing_bid > 0)
+    ensures result.0 && !is_seed ==> result.1 == standing_bid
+    ensures !result.0 || is_seed ==> result.1 == 0
+    ensures result.1 >= 0
+{
+    let sold: bool = has_bidder && standing_bid > 0;
+    (sold, if sold && !is_seed { standing_bid } else { 0 })
+}

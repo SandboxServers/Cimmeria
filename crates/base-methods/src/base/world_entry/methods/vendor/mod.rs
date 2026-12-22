@@ -18,8 +18,20 @@ pub mod repair;
 pub mod sell;
 pub(crate) mod telemetry;
 
+use super::economy::{economy_types, vendor_kernel};
+
+/// Telemetry `reason` for a cash debit the kernel refused.
+fn cash_refusal_reason(refusal: economy_types::CashRefusal) -> &'static str {
+    match refusal {
+        economy_types::CashRefusal::NegativeAmount => "negative_price",
+        economy_types::CashRefusal::InsufficientFunds => "insufficient_cash",
+    }
+}
+
 #[cfg(test)]
 mod lock_order_tests;
+#[cfg(test)]
+mod vendor_kernel_tests;
 
 pub use buyback::handle_buyback_vendor_items;
 pub use purchase::handle_purchase_vendor_items;

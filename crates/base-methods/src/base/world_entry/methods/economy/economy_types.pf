@@ -1,0 +1,42 @@
+// Shared wallet rules for the economy kernels. A wallet is the
+// `sgw_player.naquadah` column, an `i32`. Each contract states its result
+// exactly, because an importing kernel proves its own contracts from these
+// clauses and never from the bodies.
+/// Why a wallet debit is refused.
+pub enum CashRefusal {
+    NegativeAmount,
+    InsufficientFunds,
+}
+
+/// The balance after paying `amount`. A negative amount is refused first, then
+/// a balance below it. The new balance is never negative and the new balance
+/// plus the amount is the old balance.
+pub pure fn debit_naquadah(balance: i32, amount: i32) -> Result<i32, CashRefusal>
+    ensures amount < 0 ==> result matches Err(NegativeAmount)
+    ensures amount >= 0 && balance < amount ==> result matches Err(InsufficientFunds)
+    ensures (result matches Ok(_)) == (amount >= 0 && balance >= amount)
+    ensures result matches Ok(remaining) ==> remaining >= 0 && remaining + amount == balance
+{
+    if amount < 0 {
+        return Err(NegativeAmount);
+    }
+    if balance < amount {
+        return Err(InsufficientFunds);
+    }
+    Ok(balance - amount)
+}
+
+/// The balance after receiving `amount`. Nothing when the amount is negative or
+/// the new balance does not fit in an `i32`.
+pub pure fn credit_naquadah(balance: i32, amount: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (amount >= 0 && balance + amount <= 2147483647)
+    ensures result matches Some(total) ==> total == (balance + amount)
+{
+    if amount < 0 {
+        None
+    } else if balance > (2147483647 - amount) {
+        None
+    } else {
+        Some(balance + amount)
+    }
+}

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::store::VendorTemplateLists;
+use super::vendor_kernel;
 
 const INV_MAIN: i32 = 1;
 // Containers consulted when consuming item-prerequisites for a purchase:
@@ -173,7 +174,8 @@ pub async fn load_vendor_purchase_lines(
     let mut lines = Vec::with_capacity(items.len());
 
     for (index, requested_quantity) in items {
-        if *requested_quantity <= 0 || *requested_quantity > MAX_VENDOR_PURCHASE_QUANTITY {
+        if !vendor_kernel::validate_purchase_qty(*requested_quantity, MAX_VENDOR_PURCHASE_QUANTITY)
+        {
             tracing::warn!(
                 vendor_template_id,
                 vendor_template_name = cimmeria_names::owned::template(vendor_template_id),
@@ -197,10 +199,13 @@ pub async fn load_vendor_purchase_lines(
             return None;
         };
 
-        let grant_quantity = match row.quantity.checked_mul(*requested_quantity) {
-            Some(quantity) if quantity > 0 => quantity,
-            Some(quantity) => {
-                tracing::warn!(
+        let Some(grant_quantity) =
+            vendor_kernel::compute_positive_line_qty(row.quantity, *requested_quantity)
+        else {
+            // The kernel has refused the line; the product is only
+            // recomputed to say why.
+            match row.quantity.checked_mul(*requested_quantity) {
+                Some(quantity) => tracing::warn!(
                     vendor_template_id,
                     vendor_template_name = cimmeria_names::owned::template(vendor_template_id),
                     index,
@@ -208,26 +213,24 @@ pub async fn load_vendor_purchase_lines(
                     requested_quantity,
                     computed = quantity,
                     "PurchaseVendorItems: rejecting non-positive grant quantity"
-                );
-                return None;
-            }
-            None => {
-                tracing::warn!(
+                ),
+                None => tracing::warn!(
                     vendor_template_id,
                     vendor_template_name = cimmeria_names::owned::template(vendor_template_id),
                     index,
                     row_quantity = row.quantity,
                     requested_quantity,
                     "PurchaseVendorItems: grant quantity overflow"
-                );
-                return None;
+                ),
             }
+            return None;
         };
 
-        let cash_cost = match row.naquadah.checked_mul(*requested_quantity) {
-            Some(cost) if cost >= 0 => cost,
-            Some(cost) => {
-                tracing::warn!(
+        let Some(cash_cost) =
+            vendor_kernel::compute_line_cash_cost(row.naquadah, *requested_quantity)
+        else {
+            match row.naquadah.checked_mul(*requested_quantity) {
+                Some(cost) => tracing::warn!(
                     vendor_template_id,
                     vendor_template_name = cimmeria_names::owned::template(vendor_template_id),
                     index,
@@ -235,29 +238,27 @@ pub async fn load_vendor_purchase_lines(
                     requested_quantity,
                     computed = cost,
                     "PurchaseVendorItems: rejecting negative cash cost"
-                );
-                return None;
-            }
-            None => {
-                tracing::warn!(
+                ),
+                None => tracing::warn!(
                     vendor_template_id,
                     vendor_template_name = cimmeria_names::owned::template(vendor_template_id),
                     index,
                     naquadah = row.naquadah,
                     requested_quantity,
                     "PurchaseVendorItems: cash cost overflow"
-                );
-                return None;
+                ),
             }
+            return None;
         };
 
         let mut item_costs = Vec::new();
         if let Some(costs) = item_costs_by_list_item.get(&row.list_item_id) {
             for (design_id, quantity) in costs {
-                let total_quantity = match quantity.checked_mul(*requested_quantity) {
-                    Some(t) if t > 0 => t,
-                    Some(t) => {
-                        tracing::warn!(
+                let Some(total_quantity) =
+                    vendor_kernel::compute_positive_line_qty(*quantity, *requested_quantity)
+                else {
+                    match quantity.checked_mul(*requested_quantity) {
+                        Some(t) => tracing::warn!(
                             vendor_template_id,
                             vendor_template_name =
                                 cimmeria_names::owned::template(vendor_template_id),
@@ -268,11 +269,8 @@ pub async fn load_vendor_purchase_lines(
                             requested_quantity,
                             computed = t,
                             "PurchaseVendorItems: rejecting non-positive item cost"
-                        );
-                        return None;
-                    }
-                    None => {
-                        tracing::warn!(
+                        ),
+                        None => tracing::warn!(
                             vendor_template_id,
                             vendor_template_name =
                                 cimmeria_names::owned::template(vendor_template_id),
@@ -282,9 +280,9 @@ pub async fn load_vendor_purchase_lines(
                             unit = quantity,
                             requested_quantity,
                             "PurchaseVendorItems: item cost overflow"
-                        );
-                        return None;
+                        ),
                     }
+                    return None;
                 };
                 item_costs.push((*design_id, total_quantity));
             }

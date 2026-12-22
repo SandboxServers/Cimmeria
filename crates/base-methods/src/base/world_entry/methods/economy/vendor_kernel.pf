@@ -1,0 +1,64 @@
+// Verified rules kernel for the vendor: purchase quantity limits, line
+// quantities and prices, and price totals. The player's cash debit and credit
+// are the shared wallet rules in `economy_types.pf`.
+// Cash and quantities are `i32` (the `sgw_player.naquadah` column). Every bound
+// is checked so that no intermediate value can overflow.
+use economy_types::credit_naquadah;
+
+/// Whether a purchase line asks for at least one and at most `max_qty`.
+pub pure fn validate_purchase_qty(requested: i32, max_qty: i32) -> bool
+    ensures result == (requested > 0 && requested <= max_qty)
+    ensures result ==> requested > 0 && requested <= max_qty
+{
+    requested > 0 && requested <= max_qty
+}
+
+/// Exactly `unit_qty * requested`, the number of items one purchase line
+/// grants or takes in payment. Nothing when either input is not positive or
+/// the product does not fit in an `i32`.
+pub pure fn compute_positive_line_qty(unit_qty: i32, requested: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)
+{
+    if unit_qty <= 0 || requested <= 0 {
+        None
+    } else if unit_qty > 2147483647 / requested {
+        None
+    } else {
+        let total: i32 = unit_qty * requested;
+        // The contract does not bind the value inside `Some`, so the product is
+        // proven here, at the only place one is returned.
+        assert total == unit_qty * requested;
+        assert total > 0;
+        Some(total)
+    }
+}
+
+/// Exactly `unit_price * requested` naquadah. Nothing when either input is
+/// negative or the product does not fit in an `i32`.
+pub pure fn compute_line_cash_cost(unit_price: i32, requested: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)
+{
+    if unit_price < 0 || requested < 0 {
+        None
+    } else if requested > 0 && unit_price > 2147483647 / requested {
+        None
+    } else {
+        let cost: i32 = unit_price * requested;
+        assert cost == unit_price * requested;
+        assert cost >= 0;
+        Some(cost)
+    }
+}
+
+/// Adds one line's price to a running total. Nothing when either is negative
+/// or the sum does not fit in an `i32`.
+pub pure fn accumulate_nonneg_cost(running_total: i32, item_cost: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (running_total >= 0 && item_cost >= 0 && running_total + item_cost <= 2147483647)
+    ensures result matches Some(total) ==> total == (running_total + item_cost)
+{
+    if running_total < 0 {
+        None
+    } else {
+        credit_naquadah(running_total, item_cost)
+    }
+}

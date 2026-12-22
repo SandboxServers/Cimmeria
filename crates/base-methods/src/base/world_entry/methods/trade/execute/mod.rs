@@ -32,6 +32,9 @@
 //!
 //! - [`swap`] — the atomic-swap transaction (locks, item validation,
 //!   two-phase parked-row item move, cash debit/credit).
+//! - `trade_swap_kernel` — the verified cash settlement and parking-slot
+//!   rules `swap` calls (source: `economy/trade_swap_kernel.pf`; the `.rs`
+//!   is generated).
 //! - [`placement`] — which bags a trade takes from, where each item
 //!   lands, and the slot reservation.
 //! - [`abort`] — the abort reasons, their result codes, labels and
@@ -51,6 +54,7 @@ use cimmeria_mercury::transport::Transport;
 use sqlx::PgPool;
 
 use super::super::super::super::ConnectedClientState;
+use super::super::economy::trade_swap_kernel;
 use super::super::inventory::core::send_full_inventory_update;
 use super::super::vendor::helpers::send_cash_changed_to_client;
 use crate::base::feedback::{send_feedback_line, FeedbackCtx};
