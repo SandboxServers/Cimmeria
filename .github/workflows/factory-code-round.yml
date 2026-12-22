@@ -164,8 +164,8 @@ jobs:
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
         run: |
-          cd "$CONTROL/factory/cimmeria/code"
-          node workspace.mjs collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"
+          sudo -u coder --preserve-env=FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,GITHUB_RUN_ATTEMPT \
+            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/workspace.mjs" collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"
 
       - name: stop the coder's processes again
         run: sudo pkill -KILL -u coder || true
