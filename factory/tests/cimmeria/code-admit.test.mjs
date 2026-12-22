@@ -10,6 +10,7 @@ import { formatStatus, parseStatus } from '../../cimmeria/code/status.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { authorCriteria } from '../../cimmeria/code/criteria.mjs';
 import { approvedComments } from './plan-fixture.mjs';
+import { recordSha, stageComments } from '../../cimmeria/plan/record.mjs';
 
 const REPO = 'fixture/cimmeria';
 const BASE = 'a'.repeat(40);
@@ -502,6 +503,12 @@ test('the brief holds the refined criteria, the plan, the research and both hash
   assert.match(brief.plan.sha, /^[0-9a-f]{64}$/);
   assert.match(brief.plan.base_sha, /^[0-9a-f]{40}$/);
   assert.deepEqual(brief.plan.checks.map((c) => c.id), ['AC1', 'AC2', 'AC3']);
+  const found = stageComments(comments, 'factory-bot');
+  assert.deepEqual(brief.research, { sha: recordSha(found.research.record), data: found.research.record.data });
+  assert.deepEqual(brief.plan, {
+    sha: recordSha(found.plan.record), data: found.plan.record.data, base_sha: found.plan.record.base_sha,
+    comment_id: found.plan.id, checks: criteria.map(({ id, check }) => ({ id, check })),
+  });
   checkBrief(brief);
 });
 
