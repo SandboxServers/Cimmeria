@@ -244,7 +244,7 @@ Before each one, check that nobody has already done it.
 | R4-6, R4-7 lab | Not in this campaign (D-R4-15) |
 | R4-8 tool inventory | No MCP; `--strict-mcp-config`; R4-09 |
 | R4-10 owner go | R4-C1: go for building waves 1 to 3. The decision to turn the lane on comes after R4-20 |
-| D-FW58 items put off to R4: status writer, stop recovery | The code lane has its own (R4-03, R4-18). The triage versions stay deferred |
+| Items D-FW58 put off to R4: status writer, stop recovery | The code lane has its own (R4-03, R4-18). The triage versions stay deferred |
 
 **Stays after v1** (from the factory gap study): the colo controller and its runners, Azure storage and Key Vault, the status board, usage per person, planning with `/factory approve`, refining and diagnosing issues, automatic branch updates and CI reruns, the lab and wire-client Verify step, and a maintenance agent.
 
