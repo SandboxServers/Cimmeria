@@ -210,7 +210,7 @@ test('a plan that is too big is posted, the status is stopped with the split sen
 
 test('a model stop, a missing output and a broken schema each change the status once and post nothing', async () => {
   const cases = [
-    { run: { state: 'stop', code: 'MODEL_FAILED', detail: 'the model stopped' }, output: OUTPUTS.research, code: 'MODEL_FAILED' },
+    { run: { state: 'stop', code: 'BAD_RESULT', detail: 'the model stopped' }, output: OUTPUTS.research, code: 'BAD_RESULT' },
     { run: DONE, output: null, code: 'MODEL_FAILED' },
     { run: DONE, output: { verdict: 'go' }, code: 'BAD_RESULT' },
   ];
