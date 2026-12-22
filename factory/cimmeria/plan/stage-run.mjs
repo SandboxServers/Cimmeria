@@ -15,11 +15,11 @@ import { loadPolicy } from '../policy.mjs';
 import { startupRefusal } from '../startup.mjs';
 import { denialShape } from '../denials.mjs';
 import { codeEnv } from '../code/model-env.mjs';
-import { LANE, STOPS } from '../code/lane.mjs';
+import { LANE } from '../code/lane.mjs';
 import { exportHandoff } from '../code/workspace.mjs';
 import { checkRecord, recordSha } from './record.mjs';
 import { stagePrompt } from './stage-prompt.mjs';
-import { planRefusal } from './stops.mjs';
+import { PLAN_STOPS, planRefusal } from './stops.mjs';
 
 /** The records each planning stage reads, as the stage contract gives them. Intake is read by every stage. */
 const READS = Object.freeze({
@@ -214,7 +214,7 @@ export function exportStage({ stage, from, to }) {
   }
   if (run === null) return { state: 'stop', code: 'MODEL_FAILED' };
   if (typeof run.code === 'string' && run.code !== '') {
-    return { state: 'stop', code: Object.hasOwn(STOPS, run.code) ? run.code : 'MODEL_FAILED' };
+    return { state: 'stop', code: Object.hasOwn(PLAN_STOPS, run.code) ? run.code : 'MODEL_FAILED' };
   }
   return run.state === 'done' ? { state: 'done', code: '' } : { state: 'stop', code: 'MODEL_FAILED' };
 }

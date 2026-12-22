@@ -178,6 +178,16 @@ test('a made-up token shape in the model file is refused by export, and nothing 
   });
 });
 
+test('an export whose run.json carries a build-only code gives MODEL_FAILED', () => {
+  withScratch(({ dir }) => {
+    const from = join(dir, 'from');
+    mkdirSync(from, { recursive: true });
+    writeFileSync(join(from, 'run.json'), JSON.stringify({ role: 'research', state: 'stop', code: 'MODEL_BLOCKED', inputs: [] }));
+    const got = exportStage({ stage: 'research', from, to: join(dir, 'to') });
+    assert.deepEqual(got, { state: 'stop', code: 'MODEL_FAILED' });
+  });
+});
+
 test('an export with no run.json gives MODEL_FAILED and a stop file', () => {
   withScratch(({ dir }) => {
     const from = join(dir, 'from');
