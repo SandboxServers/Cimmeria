@@ -226,3 +226,19 @@ test('a bug that needs a client patch with a repeated approving-decision heading
   assert.equal(gate.code, 'FORM_INCOMPLETE');
   assert.match(gate.details, /decision/);
 });
+
+test('a bug with a repeated escalation heading is refused, even when the first has nothing checked', async () => {
+  const section = (mark) => `### Escalation triggers\n\n- [${mark}] New opcode or wire message\n\n`;
+  const gate = await workGate({ gh: stub(), issue: issueOf(`${bugBody()}${section(' ')}${section('x')}`), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.equal(gate.details, 'Too thin to build: escalation.');
+});
+
+test('a bug with a repeated client-impact heading is refused, even when the first answer is free', async () => {
+  const body = `${bugBody()}### Client impact\n\nFree (server-side only)\n\n### Client impact\n\nNeeds a client patch\n\n`;
+  const gate = await workGate({ gh: stub(), issue: issueOf(body), forms: FORMS });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'FORM_INCOMPLETE');
+  assert.equal(gate.details, 'Too thin to build: client.');
+});

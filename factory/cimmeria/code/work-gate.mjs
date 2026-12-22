@@ -11,7 +11,7 @@ const THIN_KEYS = new Set(['repro', 'behaviour', 'acceptance']);
 /** The gap reasons that make a form too thin to build. */
 const THIN_WHY = new Set(['questions-open', 'needs-decision']);
 /** The keys whose repeated heading makes a form too thin: a second answer there can hide an open question or a client decision. */
-const THIN_DUPLICATE_KEYS = new Set(['questions', 'decision', 'client']);
+const THIN_DUPLICATE_KEYS = new Set(['questions', 'decision', 'client', 'escalation']);
 /** The most dependency references one packet may name. */
 const MAX_DEPENDS = 20;
 /** The advisor added to the advisors when a picked system has `authority`. */
