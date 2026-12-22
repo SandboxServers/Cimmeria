@@ -4,10 +4,11 @@ use std::collections::{HashMap, VecDeque};
 use std::time::Instant;
 
 use cimmeria_entity::organization::{
-    OrgLeaveReason, OrgRank, SquadLootType, MAX_SQUAD_SIZE, SQUAD_ORG_ID_MAX, SQUAD_ORG_ID_MIN,
+    OrgLeaveReason, OrgRank, SquadLootType, SQUAD_ORG_ID_MAX, SQUAD_ORG_ID_MIN,
 };
 
 use super::invites::{PendingInvite, ResponseReject};
+use super::squad_rules_kernel::{self as rules, DeparturePlan, KickVerdict, LootVerdict};
 use super::SquadMember;
 
 /// One squad.
@@ -49,7 +50,7 @@ impl Squad {
     }
 
     pub fn is_full(&self) -> bool {
-        self.members.len() >= MAX_SQUAD_SIZE
+        rules::squad_is_full(self.members.len())
     }
 
     fn position(&self, player_id: i32) -> Option<usize> {
@@ -381,25 +382,28 @@ impl SquadRegistry {
         squad_id: i32,
         target_name: &str,
     ) -> Result<Departure, KickReject> {
-        if self.squad_of(actor_player_id) != Some(squad_id) {
-            return Err(KickReject::NotInThatSquad);
-        }
-        let squad = self.squads.get(&squad_id).expect("member_of is in step");
-        if squad.leader != actor_player_id {
-            return Err(KickReject::NotLeader);
-        }
+        let squad = (self.squad_of(actor_player_id) == Some(squad_id))
+            .then(|| self.squads.get(&squad_id).expect("member_of is in step"));
         let target = squad
-            .members
-            .iter()
-            .find(|m| m.name == target_name)
-            .map(|m| m.player_id)
-            .ok_or(KickReject::TargetNotInSquad)?;
-        if target == actor_player_id {
-            return Err(KickReject::SelfKick);
+            .and_then(|s| s.members.iter().find(|m| m.name == target_name))
+            .map(|m| m.player_id);
+        let verdict = rules::kick_admission(
+            squad.is_some(),
+            squad.is_some_and(|s| s.leader == actor_player_id),
+            actor_player_id,
+            target,
+        );
+        match (verdict, target) {
+            (KickVerdict::Allowed, Some(target)) => Ok(self
+                .remove_member(target, OrgLeaveReason::Kicked)
+                .expect("target is a member")),
+            (KickVerdict::NotInThatSquad, _) => Err(KickReject::NotInThatSquad),
+            (KickVerdict::NotLeader, _) => Err(KickReject::NotLeader),
+            (KickVerdict::SelfKick, _) => Err(KickReject::SelfKick),
+            (KickVerdict::TargetNotInSquad, _) | (KickVerdict::Allowed, None) => {
+                Err(KickReject::TargetNotInSquad)
+            }
         }
-        Ok(self
-            .remove_member(target, OrgLeaveReason::Kicked)
-            .expect("target is a member"))
     }
 
     /// `player_id` went offline: remove them with `Logout`, and drop every
@@ -423,10 +427,16 @@ impl SquadRegistry {
             .get_mut(&squad_id)
             .expect("member_of is in step");
         let pos = squad.position(player_id).expect("member_of is in step");
+        // Read before the removal; a squad of one has nobody to inherit.
+        let heir = squad
+            .members
+            .get(rules::heir_join_index(pos))
+            .map(|m| m.player_id);
         let departed = squad.members.remove(pos);
         let remaining = squad.members.clone();
         // Disband first: a leader leaving a squad of two promotes nobody.
-        if remaining.len() <= 1 {
+        let plan = rules::departure_plan(remaining.len(), squad.leader == player_id);
+        if matches!(plan, DeparturePlan::Disband) {
             self.squads.remove(&squad_id);
             for m in &remaining {
                 self.member_of.remove(&m.player_id);
@@ -446,10 +456,10 @@ impl SquadRegistry {
                 disbanded: true,
             });
         }
-        let new_leader = (squad.leader == player_id).then(|| {
-            squad.leader = remaining[0].player_id;
-            squad.leader
-        });
+        let new_leader = heir.filter(|_| matches!(plan, DeparturePlan::PromoteLongestStanding));
+        if let Some(leader) = new_leader {
+            squad.leader = leader;
+        }
         Some(Departure {
             squad_id,
             departed,
@@ -471,14 +481,19 @@ impl SquadRegistry {
             .get_mut(&squad_id)
             .expect("member_of is in step");
         let current = squad.loot;
-        let Ok(mode) = SquadLootType::try_from(raw) else {
-            return Err(LootReject::OutOfRange { squad_id, current });
-        };
-        if squad.leader != player_id {
-            return Err(LootReject::NotLeader { squad_id, current });
+        match (
+            rules::loot_change(raw, squad.leader == player_id),
+            SquadLootType::try_from(raw),
+        ) {
+            (LootVerdict::Apply, Ok(mode)) => {
+                squad.loot = mode;
+                Ok(squad_id)
+            }
+            (LootVerdict::LeaderOnly, _) => Err(LootReject::NotLeader { squad_id, current }),
+            (LootVerdict::OutOfRange, _) | (LootVerdict::Apply, Err(_)) => {
+                Err(LootReject::OutOfRange { squad_id, current })
+            }
         }
-        squad.loot = mode;
-        Ok(squad_id)
     }
 
     /// Record that `player_id` left `squad_id` while their client could

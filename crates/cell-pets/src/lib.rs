@@ -21,6 +21,7 @@
 
 pub mod cell;
 mod plugin;
+mod proofc_prelude;
 
 pub use plugin::PetsPlugin;
 

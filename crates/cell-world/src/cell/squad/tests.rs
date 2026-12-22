@@ -478,3 +478,16 @@ fn last_entity_is_recorded_for_members_only_and_cleared_on_departure() {
     assert_eq!(reg.member_by_entity(101), None, "the one left behind too");
     assert!(reg.squad(sid).is_none());
 }
+
+/// The verified room check is written with the literal size; it must agree
+/// with [`MAX_SQUAD_SIZE`].
+#[test]
+fn the_full_check_agrees_with_max_squad_size() {
+    for count in 0..=MAX_SQUAD_SIZE + 1 {
+        assert_eq!(
+            super::squad_rules_kernel::squad_is_full(count),
+            count >= MAX_SQUAD_SIZE,
+            "{count} members"
+        );
+    }
+}

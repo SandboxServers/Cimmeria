@@ -1,0 +1,88 @@
+{
+  "enums": {},
+  "functions": {
+    "order_after_stance_change": {
+      "ensures": [
+        "stance == 0 ==> result matches None",
+        "stance != 0 && order matches None ==> result matches None",
+        "stance != 0 ==> order matches Some(o) ==> result matches Some(r) && r == o"
+      ],
+      "hash": "b214013880d306b9de1cdd040f8d066ca7013c0350fb2e72d2b6c5f2aa380cc8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stance",
+            "type": "i8"
+          },
+          {
+            "mode": "value",
+            "name": "order",
+            "type": "Option<u32>"
+          }
+        ],
+        "returns": "Option<u32>"
+      }
+    },
+    "resolve_stance": {
+      "ensures": [
+        "len > 5 ==> result matches None",
+        "result matches Some(c) ==> (exists i in 0..5 => i < len && allowed[i] == c.stance)",
+        "result matches Some(c) ==> !c.by_slot ==> c.stance == raw",
+        "len <= 5 && (exists i in 0..5 => i < len && allowed[i] == raw) ==> result matches Some(c) && (c.stance == raw && !c.by_slot)",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 1 && len >= 1 ==> result matches Some(c) && (c.by_slot && c.stance == allowed[0])",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 2 && len >= 2 ==> result matches Some(c) && (c.by_slot && c.stance == allowed[1])",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 3 && len >= 3 ==> result matches Some(c) && (c.by_slot && c.stance == allowed[2])",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 4 && len >= 4 ==> result matches Some(c) && (c.by_slot && c.stance == allowed[3])",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 5 && len >= 5 ==> result matches Some(c) && (c.by_slot && c.stance == allowed[4])",
+        "len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && (raw < 1 || raw > 5 || raw == 1 && len < 1 || raw == 2 && len < 2 || raw == 3 && len < 3 || raw == 4 && len < 4 || raw == 5 && len < 5) ==> result matches None"
+      ],
+      "hash": "5350b81dfada61c132e1db775d44aac3a35079eb9b6ae0e7ffa42bdcfd83c899",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "allowed",
+            "type": "[i8; 5]"
+          },
+          {
+            "mode": "value",
+            "name": "len",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "raw",
+            "type": "i8"
+          }
+        ],
+        "returns": "Option<StanceChoice>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "StanceChoice": {
+      "fields": [
+        {
+          "name": "stance",
+          "type": "i8"
+        },
+        {
+          "name": "by_slot",
+          "type": "bool"
+        }
+      ],
+      "hash": "d2cf49f963c2524c0276d40b2b822e85ca9281742e78d5ba76f102250faeb93a",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

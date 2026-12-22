@@ -36,6 +36,7 @@
 //!   an original-client bug); see [`stance::resolve_requested_stance`].
 
 mod invoke;
+mod pet_stance_kernel;
 mod stance;
 mod toggle;
 
