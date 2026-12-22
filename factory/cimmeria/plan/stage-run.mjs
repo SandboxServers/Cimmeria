@@ -1,7 +1,7 @@
 // R4-39: the runner for one planning model (research, refine or plan). It refuses to start unless the records it reads
 // are the ones the earlier stages posted, runs the stage's agent through the same executor as the coder, and writes the
-// model's answer and run.json. It writes no GitHub output and posts nothing; a later step does that. The prompt and the
-// transcript never reach a file or the log, nor does a denial's text.
+// model's answer and run.json. Its CLI sets only the state and code outputs and posts nothing; a later step does that.
+// The prompt and the transcript never reach a file or the log, nor does a denial's text.
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
