@@ -2,7 +2,7 @@
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that and are not started. Wave 9 is the live wave. The number 4 is not used.
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Wave 5 is built; waves 6 to 8 are not started. Wave 9 is the live wave. The number 4 is not used.
 
 ## Purpose
 
@@ -338,12 +338,12 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-17](work-packets-w3.md#r4-17-the-round-workflow) | 3 | Round workflow | packet-coder | Done | R4-16b |
 | [R4-18](work-packets-w3.md#r4-18-the-caller-and-the-sweep-workflow) | 3 | Caller and sweep workflows | packet-coder | Done | R4-17 |
 | [R4-19](work-packets-w3.md#r4-19-docs) | 3 | Docs | documentation-writer | Done | R4-18, R3F-05 |
-| [R4-24](work-packets-w5.md#r4-24-number-the-acceptance-criteria) | 5 | Number and grade the criteria | packet-coder | Ready | wave 3 |
-| [R4-25](work-packets-w5.md#r4-25-brief-version-2) | 5 | Brief version 2, with comments | packet-coder | BlockedDependency | R4-24 |
-| [R4-26](work-packets-w5.md#r4-26-the-reviewer-answers-by-number) | 5 | Review by criterion number | packet-coder | Ready | wave 3 |
-| [R4-27](work-packets-w5.md#r4-27-an-unmet-criterion-is-never-ready) | 5 | Unmet is never ready | packet-coder, security | BlockedDependency | R4-24, R4-25, R4-26 |
-| [R4-28](work-packets-w5.md#r4-28-give-both-models-what-they-were-missing) | 5 | Prompts with all the material | packet-coder, security | BlockedDependency | R4-25 |
-| [R4-29](work-packets-w5.md#r4-29-the-coders-proof-in-the-pull-request) | 5 | Proof in the pull request | packet-coder | BlockedDependency | R4-25, R4-26 |
+| [R4-24](work-packets-w5.md#r4-24-number-the-acceptance-criteria) | 5 | Number and grade the criteria | packet-coder | Done | wave 3 |
+| [R4-25](work-packets-w5.md#r4-25-brief-version-2) | 5 | Brief version 2, with comments | packet-coder | Done | R4-24 |
+| [R4-26](work-packets-w5.md#r4-26-the-reviewer-answers-by-number) | 5 | Review by criterion number | packet-coder | Done | wave 3 |
+| [R4-27](work-packets-w5.md#r4-27-an-unmet-criterion-is-never-ready) | 5 | Unmet is never ready | packet-coder, security | Done | R4-24, R4-25, R4-26 |
+| [R4-28](work-packets-w5.md#r4-28-give-both-models-what-they-were-missing) | 5 | Prompts with all the material | packet-coder, security | Done | R4-25 |
+| [R4-29](work-packets-w5.md#r4-29-the-coders-proof-in-the-pull-request) | 5 | Proof in the pull request | packet-coder | Done | R4-25, R4-26 |
 | [R4-30](work-packets-w6.md#r4-30-refuse-work-that-is-not-ready) | 6 | Refuse thin and blocked issues | packet-coder, security | BlockedDependency | wave 5 |
 | [R4-31](work-packets-w6.md#r4-31-admission-uses-the-gate-and-takes-chores) | 6 | Shared label gate, chores | packet-coder, security | BlockedDependency | R4-30 |
 | [R4-32](work-packets-w6.md#r4-32-the-reviewer-sees-the-last-round) | 6 | Last findings to the reviewer | packet-coder, security | BlockedDependency | wave 5 |
