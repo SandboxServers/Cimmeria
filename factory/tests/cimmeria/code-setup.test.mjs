@@ -169,9 +169,10 @@ test('path_readonly names the program and the open folder behind its links', { s
 });
 
 test('path_readonly passes on a closed folder and never prints an entry that is not a path', { skip: NEEDS_USER }, () => {
-  const good = runPathSafe('/etc/profile.d:/no-such-folder/bin');
+  // The kernel owns /proc/sys/vm: root files and no links, whatever the runner image holds.
+  const good = runPathSafe('/proc/sys/vm:/no-such-folder/bin');
   assert.deepEqual([good.status, good.stdout], [0, '']);
-  const bad = runPathSafe('/etc/profile.d:not-a-path:');
+  const bad = runPathSafe('/proc/sys/vm:not-a-path:');
   assert.equal(bad.status, 1);
   assert.equal(bad.stdout, 'PATH is empty or ends with a colon\nPATH entry 2 is not an absolute path\n');
   assert.equal(runPathSafe('').status, 1);
