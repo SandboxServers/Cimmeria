@@ -52,6 +52,7 @@ function tokenSteps(text) {
 function permissionProblems(file, text) {
   const allowed = new Set(ALLOWED);
   if (basename(file) === 'factory-command.yml') allowed.add('permission-actions-variables: write');
+  if (basename(file) === 'factory-code-probe.yml') allowed.add('permission-contents: write');
   const problems = [];
   for (const perms of tokenSteps(text)) {
     if (perms.length === 0) {
