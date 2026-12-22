@@ -206,10 +206,10 @@ mod tests {
     #[test]
     fn function_level_xp_threshold_accepts_valid_inputs() {
         fn __ht_case(level: u32) {
-            let result: u64 = super::level_xp_threshold(level);
+            let __ht_result: u64 = super::level_xp_threshold(level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= 26525000i128)
+                    core::option::Option::Some((__ht_result as i128) <= 26525000i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -218,7 +218,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((level as i128) >= 50i128) || (result as i128) == 26525000i128,
+                        !((level as i128) >= 50i128) || (__ht_result as i128) == 26525000i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -228,7 +228,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((level as i128) == 0i128) || (result as i128) == 0i128,
+                        !((level as i128) == 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -247,12 +247,12 @@ mod tests {
     #[test]
     fn function_add_xp_accepts_valid_inputs() {
         fn __ht_case(current_xp: u64, amount: u64) {
-            let result: u64 = super::add_xp(current_xp, amount);
+            let __ht_result: u64 = super::add_xp(current_xp, amount);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result as i128) >= (current_xp as i128)
-                            && (result as i128) >= (amount as i128),
+                        (__ht_result as i128) >= (current_xp as i128)
+                            && (__ht_result as i128) >= (amount as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -261,7 +261,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current_xp as i128).checked_add(amount as i128)? <= 18446744073709551615i128) || (result as i128) == (current_xp as i128).checked_add(amount as i128)?)
+                    core::option::Option::Some(!((current_xp as i128).checked_add(amount as i128)? <= 18446744073709551615i128) || (__ht_result as i128) == (current_xp as i128).checked_add(amount as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -269,7 +269,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current_xp as i128).checked_add(amount as i128)? > 18446744073709551615i128) || (result as i128) == 18446744073709551615i128)
+                    core::option::Option::Some(!((current_xp as i128).checked_add(amount as i128)? > 18446744073709551615i128) || (__ht_result as i128) == 18446744073709551615i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -287,12 +287,12 @@ mod tests {
     #[test]
     fn function_xp_for_next_level_val_accepts_valid_inputs() {
         fn __ht_case(level: u32) {
-            let result: u64 = super::xp_for_next_level_val(level);
+            let __ht_result: u64 = super::xp_for_next_level_val(level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((level as i128) >= 50i128)
-                            || (result as i128) == 18446744073709551615i128,
+                            || (__ht_result as i128) == 18446744073709551615i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -302,7 +302,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((level as i128) < 50i128) || (result as i128) <= 26525000i128,
+                        !((level as i128) < 50i128) || (__ht_result as i128) <= 26525000i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -312,7 +312,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((level as i128) == 0i128) || (result as i128) == 0i128,
+                        !((level as i128) == 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -331,11 +331,11 @@ mod tests {
     #[test]
     fn function_compute_asp_after_level_up_accepts_valid_inputs() {
         fn __ht_case(asp_before: i32, level_before: i32, level_after: i32, per_level: i32) {
-            let result: i32 =
+            let __ht_result: i32 =
                 super::compute_asp_after_level_up(asp_before, level_before, level_after, per_level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((per_level as i128) >= 0i128 && (asp_before as i128) >= 0i128) || (result as i128) >= (asp_before as i128))
+                    core::option::Option::Some(!((per_level as i128) >= 0i128 && (asp_before as i128) >= 0i128) || (__ht_result as i128) >= (asp_before as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -345,7 +345,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((level_after as i128) <= (level_before as i128))
-                            || (result as i128) == (asp_before as i128),
+                            || (__ht_result as i128) == (asp_before as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -354,7 +354,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((level_after as i128) > (level_before as i128) && (result as i128) < 2147483647i128) || (result as i128) >= (asp_before as i128).checked_add((level_after as i128).checked_sub(level_before as i128)?.checked_mul(per_level as i128)?)?)
+                    core::option::Option::Some(!((level_after as i128) > (level_before as i128) && (__ht_result as i128) < 2147483647i128) || (__ht_result as i128) >= (asp_before as i128).checked_add((level_after as i128).checked_sub(level_before as i128)?.checked_mul(per_level as i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -362,7 +362,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((level_after as i128) > (level_before as i128) && (result as i128) > -2147483648i128) || (result as i128) <= (asp_before as i128).checked_add((level_after as i128).checked_sub(level_before as i128)?.checked_mul(per_level as i128)?)?)
+                    core::option::Option::Some(!((level_after as i128) > (level_before as i128) && (__ht_result as i128) > -2147483648i128) || (__ht_result as i128) <= (asp_before as i128).checked_add((level_after as i128).checked_sub(level_before as i128)?.checked_mul(per_level as i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",

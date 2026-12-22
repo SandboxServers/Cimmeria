@@ -326,10 +326,10 @@ mod tests {
     #[test]
     fn function_bound_rto_accepts_valid_inputs() {
         fn __ht_case(raw_ns: u64, min_ns: u64, max_ns: u64) {
-            let result: RtoBounds = super::bound_rto(raw_ns, min_ns, max_ns);
+            let __ht_result: RtoBounds = super::bound_rto(raw_ns, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.max_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some((__ht_result.max_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -339,7 +339,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (result.min_ns as i128) == (min_ns as i128),
+                            || (__ht_result.min_ns as i128) == (min_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -350,7 +350,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result.min_ns as i128) == (max_ns as i128),
+                            || (__ht_result.min_ns as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -359,7 +359,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw_ns as i128) < (result.min_ns as i128)) || (result.rto_ns as i128) == (result.min_ns as i128))
+                    core::option::Option::Some(!((raw_ns as i128) < (__ht_result.min_ns as i128)) || (__ht_result.rto_ns as i128) == (__ht_result.min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -369,7 +369,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((raw_ns as i128) > (max_ns as i128))
-                            || (result.rto_ns as i128) == (max_ns as i128),
+                            || (__ht_result.rto_ns as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -378,7 +378,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.min_ns as i128) <= (raw_ns as i128) && (raw_ns as i128) <= (max_ns as i128)) || (result.rto_ns as i128) == (raw_ns as i128))
+                    core::option::Option::Some(!((__ht_result.min_ns as i128) <= (raw_ns as i128) && (raw_ns as i128) <= (max_ns as i128)) || (__ht_result.rto_ns as i128) == (raw_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -396,10 +396,10 @@ mod tests {
     #[test]
     fn function_initial_rto_ns_accepts_valid_inputs() {
         fn __ht_case(initial_srtt_ns: u64, min_ns: u64, max_ns: u64) {
-            let result: u64 = super::initial_rto_ns(initial_srtt_ns, min_ns, max_ns);
+            let __ht_result: u64 = super::initial_rto_ns(initial_srtt_ns, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= (max_ns as i128))
+                    core::option::Option::Some((__ht_result as i128) <= (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -409,7 +409,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (min_ns as i128) <= (result as i128),
+                            || (min_ns as i128) <= (__ht_result as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -420,7 +420,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result as i128) == (max_ns as i128),
+                            || (__ht_result as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -431,7 +431,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !(3i128.checked_mul(initial_srtt_ns as i128)? > (max_ns as i128))
-                            || (result as i128) == (max_ns as i128),
+                            || (__ht_result as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -440,7 +440,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((min_ns as i128) <= (max_ns as i128) && 3i128.checked_mul(initial_srtt_ns as i128)? < (min_ns as i128)) || (result as i128) == (min_ns as i128))
+                    core::option::Option::Some(!((min_ns as i128) <= (max_ns as i128) && 3i128.checked_mul(initial_srtt_ns as i128)? < (min_ns as i128)) || (__ht_result as i128) == (min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -448,7 +448,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((min_ns as i128) <= 3i128.checked_mul(initial_srtt_ns as i128)? && 3i128.checked_mul(initial_srtt_ns as i128)? <= (max_ns as i128)) || (result as i128) == 3i128.checked_mul(initial_srtt_ns as i128)?)
+                    core::option::Option::Some(!((min_ns as i128) <= 3i128.checked_mul(initial_srtt_ns as i128)? && 3i128.checked_mul(initial_srtt_ns as i128)? <= (max_ns as i128)) || (__ht_result as i128) == 3i128.checked_mul(initial_srtt_ns as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -466,10 +466,10 @@ mod tests {
     #[test]
     fn function_smoothed_rto_accepts_valid_inputs() {
         fn __ht_case(smoothing: RtoSmoothing, min_ns: u64, max_ns: u64) {
-            let result: RtoBounds = super::smoothed_rto(smoothing, min_ns, max_ns);
+            let __ht_result: RtoBounds = super::smoothed_rto(smoothing, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.max_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some((__ht_result.max_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -479,7 +479,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (result.min_ns as i128) == (min_ns as i128),
+                            || (__ht_result.min_ns as i128) == (min_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -490,7 +490,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result.min_ns as i128) == (max_ns as i128),
+                            || (__ht_result.min_ns as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -499,7 +499,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? < (result.min_ns as i128)) || (result.rto_ns as i128) == (result.min_ns as i128))
+                    core::option::Option::Some(!((smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? < (__ht_result.min_ns as i128)) || (__ht_result.rto_ns as i128) == (__ht_result.min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -507,7 +507,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? > (max_ns as i128)) || (result.rto_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some(!((smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? > (max_ns as i128)) || (__ht_result.rto_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -515,7 +515,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.min_ns as i128) <= (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? && (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? <= (max_ns as i128)) || (result.rto_ns as i128) == (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)?)
+                    core::option::Option::Some(!((__ht_result.min_ns as i128) <= (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? && (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)? <= (max_ns as i128)) || (__ht_result.rto_ns as i128) == (smoothing.srtt_ns as i128).checked_add(4i128.checked_mul(smoothing.rttvar_ns as i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -575,10 +575,11 @@ mod tests {
     #[test]
     fn function_first_sample_accepts_valid_inputs() {
         fn __ht_case(rtt_ns: u64, min_ns: u64, max_ns: u64) {
-            let result: (RtoSmoothing, RtoBounds) = super::first_sample(rtt_ns, min_ns, max_ns);
+            let __ht_result: (RtoSmoothing, RtoBounds) =
+                super::first_sample(rtt_ns, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.0.srtt_ns as i128) == (rtt_ns as i128))
+                    core::option::Option::Some((__ht_result.0.srtt_ns as i128) == (rtt_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -587,7 +588,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0.rttvar_ns as i128) == (rtt_ns as i128).checked_div(2i128)?,
+                        (__ht_result.0.rttvar_ns as i128) == (rtt_ns as i128).checked_div(2i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -596,7 +597,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.1.max_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some((__ht_result.1.max_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -606,7 +607,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (result.1.min_ns as i128) == (min_ns as i128),
+                            || (__ht_result.1.min_ns as i128) == (min_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -617,7 +618,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result.1.min_ns as i128) == (max_ns as i128),
+                            || (__ht_result.1.min_ns as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -626,7 +627,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? < (result.1.min_ns as i128)) || (result.1.rto_ns as i128) == (result.1.min_ns as i128))
+                    core::option::Option::Some(!((rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? < (__ht_result.1.min_ns as i128)) || (__ht_result.1.rto_ns as i128) == (__ht_result.1.min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -634,7 +635,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? > (max_ns as i128)) || (result.1.rto_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some(!((rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? > (max_ns as i128)) || (__ht_result.1.rto_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -642,7 +643,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.1.min_ns as i128) <= (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? && (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? <= (max_ns as i128)) || (result.1.rto_ns as i128) == (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)?)
+                    core::option::Option::Some(!((__ht_result.1.min_ns as i128) <= (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? && (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)? <= (max_ns as i128)) || (__ht_result.1.rto_ns as i128) == (rtt_ns as i128).checked_add(4i128.checked_mul((rtt_ns as i128).checked_div(2i128)?)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -660,12 +661,12 @@ mod tests {
     #[test]
     fn function_next_sample_accepts_valid_inputs() {
         fn __ht_case(srtt_ns: u64, rttvar_ns: u64, rtt_ns: u64, min_ns: u64, max_ns: u64) {
-            let result: (RtoSmoothing, RtoBounds) =
+            let __ht_result: (RtoSmoothing, RtoBounds) =
                 super::next_sample(srtt_ns, rttvar_ns, rtt_ns, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0.srtt_ns as i128)
+                        (__ht_result.0.srtt_ns as i128)
                             == 7i128
                                 .checked_mul(srtt_ns as i128)?
                                 .checked_add(rtt_ns as i128)?
@@ -678,7 +679,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((srtt_ns as i128) >= (rtt_ns as i128)) || (result.0.rttvar_ns as i128) == 3i128.checked_mul(rttvar_ns as i128)?.checked_add((srtt_ns as i128).checked_sub(rtt_ns as i128)?)?.checked_div(4i128)?)
+                    core::option::Option::Some(!((srtt_ns as i128) >= (rtt_ns as i128)) || (__ht_result.0.rttvar_ns as i128) == 3i128.checked_mul(rttvar_ns as i128)?.checked_add((srtt_ns as i128).checked_sub(rtt_ns as i128)?)?.checked_div(4i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -686,7 +687,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((srtt_ns as i128) < (rtt_ns as i128)) || (result.0.rttvar_ns as i128) == 3i128.checked_mul(rttvar_ns as i128)?.checked_add((rtt_ns as i128).checked_sub(srtt_ns as i128)?)?.checked_div(4i128)?)
+                    core::option::Option::Some(!((srtt_ns as i128) < (rtt_ns as i128)) || (__ht_result.0.rttvar_ns as i128) == 3i128.checked_mul(rttvar_ns as i128)?.checked_add((rtt_ns as i128).checked_sub(srtt_ns as i128)?)?.checked_div(4i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -694,7 +695,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((srtt_ns as i128) <= (rtt_ns as i128)) || (srtt_ns as i128) <= (result.0.srtt_ns as i128) && (result.0.srtt_ns as i128) <= (rtt_ns as i128))
+                    core::option::Option::Some(!((srtt_ns as i128) <= (rtt_ns as i128)) || (srtt_ns as i128) <= (__ht_result.0.srtt_ns as i128) && (__ht_result.0.srtt_ns as i128) <= (rtt_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -702,7 +703,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((rtt_ns as i128) <= (srtt_ns as i128)) || (rtt_ns as i128) <= (result.0.srtt_ns as i128) && (result.0.srtt_ns as i128) <= (srtt_ns as i128))
+                    core::option::Option::Some(!((rtt_ns as i128) <= (srtt_ns as i128)) || (rtt_ns as i128) <= (__ht_result.0.srtt_ns as i128) && (__ht_result.0.srtt_ns as i128) <= (srtt_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -710,7 +711,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.1.max_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some((__ht_result.1.max_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -720,7 +721,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (result.1.min_ns as i128) == (min_ns as i128),
+                            || (__ht_result.1.min_ns as i128) == (min_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -731,7 +732,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result.1.min_ns as i128) == (max_ns as i128),
+                            || (__ht_result.1.min_ns as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -740,7 +741,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.0.srtt_ns as i128).checked_add(4i128.checked_mul(result.0.rttvar_ns as i128)?)? < (result.1.min_ns as i128)) || (result.1.rto_ns as i128) == (result.1.min_ns as i128))
+                    core::option::Option::Some(!((__ht_result.0.srtt_ns as i128).checked_add(4i128.checked_mul(__ht_result.0.rttvar_ns as i128)?)? < (__ht_result.1.min_ns as i128)) || (__ht_result.1.rto_ns as i128) == (__ht_result.1.min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -748,7 +749,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.0.srtt_ns as i128).checked_add(4i128.checked_mul(result.0.rttvar_ns as i128)?)? > (max_ns as i128)) || (result.1.rto_ns as i128) == (max_ns as i128))
+                    core::option::Option::Some(!((__ht_result.0.srtt_ns as i128).checked_add(4i128.checked_mul(__ht_result.0.rttvar_ns as i128)?)? > (max_ns as i128)) || (__ht_result.1.rto_ns as i128) == (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -756,7 +757,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((result.1.min_ns as i128) <= (result.0.srtt_ns as i128).checked_add(4i128.checked_mul(result.0.rttvar_ns as i128)?)? && (result.0.srtt_ns as i128).checked_add(4i128.checked_mul(result.0.rttvar_ns as i128)?)? <= (max_ns as i128)) || (result.1.rto_ns as i128) == (result.0.srtt_ns as i128).checked_add(4i128.checked_mul(result.0.rttvar_ns as i128)?)?)
+                    core::option::Option::Some(!((__ht_result.1.min_ns as i128) <= (__ht_result.0.srtt_ns as i128).checked_add(4i128.checked_mul(__ht_result.0.rttvar_ns as i128)?)? && (__ht_result.0.srtt_ns as i128).checked_add(4i128.checked_mul(__ht_result.0.rttvar_ns as i128)?)? <= (max_ns as i128)) || (__ht_result.1.rto_ns as i128) == (__ht_result.0.srtt_ns as i128).checked_add(4i128.checked_mul(__ht_result.0.rttvar_ns as i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -774,10 +775,10 @@ mod tests {
     #[test]
     fn function_retransmit_rto_ns_accepts_valid_inputs() {
         fn __ht_case(rto_ns: u64, min_ns: u64, max_ns: u64) {
-            let result: u64 = super::retransmit_rto_ns(rto_ns, min_ns, max_ns);
+            let __ht_result: u64 = super::retransmit_rto_ns(rto_ns, min_ns, max_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= (max_ns as i128))
+                    core::option::Option::Some((__ht_result as i128) <= (max_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -787,7 +788,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) <= (max_ns as i128))
-                            || (min_ns as i128) <= (result as i128),
+                            || (min_ns as i128) <= (__ht_result as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -798,7 +799,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ns as i128) > (max_ns as i128))
-                            || (result as i128) == (max_ns as i128),
+                            || (__ht_result as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -809,7 +810,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !(2i128.checked_mul(rto_ns as i128)? > (max_ns as i128))
-                            || (result as i128) == (max_ns as i128),
+                            || (__ht_result as i128) == (max_ns as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -818,7 +819,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((min_ns as i128) <= (max_ns as i128) && 2i128.checked_mul(rto_ns as i128)? < (min_ns as i128)) || (result as i128) == (min_ns as i128))
+                    core::option::Option::Some(!((min_ns as i128) <= (max_ns as i128) && 2i128.checked_mul(rto_ns as i128)? < (min_ns as i128)) || (__ht_result as i128) == (min_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -826,7 +827,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((min_ns as i128) <= 2i128.checked_mul(rto_ns as i128)? && 2i128.checked_mul(rto_ns as i128)? <= (max_ns as i128)) || (result as i128) == 2i128.checked_mul(rto_ns as i128)?)
+                    core::option::Option::Some(!((min_ns as i128) <= 2i128.checked_mul(rto_ns as i128)? && 2i128.checked_mul(rto_ns as i128)? <= (max_ns as i128)) || (__ht_result as i128) == 2i128.checked_mul(rto_ns as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -836,7 +837,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((rto_ns as i128) <= (max_ns as i128))
-                            || (rto_ns as i128) <= (result as i128),
+                            || (rto_ns as i128) <= (__ht_result as i128),
                     )
                 })(),
                 core::option::Option::Some(false),

@@ -299,11 +299,11 @@ mod tests {
     #[test]
     fn function_shift_widening_accepts_valid_inputs() {
         fn __ht_case(min: i32, cur: i32, max: i32, delta: i32) {
-            let result: (WidenedBounds, i32, i32, i32) =
+            let __ht_result: (WidenedBounds, i32, i32, i32) =
                 super::shift_widening(min, cur, max, delta);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.0.min as i128) <= (result.0.cur as i128) && (result.0.cur as i128) <= (result.0.max as i128))
+                    core::option::Option::Some((__ht_result.0.min as i128) <= (__ht_result.0.cur as i128) && (__ht_result.0.cur as i128) <= (__ht_result.0.max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -312,7 +312,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((delta as i128) >= 0i128) || (result.0.cur as i128) >= (cur as i128),
+                        !((delta as i128) >= 0i128) || (__ht_result.0.cur as i128) >= (cur as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -322,7 +322,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((delta as i128) <= 0i128) || (result.0.cur as i128) <= (cur as i128),
+                        !((delta as i128) <= 0i128) || (__ht_result.0.cur as i128) <= (cur as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -331,7 +331,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.0.min as i128) <= (min as i128))
+                    core::option::Option::Some((__ht_result.0.min as i128) <= (min as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -339,7 +339,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.0.max as i128) >= (max as i128))
+                    core::option::Option::Some((__ht_result.0.max as i128) >= (max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -357,13 +357,13 @@ mod tests {
     #[test]
     fn function_unshift_bounds_accepts_valid_inputs() {
         fn __ht_case(min: i32, cur: i32, max: i32, shift_min: i32, shift_cur: i32, shift_max: i32) {
-            let result: WidenedBounds =
+            let __ht_result: WidenedBounds =
                 super::unshift_bounds(min, cur, max, shift_min, shift_cur, shift_max);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.min as i128) <= (result.cur as i128)
-                            && (result.cur as i128) <= (result.max as i128),
+                        (__ht_result.min as i128) <= (__ht_result.cur as i128)
+                            && (__ht_result.cur as i128) <= (__ht_result.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -410,12 +410,12 @@ mod tests {
     #[test]
     fn function_refit_baseline_accepts_valid_inputs() {
         fn __ht_case(base_min: i32, base_max: i32, cur: i32) {
-            let result: WidenedBounds = super::refit_baseline(base_min, base_max, cur);
+            let __ht_result: WidenedBounds = super::refit_baseline(base_min, base_max, cur);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.min as i128) <= (result.cur as i128)
-                            && (result.cur as i128) <= (result.max as i128),
+                        (__ht_result.min as i128) <= (__ht_result.cur as i128)
+                            && (__ht_result.cur as i128) <= (__ht_result.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -424,7 +424,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.cur as i128) == (cur as i128))
+                    core::option::Option::Some((__ht_result.cur as i128) == (cur as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -432,7 +432,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.min as i128) <= (base_min as i128))
+                    core::option::Option::Some((__ht_result.min as i128) <= (base_min as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -440,7 +440,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.max as i128) >= (base_max as i128))
+                    core::option::Option::Some((__ht_result.max as i128) >= (base_max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -448,7 +448,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((base_min as i128) <= (cur as i128) && (cur as i128) <= (base_max as i128)) || (result.min as i128) == (base_min as i128) && (result.max as i128) == (base_max as i128))
+                    core::option::Option::Some(!((base_min as i128) <= (cur as i128) && (cur as i128) <= (base_max as i128)) || (__ht_result.min as i128) == (base_min as i128) && (__ht_result.max as i128) == (base_max as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -466,12 +466,12 @@ mod tests {
     #[test]
     fn function_restore_baseline_accepts_valid_inputs() {
         fn __ht_case(base_min: i32, base_max: i32, cur: i32) {
-            let result: WidenedBounds = super::restore_baseline(base_min, base_max, cur);
+            let __ht_result: WidenedBounds = super::restore_baseline(base_min, base_max, cur);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.min as i128) <= (result.cur as i128)
-                            && (result.cur as i128) <= (result.max as i128),
+                        (__ht_result.min as i128) <= (__ht_result.cur as i128)
+                            && (__ht_result.cur as i128) <= (__ht_result.max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -480,7 +480,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.min as i128) == (base_min as i128))
+                    core::option::Option::Some((__ht_result.min as i128) == (base_min as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -490,7 +490,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((base_max as i128) >= (base_min as i128))
-                            || (result.max as i128) == (base_max as i128),
+                            || (__ht_result.max as i128) == (base_max as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -501,7 +501,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((base_max as i128) < (base_min as i128))
-                            || (result.max as i128) == (base_min as i128),
+                            || (__ht_result.max as i128) == (base_min as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -527,13 +527,14 @@ mod tests {
             new_cur: i32,
             new_max: i32,
         ) {
-            let result: (i32, i32, i32) = super::saturating_shift_deltas(
+            let __ht_result: (i32, i32, i32) = super::saturating_shift_deltas(
                 old_min, old_cur, old_max, new_min, new_cur, new_max,
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((new_min as i128) == (old_min as i128)) || (result.0 as i128) == 0i128,
+                        !((new_min as i128) == (old_min as i128))
+                            || (__ht_result.0 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -543,7 +544,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((new_cur as i128) == (old_cur as i128)) || (result.1 as i128) == 0i128,
+                        !((new_cur as i128) == (old_cur as i128))
+                            || (__ht_result.1 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -553,7 +555,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((new_max as i128) == (old_max as i128)) || (result.2 as i128) == 0i128,
+                        !((new_max as i128) == (old_max as i128))
+                            || (__ht_result.2 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),

@@ -143,10 +143,10 @@ mod tests {
     #[test]
     fn function_draw_timer_type_accepts_valid_inputs() {
         fn __ht_case(seed: u64) {
-            let result: TimerType = super::draw_timer_type(seed);
+            let __ht_result: TimerType = super::draw_timer_type(seed);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, TimerType::Difficulty) || ::core::matches!(result, TimerType::TechCurve) || ::core::matches!(result, TimerType::ObstacleLoad))
+                    core::option::Option::Some(::core::matches!(__ht_result, TimerType::Difficulty) || ::core::matches!(__ht_result, TimerType::TechCurve) || ::core::matches!(__ht_result, TimerType::ObstacleLoad))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -163,11 +163,11 @@ mod tests {
     #[test]
     fn function_draw_wire_variant_accepts_valid_inputs() {
         fn __ht_case(seed: u64) {
-            let result: u32 = super::draw_wire_variant(seed);
+            let __ht_result: u32 = super::draw_wire_variant(seed);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        1i128 <= (result as i128) && (result as i128) <= 3i128,
+                        1i128 <= (__ht_result as i128) && (__ht_result as i128) <= 3i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -186,11 +186,11 @@ mod tests {
     #[test]
     fn function_draw_index_accepts_valid_inputs() {
         fn __ht_case(seed: u64, len: u32) {
-            let result: u32 = super::draw_index(seed, len);
+            let __ht_result: u32 = super::draw_index(seed, len);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((len as i128) > 0i128) || (result as i128) < (len as i128),
+                        !((len as i128) > 0i128) || (__ht_result as i128) < (len as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -200,7 +200,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((len as i128) == 0i128) || (result as i128) == 0i128,
+                        !((len as i128) == 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -219,10 +219,10 @@ mod tests {
     #[test]
     fn function_depth_rng_accepts_valid_inputs() {
         fn __ht_case(seed: u64, min: u32, max: u32) {
-            let result: BoundedRng<u32> = super::depth_rng(seed, min, max);
+            let __ht_result: BoundedRng<u32> = super::depth_rng(seed, min, max);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.lo() as i128) == (min as i128))
+                    core::option::Option::Some((__ht_result.lo() as i128) == (min as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -232,7 +232,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min as i128) < (max as i128))
-                            || (result.hi() as i128) == (max as i128).checked_sub(1i128)?,
+                            || (__ht_result.hi() as i128) == (max as i128).checked_sub(1i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -242,7 +242,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((min as i128) >= (max as i128)) || (result.hi() as i128) == (min as i128),
+                        !((min as i128) >= (max as i128))
+                            || (__ht_result.hi() as i128) == (min as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -262,12 +263,12 @@ mod tests {
     fn function_draw_depth_accepts_valid_inputs() {
         fn __ht_case(mut rng: BoundedRng<u32>) {
             let __ht_old_rng: BoundedRng<u32> = rng.clone();
-            let result: u32 = super::draw_depth(&mut rng);
+            let __ht_result: u32 = super::draw_depth(&mut rng);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (rng.lo() as i128) <= (result as i128)
-                            && (result as i128) <= (rng.hi() as i128),
+                        (rng.lo() as i128) <= (__ht_result as i128)
+                            && (__ht_result as i128) <= (rng.hi() as i128),
                     )
                 })(),
                 core::option::Option::Some(false),

@@ -384,12 +384,12 @@ mod tests {
     #[test]
     fn function_settle_cash_exact_accepts_valid_inputs() {
         fn __ht_case(p1_balance: i32, p2_balance: i32, p1_offer: i32, p2_offer: i32) {
-            let result: CashSettlement =
+            let __ht_result: CashSettlement =
                 super::settle_cash_exact(p1_balance, p2_balance, p1_offer, p2_offer)
                     .expect("every precondition holds");
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.p1_final as i128).checked_add(result.p2_final as i128)? == (p1_balance as i128).checked_add(p2_balance as i128)?)
+                    core::option::Option::Some((__ht_result.p1_final as i128).checked_add(__ht_result.p2_final as i128)? == (p1_balance as i128).checked_add(p2_balance as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -398,7 +398,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p1_delta as i128).checked_add(result.p2_delta as i128)? == 0i128,
+                        (__ht_result.p1_delta as i128).checked_add(__ht_result.p2_delta as i128)?
+                            == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -408,7 +409,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p1_delta as i128)
+                        (__ht_result.p1_delta as i128)
                             == (p2_offer as i128).checked_sub(p1_offer as i128)?,
                     )
                 })(),
@@ -419,7 +420,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p2_delta as i128)
+                        (__ht_result.p2_delta as i128)
                             == (p1_offer as i128).checked_sub(p2_offer as i128)?,
                     )
                 })(),
@@ -430,8 +431,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p1_final as i128)
-                            == (p1_balance as i128).checked_add(result.p1_delta as i128)?,
+                        (__ht_result.p1_final as i128)
+                            == (p1_balance as i128).checked_add(__ht_result.p1_delta as i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -441,8 +442,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p2_final as i128)
-                            == (p2_balance as i128).checked_add(result.p2_delta as i128)?,
+                        (__ht_result.p2_final as i128)
+                            == (p2_balance as i128).checked_add(__ht_result.p2_delta as i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -452,7 +453,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.p1_final as i128) >= 0i128 && (result.p2_final as i128) >= 0i128,
+                        (__ht_result.p1_final as i128) >= 0i128
+                            && (__ht_result.p2_final as i128) >= 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -485,11 +487,11 @@ mod tests {
     #[test]
     fn function_settle_trade_cash_accepts_valid_inputs() {
         fn __ht_case(p1_balance: i32, p2_balance: i32, p1_offer: i32, p2_offer: i32) {
-            let result: core::result::Result<CashSettlement, CashSwapRejection> =
+            let __ht_result: core::result::Result<CashSettlement, CashSwapRejection> =
                 super::settle_trade_cash(p1_balance, p2_balance, p1_offer, p2_offer);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) < 0i128) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::NegativeOfferP1)))
+                    core::option::Option::Some(!((p1_offer as i128) < 0i128) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::NegativeOfferP1)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -497,7 +499,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) < 0i128) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::NegativeOfferP2)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) < 0i128) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::NegativeOfferP2)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -505,7 +507,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) < (p1_offer as i128)) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::InsufficientCashP1)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) < (p1_offer as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::InsufficientCashP1)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -513,7 +515,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) < (p2_offer as i128)) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::InsufficientCashP2)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) < (p2_offer as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::InsufficientCashP2)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -521,7 +523,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? > 2147483647i128) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::BalanceOverflowP1)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? > 2147483647i128) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::BalanceOverflowP1)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -529,7 +531,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? > 2147483647i128) || ::core::matches!(result, core::result::Result::Err(CashSwapRejection::BalanceOverflowP2)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? > 2147483647i128) || ::core::matches!(__ht_result, core::result::Result::Err(CashSwapRejection::BalanceOverflowP2)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -537,7 +539,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? <= 2147483647i128) || ::core::matches!(result, core::result::Result::Ok(_)))
+                    core::option::Option::Some(!((p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128 && (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128) && (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? <= 2147483647i128) || ::core::matches!(__ht_result, core::result::Result::Ok(_)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -546,7 +548,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(result, core::result::Result::Ok(_))
+                        !::core::matches!(__ht_result, core::result::Result::Ok(_))
                             || (p1_offer as i128) >= 0i128 && (p2_offer as i128) >= 0i128,
                     )
                 })(),
@@ -556,7 +558,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, core::result::Result::Ok(_)) || (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128))
+                    core::option::Option::Some(!::core::matches!(__ht_result, core::result::Result::Ok(_)) || (p1_balance as i128) >= (p1_offer as i128) && (p2_balance as i128) >= (p2_offer as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -564,7 +566,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, core::result::Result::Ok(_)) || (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? <= 2147483647i128)
+                    core::option::Option::Some(!::core::matches!(__ht_result, core::result::Result::Ok(_)) || (p1_balance as i128).checked_sub(p1_offer as i128)?.checked_add(p2_offer as i128)? <= 2147483647i128 && (p2_balance as i128).checked_sub(p2_offer as i128)?.checked_add(p1_offer as i128)? <= 2147483647i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -582,10 +584,10 @@ mod tests {
     #[test]
     fn function_compute_park_sentinel_accepts_valid_inputs() {
         fn __ht_case(parked_index: i32) {
-            let result: i32 = super::compute_park_sentinel(parked_index);
+            let __ht_result: i32 = super::compute_park_sentinel(parked_index);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) < 0i128)
+                    core::option::Option::Some((__ht_result as i128) < 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -595,7 +597,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((parked_index as i128) >= 0i128)
-                            || (result as i128)
+                            || (__ht_result as i128)
                                 == 0i128.checked_sub((parked_index as i128).checked_add(1i128)?)?,
                     )
                 })(),
@@ -606,7 +608,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((parked_index as i128) < 0i128) || (result as i128) == -2147483648i128,
+                        !((parked_index as i128) < 0i128)
+                            || (__ht_result as i128) == -2147483648i128,
                     )
                 })(),
                 core::option::Option::Some(false),

@@ -224,11 +224,11 @@ mod tests {
     #[test]
     fn function_elapsed_ms_to_ticks_accepts_valid_inputs() {
         fn __ht_case(elapsed_ms: u64, tick_period_ms: u64) {
-            let result: u64 = super::elapsed_ms_to_ticks(elapsed_ms, tick_period_ms)
+            let __ht_result: u64 = super::elapsed_ms_to_ticks(elapsed_ms, tick_period_ms)
                 .expect("every precondition holds");
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) < 4294967296i128)
+                    core::option::Option::Some((__ht_result as i128) < 4294967296i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -237,7 +237,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result as i128)
+                        (__ht_result as i128)
                             == (elapsed_ms as i128)
                                 .checked_div(tick_period_ms as i128)?
                                 .checked_rem(4294967296i128)?,
@@ -249,7 +249,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((elapsed_ms as i128).checked_div(tick_period_ms as i128)? < 4294967296i128) || (result as i128) == (elapsed_ms as i128).checked_div(tick_period_ms as i128)?)
+                    core::option::Option::Some(!((elapsed_ms as i128).checked_div(tick_period_ms as i128)? < 4294967296i128) || (__ht_result as i128) == (elapsed_ms as i128).checked_div(tick_period_ms as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -257,7 +257,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((elapsed_ms as i128).checked_div(tick_period_ms as i128)? == 4294967296i128) || (result as i128) == 0i128)
+                    core::option::Option::Some(!((elapsed_ms as i128).checked_div(tick_period_ms as i128)? == 4294967296i128) || (__ht_result as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -289,11 +289,11 @@ mod tests {
     #[test]
     fn function_is_declared_container_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: bool = super::is_declared_container(container_id);
+            let __ht_result: bool = super::is_declared_container(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result
+                        __ht_result
                             == ((container_id as i128) >= 1i128
                                 && (container_id as i128) <= 20i128),
                     )
@@ -306,7 +306,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) >= 1i128 && (container_id as i128) <= 20i128)
-                            || result,
+                            || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -317,7 +317,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) < 1i128 || (container_id as i128) > 20i128)
-                            || !result,
+                            || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -336,11 +336,11 @@ mod tests {
     #[test]
     fn function_is_carried_container_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: bool = super::is_carried_container(container_id);
+            let __ht_result: bool = super::is_carried_container(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result
+                        __ht_result
                             == ((container_id as i128) >= 1i128
                                 && (container_id as i128) <= 16i128),
                     )
@@ -353,7 +353,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) >= 1i128 && (container_id as i128) <= 16i128)
-                            || result,
+                            || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -364,7 +364,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) < 1i128 || (container_id as i128) > 16i128)
-                            || !result,
+                            || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -383,10 +383,10 @@ mod tests {
     #[test]
     fn function_is_vault_container_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: bool = super::is_vault_container(container_id);
+            let __ht_result: bool = super::is_vault_container(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((container_id as i128) == 17i128 || (container_id as i128) == 19i128 || (container_id as i128) == 20i128))
+                    core::option::Option::Some(__ht_result == ((container_id as i128) == 17i128 || (container_id as i128) == 19i128 || (container_id as i128) == 20i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -394,7 +394,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((container_id as i128) == 17i128 || (container_id as i128) == 19i128 || (container_id as i128) == 20i128) || result)
+                    core::option::Option::Some(!((container_id as i128) == 17i128 || (container_id as i128) == 19i128 || (container_id as i128) == 20i128) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -402,7 +402,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((container_id as i128) != 17i128 && (container_id as i128) != 19i128 && (container_id as i128) != 20i128) || !result)
+                    core::option::Option::Some(!((container_id as i128) != 17i128 && (container_id as i128) != 19i128 && (container_id as i128) != 20i128) || !__ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -420,10 +420,10 @@ mod tests {
     #[test]
     fn function_is_personal_vault_container_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: bool = super::is_personal_vault_container(container_id);
+            let __ht_result: bool = super::is_personal_vault_container(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((container_id as i128) == 17i128))
+                    core::option::Option::Some(__ht_result == ((container_id as i128) == 17i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -431,7 +431,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((container_id as i128) == 17i128) || result)
+                    core::option::Option::Some(!((container_id as i128) == 17i128) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -439,7 +439,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((container_id as i128) != 17i128) || !result)
+                    core::option::Option::Some(!((container_id as i128) != 17i128) || !__ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -457,11 +457,11 @@ mod tests {
     #[test]
     fn function_is_org_vault_container_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: bool = super::is_org_vault_container(container_id);
+            let __ht_result: bool = super::is_org_vault_container(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result
+                        __ht_result
                             == ((container_id as i128) == 19i128
                                 || (container_id as i128) == 20i128),
                     )
@@ -474,7 +474,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) == 19i128 || (container_id as i128) == 20i128)
-                            || result,
+                            || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -485,7 +485,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) != 19i128 && (container_id as i128) != 20i128)
-                            || !result,
+                            || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -504,10 +504,10 @@ mod tests {
     #[test]
     fn function_bag_max_slots_accepts_valid_inputs() {
         fn __ht_case(container_id: i32) {
-            let result: i32 = super::bag_max_slots(container_id);
+            let __ht_result: i32 = super::bag_max_slots(container_id);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -515,7 +515,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= 100i128)
+                    core::option::Option::Some((__ht_result as i128) <= 100i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -525,7 +525,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) < 1i128 || (container_id as i128) > 20i128)
-                            || (result as i128) == 0i128,
+                            || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -535,7 +535,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((container_id as i128) == 1i128) || (result as i128) == 40i128,
+                        !((container_id as i128) == 1i128) || (__ht_result as i128) == 40i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -545,7 +545,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((container_id as i128) == 2i128) || (result as i128) == 100i128,
+                        !((container_id as i128) == 2i128) || (__ht_result as i128) == 100i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -555,7 +555,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((container_id as i128) == 3i128) || (result as i128) == 4i128,
+                        !((container_id as i128) == 3i128) || (__ht_result as i128) == 4i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -566,7 +566,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) >= 4i128 && (container_id as i128) <= 14i128)
-                            || (result as i128) == 1i128,
+                            || (__ht_result as i128) == 1i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -576,7 +576,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((container_id as i128) == 15i128) || (result as i128) == 100i128,
+                        !((container_id as i128) == 15i128) || (__ht_result as i128) == 100i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -586,7 +586,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((container_id as i128) == 16i128) || (result as i128) == 12i128,
+                        !((container_id as i128) == 16i128) || (__ht_result as i128) == 12i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -595,7 +595,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((container_id as i128) >= 17i128 && (container_id as i128) <= 20i128) || (result as i128) == 100i128)
+                    core::option::Option::Some(!((container_id as i128) >= 17i128 && (container_id as i128) <= 20i128) || (__ht_result as i128) == 100i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -605,7 +605,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((container_id as i128) >= 1i128 && (container_id as i128) <= 20i128)
-                            || (result as i128) > 0i128,
+                            || (__ht_result as i128) > 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -624,11 +624,11 @@ mod tests {
     #[test]
     fn function_has_bytes_accepts_valid_inputs() {
         fn __ht_case(buf_len: u64, offset: u64, needed: u64) {
-            let result: bool = super::has_bytes(buf_len, offset, needed);
+            let __ht_result: bool = super::has_bytes(buf_len, offset, needed);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !result
+                        !__ht_result
                             || (offset as i128).checked_add(needed as i128)? <= (buf_len as i128),
                     )
                 })(),
@@ -638,7 +638,9 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!result || (offset as i128) <= (buf_len as i128))
+                    core::option::Option::Some(
+                        !__ht_result || (offset as i128) <= (buf_len as i128),
+                    )
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -646,7 +648,9 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((offset as i128) > (buf_len as i128)) || !result)
+                    core::option::Option::Some(
+                        !((offset as i128) > (buf_len as i128)) || !__ht_result,
+                    )
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -654,7 +658,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((offset as i128) <= (buf_len as i128) && (needed as i128) <= (buf_len as i128).checked_sub(offset as i128)?) || result)
+                    core::option::Option::Some(!((offset as i128) <= (buf_len as i128) && (needed as i128) <= (buf_len as i128).checked_sub(offset as i128)?) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -662,7 +666,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((offset as i128) <= (buf_len as i128) && (needed as i128) > (buf_len as i128).checked_sub(offset as i128)?) || !result)
+                    core::option::Option::Some(!((offset as i128) <= (buf_len as i128) && (needed as i128) > (buf_len as i128).checked_sub(offset as i128)?) || !__ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -680,10 +684,10 @@ mod tests {
     #[test]
     fn function_world_entry_state_field_accepts_valid_inputs() {
         fn __ht_case() {
-            let result: u32 = super::world_entry_state_field();
+            let __ht_result: u32 = super::world_entry_state_field();
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) == 0i128)
+                    core::option::Option::Some((__ht_result as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",

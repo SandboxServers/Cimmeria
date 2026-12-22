@@ -242,10 +242,10 @@ mod tests {
     #[test]
     fn function_clamp_ammo_accepts_valid_inputs() {
         fn __ht_case(current: i32, clip_size: i32) {
-            let result: i32 = super::clamp_ammo(current, clip_size);
+            let __ht_result: i32 = super::clamp_ammo(current, clip_size);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -254,7 +254,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((clip_size as i128) <= 0i128) || (result as i128) == 0i128,
+                        !((clip_size as i128) <= 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -264,7 +264,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((clip_size as i128) > 0i128) || (result as i128) <= (clip_size as i128),
+                        !((clip_size as i128) > 0i128)
+                            || (__ht_result as i128) <= (clip_size as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -273,7 +274,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((clip_size as i128) >= 0i128 && (current as i128) >= 0i128 && (current as i128) <= (clip_size as i128)) || (result as i128) == (current as i128))
+                    core::option::Option::Some(!((clip_size as i128) >= 0i128 && (current as i128) >= 0i128 && (current as i128) <= (clip_size as i128)) || (__ht_result as i128) == (current as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -281,7 +282,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((clip_size as i128) >= 0i128 && (current as i128) > (clip_size as i128)) || (result as i128) == (clip_size as i128))
+                    core::option::Option::Some(!((clip_size as i128) >= 0i128 && (current as i128) > (clip_size as i128)) || (__ht_result as i128) == (clip_size as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -290,7 +291,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((current as i128) < 0i128) || (result as i128) == 0i128,
+                        !((current as i128) < 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -322,11 +323,11 @@ mod tests {
     #[test]
     fn function_ammo_slot_accepts_valid_inputs() {
         fn __ht_case(current: i32, clip_size: i32) {
-            let result: AmmoSlot = super::ammo_slot(current, clip_size);
+            let __ht_result: AmmoSlot = super::ammo_slot(current, clip_size);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((clip_size as i128) <= 0i128) || (result.capacity as i128) == 0i128,
+                        !((clip_size as i128) <= 0i128) || (__ht_result.capacity as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -337,7 +338,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((clip_size as i128) > 0i128)
-                            || (result.capacity as i128) == (clip_size as i128),
+                            || (__ht_result.capacity as i128) == (clip_size as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -347,7 +348,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((current as i128) < 0i128) || (result.loaded as i128) == 0i128,
+                        !((current as i128) < 0i128) || (__ht_result.loaded as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -356,7 +357,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current as i128) >= 0i128 && (current as i128) <= (result.capacity as i128)) || (result.loaded as i128) == (current as i128))
+                    core::option::Option::Some(!((current as i128) >= 0i128 && (current as i128) <= (__ht_result.capacity as i128)) || (__ht_result.loaded as i128) == (current as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -364,7 +365,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current as i128) > (result.capacity as i128)) || (result.loaded as i128) == (result.capacity as i128))
+                    core::option::Option::Some(!((current as i128) > (__ht_result.capacity as i128)) || (__ht_result.loaded as i128) == (__ht_result.capacity as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",

@@ -146,10 +146,10 @@ mod tests {
     #[test]
     fn function_seq_mod_leq_accepts_valid_inputs() {
         fn __ht_case(a: u32, b: u32) {
-            let result: bool = super::seq_mod_leq(a, b);
+            let __ht_result: bool = super::seq_mod_leq(a, b);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(__ht_result == ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -157,7 +157,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((b as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((a as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? < 134217728i128))
+                    core::option::Option::Some(__ht_result == ((b as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((a as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? < 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -168,7 +168,7 @@ mod tests {
                     core::option::Option::Some(
                         !((a as i128).checked_rem(268435456i128)?
                             == (b as i128).checked_rem(268435456i128)?)
-                            || result,
+                            || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -177,7 +177,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((a as i128).checked_rem(268435456i128)? == 268435455i128 && (b as i128).checked_rem(268435456i128)? == 0i128) || result)
+                    core::option::Option::Some(!((a as i128).checked_rem(268435456i128)? == 268435455i128 && (b as i128).checked_rem(268435456i128)? == 0i128) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -195,10 +195,10 @@ mod tests {
     #[test]
     fn function_seq_mod_lt_accepts_valid_inputs() {
         fn __ht_case(a: u32, b: u32) {
-            let result: bool = super::seq_mod_lt(a, b);
+            let __ht_result: bool = super::seq_mod_lt(a, b);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(__ht_result == ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -206,7 +206,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!result || ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(!__ht_result || ((a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (a as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((b as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -217,7 +217,7 @@ mod tests {
                     core::option::Option::Some(
                         !((a as i128).checked_rem(268435456i128)?
                             == (b as i128).checked_rem(268435456i128)?)
-                            || !result,
+                            || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -226,7 +226,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((a as i128).checked_rem(268435456i128)? == 268435455i128 && (b as i128).checked_rem(268435456i128)? == 0i128) || result)
+                    core::option::Option::Some(!((a as i128).checked_rem(268435456i128)? == 268435455i128 && (b as i128).checked_rem(268435456i128)? == 0i128) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -234,7 +234,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!result || !((b as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((a as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(!__ht_result || !((b as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((a as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -252,10 +252,11 @@ mod tests {
     #[test]
     fn function_advance_highest_acked_accepts_valid_inputs() {
         fn __ht_case(has_highest: bool, current_highest: u32, ack_seq: u32) {
-            let result: u32 = super::advance_highest_acked(has_highest, current_highest, ack_seq);
+            let __ht_result: u32 =
+                super::advance_highest_acked(has_highest, current_highest, ack_seq);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) < 268435456i128)
+                    core::option::Option::Some((__ht_result as i128) < 268435456i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -265,7 +266,8 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !!has_highest
-                            || (result as i128) == (ack_seq as i128).checked_rem(268435456i128)?,
+                            || (__ht_result as i128)
+                                == (ack_seq as i128).checked_rem(268435456i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -274,7 +276,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_highest && (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((ack_seq as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128) || (result as i128) == (ack_seq as i128).checked_rem(268435456i128)?)
+                    core::option::Option::Some(!(has_highest && (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((ack_seq as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128) || (__ht_result as i128) == (ack_seq as i128).checked_rem(268435456i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -282,7 +284,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_highest && (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((ack_seq as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? <= 134217728i128) || (result as i128) == (current_highest as i128).checked_rem(268435456i128)?)
+                    core::option::Option::Some(!(has_highest && (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((ack_seq as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? <= 134217728i128) || (__ht_result as i128) == (current_highest as i128).checked_rem(268435456i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -290,7 +292,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!has_highest || ((current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((result as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((result as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(!has_highest || ((current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((__ht_result as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? == 0i128 || (current_highest as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((__ht_result as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -308,10 +310,10 @@ mod tests {
     #[test]
     fn function_is_tx_hole_candidate_accepts_valid_inputs() {
         fn __ht_case(outstanding_seq: u32, highest_acked: u32) {
-            let result: bool = super::is_tx_hole_candidate(outstanding_seq, highest_acked);
+            let __ht_result: bool = super::is_tx_hole_candidate(outstanding_seq, highest_acked);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((outstanding_seq as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((highest_acked as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
+                    core::option::Option::Some(__ht_result == ((outstanding_seq as i128).checked_rem(268435456i128)?.checked_add(268435456i128)?.checked_sub((highest_acked as i128).checked_rem(268435456i128)?)?.checked_rem(268435456i128)? > 134217728i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -319,7 +321,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((outstanding_seq as i128).checked_rem(268435456i128)? == (highest_acked as i128).checked_rem(268435456i128)?) || !result)
+                    core::option::Option::Some(!((outstanding_seq as i128).checked_rem(268435456i128)? == (highest_acked as i128).checked_rem(268435456i128)?) || !__ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -343,7 +345,7 @@ mod tests {
             since_last_warn_ms: u64,
             rewarn_ms: u64,
         ) {
-            let result: bool = super::should_warn_tx_hole(
+            let __ht_result: bool = super::should_warn_tx_hole(
                 stalled_ms,
                 warn_ms,
                 has_warned,
@@ -353,7 +355,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((stalled_ms as i128) < (warn_ms as i128)) || !result,
+                        !((stalled_ms as i128) < (warn_ms as i128)) || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -363,7 +365,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((stalled_ms as i128) >= (warn_ms as i128) && !has_warned) || result,
+                        !((stalled_ms as i128) >= (warn_ms as i128) && !has_warned) || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -374,7 +376,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !(has_warned && (since_last_warn_ms as i128) < (rewarn_ms as i128))
-                            || !result,
+                            || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -383,7 +385,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((stalled_ms as i128) >= (warn_ms as i128) && has_warned && (since_last_warn_ms as i128) >= (rewarn_ms as i128)) || result)
+                    core::option::Option::Some(!((stalled_ms as i128) >= (warn_ms as i128) && has_warned && (since_last_warn_ms as i128) >= (rewarn_ms as i128)) || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",

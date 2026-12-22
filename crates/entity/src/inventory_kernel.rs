@@ -74,10 +74,10 @@ mod tests {
     #[test]
     fn function_clamp_bag_slots_accepts_valid_inputs() {
         fn __ht_case(requested: i32, max_slots: i32) {
-            let result: i32 = super::clamp_bag_slots(requested, max_slots);
+            let __ht_result: i32 = super::clamp_bag_slots(requested, max_slots);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -86,7 +86,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((max_slots as i128) <= 0i128) || (result as i128) == 0i128,
+                        !((max_slots as i128) <= 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -96,7 +96,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((max_slots as i128) > 0i128) || (result as i128) <= (max_slots as i128),
+                        !((max_slots as i128) > 0i128)
+                            || (__ht_result as i128) <= (max_slots as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -105,7 +106,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((max_slots as i128) >= 0i128 && (requested as i128) >= 0i128 && (requested as i128) <= (max_slots as i128)) || (result as i128) == (requested as i128))
+                    core::option::Option::Some(!((max_slots as i128) >= 0i128 && (requested as i128) >= 0i128 && (requested as i128) <= (max_slots as i128)) || (__ht_result as i128) == (requested as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -123,11 +124,11 @@ mod tests {
     #[test]
     fn function_clamp_expertise_accepts_valid_inputs() {
         fn __ht_case(value: i32) {
-            let result: i32 = super::clamp_expertise(value);
+            let __ht_result: i32 = super::clamp_expertise(value);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result as i128) >= 0i128 && (result as i128) <= 100i128,
+                        (__ht_result as i128) >= 0i128 && (__ht_result as i128) <= 100i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -137,7 +138,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((value as i128) < 0i128) || (result as i128) == 0i128,
+                        !((value as i128) < 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -147,7 +148,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((value as i128) > 100i128) || (result as i128) == 100i128,
+                        !((value as i128) > 100i128) || (__ht_result as i128) == 100i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -158,7 +159,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((value as i128) >= 0i128 && (value as i128) <= 100i128)
-                            || (result as i128) == (value as i128),
+                            || (__ht_result as i128) == (value as i128),
                     )
                 })(),
                 core::option::Option::Some(false),

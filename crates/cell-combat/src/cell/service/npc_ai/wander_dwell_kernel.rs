@@ -71,10 +71,10 @@ mod tests {
     #[test]
     fn function_roll_dwell_ms_accepts_valid_inputs() {
         fn __ht_case(seed: u64, min_ms: u32, max_ms: u32) {
-            let result: u32 = super::roll_dwell_ms(seed, min_ms, max_ms);
+            let __ht_result: u32 = super::roll_dwell_ms(seed, min_ms, max_ms);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 500i128)
+                    core::option::Option::Some((__ht_result as i128) >= 500i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -82,7 +82,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= (min_ms as i128))
+                    core::option::Option::Some((__ht_result as i128) >= (min_ms as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -92,7 +92,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ms as i128) <= (max_ms as i128) && (max_ms as i128) >= 500i128)
-                            || (result as i128) <= (max_ms as i128),
+                            || (__ht_result as i128) <= (max_ms as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -103,7 +103,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ms as i128) > (max_ms as i128) && (min_ms as i128) >= 500i128)
-                            || (result as i128) == (min_ms as i128),
+                            || (__ht_result as i128) == (min_ms as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -114,7 +114,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((min_ms as i128) <= 500i128 && (max_ms as i128) <= 500i128)
-                            || (result as i128) == 500i128,
+                            || (__ht_result as i128) == 500i128,
                     )
                 })(),
                 core::option::Option::Some(false),

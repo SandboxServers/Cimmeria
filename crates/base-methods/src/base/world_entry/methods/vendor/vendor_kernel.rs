@@ -165,11 +165,11 @@ mod tests {
     #[test]
     fn function_validate_purchase_qty_accepts_valid_inputs() {
         fn __ht_case(requested: i32, max_qty: i32) {
-            let result: bool = super::validate_purchase_qty(requested, max_qty);
+            let __ht_result: bool = super::validate_purchase_qty(requested, max_qty);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result
+                        __ht_result
                             == ((requested as i128) > 0i128
                                 && (requested as i128) <= (max_qty as i128)),
                     )
@@ -181,7 +181,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !result
+                        !__ht_result
                             || (requested as i128) > 0i128
                                 && (requested as i128) <= (max_qty as i128),
                     )
@@ -202,11 +202,11 @@ mod tests {
     #[test]
     fn function_compute_positive_line_qty_accepts_valid_inputs() {
         fn __ht_case(unit_qty: i32, requested: i32) {
-            let result: core::option::Option<i32> =
+            let __ht_result: core::option::Option<i32> =
                 super::compute_positive_line_qty(unit_qty, requested);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, core::option::Option::Some(_)) == ((unit_qty as i128) > 0i128 && (requested as i128) > 0i128 && (unit_qty as i128).checked_mul(requested as i128)? <= 2147483647i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, core::option::Option::Some(_)) == ((unit_qty as i128) > 0i128 && (requested as i128) > 0i128 && (unit_qty as i128).checked_mul(requested as i128)? <= 2147483647i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -224,11 +224,11 @@ mod tests {
     #[test]
     fn function_compute_line_cash_cost_accepts_valid_inputs() {
         fn __ht_case(unit_price: i32, requested: i32) {
-            let result: core::option::Option<i32> =
+            let __ht_result: core::option::Option<i32> =
                 super::compute_line_cash_cost(unit_price, requested);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, core::option::Option::Some(_)) == ((unit_price as i128) >= 0i128 && (requested as i128) >= 0i128 && (unit_price as i128).checked_mul(requested as i128)? <= 2147483647i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, core::option::Option::Some(_)) == ((unit_price as i128) >= 0i128 && (requested as i128) >= 0i128 && (unit_price as i128).checked_mul(requested as i128)? <= 2147483647i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -246,11 +246,11 @@ mod tests {
     #[test]
     fn function_accumulate_nonneg_cost_accepts_valid_inputs() {
         fn __ht_case(running_total: i32, item_cost: i32) {
-            let result: core::option::Option<i32> =
+            let __ht_result: core::option::Option<i32> =
                 super::accumulate_nonneg_cost(running_total, item_cost);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, core::option::Option::Some(_)) == ((running_total as i128) >= 0i128 && (item_cost as i128) >= 0i128 && (running_total as i128).checked_add(item_cost as i128)? <= 2147483647i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, core::option::Option::Some(_)) == ((running_total as i128) >= 0i128 && (item_cost as i128) >= 0i128 && (running_total as i128).checked_add(item_cost as i128)? <= 2147483647i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -268,11 +268,11 @@ mod tests {
     #[test]
     fn function_debit_player_cash_accepts_valid_inputs() {
         fn __ht_case(balance: i32, total_cost: i32) {
-            let result: core::result::Result<i32, VendorCashRejection> =
+            let __ht_result: core::result::Result<i32, VendorCashRejection> =
                 super::debit_player_cash(balance, total_cost);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((total_cost as i128) < 0i128) || ::core::matches!(result, core::result::Result::Err(VendorCashRejection::NegativeCost)))
+                    core::option::Option::Some(!((total_cost as i128) < 0i128) || ::core::matches!(__ht_result, core::result::Result::Err(VendorCashRejection::NegativeCost)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -280,7 +280,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((total_cost as i128) >= 0i128 && (balance as i128) < (total_cost as i128)) || ::core::matches!(result, core::result::Result::Err(VendorCashRejection::InsufficientFunds)))
+                    core::option::Option::Some(!((total_cost as i128) >= 0i128 && (balance as i128) < (total_cost as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(VendorCashRejection::InsufficientFunds)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -288,7 +288,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, core::result::Result::Ok(_)) == ((total_cost as i128) >= 0i128 && (balance as i128) >= (total_cost as i128)))
+                    core::option::Option::Some(::core::matches!(__ht_result, core::result::Result::Ok(_)) == ((total_cost as i128) >= 0i128 && (balance as i128) >= (total_cost as i128)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -306,10 +306,10 @@ mod tests {
     #[test]
     fn function_credit_sell_payout_accepts_valid_inputs() {
         fn __ht_case(balance: i32, payout: i32) {
-            let result: core::option::Option<i32> = super::credit_sell_payout(balance, payout);
+            let __ht_result: core::option::Option<i32> = super::credit_sell_payout(balance, payout);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, core::option::Option::Some(_)) == ((payout as i128) >= 0i128 && (balance as i128).checked_add(payout as i128)? <= 2147483647i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, core::option::Option::Some(_)) == ((payout as i128) >= 0i128 && (balance as i128).checked_add(payout as i128)? <= 2147483647i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",

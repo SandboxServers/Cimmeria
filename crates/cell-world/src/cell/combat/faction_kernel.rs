@@ -166,10 +166,10 @@ mod tests {
     #[test]
     fn function_faction_reaction_accepts_valid_inputs() {
         fn __ht_case(viewer: u8, target: u8, cell: u8) {
-            let result: Reaction = super::faction_reaction(viewer, target, cell);
+            let __ht_result: Reaction = super::faction_reaction(viewer, target, cell);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((viewer as i128) >= 44i128 || (target as i128) >= 44i128) || ::core::matches!(result, Reaction::Neutral))
+                    core::option::Option::Some(!((viewer as i128) >= 44i128 || (target as i128) >= 44i128) || ::core::matches!(__ht_result, Reaction::Neutral))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -179,7 +179,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((viewer as i128) == (target as i128))
-                            || !::core::matches!(result, Reaction::Hostile),
+                            || !::core::matches!(__ht_result, Reaction::Hostile),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -188,7 +188,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, Reaction::Friendly) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && ((viewer as i128) == (target as i128) || (viewer as i128) == 1i128 || (target as i128) == 1i128 || (cell as i128) == 4i128)))
+                    core::option::Option::Some(::core::matches!(__ht_result, Reaction::Friendly) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && ((viewer as i128) == (target as i128) || (viewer as i128) == 1i128 || (target as i128) == 1i128 || (cell as i128) == 4i128)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -196,7 +196,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, Reaction::Hostile) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && (viewer as i128) != (target as i128) && (viewer as i128) != 1i128 && (target as i128) != 1i128 && (cell as i128) == 1i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, Reaction::Hostile) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && (viewer as i128) != (target as i128) && (viewer as i128) != 1i128 && (target as i128) != 1i128 && (cell as i128) == 1i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -204,7 +204,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(::core::matches!(result, Reaction::Suspicious) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && (viewer as i128) != (target as i128) && (viewer as i128) != 1i128 && (target as i128) != 1i128 && (cell as i128) == 2i128))
+                    core::option::Option::Some(::core::matches!(__ht_result, Reaction::Suspicious) == ((viewer as i128) < 44i128 && (target as i128) < 44i128 && (viewer as i128) != (target as i128) && (viewer as i128) != 1i128 && (target as i128) != 1i128 && (cell as i128) == 2i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -222,11 +222,11 @@ mod tests {
     #[test]
     fn function_applies_override_accepts_valid_inputs() {
         fn __ht_case(opponent: Opponent, level: u8) {
-            let result: bool = super::applies_override(opponent, level);
+            let __ht_result: bool = super::applies_override(opponent, level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(opponent, Opponent::Player) || result,
+                        !::core::matches!(opponent, Opponent::Player) || __ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -235,7 +235,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(opponent, Opponent::Npc) || result == ((level as i128) != 1i128))
+                    core::option::Option::Some(!::core::matches!(opponent, Opponent::Npc) || __ht_result == ((level as i128) != 1i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -253,10 +253,10 @@ mod tests {
     #[test]
     fn function_hostile_to_players_accepts_valid_inputs() {
         fn __ht_case(pet: bool, level: u8) {
-            let result: bool = super::hostile_to_players(pet, level);
+            let __ht_result: bool = super::hostile_to_players(pet, level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == (!pet && (level as i128) == 1i128))
+                    core::option::Option::Some(__ht_result == (!pet && (level as i128) == 1i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -274,10 +274,10 @@ mod tests {
     #[test]
     fn function_pve_target_accepts_valid_inputs() {
         fn __ht_case(player: bool, pet: bool, hostile_faction: bool) {
-            let result: bool = super::pve_target(player, pet, hostile_faction);
+            let __ht_result: bool = super::pve_target(player, pet, hostile_faction);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == (!player && !pet && hostile_faction))
+                    core::option::Option::Some(__ht_result == (!player && !pet && hostile_faction))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -295,10 +295,10 @@ mod tests {
     #[test]
     fn function_npc_combatant_accepts_valid_inputs() {
         fn __ht_case(player: bool, mob: bool, pet: bool) {
-            let result: bool = super::npc_combatant(player, mob, pet);
+            let __ht_result: bool = super::npc_combatant(player, mob, pet);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == (!player && mob && !pet))
+                    core::option::Option::Some(__ht_result == (!player && mob && !pet))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -322,7 +322,7 @@ mod tests {
             target_combatant: bool,
             level: u8,
         ) {
-            let result: bool = super::npc_may_target(
+            let __ht_result: bool = super::npc_may_target(
                 viewer_id,
                 target_id,
                 viewer_combatant,
@@ -331,7 +331,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((viewer_id as i128) != (target_id as i128) && viewer_combatant && target_combatant && (level as i128) == 1i128))
+                    core::option::Option::Some(__ht_result == ((viewer_id as i128) != (target_id as i128) && viewer_combatant && target_combatant && (level as i128) == 1i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -349,11 +349,11 @@ mod tests {
     #[test]
     fn function_health_pct_inputs_accepts_valid_inputs() {
         fn __ht_case(cur: i32, max: i32) {
-            let result: core::option::Option<(i32, i32)> = super::health_pct_inputs(cur, max);
+            let __ht_result: core::option::Option<(i32, i32)> = super::health_pct_inputs(cur, max);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        ::core::matches!(result, core::option::Option::None)
+                        ::core::matches!(__ht_result, core::option::Option::None)
                             == ((max as i128) <= 0i128),
                     )
                 })(),
@@ -364,7 +364,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        ::core::matches!(result, core::option::Option::Some(_))
+                        ::core::matches!(__ht_result, core::option::Option::Some(_))
                             == ((max as i128) > 0i128),
                     )
                 })(),

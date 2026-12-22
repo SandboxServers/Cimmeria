@@ -200,7 +200,7 @@ mod tests {
             same_space: bool,
             out_of_range: bool,
         ) {
-            let result: BeginTradeDecision = super::begin_trade_admission(
+            let __ht_result: BeginTradeDecision = super::begin_trade_admission(
                 entity_id,
                 partner_entity_id,
                 caller,
@@ -210,7 +210,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) <= 0i128) || ::core::matches!(result, BeginTradeDecision::InvalidPartnerId))
+                    core::option::Option::Some(!((partner_entity_id as i128) <= 0i128) || ::core::matches!(__ht_result, BeginTradeDecision::InvalidPartnerId))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -218,7 +218,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) == (entity_id as i128)) || ::core::matches!(result, BeginTradeDecision::SelfTrade))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) == (entity_id as i128)) || ::core::matches!(__ht_result, BeginTradeDecision::SelfTrade))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -226,7 +226,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && !caller.found) || ::core::matches!(result, BeginTradeDecision::CallerMissing))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && !caller.found) || ::core::matches!(__ht_result, BeginTradeDecision::CallerMissing))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -234,7 +234,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && !caller.is_player) || ::core::matches!(result, BeginTradeDecision::CallerNotPlayer))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && !caller.is_player) || ::core::matches!(__ht_result, BeginTradeDecision::CallerNotPlayer))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -242,7 +242,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && caller.in_trade) || ::core::matches!(result, BeginTradeDecision::CallerAlreadyTrading))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && caller.in_trade) || ::core::matches!(__ht_result, BeginTradeDecision::CallerAlreadyTrading))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -250,7 +250,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && !partner.found) || ::core::matches!(result, BeginTradeDecision::PartnerMissing))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && !partner.found) || ::core::matches!(__ht_result, BeginTradeDecision::PartnerMissing))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -258,7 +258,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && !partner.is_player) || ::core::matches!(result, BeginTradeDecision::PartnerNotPlayer))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && !partner.is_player) || ::core::matches!(__ht_result, BeginTradeDecision::PartnerNotPlayer))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -266,7 +266,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && !same_space) || ::core::matches!(result, BeginTradeDecision::SpaceMismatch))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && !same_space) || ::core::matches!(__ht_result, BeginTradeDecision::SpaceMismatch))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -274,7 +274,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && out_of_range) || ::core::matches!(result, BeginTradeDecision::OutOfRange))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && out_of_range) || ::core::matches!(__ht_result, BeginTradeDecision::OutOfRange))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -282,7 +282,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && partner.in_trade) || ::core::matches!(result, BeginTradeDecision::PartnerAlreadyTrading))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && partner.in_trade) || ::core::matches!(__ht_result, BeginTradeDecision::PartnerAlreadyTrading))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -290,7 +290,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && !partner.in_trade) || ::core::matches!(result, BeginTradeDecision::Accept))
+                    core::option::Option::Some(!((partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128) && caller.found && caller.is_player && !caller.in_trade && partner.found && partner.is_player && same_space && !out_of_range && !partner.in_trade) || ::core::matches!(__ht_result, BeginTradeDecision::Accept))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -298,7 +298,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, BeginTradeDecision::Accept) || (partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128))
+                    core::option::Option::Some(!::core::matches!(__ht_result, BeginTradeDecision::Accept) || (partner_entity_id as i128) > 0i128 && (partner_entity_id as i128) != (entity_id as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -306,7 +306,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, BeginTradeDecision::Accept) || caller.found && caller.is_player && !caller.in_trade)
+                    core::option::Option::Some(!::core::matches!(__ht_result, BeginTradeDecision::Accept) || caller.found && caller.is_player && !caller.in_trade)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -314,7 +314,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, BeginTradeDecision::Accept) || partner.found && partner.is_player && !partner.in_trade)
+                    core::option::Option::Some(!::core::matches!(__ht_result, BeginTradeDecision::Accept) || partner.found && partner.is_player && !partner.in_trade)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -322,7 +322,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!::core::matches!(result, BeginTradeDecision::Accept) || same_space && !out_of_range)
+                    core::option::Option::Some(!::core::matches!(__ht_result, BeginTradeDecision::Accept) || same_space && !out_of_range)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -430,10 +430,10 @@ mod tests {
     #[test]
     fn function_expected_proposal_version_accepts_valid_inputs() {
         fn __ht_case(has_proposal: bool, current: i32) {
-            let result: i32 = super::expected_proposal_version(has_proposal, current);
+            let __ht_result: i32 = super::expected_proposal_version(has_proposal, current);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!has_proposal || (result as i128) == 0i128)
+                    core::option::Option::Some(!!has_proposal || (__ht_result as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -441,7 +441,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_proposal && (current as i128) < 2147483647i128) || (result as i128) == (current as i128).checked_add(1i128)?)
+                    core::option::Option::Some(!(has_proposal && (current as i128) < 2147483647i128) || (__ht_result as i128) == (current as i128).checked_add(1i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -449,7 +449,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_proposal && (current as i128) == 2147483647i128) || (result as i128) == 2147483647i128)
+                    core::option::Option::Some(!(has_proposal && (current as i128) == 2147483647i128) || (__ht_result as i128) == 2147483647i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -467,11 +467,12 @@ mod tests {
     #[test]
     fn function_proposal_version_accepted_accepts_valid_inputs() {
         fn __ht_case(has_proposal: bool, current: i32, offered: i32) {
-            let result: bool = super::proposal_version_accepted(has_proposal, current, offered);
+            let __ht_result: bool =
+                super::proposal_version_accepted(has_proposal, current, offered);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !!has_proposal || result == ((offered as i128) == 0i128),
+                        !!has_proposal || __ht_result == ((offered as i128) == 0i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -480,7 +481,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_proposal && (current as i128) < 2147483647i128) || result == ((offered as i128) == (current as i128).checked_add(1i128)?))
+                    core::option::Option::Some(!(has_proposal && (current as i128) < 2147483647i128) || __ht_result == ((offered as i128) == (current as i128).checked_add(1i128)?))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -489,7 +490,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !(has_proposal && (current as i128) == 2147483647i128) || !result,
+                        !(has_proposal && (current as i128) == 2147483647i128) || !__ht_result,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -499,7 +500,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !(has_proposal && result) || (offered as i128) > (current as i128),
+                        !(has_proposal && __ht_result) || (offered as i128) > (current as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -518,10 +519,10 @@ mod tests {
     #[test]
     fn function_lock_state_after_proposal_change_accepts_valid_inputs() {
         fn __ht_case() {
-            let result: i8 = super::lock_state_after_proposal_change();
+            let __ht_result: i8 = super::lock_state_after_proposal_change();
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) == 0i128)
+                    core::option::Option::Some((__ht_result as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -534,11 +535,11 @@ mod tests {
     #[test]
     fn function_both_confirmed_accepts_valid_inputs() {
         fn __ht_case(my_lock_state: i8, their_lock_state: i8) {
-            let result: bool = super::both_confirmed(my_lock_state, their_lock_state);
+            let __ht_result: bool = super::both_confirmed(my_lock_state, their_lock_state);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result
+                        __ht_result
                             == ((my_lock_state as i128) == 2i128
                                 && (their_lock_state as i128) == 2i128),
                     )
@@ -550,7 +551,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !result || (my_lock_state as i128) == (their_lock_state as i128),
+                        !__ht_result || (my_lock_state as i128) == (their_lock_state as i128),
                     )
                 })(),
                 core::option::Option::Some(false),

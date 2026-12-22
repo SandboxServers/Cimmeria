@@ -112,12 +112,12 @@ mod tests {
     #[test]
     fn function_drain_step_accepts_valid_inputs() {
         fn __ht_case(remaining: i32, pool_cur: i32) {
-            let result: (i32, i32) =
+            let __ht_result: (i32, i32) =
                 super::drain_step(remaining, pool_cur).expect("every precondition holds");
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128) >= 0i128 && (result.1 as i128) >= 0i128,
+                        (__ht_result.0 as i128) >= 0i128 && (__ht_result.1 as i128) >= 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -127,7 +127,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128).checked_add(result.1 as i128)? == (remaining as i128),
+                        (__ht_result.0 as i128).checked_add(__ht_result.1 as i128)?
+                            == (remaining as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -138,8 +139,8 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((pool_cur as i128) <= 0i128)
-                            || (result.0 as i128) == (remaining as i128)
-                                && (result.1 as i128) == 0i128,
+                            || (__ht_result.0 as i128) == (remaining as i128)
+                                && (__ht_result.1 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -148,7 +149,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((pool_cur as i128) > 0i128 && (remaining as i128) <= (pool_cur as i128)) || (result.0 as i128) == 0i128 && (result.1 as i128) == (remaining as i128))
+                    core::option::Option::Some(!((pool_cur as i128) > 0i128 && (remaining as i128) <= (pool_cur as i128)) || (__ht_result.0 as i128) == 0i128 && (__ht_result.1 as i128) == (remaining as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -156,7 +157,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((pool_cur as i128) > 0i128 && (remaining as i128) > (pool_cur as i128)) || (result.0 as i128) == (remaining as i128).checked_sub(pool_cur as i128)? && (result.1 as i128) == (pool_cur as i128))
+                    core::option::Option::Some(!((pool_cur as i128) > 0i128 && (remaining as i128) > (pool_cur as i128)) || (__ht_result.0 as i128) == (remaining as i128).checked_sub(pool_cur as i128)? && (__ht_result.1 as i128) == (pool_cur as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -188,11 +189,12 @@ mod tests {
     #[test]
     fn function_drain_three_pools_accepts_valid_inputs() {
         fn __ht_case(incoming: i32, p0: i32, p1: i32, p2: i32) {
-            let result: (i32, i32, i32, i32, i32) = super::drain_three_pools(incoming, p0, p1, p2);
+            let __ht_result: (i32, i32, i32, i32, i32) =
+                super::drain_three_pools(incoming, p0, p1, p2);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128) >= 0i128 && (result.1 as i128) >= 0i128,
+                        (__ht_result.0 as i128) >= 0i128 && (__ht_result.1 as i128) >= 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -203,7 +205,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((incoming as i128) <= 0i128)
-                            || (result.0 as i128) == 0i128 && (result.1 as i128) == 0i128,
+                            || (__ht_result.0 as i128) == 0i128 && (__ht_result.1 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -214,7 +216,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((incoming as i128) > 0i128)
-                            || (result.0 as i128).checked_add(result.1 as i128)?
+                            || (__ht_result.0 as i128).checked_add(__ht_result.1 as i128)?
                                 == (incoming as i128),
                     )
                 })(),
@@ -225,9 +227,9 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.2 as i128) >= 0i128
-                            && (result.3 as i128) >= 0i128
-                            && (result.4 as i128) >= 0i128,
+                        (__ht_result.2 as i128) >= 0i128
+                            && (__ht_result.3 as i128) >= 0i128
+                            && (__ht_result.4 as i128) >= 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -237,10 +239,10 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.2 as i128)
-                            .checked_add(result.3 as i128)?
-                            .checked_add(result.4 as i128)?
-                            == (result.1 as i128),
+                        (__ht_result.2 as i128)
+                            .checked_add(__ht_result.3 as i128)?
+                            .checked_add(__ht_result.4 as i128)?
+                            == (__ht_result.1 as i128),
                     )
                 })(),
                 core::option::Option::Some(false),

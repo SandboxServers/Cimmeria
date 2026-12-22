@@ -403,11 +403,11 @@ mod tests {
     #[test]
     fn function_clamp_auction_length_accepts_valid_inputs() {
         fn __ht_case(raw: u8) {
-            let result: (AuctionTier, bool) = super::clamp_auction_length(raw);
+            let __ht_result: (AuctionTier, bool) = super::clamp_auction_length(raw);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((raw as i128) >= 1i128 && (raw as i128) <= 5i128) || !result.1,
+                        !((raw as i128) >= 1i128 && (raw as i128) <= 5i128) || !__ht_result.1,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -416,7 +416,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw as i128) == 0i128) || ::core::matches!(result.0, AuctionTier::VeryShort) && result.1)
+                    core::option::Option::Some(!((raw as i128) == 0i128) || ::core::matches!(__ht_result.0, AuctionTier::VeryShort) && __ht_result.1)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -424,7 +424,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((raw as i128) > 5i128) || ::core::matches!(result.0, AuctionTier::VeryLong) && result.1)
+                    core::option::Option::Some(!((raw as i128) > 5i128) || ::core::matches!(__ht_result.0, AuctionTier::VeryLong) && __ht_result.1)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -434,7 +434,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((raw as i128) == 1i128)
-                            || ::core::matches!(result.0, AuctionTier::VeryShort),
+                            || ::core::matches!(__ht_result.0, AuctionTier::VeryShort),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -444,7 +444,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((raw as i128) == 2i128) || ::core::matches!(result.0, AuctionTier::Short),
+                        !((raw as i128) == 2i128)
+                            || ::core::matches!(__ht_result.0, AuctionTier::Short),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -455,7 +456,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((raw as i128) == 3i128)
-                            || ::core::matches!(result.0, AuctionTier::Medium),
+                            || ::core::matches!(__ht_result.0, AuctionTier::Medium),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -465,7 +466,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((raw as i128) == 4i128) || ::core::matches!(result.0, AuctionTier::Long),
+                        !((raw as i128) == 4i128)
+                            || ::core::matches!(__ht_result.0, AuctionTier::Long),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -476,7 +478,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((raw as i128) == 5i128)
-                            || ::core::matches!(result.0, AuctionTier::VeryLong),
+                            || ::core::matches!(__ht_result.0, AuctionTier::VeryLong),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -495,11 +497,11 @@ mod tests {
     #[test]
     fn function_tier_hours_accepts_valid_inputs() {
         fn __ht_case(tier: AuctionTier) {
-            let result: i64 = super::tier_hours(tier);
+            let __ht_result: i64 = super::tier_hours(tier);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result as i128) >= 12i128 && (result as i128) <= 96i128,
+                        (__ht_result as i128) >= 12i128 && (__ht_result as i128) <= 96i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -510,7 +512,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::VeryShort)
-                            || (result as i128) == 12i128,
+                            || (__ht_result as i128) == 12i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -520,7 +522,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(tier, AuctionTier::Short) || (result as i128) == 24i128,
+                        !::core::matches!(tier, AuctionTier::Short)
+                            || (__ht_result as i128) == 24i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -530,7 +533,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(tier, AuctionTier::Medium) || (result as i128) == 48i128,
+                        !::core::matches!(tier, AuctionTier::Medium)
+                            || (__ht_result as i128) == 48i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -540,7 +544,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(tier, AuctionTier::Long) || (result as i128) == 72i128,
+                        !::core::matches!(tier, AuctionTier::Long)
+                            || (__ht_result as i128) == 72i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -551,7 +556,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::VeryLong)
-                            || (result as i128) == 96i128,
+                            || (__ht_result as i128) == 96i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -569,11 +574,11 @@ mod tests {
     #[test]
     fn function_auction_length_seconds_accepts_valid_inputs() {
         fn __ht_case(tier: AuctionTier) {
-            let result: i64 = super::auction_length_seconds(tier);
+            let __ht_result: i64 = super::auction_length_seconds(tier);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result as i128) >= 43200i128 && (result as i128) <= 345600i128,
+                        (__ht_result as i128) >= 43200i128 && (__ht_result as i128) <= 345600i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -584,7 +589,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::VeryShort)
-                            || (result as i128) == 43200i128,
+                            || (__ht_result as i128) == 43200i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -595,7 +600,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::Short)
-                            || (result as i128) == 86400i128,
+                            || (__ht_result as i128) == 86400i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -606,7 +611,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::Medium)
-                            || (result as i128) == 172800i128,
+                            || (__ht_result as i128) == 172800i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -617,7 +622,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::Long)
-                            || (result as i128) == 259200i128,
+                            || (__ht_result as i128) == 259200i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -628,7 +633,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !::core::matches!(tier, AuctionTier::VeryLong)
-                            || (result as i128) == 345600i128,
+                            || (__ht_result as i128) == 345600i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -646,10 +651,10 @@ mod tests {
     #[test]
     fn function_time_left_bucket_accepts_valid_inputs() {
         fn __ht_case(expires_at: i64, now: i64) {
-            let result: AuctionTier = super::time_left_bucket(expires_at, now);
+            let __ht_result: AuctionTier = super::time_left_bucket(expires_at, now);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? <= 43200i128) || ::core::matches!(result, AuctionTier::VeryShort))
+                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? <= 43200i128) || ::core::matches!(__ht_result, AuctionTier::VeryShort))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -657,7 +662,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 43200i128 && (expires_at as i128).checked_sub(now as i128)? <= 86400i128) || ::core::matches!(result, AuctionTier::Short))
+                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 43200i128 && (expires_at as i128).checked_sub(now as i128)? <= 86400i128) || ::core::matches!(__ht_result, AuctionTier::Short))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -665,7 +670,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 86400i128 && (expires_at as i128).checked_sub(now as i128)? <= 172800i128) || ::core::matches!(result, AuctionTier::Medium))
+                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 86400i128 && (expires_at as i128).checked_sub(now as i128)? <= 172800i128) || ::core::matches!(__ht_result, AuctionTier::Medium))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -673,7 +678,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 172800i128 && (expires_at as i128).checked_sub(now as i128)? <= 259200i128) || ::core::matches!(result, AuctionTier::Long))
+                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 172800i128 && (expires_at as i128).checked_sub(now as i128)? <= 259200i128) || ::core::matches!(__ht_result, AuctionTier::Long))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -681,7 +686,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 259200i128) || ::core::matches!(result, AuctionTier::VeryLong))
+                    core::option::Option::Some(!((expires_at as i128).checked_sub(now as i128)? > 259200i128) || ::core::matches!(__ht_result, AuctionTier::VeryLong))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -699,11 +704,11 @@ mod tests {
     #[test]
     fn function_next_min_bid_accepts_valid_inputs() {
         fn __ht_case(current: i64) {
-            let result: i64 = super::next_min_bid(current);
+            let __ht_result: i64 = super::next_min_bid(current);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((current as i128) >= 0i128) || (result as i128) >= (current as i128),
+                        !((current as i128) >= 0i128) || (__ht_result as i128) >= (current as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -712,7 +717,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current as i128) >= 0i128 && (current as i128) < 9223372036854775807i128) || (result as i128) > (current as i128))
+                    core::option::Option::Some(!((current as i128) >= 0i128 && (current as i128) < 9223372036854775807i128) || (__ht_result as i128) > (current as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -722,7 +727,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((current as i128) == 9223372036854775807i128)
-                            || (result as i128) == (current as i128),
+                            || (__ht_result as i128) == (current as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -733,7 +738,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((current as i128) < 40i128)
-                            || (result as i128) == (current as i128).checked_add(1i128)?,
+                            || (__ht_result as i128) == (current as i128).checked_add(1i128)?,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -742,7 +747,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current as i128) >= 20i128 && (current as i128).checked_add((current as i128).checked_div(20i128)?)? <= 9223372036854775807i128) || (result as i128) == (current as i128).checked_add((current as i128).checked_div(20i128)?)?)
+                    core::option::Option::Some(!((current as i128) >= 20i128 && (current as i128).checked_add((current as i128).checked_div(20i128)?)? <= 9223372036854775807i128) || (__ht_result as i128) == (current as i128).checked_add((current as i128).checked_div(20i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -750,7 +755,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((current as i128) >= 20i128 && (current as i128).checked_add((current as i128).checked_div(20i128)?)? > 9223372036854775807i128) || (result as i128) == 9223372036854775807i128)
+                    core::option::Option::Some(!((current as i128) >= 20i128 && (current as i128).checked_add((current as i128).checked_div(20i128)?)? > 9223372036854775807i128) || (__ht_result as i128) == 9223372036854775807i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -768,10 +773,10 @@ mod tests {
     #[test]
     fn function_required_min_bid_accepts_valid_inputs() {
         fn __ht_case(has_bidder: bool, current_bid: i64, starting_price: i64) {
-            let result: i64 = super::required_min_bid(has_bidder, current_bid, starting_price);
+            let __ht_result: i64 = super::required_min_bid(has_bidder, current_bid, starting_price);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 1i128)
+                    core::option::Option::Some((__ht_result as i128) >= 1i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -779,7 +784,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_bidder && (current_bid as i128) > 0i128 && (current_bid as i128) < 9223372036854775807i128) || (result as i128) > (current_bid as i128))
+                    core::option::Option::Some(!(has_bidder && (current_bid as i128) > 0i128 && (current_bid as i128) < 9223372036854775807i128) || (__ht_result as i128) > (current_bid as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -787,7 +792,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_bidder && (current_bid as i128) > 0i128 && (current_bid as i128) < 40i128) || (result as i128) == (current_bid as i128).checked_add(1i128)?)
+                    core::option::Option::Some(!(has_bidder && (current_bid as i128) > 0i128 && (current_bid as i128) < 40i128) || (__ht_result as i128) == (current_bid as i128).checked_add(1i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -795,7 +800,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(has_bidder && (current_bid as i128) >= 20i128 && (current_bid as i128).checked_add((current_bid as i128).checked_div(20i128)?)? <= 9223372036854775807i128) || (result as i128) == (current_bid as i128).checked_add((current_bid as i128).checked_div(20i128)?)?)
+                    core::option::Option::Some(!(has_bidder && (current_bid as i128) >= 20i128 && (current_bid as i128).checked_add((current_bid as i128).checked_div(20i128)?)? <= 9223372036854775807i128) || (__ht_result as i128) == (current_bid as i128).checked_add((current_bid as i128).checked_div(20i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -803,7 +808,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(!(has_bidder && (current_bid as i128) > 0i128) && (starting_price as i128) >= 1i128) || (result as i128) == (starting_price as i128))
+                    core::option::Option::Some(!(!(has_bidder && (current_bid as i128) > 0i128) && (starting_price as i128) >= 1i128) || (__ht_result as i128) == (starting_price as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -811,7 +816,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(!(has_bidder && (current_bid as i128) > 0i128) && (starting_price as i128) < 1i128) || (result as i128) == 1i128)
+                    core::option::Option::Some(!(!(has_bidder && (current_bid as i128) > 0i128) && (starting_price as i128) < 1i128) || (__ht_result as i128) == 1i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -829,10 +834,10 @@ mod tests {
     #[test]
     fn function_validate_prices_accepts_valid_inputs() {
         fn __ht_case(starting_price: i32, buyout_price: i32) {
-            let result: bool = super::validate_prices(starting_price, buyout_price);
+            let __ht_result: bool = super::validate_prices(starting_price, buyout_price);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((starting_price as i128) >= 1i128 && ((buyout_price as i128) == 0i128 || (buyout_price as i128) >= (starting_price as i128))))
+                    core::option::Option::Some(__ht_result == ((starting_price as i128) >= 1i128 && ((buyout_price as i128) == 0i128 || (buyout_price as i128) >= (starting_price as i128))))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -850,11 +855,11 @@ mod tests {
     #[test]
     fn function_validate_listing_cap_accepts_valid_inputs() {
         fn __ht_case(active_listings: i64, max_listings: i64) {
-            let result: bool = super::validate_listing_cap(active_listings, max_listings);
+            let __ht_result: bool = super::validate_listing_cap(active_listings, max_listings);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result == ((active_listings as i128) < (max_listings as i128)),
+                        __ht_result == ((active_listings as i128) < (max_listings as i128)),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -873,10 +878,10 @@ mod tests {
     #[test]
     fn function_is_buyout_bid_accepts_valid_inputs() {
         fn __ht_case(buyout_price: i64, bid_amount: i64) {
-            let result: bool = super::is_buyout_bid(buyout_price, bid_amount);
+            let __ht_result: bool = super::is_buyout_bid(buyout_price, bid_amount);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result == ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)))
+                    core::option::Option::Some(__ht_result == ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -894,10 +899,10 @@ mod tests {
     #[test]
     fn function_bid_charge_accepts_valid_inputs() {
         fn __ht_case(buyout_price: i64, bid_amount: i64) {
-            let result: i64 = super::bid_charge(buyout_price, bid_amount);
+            let __ht_result: i64 = super::bid_charge(buyout_price, bid_amount);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (result as i128) == (buyout_price as i128))
+                    core::option::Option::Some(!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (__ht_result as i128) == (buyout_price as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -905,7 +910,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (result as i128) == (bid_amount as i128))
+                    core::option::Option::Some(!!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (__ht_result as i128) == (bid_amount as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -913,7 +918,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= (bid_amount as i128))
+                    core::option::Option::Some((__ht_result as i128) <= (bid_amount as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -938,7 +943,7 @@ mod tests {
             bid_amount: i64,
             effective_balance: i64,
         ) {
-            let result: core::result::Result<i64, BidRejection> = super::validate_bid_decision(
+            let __ht_result: core::result::Result<i64, BidRejection> = super::validate_bid_decision(
                 is_open,
                 is_seller,
                 buyout_price,
@@ -948,7 +953,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!is_open || ::core::matches!(result, core::result::Result::Err(BidRejection::AuctionGone)))
+                    core::option::Option::Some(!!is_open || ::core::matches!(__ht_result, core::result::Result::Err(BidRejection::AuctionGone)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -956,7 +961,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && is_seller) || ::core::matches!(result, core::result::Result::Err(BidRejection::IsSeller)))
+                    core::option::Option::Some(!(is_open && is_seller) || ::core::matches!(__ht_result, core::result::Result::Err(BidRejection::IsSeller)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -964,7 +969,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) < (min_bid as i128)) || ::core::matches!(result, core::result::Result::Err(BidRejection::BidTooLow)))
+                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) < (min_bid as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(BidRejection::BidTooLow)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -972,7 +977,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && !is_seller && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (effective_balance as i128) < (buyout_price as i128)) || ::core::matches!(result, core::result::Result::Err(BidRejection::NotEnoughFunds)))
+                    core::option::Option::Some(!(is_open && !is_seller && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (effective_balance as i128) < (buyout_price as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(BidRejection::NotEnoughFunds)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -980,7 +985,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) >= (min_bid as i128) && (effective_balance as i128) < (bid_amount as i128)) || ::core::matches!(result, core::result::Result::Err(BidRejection::NotEnoughFunds)))
+                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) >= (min_bid as i128) && (effective_balance as i128) < (bid_amount as i128)) || ::core::matches!(__ht_result, core::result::Result::Err(BidRejection::NotEnoughFunds)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -988,7 +993,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && !is_seller && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (effective_balance as i128) >= (buyout_price as i128)) || ::core::matches!(result, core::result::Result::Ok(_)))
+                    core::option::Option::Some(!(is_open && !is_seller && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (effective_balance as i128) >= (buyout_price as i128)) || ::core::matches!(__ht_result, core::result::Result::Ok(_)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -996,7 +1001,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) >= (min_bid as i128) && (effective_balance as i128) >= (bid_amount as i128)) || ::core::matches!(result, core::result::Result::Ok(_)))
+                    core::option::Option::Some(!(is_open && !is_seller && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) && (bid_amount as i128) >= (min_bid as i128) && (effective_balance as i128) >= (bid_amount as i128)) || ::core::matches!(__ht_result, core::result::Result::Ok(_)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1005,7 +1010,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !::core::matches!(result, core::result::Result::Ok(_))
+                        !::core::matches!(__ht_result, core::result::Result::Ok(_))
                             || is_open && !is_seller,
                     )
                 })(),
@@ -1015,7 +1020,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(::core::matches!(result, core::result::Result::Ok(_)) && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128))) || (buyout_price as i128) <= (effective_balance as i128))
+                    core::option::Option::Some(!(::core::matches!(__ht_result, core::result::Result::Ok(_)) && ((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128))) || (buyout_price as i128) <= (effective_balance as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1023,7 +1028,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(::core::matches!(result, core::result::Result::Ok(_)) && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128))) || (bid_amount as i128) >= (min_bid as i128) && (bid_amount as i128) <= (effective_balance as i128))
+                    core::option::Option::Some(!(::core::matches!(__ht_result, core::result::Result::Ok(_)) && !((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128))) || (bid_amount as i128) >= (min_bid as i128) && (bid_amount as i128) <= (effective_balance as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1055,11 +1060,11 @@ mod tests {
     #[test]
     fn function_effective_bidder_balance_accepts_valid_inputs() {
         fn __ht_case(wallet_balance: i64, standing_bid: i64, is_self_raise: bool) {
-            let result: i64 =
+            let __ht_result: i64 =
                 super::effective_bidder_balance(wallet_balance, standing_bid, is_self_raise);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1067,7 +1072,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(!is_self_raise && (wallet_balance as i128) >= 0i128) || (result as i128) == (wallet_balance as i128))
+                    core::option::Option::Some(!(!is_self_raise && (wallet_balance as i128) >= 0i128) || (__ht_result as i128) == (wallet_balance as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1077,7 +1082,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !(!is_self_raise && (wallet_balance as i128) < 0i128)
-                            || (result as i128) == 0i128,
+                            || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -1086,7 +1091,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? < 0i128) || (result as i128) == 0i128)
+                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? < 0i128) || (__ht_result as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1094,7 +1099,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? > 9223372036854775807i128) || (result as i128) == 9223372036854775807i128)
+                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? > 9223372036854775807i128) || (__ht_result as i128) == 9223372036854775807i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1102,7 +1107,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? >= 0i128 && (wallet_balance as i128).checked_add(standing_bid as i128)? <= 9223372036854775807i128) || (result as i128) == (wallet_balance as i128).checked_add(standing_bid as i128)?)
+                    core::option::Option::Some(!(is_self_raise && (wallet_balance as i128).checked_add(standing_bid as i128)? >= 0i128 && (wallet_balance as i128).checked_add(standing_bid as i128)? <= 9223372036854775807i128) || (__ht_result as i128) == (wallet_balance as i128).checked_add(standing_bid as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1120,13 +1125,14 @@ mod tests {
     #[test]
     fn function_bid_escrow_plan_accepts_valid_inputs() {
         fn __ht_case(buyout_price: i64, bid_amount: i64, standing_bid: i64, is_self_raise: bool) {
-            let result: (i64, i64, i64) =
+            let __ht_result: (i64, i64, i64) =
                 super::bid_escrow_plan(buyout_price, bid_amount, standing_bid, is_self_raise)
                     .expect("every precondition holds");
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128) > 0i128 && (result.0 as i128) <= (bid_amount as i128),
+                        (__ht_result.0 as i128) > 0i128
+                            && (__ht_result.0 as i128) <= (bid_amount as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -1135,7 +1141,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (result.0 as i128) == (buyout_price as i128))
+                    core::option::Option::Some(!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (__ht_result.0 as i128) == (buyout_price as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1143,7 +1149,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (result.0 as i128) == (bid_amount as i128))
+                    core::option::Option::Some(!!((buyout_price as i128) > 0i128 && (bid_amount as i128) >= (buyout_price as i128)) || (__ht_result.0 as i128) == (bid_amount as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1151,7 +1157,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!is_self_raise || (result.1 as i128) == (standing_bid as i128).checked_sub(result.0 as i128)? && (result.2 as i128) == 0i128)
+                    core::option::Option::Some(!is_self_raise || (__ht_result.1 as i128) == (standing_bid as i128).checked_sub(__ht_result.0 as i128)? && (__ht_result.2 as i128) == 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1159,7 +1165,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!is_self_raise || (result.1 as i128) == 0i128.checked_sub(result.0 as i128)? && (result.2 as i128) == (standing_bid as i128))
+                    core::option::Option::Some(!!is_self_raise || (__ht_result.1 as i128) == 0i128.checked_sub(__ht_result.0 as i128)? && (__ht_result.2 as i128) == (standing_bid as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -1168,9 +1174,9 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128)
-                            .checked_add(result.1 as i128)?
-                            .checked_add(result.2 as i128)?
+                        (__ht_result.0 as i128)
+                            .checked_add(__ht_result.1 as i128)?
+                            .checked_add(__ht_result.2 as i128)?
                             == (standing_bid as i128),
                     )
                 })(),
@@ -1209,11 +1215,12 @@ mod tests {
     #[test]
     fn function_settlement_payout_accepts_valid_inputs() {
         fn __ht_case(has_bidder: bool, standing_bid: i64, is_seed: bool) {
-            let result: (bool, i64) = super::settlement_payout(has_bidder, standing_bid, is_seed);
+            let __ht_result: (bool, i64) =
+                super::settlement_payout(has_bidder, standing_bid, is_seed);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        result.0 == (has_bidder && (standing_bid as i128) > 0i128),
+                        __ht_result.0 == (has_bidder && (standing_bid as i128) > 0i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -1223,7 +1230,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !(result.0 && !is_seed) || (result.1 as i128) == (standing_bid as i128),
+                        !(__ht_result.0 && !is_seed)
+                            || (__ht_result.1 as i128) == (standing_bid as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -1233,7 +1241,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !(!result.0 || is_seed) || (result.1 as i128) == 0i128,
+                        !(!__ht_result.0 || is_seed) || (__ht_result.1 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -1242,7 +1250,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.1 as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result.1 as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",

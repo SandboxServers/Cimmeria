@@ -127,10 +127,10 @@ mod tests {
     #[test]
     fn function_absorb_pool_room_accepts_valid_inputs() {
         fn __ht_case(amount: i32, stat_cur: i32, stat_max: i32, freed: i32) {
-            let result: i32 = super::absorb_pool_room(amount, stat_cur, stat_max, freed);
+            let __ht_result: i32 = super::absorb_pool_room(amount, stat_cur, stat_max, freed);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -139,7 +139,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((amount as i128) <= 0i128) || (result as i128) == 0i128,
+                        !((amount as i128) <= 0i128) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -149,7 +149,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((amount as i128) > 0i128) || (result as i128) <= (amount as i128),
+                        !((amount as i128) > 0i128) || (__ht_result as i128) <= (amount as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -168,10 +168,10 @@ mod tests {
     #[test]
     fn function_clamp_release_amount_accepts_valid_inputs() {
         fn __ht_case(remaining: i32, stat_cur: i32) {
-            let result: i32 = super::clamp_release_amount(remaining, stat_cur);
+            let __ht_result: i32 = super::clamp_release_amount(remaining, stat_cur);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -181,7 +181,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((remaining as i128) <= 0i128 || (stat_cur as i128) <= 0i128)
-                            || (result as i128) == 0i128,
+                            || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -191,7 +191,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((remaining as i128) > 0i128) || (result as i128) <= (remaining as i128),
+                        !((remaining as i128) > 0i128)
+                            || (__ht_result as i128) <= (remaining as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -201,7 +202,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((stat_cur as i128) > 0i128) || (result as i128) <= (stat_cur as i128),
+                        !((stat_cur as i128) > 0i128)
+                            || (__ht_result as i128) <= (stat_cur as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -220,10 +222,10 @@ mod tests {
     #[test]
     fn function_compute_spent_accepts_valid_inputs() {
         fn __ht_case(owned: i32, cur: i32) {
-            let result: i32 = super::compute_spent(owned, cur);
+            let __ht_result: i32 = super::compute_spent(owned, cur);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) >= 0i128)
+                    core::option::Option::Some((__ht_result as i128) >= 0i128)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -232,7 +234,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((cur as i128) >= (owned as i128)) || (result as i128) == 0i128,
+                        !((cur as i128) >= (owned as i128)) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -251,13 +253,13 @@ mod tests {
     #[test]
     fn function_settle_pool_step_accepts_valid_inputs() {
         fn __ht_case(spent: i32, pool_remaining: i32) {
-            let result: (i32, i32, i32) = super::settle_pool_step(spent, pool_remaining);
+            let __ht_result: (i32, i32, i32) = super::settle_pool_step(spent, pool_remaining);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.0 as i128) >= 0i128
-                            && (result.1 as i128) >= 0i128
-                            && (result.2 as i128) >= 0i128,
+                        (__ht_result.0 as i128) >= 0i128
+                            && (__ht_result.1 as i128) >= 0i128
+                            && (__ht_result.2 as i128) >= 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -268,7 +270,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((spent as i128) <= 0i128 || (pool_remaining as i128) <= 0i128)
-                            || (result.2 as i128) == 0i128,
+                            || (__ht_result.2 as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -279,7 +281,8 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((spent as i128) > 0i128)
-                            || (result.0 as i128).checked_add(result.2 as i128)? == (spent as i128),
+                            || (__ht_result.0 as i128).checked_add(__ht_result.2 as i128)?
+                                == (spent as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -288,7 +291,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((pool_remaining as i128) > 0i128) || (result.1 as i128).checked_add(result.2 as i128)? == (pool_remaining as i128))
+                    core::option::Option::Some(!((pool_remaining as i128) > 0i128) || (__ht_result.1 as i128).checked_add(__ht_result.2 as i128)? == (pool_remaining as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",

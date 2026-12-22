@@ -381,10 +381,12 @@ mod tests {
     #[test]
     fn function_full_bucket_accepts_valid_inputs() {
         fn __ht_case(burst: u64) {
-            let result: BucketLevel = super::full_bucket(burst);
+            let __ht_result: BucketLevel = super::full_bucket(burst);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.tokens as i128) == (result.burst as i128))
+                    core::option::Option::Some(
+                        (__ht_result.tokens as i128) == (__ht_result.burst as i128),
+                    )
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -394,7 +396,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((burst as i128) <= 4294967295i128)
-                            || (result.burst as i128) == (burst as i128),
+                            || (__ht_result.burst as i128) == (burst as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -405,7 +407,7 @@ mod tests {
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
                         !((burst as i128) > 4294967295i128)
-                            || (result.burst as i128) == 4294967295i128,
+                            || (__ht_result.burst as i128) == 4294967295i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -424,11 +426,11 @@ mod tests {
     #[test]
     fn function_refill_bucket_accepts_valid_inputs() {
         fn __ht_case(level: BucketLevel, elapsed_ns: u64, period_ns: u64) {
-            let result: RefillStep = super::refill_bucket(level, elapsed_ns, period_ns);
+            let __ht_result: RefillStep = super::refill_bucket(level, elapsed_ns, period_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.level.burst as i128) == (level.burst as i128),
+                        (__ht_result.level.burst as i128) == (level.burst as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -438,7 +440,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        (result.level.tokens as i128) >= (level.tokens as i128),
+                        (__ht_result.level.tokens as i128) >= (level.tokens as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -447,7 +449,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result.restart_period == ((result.level.tokens as i128) == (level.burst as i128)))
+                    core::option::Option::Some(__ht_result.restart_period == ((__ht_result.level.tokens as i128) == (level.burst as i128)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -456,7 +458,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !result.restart_period || (result.advance_ns as i128) == 0i128,
+                        !__ht_result.restart_period || (__ht_result.advance_ns as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -465,7 +467,9 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.advance_ns as i128) <= (elapsed_ns as i128))
+                    core::option::Option::Some(
+                        (__ht_result.advance_ns as i128) <= (elapsed_ns as i128),
+                    )
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -474,7 +478,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((level.tokens as i128) == (level.burst as i128)) || result.restart_period,
+                        !((level.tokens as i128) == (level.burst as i128))
+                            || __ht_result.restart_period,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -483,7 +488,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((level.tokens as i128) < (level.burst as i128) && (period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? >= (level.burst as i128).checked_sub(level.tokens as i128)?) || result.restart_period)
+                    core::option::Option::Some(!((level.tokens as i128) < (level.burst as i128) && (period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? >= (level.burst as i128).checked_sub(level.tokens as i128)?) || __ht_result.restart_period)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -491,7 +496,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? < (level.burst as i128).checked_sub(level.tokens as i128)?) || (result.level.tokens as i128) == (level.tokens as i128).checked_add((elapsed_ns as i128).checked_div(period_ns as i128)?)?)
+                    core::option::Option::Some(!((period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? < (level.burst as i128).checked_sub(level.tokens as i128)?) || (__ht_result.level.tokens as i128) == (level.tokens as i128).checked_add((elapsed_ns as i128).checked_div(period_ns as i128)?)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -499,7 +504,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? < (level.burst as i128).checked_sub(level.tokens as i128)?) || (result.advance_ns as i128) == (elapsed_ns as i128).checked_div(period_ns as i128)?.checked_mul(period_ns as i128)?)
+                    core::option::Option::Some(!((period_ns as i128) > 0i128 && (elapsed_ns as i128).checked_div(period_ns as i128)? < (level.burst as i128).checked_sub(level.tokens as i128)?) || (__ht_result.advance_ns as i128) == (elapsed_ns as i128).checked_div(period_ns as i128)?.checked_mul(period_ns as i128)?)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -507,7 +512,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((period_ns as i128) > 0i128 && !result.restart_period) || (elapsed_ns as i128).checked_sub(result.advance_ns as i128)? < (period_ns as i128))
+                    core::option::Option::Some(!((period_ns as i128) > 0i128 && !__ht_result.restart_period) || (elapsed_ns as i128).checked_sub(__ht_result.advance_ns as i128)? < (period_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -515,7 +520,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((period_ns as i128) == 0i128 && (elapsed_ns as i128) >= (level.burst as i128).checked_sub(level.tokens as i128)?) || result.restart_period)
+                    core::option::Option::Some(!((period_ns as i128) == 0i128 && (elapsed_ns as i128) >= (level.burst as i128).checked_sub(level.tokens as i128)?) || __ht_result.restart_period)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -523,7 +528,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((period_ns as i128) == 0i128 && (elapsed_ns as i128) < (level.burst as i128).checked_sub(level.tokens as i128)?) || (result.level.tokens as i128) == (level.tokens as i128).checked_add(elapsed_ns as i128)? && (result.advance_ns as i128) == (elapsed_ns as i128))
+                    core::option::Option::Some(!((period_ns as i128) == 0i128 && (elapsed_ns as i128) < (level.burst as i128).checked_sub(level.tokens as i128)?) || (__ht_result.level.tokens as i128) == (level.tokens as i128).checked_add(elapsed_ns as i128)? && (__ht_result.advance_ns as i128) == (elapsed_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -557,10 +562,12 @@ mod tests {
     #[test]
     fn function_take_token_accepts_valid_inputs() {
         fn __ht_case(level: BucketLevel) {
-            let result: (BucketLevel, bool) = super::take_token(level);
+            let __ht_result: (BucketLevel, bool) = super::take_token(level);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result.0.burst as i128) == (level.burst as i128))
+                    core::option::Option::Some(
+                        (__ht_result.0.burst as i128) == (level.burst as i128),
+                    )
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -568,7 +575,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(result.1 == ((level.tokens as i128) > 0i128))
+                    core::option::Option::Some(__ht_result.1 == ((level.tokens as i128) > 0i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -577,8 +584,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !result.1
-                            || (result.0.tokens as i128).checked_add(1i128)?
+                        !__ht_result.1
+                            || (__ht_result.0.tokens as i128).checked_add(1i128)?
                                 == (level.tokens as i128),
                     )
                 })(),
@@ -589,7 +596,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !!result.1 || (result.0.tokens as i128) == (level.tokens as i128),
+                        !!__ht_result.1 || (__ht_result.0.tokens as i128) == (level.tokens as i128),
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -606,11 +613,11 @@ mod tests {
     #[test]
     fn function_should_notify_accepts_valid_inputs() {
         fn __ht_case(has_notified: bool, since_notify_ns: u64, notify_interval_ns: u64) {
-            let result: bool =
+            let __ht_result: bool =
                 super::should_notify(has_notified, since_notify_ns, notify_interval_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!!has_notified || result)
+                    core::option::Option::Some(!!has_notified || __ht_result)
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -618,7 +625,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!has_notified || result == ((since_notify_ns as i128) >= (notify_interval_ns as i128)))
+                    core::option::Option::Some(!has_notified || __ht_result == ((since_notify_ns as i128) >= (notify_interval_ns as i128)))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -636,10 +643,10 @@ mod tests {
     #[test]
     fn function_until_next_token_ns_accepts_valid_inputs() {
         fn __ht_case(tokens: u64, burst: u64, elapsed_ns: u64, period_ns: u64) {
-            let result: u64 = super::until_next_token_ns(tokens, burst, elapsed_ns, period_ns);
+            let __ht_result: u64 = super::until_next_token_ns(tokens, burst, elapsed_ns, period_ns);
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some((result as i128) <= (period_ns as i128))
+                    core::option::Option::Some((__ht_result as i128) <= (period_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
@@ -648,7 +655,7 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((tokens as i128) >= (burst as i128)) || (result as i128) == 0i128,
+                        !((tokens as i128) >= (burst as i128)) || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -658,7 +665,8 @@ mod tests {
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
                     core::option::Option::Some(
-                        !((elapsed_ns as i128) >= (period_ns as i128)) || (result as i128) == 0i128,
+                        !((elapsed_ns as i128) >= (period_ns as i128))
+                            || (__ht_result as i128) == 0i128,
                     )
                 })(),
                 core::option::Option::Some(false),
@@ -667,7 +675,7 @@ mod tests {
             );
             ::core::assert_ne!(
                 (|| -> core::option::Option<bool> {
-                    core::option::Option::Some(!((tokens as i128) < (burst as i128) && (elapsed_ns as i128) < (period_ns as i128)) || (result as i128).checked_add(elapsed_ns as i128)? == (period_ns as i128))
+                    core::option::Option::Some(!((tokens as i128) < (burst as i128) && (elapsed_ns as i128) < (period_ns as i128)) || (__ht_result as i128).checked_add(elapsed_ns as i128)? == (period_ns as i128))
                 })(),
                 core::option::Option::Some(false),
                 "{}",
