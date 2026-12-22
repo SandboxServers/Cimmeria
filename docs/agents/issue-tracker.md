@@ -39,7 +39,7 @@ When a skill writes a ticket (`/to-tickets`, `/to-spec`, `/triage` rewriting a r
 | Upkeep: tooling, CI, dependencies, cleanup | `chore` |
 | A choice only a person can make | `decision` |
 
-**Keep the form's `###` headings exactly as printed.** The factory reads only `###` headings, so it finds no fields in a body with `##` headings. What each form requires, and what happens when a field is missing, is in [factory-issue-forms.md](../architecture/factory-issue-forms.md).
+**Keep the form's `###` headings exactly as printed.** The factory reads only `###` headings, so it finds no fields in a body with `##` headings. The required fields of each form are set in `factory/cimmeria/issue-forms.json`; what happens when one is missing is in [factory-issue-forms.md](../architecture/factory-issue-forms.md).
 
 Fill these sections, where the form has them, with what this repo's reviewers will ask for:
 

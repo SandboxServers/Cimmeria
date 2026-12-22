@@ -120,6 +120,6 @@ A failed read of a parent stops its rollup before anything is written to that pa
 
 ## What does not work yet
 
-- **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Triage may propose the `needs-lab-slot` label, and no code acts on that label. A `lab-approval:` comment has no effect. Lab use still needs a person's word.
+- **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Nothing adds the `needs-lab-slot` label (the label filter drops it from a triage result), and no code reads it. A `lab-approval:` comment has no effect. Lab use still needs a person's word.
 - **The rollup has never written to GitHub.** It is tested offline only.
 - **One rollup rule is undecided (D-IT21).** A child closed by its own author, who has no write access, counts as done today. The owner has to rule on this before `FACTORY_ROLLUP` is set.
