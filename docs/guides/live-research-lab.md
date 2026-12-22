@@ -109,7 +109,10 @@ own, so the trust boundary is one we control end to end.
 
 One workstation runs one lab client per instance, and several Claude
 sessions may want it. Driving it takes the
-[lab lease](#the-lab-lease), which the supervisor enforces:
+[lab lease](#the-lab-lease), which the supervisor enforces. An agent also asks
+you first, unless the machine is a
+[dedicated lab runner](lab-contributor-setup.md#dedicated-lab-runners); the
+lease applies either way.
 
 1. **Take the lease first.** `lab_lease_acquire {owner, purpose}` returns a
    `lease_id`; pass it to every tool that drives the client. A refusal names

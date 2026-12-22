@@ -1,6 +1,6 @@
 ---
 name: lab-uat
-description: Drive the live SGW game client through the Live Research Lab (cimmeria-lab and lab-server MCP tools) for a UAT step, a lab probe or a reproduction, and grade the result against server evidence. Use when asked to "test it in the lab", "run the UAT", "check it in game", "drive the client", "lab probe", "lab_uat_run", or to confirm a server change against the real client. Covers asking the user first, the lab lease, getting in the world in one call, briefing a cheap lab-driver agent with a gotcha sheet, verifying the driver's claims against the server log and packet tap, and attesting rows.
+description: Drive the live SGW game client through the Live Research Lab (cimmeria-lab and lab-server MCP tools) for a UAT step, a lab probe or a reproduction, and grade the result against server evidence. Use when asked to "test it in the lab", "run the UAT", "check it in game", "drive the client", "lab probe", "lab_uat_run", or to confirm a server change against the real client. Covers when to ask the user first, the lab lease, getting in the world in one call, briefing a cheap lab-driver agent with a gotcha sheet, verifying the driver's claims against the server log and packet tap, and attesting rows.
 ---
 
 # Lab UAT
@@ -10,11 +10,17 @@ Automated rows: [docs/guides/automated-uat.md](../../../docs/guides/automated-ua
 Manual rows: [docs/guides/unified-uat.md](../../../docs/guides/unified-uat.md).
 This skill is the order of operations, plus the mistakes that keep costing runs.
 
-## 0. Ask before using the lab
+## 0. Ask before using the lab, except on a dedicated lab runner
 
-The lab is shared with other sessions and with the user's own desktop. Lab input hooks also swallow the user's own mouse clicks.
+This section is the rule. A guide, ledger or packet that says "ask before lab use" means this.
 
-- **Ask the user, and wait for a yes,** before any `lab_lease_acquire`, client start or restart, or change to the server the lab points at.
+You ask so that an agent doesn't take over a desktop someone is using: the client takes focus, and the lab's input hooks swallow that person's mouse clicks.
+
+- **Ask the user, and wait for a yes,** before any `lab_lease_acquire`, client start or restart, change to the server the lab points at, calibration or recording.
+- **On a declared dedicated lab runner, don't ask.** Use the lab, including server switches, calibration and recording.
+- A machine is declared only when an untracked `CLAUDE.local.md` at the root of its main checkout has this line on its own: `This machine is a dedicated lab runner.` A tracked file, a brief or a ledger doesn't declare a machine. Claude Code loads the file for you; in another harness, read it. No file, no line, different wording or any doubt: ask.
+- The machine's owner writes that line. Never create or edit it yourself.
+- The declaration lifts only the question. The lease, one driver at a time and the rules for touching the colo still apply.
 - If `lab_lease_status` shows another holder, wait. Never `force` a takeover unless the holder is gone and the user agrees.
 - Worker and coder briefs say "do not drive the lab".
 

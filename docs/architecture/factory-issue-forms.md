@@ -120,5 +120,5 @@ A failed read of a parent stops its rollup before anything is written to that pa
 
 ## What does not work yet
 
-- **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Nothing adds the `needs-lab-slot` label (the label filter drops it from a triage result), and no code reads it. A `lab-approval:` comment has no effect. Lab use still needs a person's word.
+- **There is no lab gate.** `Lab usage` reaches the triage prompt, but nothing gates on it. Nothing adds the `needs-lab-slot` label (the label filter drops it from a triage result), and no code reads it. There is no `lab-approval:` comment: the gate that would have read it was dropped. A person adds `needs-lab-slot` by hand if they want it. When an agent asks before lab use is set by the [`lab-uat` skill](../../.claude/skills/lab-uat/SKILL.md) § 0.
 - **The rollup has never written to GitHub.** It is tested offline only.

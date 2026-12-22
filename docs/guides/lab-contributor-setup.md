@@ -2,7 +2,7 @@
 title: Set up the Live Research Lab on your own machine
 type: how-to
 audience: outside contributors with a fresh clone and their own Stargate Worlds client, using Claude Code or OpenAI Codex
-last_updated: 2026-10-11
+last_updated: 2026-12-22
 companion_docs:
   - live-research-lab.md
   - automated-uat.md
@@ -15,7 +15,7 @@ companion_docs:
 # Set up the Live Research Lab on your own machine
 
 > Type: how-to. Audience: a contributor with a fresh clone, their own game client, and Claude Code or Codex. You need none of the owner's infrastructure.
-> Updated: 2026-10-11. Companions: [Live Research Lab rulebook](live-research-lab.md), [automated UAT](automated-uat.md), [getting started](getting-started.md).
+> Updated: 2026-12-22. Companions: [Live Research Lab rulebook](live-research-lab.md), [automated UAT](automated-uat.md), [getting started](getting-started.md).
 
 This guide takes you from a fresh clone to a passing `lab_uat_run` row against a server on your own machine. When you finish, your agent can start the game client, log in, read the client's Lua state and run UAT rows, and the server's lab endpoint answers its `server_*` reads.
 
@@ -46,7 +46,7 @@ The [rulebook](live-research-lab.md) explains what the lab is and how to use it 
 
 - `lab uat --chaos` runs: `cpu` needs nothing extra, `net` and `flush` need a server built with `lab-chaos` and `DEVELOPER_MODE`, and `burst` is refused until [lab-chaos](../analysis/lab-chaos/README.md) CH-13 lands. `lab record` is built but has had no live check ([lab-record](../analysis/lab-record/README.md)).
 - One agent drives at a time; the lease enforces it.
-- Ask the user before any lab use. The client takes focus and the lab's input hooks swallow your own clicks while it runs.
+- Ask the user before any lab use, except on a [dedicated lab runner](#dedicated-lab-runners). The client takes focus and the lab's input hooks swallow your own clicks while it runs.
 - A loaded machine starves the client: SV-15's third attempt failed at 91 % CPU with every build-lane slot busy. Run the lab on an idle machine.
 - A screensaver stops the client rendering and looks like a crash loop ([The display](live-research-lab.md#the-display-screensaver-and-d3d)).
 - Account names and passwords must stay inside letters, digits, space and `-_/.`.
@@ -65,7 +65,25 @@ The owner's setup runs the lab against a colo server over a VPN, with SigNoz and
 
 ## Ask before you drive
 
-The lab drives a real game window on your desktop, and its input hooks swallow your own mouse clicks while it runs. An agent asks you, and waits for a yes, before it takes the lab lease, starts or restarts the client, or changes the server the lab points at. This is the first rule of the [`lab-uat` skill](../../.claude/skills/lab-uat/SKILL.md). Tell your agent the same if your harness doesn't load the skill.
+The lab drives a real game window on your desktop, and its input hooks swallow your own mouse clicks while it runs. An agent asks you, and waits for a yes, before it takes the lab lease, starts or restarts the client, changes the server the lab points at, calibrates or records. This is the first rule of the [`lab-uat` skill](../../.claude/skills/lab-uat/SKILL.md). Tell your agent the same if your harness doesn't load the skill.
+
+### Dedicated lab runners
+
+The question exists to protect a desktop someone is using. A machine that holds only lab things has no such person, so you can declare it a dedicated lab runner, and agents there use the lab without asking: server switches, calibration and recording included.
+
+To declare one, put this line on its own in `CLAUDE.local.md` at the root of that machine's main checkout:
+
+```text
+This machine is a dedicated lab runner.
+```
+
+- Keep the file untracked (`.gitignore` covers it). A committed copy declares nothing.
+- Write the line yourself. Agents never add or edit it.
+- Claude Code loads the file on its own. In another harness, tell the agent to read it.
+- No file, no line, different wording or any doubt means the agent asks.
+- The lab lease and one driver at a time still apply.
+
+Nothing detects a runner for you. Remove the line when you start using the machine for something else.
 
 ## Prerequisites
 

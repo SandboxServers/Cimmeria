@@ -66,8 +66,8 @@ it on every deploy) is built from it via `db/database.sql`.
    started against, not the seed files. Reload that database (or restart the
    server on a fresh one) first. Content chains then hot-reload with the lab
    server's `server_content_reload` tool, which re-reads every chain from the
-   DB; other tables (abilities, items, spawns) need a server restart. Ask the
-   user before touching the lab server.
+   DB; other tables (abilities, items, spawns) need a server restart. Before you
+   touch the lab server, follow the `lab-uat` skill's § 0.
 
 ## Content authored in-game
 

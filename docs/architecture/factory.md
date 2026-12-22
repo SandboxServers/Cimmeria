@@ -205,7 +205,7 @@ The start-up check refuses, with `invalid configuration` (as D-FW11), a model th
 ### Runners, MCP and budgets
 
 - **Placement.** All the merged jobs run on `ubuntu-latest`, and R2 stays there (D-FW34). Moving the real job to the colo pool is a later change (RA-1, RA-3): the token may sit on that pool under its normal label.
-- **MCP.** Hosted jobs get no MCP. Self-hosted jobs may get the full MCP set, and each live lab use still needs the user's go-ahead (RA-2).
+- **MCP.** Hosted jobs get no MCP. Self-hosted jobs may get the full MCP set, and live lab use follows the [`lab-uat` skill](../../.claude/skills/lab-uat/SKILL.md) § 0: the user's go-ahead (RA-2), except on a declared dedicated lab runner.
 - **Budgets.** The `claude` job runs `--max-turns 120` in a 120-minute job (D-FW15, as the owner confirmed it). A paid run starts only on run attempt 1: `check the run attempt` refuses a re-run before the model starts (`factory/cimmeria/paid-run.mjs`, D-FW39). There is no per-issue or per-day count, no marker artifact and no other spend ceiling; every opted-in event that passes admission starts a paid run (D-FW38, D-FW39). The brakes that exist: `FACTORY_PAUSED=1` stops new jobs, `FACTORY_MODEL=fake` returns to the fake model, `FACTORY_MODE=off` stops everything, admins, maintainers and writers can opt in since wave 4 (D-FW55), and R2 test issues have their conversation locked (D-FW31). Each run's `cost_usd` and turns are in `out/run.json`, kept 7 days in the `factory-handoff` artifact, and the job log prints a summary line with the model, the effort and the estimated cost. The owner set `FACTORY_MODEL=claude` on 2026-12-21, so the `claude` job is reachable in shadow. The `fake` job runs one turn.
 
 ### What is not enforced

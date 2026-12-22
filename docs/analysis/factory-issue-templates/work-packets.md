@@ -6,7 +6,7 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). Wave 1 (IT-00..I
 
 - This file: the contract pointer, the wave 2-3 dispatch rules, the common rules, W5-04 and wave 2.
 - [work-packets-wave4.md](work-packets-wave4.md): wave 4 (IT-24, IT-18a..IT-20) and the close-out IT-21.
-- [work-packets-wave3.md](work-packets-wave3.md): wave 3 (IT-13a..IT-17), merged in #2417 without IT-14a and IT-14b, which wait on W5-04.
+- [work-packets-wave3.md](work-packets-wave3.md): wave 3 (IT-13a..IT-17), merged in #2417 without IT-14a and IT-14b, which are dropped (D-IT24).
 - [work-packets-wave1.md](work-packets-wave1.md): wave 1 (IT-00..IT-06), merged in #2400, kept for the record.
 
 ## Contract
@@ -28,7 +28,7 @@ Written 2026-12-21 at the wave-1 boundary, against `origin/main` 646b35c85 (wave
 - **Wave 3 ship mode: one integration-branch PR.** Integration branch `factory-issue-templates/wave3`, worktree `fit-wave3`, from `origin/main` after the wave-2 PR merges.
   - **Start order:** IT-13a and IT-15 together. IT-13b once IT-13a is merged into the tip. IT-23 once IT-15 is merged. IT-16 once IT-23 is merged. IT-17 once IT-16 is merged.
   - **Merge order:** IT-13a, IT-15, IT-23, IT-13b, IT-16, IT-17.
-  - **IT-14a and IT-14b** wait on W5-04 (`admin.mjs`). If it merges in time, bring `origin/main` into the wave-3 branch, then IT-14a merges after IT-13a and IT-14b after IT-16 (IT-14b also needs IT-13b; both edit `trace.mjs`). Otherwise wave 3 ships without them and they ship later as their own integration PR from `origin/main`.
+  - **IT-14a and IT-14b** wait on W5-04 (`admin.mjs`). If it merges in time, bring `origin/main` into the wave-3 branch, then IT-14a merges after IT-13a and IT-14b after IT-16 (IT-14b also needs IT-13b; both edit `trace.mjs`). Otherwise wave 3 ships without them and they ship later as their own integration PR from `origin/main`. **Dropped (D-IT24): do not dispatch.**
   - **Ship gate:** every packet loop `ship`; the wave loop `ship`; CI green. The PR body says the rollup lands as a dry run (`FACTORY_ROLLUP` unset; only the owner sets it) and that kind, `needs-spec` and `needs-lab-slot` changes act live under `FACTORY_TRIAGE_LABELS=1`. Doc-update-map rows: none in code packets (wave 4 owns the docs); the PR body says so.
 - **Review pairing.** One packet-reviewer pass per packet. Add a parallel read-only `server-authority-enforcer` pass (notes `A<k>`, report `<packet>-authority-<N>.md`) for W5-04, IT-08, IT-10b, IT-13b, IT-14a, IT-14b and IT-17: each one decides who may act, or writes to GitHub. The wave reviewer holds the whole wave from the integration worktree.
 - **Golden rule.** Trace goldens are regenerated with `node factory/cli.mjs trace --fixture <fixture> --out <golden>`, never hand-edited. Only IT-12 changes a golden. Any other packet that sees a golden diff returns `blocked`.

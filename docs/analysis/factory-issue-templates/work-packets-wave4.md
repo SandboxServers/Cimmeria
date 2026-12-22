@@ -2,6 +2,8 @@
 
 Ledger: [README.md](README.md). Design: [design.md](design.md) § 8. Contract: [contract.md](contract.md). Written 2026-12-21 against `origin/main` 088a6c7d5 (#2417, wave 3). Wave 4 writes the docs for what waves 1 to 3 shipped, plus one small code fix (IT-24, was FU-2).
 
+> **Later ruling (D-IT24, 2026-12-22).** IT-14a, IT-14b, UAT U3 and every `lab-approval:` line this file plans are dropped. Ask-before-lab now has one exception, a declared dedicated lab runner ([README.md](README.md)).
+
 ## Dispatch rules (wave 4)
 
 - **Base.** Cut every branch from `origin/main` 088a6c7d5 or later, or from the wave-4 tip where a packet says so. Never from local `main`.

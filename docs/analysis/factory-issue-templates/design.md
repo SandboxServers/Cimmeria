@@ -1,6 +1,6 @@
 # Factory issue templates: design
 
-> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 was decided last, the same day, and is built by IT-25 ([work-packets-it25.md](work-packets-it25.md)). Waves 1 to 4 merged in #2400, #2412, #2417 and #2419 ([work-packets-wave1.md](work-packets-wave1.md), [work-packets.md](work-packets.md), [work-packets-wave3.md](work-packets-wave3.md), [work-packets-wave4.md](work-packets-wave4.md)). IT-14a and IT-14b, the lab gate of § 5, are not built. The ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
+> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 concerned only the wave-2 merge; D-IT21 was decided last, the same day, and is built by IT-25 ([work-packets-it25.md](work-packets-it25.md)). Waves 1 to 4 merged in #2400, #2412, #2417 and #2419 ([work-packets-wave1.md](work-packets-wave1.md), [work-packets.md](work-packets.md), [work-packets-wave3.md](work-packets-wave3.md), [work-packets-wave4.md](work-packets-wave4.md)). IT-14a and IT-14b, the lab gate of § 5, are dropped and never merged (D-IT24, 2026-12-22). The ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
 
 ## 0. Frame
 
@@ -351,7 +351,7 @@ Every route is deterministic, read from `subject.form`, and needs no model. The 
 | form / issue type | Strict forms are validated (§ 2.4). Human forms are refused, and the rollup handles them (§ 4) | `admit()` |
 | `kind` / `kindFrom` | The kind label proposal: `kind:<work-kind>` for packets; `kind:bug` for bugs; `kind:chore` for research, docs and chores. The form's kind overrides the model's on strict forms whose fields start the body (D-IT17) | `form-overlay.mjs` |
 | `systems` | Advisor list from the map, plus `server-authority-enforcer` when any entry has `authority`. Written into the spec-writer brief (`advisors:`) so the orchestrator runs the matching read-only advisor pass | form facts, spec brief |
-| `lab` | The lab gate (§ 5) | admission read, form facts |
+| `lab` | None: the lab gate (§ 5) was dropped | admission read, form facts |
 | `host` | Copied into the spec brief as `Host:`. It does not choose the factory runner: hosted jobs are always Linux | spec brief |
 | `client`, `escalation` | Need an `Approving decision` (strict), or become a gap (soft). The triage comment says `needs a maintainer decision` | validator, form facts |
 | `questions` | Must be empty on strict forms. Soft: a gap the spec-writer answers or turns into a Decision issue | validator |
@@ -457,6 +457,8 @@ Packets close when their PRs merge, which comes after the wave review, so the ch
 
 ## 5. The lab-usage gate
 
+> **Superseded (D-IT24, 2026-12-22).** This section was never built and will not be. There is no lab gate, no standing approval and no `lab-approval:` comment, and nothing adds `needs-lab-slot`; a person adds that label by hand. Agents ask before lab use except on a declared dedicated lab runner: see the [`lab-uat` skill](../../../.claude/skills/lab-uat/SKILL.md) § 0. The text below is kept for the record.
+
 The standing rule is "ask the user before any lab use and wait until it's free". Hosted factory jobs cannot reach the lab: it has no MCP and runs on a workstation. So the factory never **uses** the lab. It decides whether the lab step of the work may be **dispatched** without asking again.
 
 - **Standing approval** (D-IT12) is a comment by the owner on the **campaign** issue with the line `^lab-approval: (none|lab-verify|lab-UAT|revoked)( until \d{4}-\d{2}-\d{2})?$`.
@@ -496,7 +498,7 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
 | Family | Labels | Used for |
 |---|---|---|
-| Factory (factory-bound work) | `factory:opt-in`, `kind:bug/systems/chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved`, `needs-lab-slot` (new) | Opted-in issues. Triage proposes the kind and `needs-spec`; the owned lab effect adds `needs-lab-slot` (F11) |
+| Factory (factory-bound work) | `factory:opt-in`, `kind:bug/systems/chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved`, `needs-lab-slot` (new) | Opted-in issues. Triage proposes the kind and `needs-spec`; a person adds `needs-lab-slot` by hand (D-IT24) |
 | Human (not factory-bound) | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` | Tickets humans dispatch, and Decision issues (`ready-for-human`). `needs-info` is shared: humans set it; the factory policy allows it, but nothing proposes it yet (FU-1) |
 | Intake | `intake:untrusted` | No longer applied by forms (D-IT2). A maintainer may still set it by hand to hold an issue; only a maintainer removes it |
 | Ledger | `status:*`, `archive`, `campaign:<slug>` | Set by maintainers and `ops`. No longer applied by forms (D-IT3) |
@@ -508,18 +510,18 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
 | Doc | Change |
 |---|---|
-| `docs/architecture/factory-issue-forms.md` (new) | Reference for the map, parser rules, the validator, needs-info, rollup and the lab gate. It is new because `factory.md` (442 lines) would pass the 500-line soft cap |
+| `docs/architecture/factory-issue-forms.md` (new) | Reference for the map, parser rules, the validator, needs-info, rollup. It says there is no lab gate (D-IT24). It is new because `factory.md` (442 lines) would pass the 500-line soft cap |
 | `docs/architecture/factory.md` | The four new rejection-code rows land with IT-07 (a test reads that table). Later (IT-18): rows in the workflows table for `factory-notice.yml` and `factory-rollup.yml`, and a link to the new doc |
 | `docs/agents/issue-tracker.md` | The § Ticket body contract becomes the spine plus a link to the forms. § Wayfinding names `Part of #N` and the rollup |
 | `docs/agents/triage-labels.md` | The family table above. `ready-for-agent` is scoped to tickets that are not factory-bound |
 | `docs/agents/doc-update-map.md` | New row: "Issue forms (`.github/ISSUE_TEMPLATE/**`) or `factory/cimmeria/issue-forms.json`" -> `factory-issue-forms.md`, `issue-tracker.md`, `triage-labels.md`, `test_forms.py` |
-| `.claude/skills/campaign-packet/SKILL.md` § Issue mode | File bodies from `form-skeleton.mjs`. Every child carries `Part of #N`. Forms no longer apply `intake:untrusted`. Record wave verdicts as `wave-review: <verdict>`. The lab needs the owner's `lab-approval:`. Then `python tools/agent-skills/sync.py` |
+| `.claude/skills/campaign-packet/SKILL.md` § Issue mode | File bodies from `form-skeleton.mjs`. Every child carries `Part of #N`. Forms no longer apply `intake:untrusted`. Record wave verdicts as `wave-review: <verdict>`. Lab use follows the `lab-uat` skill (D-IT24). Then `python tools/agent-skills/sync.py` |
 | `.claude/agents/ops.md` | Issue create and edit from a skeleton-shaped file. Posts `wave-review:` lines on request. Refuses `lab-approval:` lines |
 | `tools/campaign-issues/README.md` | The form list, the renamed fields and the dropped intake label (IT-04) |
 
 ## 7. Owner decisions
 
-The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the same day. Those answers are authoritative. D-IT20 came later and concerned only the wave-2 merge. D-IT21 was decided last, also on 2026-12-21.
+The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the same day. Those answers are authoritative. D-IT20 came later and concerned only the wave-2 merge. D-IT21 was decided on 2026-12-21, and D-IT24, which supersedes D-IT12, D-IT19, D-IT22 and D-IT23, on 2026-12-22.
 
 | ID | Decision | Status | Ruling |
 |---|---|---|---|
@@ -534,16 +536,19 @@ The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the s
 | D-IT9 | Reopen a parent the factory closed when a child reopens | Decided | Yes. Comment only for a parent a human closed |
 | D-IT10 | The wave-review verdict source | Decided | An approver comment line `wave-review: ship`, posted by `ops` from the reviewer's verdict |
 | D-IT11 | Children closed `not_planned` or `duplicate` | Decided (changed) | They do **not** count as done. They block auto-close until a human resolves them, and the progress comment names the child |
-| D-IT12 | The standing lab approval | Decided | A comment `lab-approval: <level> [until <date>]` on the campaign issue, posted by the owner only. `ops` refuses to post it |
+| D-IT12 | The standing lab approval | Superseded by D-IT24 | A comment `lab-approval: <level> [until <date>]` on the campaign issue, posted by the owner only. `ops` refuses to post it |
 | D-IT13 | `issue-forms.json` in `policyVersion` | Decided | No. Re-validated at every admission |
 | D-IT14 | What enables rollup writes | Decided | `FACTORY_ROLLUP=1`; unset is a dry run. Setting it needs the owner's word |
 | D-IT15 | Blank issues | Decided | `blank_issues_enabled: false` |
 | D-IT16 | Issue types for the other five forms | Decided | Only where the org supports them: Bug yes; research, docs, chore and decision get none |
 | D-IT17 | A strict form's kind against the model's | Decided | The form's kind overrides, with a log line |
 | D-IT18 | How deep to check `Approving decision` | Decided | A ref to a closed, completed Decision issue. Who closed it is not checked |
-| D-IT19 | The machine check for "posted by the owner only" (D-IT12) | Decided (2026-12-21) | A `lab-approval:` line counts only if its author holds repository permission `admin`. Any other repo admin counts too; no login is configured |
+| D-IT19 | The machine check for "posted by the owner only" (D-IT12) | Superseded by D-IT24 | A `lab-approval:` line counts only if its author holds repository permission `admin`. Any other repo admin counts too; no login is configured |
 | D-IT20 | How wave 2 merges while `FACTORY_MODE=triage` | Decided (2026-12-21) | IT-12 stales every outstanding approval, and form refusals and notices act at merge. (a) The owner sets `shadow` for the merge, then `triage`; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Ruling: (b), then re-apply `factory:opt-in` on #2402, the one issue in flight |
 | D-IT21 | Does a child closed by its own author, who has no write access, count as done? | **Decided (owner, 2026-12-21): no** | It does not count as done for the rollup: its box is not ticked, and it does not let a wave or a campaign close. Built by IT-25 as the child state `unverified` (§ 4.2 step 4), and a failed read of the author's access or of who closed it fails closed. D-IT9 stays as it is. The option not taken was to accept the risk and keep today's behaviour. No earlier ruling covered it: D-IT11 is about non-completed closures, and D-IT18 is about Decision issues |
+| D-IT22 | Does an edited admin comment count as a `lab-approval:`? | Superseded by D-IT24 | Raised on the unmerged IT-14 branch. No approval comment exists |
+| D-IT23 | Does a standing approval replace asking before each lab use? | Superseded by D-IT24 | Raised on the unmerged IT-14 branch. No standing approval exists |
+| D-IT24 | When does an agent ask before lab use? | **Decided (owner, 2026-12-22)** | The rule protects the owner's desktop while they use it. On a machine declared a dedicated lab runner, agents use the lab without asking (server switches, calibration and recording included); everywhere else they ask. The lease and one driver at a time still apply. The declaration is the line `This machine is a dedicated lab runner.` in that machine's untracked `CLAUDE.local.md`; absent or in doubt means ask. The owner is setting up a laptop for this; it is not set up yet. IT-14 is dropped, `needs-lab-slot` stays manual, FU-4 (the checker) is not built |
 
 ## 8. Waves and packets
 
@@ -597,8 +602,8 @@ Runs after wave 2 merges. Full packets: [work-packets-wave3.md](work-packets-wav
 |---|---|---|---|
 | IT-13a form facts | `form-check.mjs` (`formFacts`), `triage-context.mjs`, tests | W2 | The facts line is pinned, lists advisors (plus `server-authority-enforcer` for authority systems) and holds no body text |
 | IT-13b form overlay | `form-overlay.mjs`, `trace.mjs` and donor `apply.mjs` (one call each, L16), a new trace fixture, tests | IT-13a | A soft bug with gaps gives `needs_spec: true` even when the model says false. On a strict packet the model's `kind:systems` becomes the form's `chore` |
-| IT-14a lab gate | `factory/cimmeria/lab-gate.mjs` (reuses `adminOk` from W5-04), test | W2, W5-04 | Expired, revoked and non-admin lines give `needs-lab-slot`. `lab-UAT` covers `lab-verify`. A read error fails closed |
-| IT-14b lab wiring | `policy.mjs` (admission stamp), `lab-gate.mjs` (`labEffects`), `pipeline.mjs` and `trace.mjs` (one line each), test | IT-14a, IT-13b | `needs-lab-slot` rides on triage's label effect when the lab is not allowed; goldens unchanged |
+| IT-14a lab gate (dropped, D-IT24) | `factory/cimmeria/lab-gate.mjs` (reuses `adminOk` from W5-04), test | W2, W5-04 | Expired, revoked and non-admin lines give `needs-lab-slot`. `lab-UAT` covers `lab-verify`. A read error fails closed |
+| IT-14b lab wiring (dropped, D-IT24) | `policy.mjs` (admission stamp), `lab-gate.mjs` (`labEffects`), `pipeline.mjs` and `trace.mjs` (one line each), test | IT-14a, IT-13b | `needs-lab-slot` rides on triage's label effect when the lab is not allowed; goldens unchanged |
 | IT-15 rollup logic | `factory/cimmeria/rollup.mjs` (`tickBody`, `assertBoxOnlyDiff`, `parentState`, `verdictOf`, `lastReopenedAt`, `closingText`), test | W2 | A tick changes only box characters. A non-box diff throws. A wave without `ship` stays open. A reopen after `ship` voids it. A `not_planned` child blocks the close and is named. Zero children never closes |
 | IT-23 heading reader | `sections.mjs` (`headingText`), `rollup.mjs` (imports it), test | IT-15 | A 2000-space heading line parses in under a second; the old regex takes about 4 s |
 | IT-16 rollup runner | `factory/cimmeria/rollup-run.mjs`, test with a stub `gh` | IT-15, IT-23 | A failed sub-issue or events read writes nothing. A packet reopened after `ship` keeps the wave open. A replay writes nothing. A wave closed by the factory reopens when a child reopens. A wave a human closed only gets a comment. The depth cap holds |
@@ -628,7 +633,7 @@ Runs after wave 3 merges. Packets go to `documentation-writer`.
 | The rollup closes too early | It needs at least one child, every child closed as completed and an approver's `ship`. A dry run comes first (D-IT14). A reopen cascades back. An outsider closing their own child does not count (D-IT21) |
 | A `not_planned` child leaves a wave open forever (D-IT11) | The progress comment names the child and the three ways a human resolves it |
 | The sub-issue REST endpoints are not verified against the live API (the donor marks them unverified) | IT-16 verifies both the parent and the list read. The `Part of` fallback covers a failed parent read, and a failed list read fails closed |
-| `ops` posts verdicts with the owner's gh auth, so an agent can record `ship` | That is the orchestrator recording a reviewer's verdict, as issue mode already does. Lab approval and `approved-sha256` stay owner-typed, and `ops` refuses them |
+| `ops` posts verdicts with the owner's gh auth, so an agent can record `ship` | That is the orchestrator recording a reviewer's verdict, as issue mode already does. `approved-sha256` stays owner-typed, and `ops` refuses it |
 | Community bug forms get too long | Only `What happened` is required, and the maintainer fields sit under an optional heading |
 | Strict refusals cost a re-approval for every fix | That is the D-FW54 rule working. The needs-info comment lists every gap in one pass, so one fix round is enough |
 | Labels missing live, so form labels are silently dropped | IT-00 runs before the wave-1 PR merges. The drift test cannot see live labels, so the PR body includes a `gh label list` check |
