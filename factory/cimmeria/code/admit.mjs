@@ -1,8 +1,8 @@
 // Admission for the code lane: decides one factory:build event. admitCode checks the label, the approvals,
 // the form, the edits, the runs and the prior work, in the order of the contract, and returns either the
 // brief a run starts from or the stop code. The label checks (steps 2 to 7) live in label-gate.mjs, shared with
-// planning. A stop that is not silent is one plain comment with no status marker, so a refusal never hides a
-// live build's status comment.
+// planning. A stop that is not silent is one plain comment with a refusal marker and no status marker, so a refusal
+// never hides a live build's status comment. It replaces the lane's last refusal.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,6 +15,7 @@ import { branchFor, makeBrief } from './brief.mjs';
 import { cleanText, latestStatus, renderStatus } from './status.mjs';
 import { approverComments, labelGate, readRun, runLive } from './label-gate.mjs';
 import { approvedPlan } from '../plan/approved.mjs';
+import { postRefusal } from './refusal.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const TEXT_LIMIT = 4000;
@@ -25,12 +26,12 @@ function refusalText(code, details) {
 }
 
 /**
- * A stop: silent codes only return; any other code posts one plain comment on the issue (no marker).
- * Returns { state: 'stop', code, silent }.
+ * A stop: silent codes only return; any other code posts one comment on the issue, which replaces this lane's last
+ * refusal. Returns { state: 'stop', code, silent }.
  */
-async function refuse(gh, issue, code, details = '') {
+async function refuse(gh, issue, code, details, botLogin) {
   const silent = STOPS[code].silent;
-  if (!silent) await gh.req('POST', `/repos/{repo}/issues/${issue}/comments`, { body: refusalText(code, details) });
+  if (!silent) await postRefusal({ gh, issue, lane: 'build', text: refusalText(code, details), botLogin });
   return { state: 'stop', code, silent };
 }
 
@@ -55,15 +56,16 @@ function topBranch(refs, issue) {
  */
 async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Date.now() }) {
   const issue = Number(event.issue?.number);
+  const no = (code, details = '') => refuse(gh, issue, code, details, policy.botLogin);
   const refusal = laneRefusal(env, lane);
-  if (refusal) return refuse(gh, issue, refusal.code);
+  if (refusal) return no(refusal.code);
   // Without the bot login no status comment is ever read as ours, so the lane could not see a live run. Stop
   // the run as a broken environment, with no write.
   if (!policy.botLogin) throw new Error('FACTORY_BOT_LOGIN is not set');
 
   // 2 to 7. The label gate: a refusal posts its own comment, and the checks run in the same order.
   const gate = await labelGate({ gh, event, env, policy, label: lane.label, forms: lane.forms });
-  if (!gate.ok) return refuse(gh, issue, gate.code, gate.details);
+  if (!gate.ok) return no(gate.code, gate.details);
   const { live, generation, work } = gate;
 
   // 8. The latest status comment of this bot: a live run blocks a new one, whatever the generation.
@@ -74,9 +76,9 @@ async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Da
     try {
       run = await readRun(gh, status.run);
     } catch {
-      return refuse(gh, issue, 'RUN_UNREADABLE');
+      return no('RUN_UNREADABLE');
     }
-    if (run && run.status !== 'completed') return refuse(gh, issue, 'ALREADY_RUNNING', run.html_url ?? '');
+    if (run && run.status !== 'completed') return no('ALREADY_RUNNING', run.html_url ?? '');
   }
 
   // 9. Other issues with the lane label: a live run on any of them makes the lane busy.
@@ -87,14 +89,14 @@ async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Da
     const latest = latestStatus(await raw.paged(`/repos/{repo}/issues/${other.number}/comments`), policy.botLogin);
     if (latest?.state === 'running' && await runLive(raw, latest.run)) liveRuns += 1;
   }
-  if (liveRuns >= lane.maxRuns) return refuse(gh, issue, 'BUSY');
+  if (liveRuns >= lane.maxRuns) return no('BUSY');
 
   // 10. Prior work: one open pull request, or the newest branch of a lost push.
   const pulls = await raw.paged('/repos/{repo}/pulls?state=all');
   const mine = pulls.filter((p) => typeof p.head?.ref === 'string' && p.head.ref.startsWith(`factory/${issue}-`)
     && p.head?.repo?.full_name === gh.repo);
   const openMine = mine.filter((p) => p.state === 'open');
-  if (openMine.length > 1) return refuse(gh, issue, 'BRANCH_MOVED');
+  if (openMine.length > 1) return no('BRANCH_MOVED');
   let prior = null;
   let branch;
   if (openMine.length === 1) {
@@ -116,7 +118,7 @@ async function admitRun({ gh, raw, event, env, policy, lane, baseSha, nowMs = Da
     comments, botLogin: policy.botLogin, issue, title: live.title, body: live.body ?? '', labelMs: gate.labelMs,
     nowMs, maxAgeDays: lane.plan.maxAgeDays, continuing: Boolean(prior),
   });
-  if (!read.ok) return refuse(gh, issue, read.code, read.details);
+  if (!read.ok) return no(read.code, read.details);
   const planLink = `https://github.com/${gh.repo}/issues/${issue}#issuecomment-${read.plan_comment.id}`;
   const startText = `Building plan ${read.hashes.plan.slice(0, 12)}. Plan: ${planLink}`;
   const plan = {

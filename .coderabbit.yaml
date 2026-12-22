@@ -265,8 +265,8 @@ code_generation:
 
 issue_enrichment:
   auto_enrich:
-    enabled: true
+    enabled: false
   planning:
     enabled: true
     auto_planning:
-      enabled: true
+      enabled: false

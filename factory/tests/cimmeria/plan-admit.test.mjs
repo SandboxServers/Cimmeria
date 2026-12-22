@@ -9,6 +9,7 @@ import { formatStatus } from '../../cimmeria/code/status.mjs';
 import { checkRecord } from '../../cimmeria/plan/record.mjs';
 import { formatPlanStatus, parsePlanStatus } from '../../cimmeria/plan/status.mjs';
 import { planStopText } from '../../cimmeria/plan/stops.mjs';
+import { refusalBody } from '../../cimmeria/code/refusal.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { withLive } from './live-vars.mjs';
 
@@ -236,4 +237,17 @@ test('a pause set during planning admission ends a start and a refusal with no w
 
 test('with FACTORY_BOT_LOGIN unset the run stops as a broken environment, with no write', async () => {
   await assert.rejects(plan({ policy: NO_BOT }), /FACTORY_BOT_LOGIN is not set/);
+});
+
+test('a refusal replaces the last refusal of the plan lane', async () => {
+  const old = { id: 801, user: { login: 'factory-bot' }, created_at: '2026-12-02T11:00:00Z', body: refusalBody('plan', 'Old reason.') };
+  const { result, writes } = await plan({
+    paged: { '/repos/{repo}/issues/5/comments': [old] },
+    gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } },
+  });
+  assert.equal(result.code, 'EDITED_AFTER_LABEL');
+  assert.deepEqual(writes.map((w) => `${w.method} ${w.path}`), [
+    'POST /repos/{repo}/issues/5/comments',
+    'DELETE /repos/{repo}/issues/comments/801',
+  ]);
 });

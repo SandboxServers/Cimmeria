@@ -63,7 +63,7 @@ Each stage comment holds a readable part and the whole record as JSON in a folde
 
 ## Stop codes
 
-A run refused at the start gets a plain comment with the sentence below. A run that stops later changes its status comment to "stopped" with the sentence, sometimes with a short quoted detail. Five codes are silent at the start and are not in the table: `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. If the factory is paused or the lane is switched off while a run is going, the run posts nothing more. A model stage that is already running, or already due, may still run; its result is not posted and no stage follows it. The status comment stays on "working on" until the sweep corrects it. All codes live in [stops.mjs](../../factory/cimmeria/plan/stops.mjs), and a test fails if this table differs from them.
+A run refused at the start gets a plain comment with the sentence below. It replaces the lane's last refusal comment, so an issue shows only the newest one. A run that stops later changes its status comment to "stopped" with the sentence, sometimes with a short quoted detail. Five codes are silent at the start and are not in the table: `LANE_DISABLED`, `LANE_OFF`, `PAUSED`, `RERUN` and `NOT_APPROVED`. If the factory is paused or the lane is switched off while a run is going, the run posts nothing more. A model stage that is already running, or already due, may still run; its result is not posted and no stage follows it. The status comment stays on "working on" until the sweep corrects it. All codes live in [stops.mjs](../../factory/cimmeria/plan/stops.mjs), and a test fails if this table differs from them.
 
 | Code | Sentence |
 |---|---|

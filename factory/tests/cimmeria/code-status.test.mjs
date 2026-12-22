@@ -116,3 +116,8 @@ test('renderStatus cuts the text to 4,000 characters', () => {
   assert.ok(body.includes('x'.repeat(4000)));
   assert.equal(body.includes('x'.repeat(4001)), false);
 });
+
+test('renderStatus takes a larger limit', () => {
+  const body = renderStatus(FIELDS, { text: 'x'.repeat(5000), limit: 12000 });
+  assert.ok(body.includes('x'.repeat(5000)));
+});

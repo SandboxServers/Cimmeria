@@ -44,8 +44,8 @@ const ALLOWED = {
   admit: ADMIT_WRITES,
   sweep: ADMIT_WRITES,
   plan: ADMIT_WRITES,
-  note: ADMIT_WRITES,
-  outcome: [...ADMIT_WRITES, ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
+  note: [ADMIT_WRITES[1]],
+  outcome: [ADMIT_WRITES[1], ['POST', '/repos/{repo}/issues/7/comments', { body: 'outcome' }]],
   push: [
     ['POST', '/repos/{repo}/git/blobs', { content: 'x' }],
     ['POST', '/repos/{repo}/git/trees', { tree: [] }],
@@ -77,6 +77,8 @@ test('a write outside the job row set, or with the wrong values, never reaches t
     ['admit', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
     ['note', 'POST', '/repos/{repo}/issues/7/comments', { body: 'x' }],
     ['note', 'POST', '/repos/{repo}/git/blobs', { content: 'x' }],
+    ['note', 'POST', '/repos/{repo}/issues/5/comments', { body: 'x' }],
+    ['outcome', 'POST', '/repos/{repo}/issues/5/comments', { body: 'x' }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/main', sha: SHA }],
     ['push', 'POST', '/repos/{repo}/git/refs', { ref: 'refs/heads/factory/99-1', sha: SHA }],
     ['push', 'PATCH', '/repos/{repo}/git/refs/heads/factory/12-1', { sha: SHA, force: true }],
@@ -155,6 +157,30 @@ test('a write that needs a bind value is refused while it is unset, and passes a
   assert.equal(calls.length, 1);
   await assert.rejects(c.req('PATCH', '/repos/{repo}/issues/comments/900', { body: 'status' }), refused);
   assert.equal(calls.length, 1);
+});
+
+test('a job deletes only the refusal it is bound to', async () => {
+  for (const job of ['admit', 'plan']) {
+    const { calls, raw } = stubRaw();
+    const c = codeClient(raw, job, { ...BIND, refusalId: 801 });
+    await c.req('DELETE', '/repos/{repo}/issues/comments/801');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'DELETE');
+    const refusedCalls = [
+      () => c.req('DELETE', '/repos/{repo}/issues/comments/802'),
+      () => codeClient(raw, job, BIND).req('DELETE', '/repos/{repo}/issues/comments/801'),
+      () => codeClient(raw, job, { ...BIND, refusalId: 900 }).req('DELETE', '/repos/{repo}/issues/comments/900'),
+      () => c.req('DELETE', '/repos/{repo}/issues/comments/801', { x: 1 }),
+    ];
+    for (const attempt of refusedCalls) await assert.rejects(attempt(), refused);
+    assert.equal(calls.length, 1);
+  }
+  for (const job of ['note', 'outcome', 'sweep']) {
+    const { calls, raw } = stubRaw();
+    const c = codeClient(raw, job, { ...BIND, refusalId: 801 });
+    await assert.rejects(c.req('DELETE', '/repos/{repo}/issues/comments/801'), refused);
+    assert.equal(calls.length, 0);
+  }
 });
 
 test('bind cannot change a value that is already set, and may repeat it', () => {

@@ -1,6 +1,6 @@
 // The outcome of one code lane round: whether the change is ready, goes back for another
 // round, or stops. It posts the round's pull request comment, updates the status comment,
-// writes the feedback for the next round, and writes the note when a build stops.
+// writes the feedback for the next round, and says on the status comment why a build stopped.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -220,9 +220,12 @@ export async function finishRound({ gh, brief, round, pr, review, ci, log, outDi
   return decision;
 }
 
-/** Lines that say what was blocked, or which gate paths and codes stopped the push. */
-function noteBody({ code, detail, result }) {
-  const lines = [`The factory build stopped: ${code}.`, '', stopText(code)];
+/**
+ * The text of a stopped status comment: the code, its sentence and how to go on, then what was blocked, or which
+ * gate paths and codes stopped the push. The way to go on comes first, so a cut at the limit never loses it.
+ */
+function stopLines({ code, detail, result }) {
+  const lines = [`Stop code: ${code}. ${stopText(code)}`, '', 'To go on, fix the issue text, then remove and add `factory:build`.'];
   if (code === 'MODEL_BLOCKED') {
     if (result?.blocked_reason) lines.push('', `Blocked because: ${inline(result.blocked_reason, TEXT_LIMIT)}`);
     const open = Array.isArray(result?.open_decisions) ? result.open_decisions : [];
@@ -232,21 +235,19 @@ function noteBody({ code, detail, result }) {
   const inner = Array.isArray(detail) || typeof detail === 'string' ? detail : detail?.detail;
   const items = (Array.isArray(inner) ? inner : String(inner ?? '').split('\n')).filter(Boolean);
   if (items.length) lines.push('', 'Details:', ...items.map((d) => `- ${inline(d, FINDING_LIMIT)}`));
-  return `${cleanText(lines.join('\n'), TEXT_LIMIT * 3)}\n\nTo go on, fix the issue text, then remove and add \`factory:build\`.`;
+  return lines.join('\n');
 }
 
 /**
- * Stops a build: edits the status comment to stopped, then posts the note on the issue.
- * Exactly two writes, in that order. `pr` is null when no pull request exists yet.
+ * Stops a build: edits its status comment to stopped, with the reason in it. Exactly one write, so the issue has one
+ * comment for the build (R4-67). `pr` is null when no pull request exists yet. renderStatus cleans the text.
  * @param {{ gh: object, brief: object, round: number, pr: number | null, code: string, detail?: unknown, result?: object, runUrl?: string }} input
  */
 export async function stopNote({ gh, brief, round, pr, code, detail, result, runUrl }) {
   const fields = { issue: brief.issue, gen: brief.generation, run: brief.run_id, state: 'stopped', round, pr: pr ?? 0 };
+  const text = stopLines({ code, detail, result });
   await gh.req('PATCH', `/repos/{repo}/issues/comments/${brief.status_id}`, {
-    body: renderStatus(fields, { text: stopText(code), runUrl }),
-  });
-  await gh.req('POST', `/repos/{repo}/issues/${brief.issue}/comments`, {
-    body: noteBody({ code, detail, result }),
+    body: renderStatus(fields, { text, runUrl, limit: TEXT_LIMIT * 3 }),
   });
 }
 
@@ -264,7 +265,7 @@ export async function main(argv, { raw, env = process.env, emit = setOutput } = 
   const pr = a.pr && a.pr !== true ? Number(a.pr) : null;
   const job = a._[0] === 'stop' ? 'note' : 'outcome';
   const gh = codeClient(raw ?? rawClient(), job, { issue: brief.issue, statusId: brief.status_id, pr });
-  // A refused write posts nothing, so it ends as state=stop; state=stopped means a note was posted.
+  // A refused write changes nothing, so it ends as state=stop; state=stopped means the status comment says so.
   const stopped = (stop) => {
     console.error(`factory: outcome: ${stop.message}`);
     emit('state', 'stop');
