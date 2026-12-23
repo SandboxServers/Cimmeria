@@ -150,7 +150,9 @@ pub async fn npc_ai_tick(
         .collect();
 
     // Detectors over every NPC, admitted or not: the idle-unticked gauge
-    // counts exactly the NPCs this filter just left out.
+    // counts the Idle NPCs not admitted here, including an incapacitated one
+    // removed by the retain above, and a training dummy in Idle (dummies are
+    // not in `ai_driven_npc_entity_ids`).
     let admitted: std::collections::HashSet<u32> =
         npc_snapshot.iter().map(|(id, ..)| *id).collect();
     super::detectors::sweep::before_tick(space_mgr, &admitted, now);

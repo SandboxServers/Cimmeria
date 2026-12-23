@@ -515,7 +515,7 @@ space ids to world names by hand):
 | `npc_off_mesh_total`, `npc_spawn_off_mesh_total` | `world` (~24), `gate` (≤ 5) | NA02 |
 | `npc_idle_parked_total` | `world` (~24), `reason` (18) | NA02 |
 | `npc_threat_cleared_without_exit_total` | `world` (~24), `reason` (4) | NA02 (NA12 adds `target_lost`), one per player still listing the NPC |
-| `npc_ai_idle_unticked` (up/down gauge) | `world` (~24) | NA02: Idle NPCs the AI tick skips, driven by deltas each AI tick |
+| `npc_ai_idle_unticked` (up/down gauge) | `world` (~24) | NA02: Idle NPCs the AI tick does not admit (no aggression, patrol or wander, incapacitated, or a training dummy), driven by deltas each AI tick |
 | `npc_ai_transitions_total` | `world` (~24), `from` (12), `to` (12), `reason` (23) | One per actual AI-state change, beside the `npc_ai.transition` row. Only a few dozen `from`/`to`/`reason` triples occur in practice |
 | `npc_ai_aggro_total` | `world` (~24), `cause` (3) | One per entry into Fighting, beside the `npc_ai.aggro` row |
 | `aoi_introductions_total` | `world` (~24) | One per `EnteredAoI` that `push_introduction` queues, per witness: the AoI diff's entry and the NPC respawn rebuild |
