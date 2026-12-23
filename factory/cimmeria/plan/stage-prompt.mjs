@@ -57,10 +57,14 @@ function advisorLines(advisors) {
 
 /** The limits of the plan stage, as numbers. */
 function limitsLine(caps) {
-  if (!caps || !Number.isSafeInteger(caps.files) || !Number.isSafeInteger(caps.lines)) {
-    throw new TypeError('caps needs whole-number files and lines');
+  if (!caps || ![caps.files, caps.lines].every((n) => n === null || Number.isSafeInteger(n))) {
+    throw new TypeError('caps needs whole-number files and lines, or null for no limit');
   }
-  return `A build may change at most ${caps.files} files and ${caps.lines} lines.`;
+  const counts = [];
+  if (caps.files !== null) counts.push(`${caps.files} files`);
+  if (caps.lines !== null) counts.push(`${caps.lines} lines`);
+  if (counts.length === 0) return 'There is no file or line limit for a build; keep the change as small as the work needs.';
+  return `A build may change at most ${counts.join(' and ')}.`;
 }
 
 /** One line per criterion, `AC1 (from the issue): <text>`. With no criteria the text is `none`. */

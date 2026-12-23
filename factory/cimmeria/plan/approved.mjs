@@ -68,6 +68,7 @@ export function approvedPlan({ comments, botLogin, issue, title, body, labelMs, 
     return missing('the newest planning run is not the one that made the plan');
   }
   // Before the stop rule: the publisher posts a too-big plan with the verdict stop and the status stopped.
+  // too_big comes from planData's caps; with null caps it is always false, so no plan is refused for size.
   if (plan.data.too_big === true) return refuse('PLAN_TOO_BIG', 'the plan is too big for one build');
   const stopped = POSTED.find((stage) => found[stage].record.verdict === 'stop');
   if (stopped) return missing(`the ${stopped} stage stopped`);

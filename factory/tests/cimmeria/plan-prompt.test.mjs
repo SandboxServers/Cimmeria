@@ -128,6 +128,12 @@ test('the plan prompt holds the added criterion and both limits', () => {
   assert.ok(!blocks(prompt).some((b) => b.name === 'criteria'));
 });
 
+test('with null caps the plan prompt says there is no limit and never says null', () => {
+  const prompt = stagePrompt({ stage: 'plan', intake: intakeFor(), research: RESEARCH, refine: REFINE, caps: { files: null, lines: null }, nonce: NONCE });
+  assert.ok(prompt.includes('There is no file or line limit for a build; keep the change as small as the work needs.'));
+  assert.ok(!/\bnull\b/.test(prompt));
+});
+
 test('an advisor name that is not a plain name throws', () => {
   const intake = record('intake', { ...intakeFor().data, advisors: ['../x'] });
   assert.throws(() => promptFor('research', { intake }), /not allowed/);

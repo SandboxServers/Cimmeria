@@ -8,7 +8,7 @@
   },
   "maxRuns": 1,
   "fixRounds": 2,
-  "caps": { "files": 10, "lines": 500, "patchBytes": 20971520 },
+  "caps": { "files": null, "lines": null, "patchBytes": 20971520 },
   "ciWaitMinutes": 60,
   "plan": {
     "enabled": true, "label": "factory:plan", "maxAgeDays": 14,

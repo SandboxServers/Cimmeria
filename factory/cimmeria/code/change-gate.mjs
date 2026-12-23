@@ -104,12 +104,14 @@ function fileModeRefused({ status, oldMode, newMode }) {
  * record gives BINARY_FILE; then the whole change gives EMPTY_CHANGE or TOO_LARGE. `sensitive` lists the allowed paths
  * that need a closer look, sorted with no repeats.
  *
+ * A cap of `null` means no limit on that count; a number is the most the change may have.
+ *
  * Throws, with no stop code, when `caps` is missing or partial and when `numstat` does not name the same paths as `raw`:
  * both are a bug in the caller, not something the change did.
  */
 export function gateChange({ raw, numstat }, { protectedPaths = PROTECTED, caps } = {}) {
-  if (![caps?.files, caps?.lines].every((n) => Number.isInteger(n) && n >= 0)) {
-    throw new Error('gateChange needs caps.files and caps.lines as whole numbers of 0 or more');
+  if (![caps?.files, caps?.lines].every((n) => n === null || (Number.isInteger(n) && n >= 0))) {
+    throw new Error('gateChange needs caps.files and caps.lines as null (no limit) or whole numbers of 0 or more');
   }
   // Sets, not counts: a rename has two paths in one record, and one source copied twice repeats a path.
   const rawPaths = new Set(raw.map((r) => r.path));
@@ -134,8 +136,10 @@ export function gateChange({ raw, numstat }, { protectedPaths = PROTECTED, caps 
   if (raw.length === 0) stop('EMPTY_CHANGE', 'the change has no records');
   const files = numstat.length;
   const lines = numstat.reduce((sum, n) => sum + n.added + n.deleted, 0);
-  if (files > caps.files || lines > caps.lines) {
-    stop('TOO_LARGE', `${files} files (max ${caps.files}), ${lines} lines (max ${caps.lines})`);
+  // A null cap is no limit, so it never stops a change.
+  const over = (count, cap) => cap !== null && count > cap;
+  if (over(files, caps.files) || over(lines, caps.lines)) {
+    stop('TOO_LARGE', `${files} files (max ${caps.files ?? 'no limit'}), ${lines} lines (max ${caps.lines ?? 'no limit'})`);
   }
 
   const sensitive = [...rawPaths].filter((p) => sensitiveRes.some((re) => re.test(p))).sort();

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inputHash } from '../../cimmeria/approval.mjs';
 import { branchFor, checkBrief, makeBrief } from '../../cimmeria/code/brief.mjs';
+import { LANE } from '../../cimmeria/code/lane.mjs';
 import { implementerPrompt, reviewerPrompt } from '../../cimmeria/code/prompt.mjs';
 
 const TITLE = 'Add a status line';
@@ -73,6 +74,16 @@ test('branchFor makes the branch name and throws on a number that is not a posit
   assert.equal(branchFor(2404, 900), 'factory/2404-900');
   assert.throws(() => branchFor(0, 1), TypeError);
   assert.throws(() => branchFor(1, 1.5), TypeError);
+});
+
+test('with null caps the implementer prompt says there is no limit and never says null', () => {
+  const brief = makeBrief({ ...INPUT });
+  const lane = implementerPrompt({ brief, rules: RULES, caps: LANE.caps, nonce: NONCE });
+  assert.ok(lane.includes('There is no file or line limit for your change; keep the change as small as the work needs.'));
+  assert.ok(!/\bnull\b/.test(lane));
+  const numeric = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
+  assert.ok(numeric.includes('at most 10 files and 300 changed lines in total.'));
+  assert.ok(!numeric.includes('no file or line limit'));
 });
 
 test('a body with a fake block close stays in its block, and the real nonce throws', () => {

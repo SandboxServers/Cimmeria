@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PROTECTED, gateChange, parseNumstat, parseRaw } from '../../cimmeria/code/change-gate.mjs';
+import { LANE } from '../../cimmeria/code/lane.mjs';
 
 const SHA = 'a'.repeat(40);
 const ZERO = '0'.repeat(40);
@@ -282,7 +283,29 @@ test('parseRaw and parseNumstat read real git output', () => {
   }
 });
 
-test('lane.json sets the build caps to 10 files and 500 lines, so a silent change fails', () => {
+test('lane.json sets the build caps to null, so no change is refused for its size', () => {
   const lane = JSON.parse(readFileSync(new URL('../../cimmeria/code/lane.json', import.meta.url), 'utf8'));
-  assert.deepEqual({ files: lane.caps.files, lines: lane.caps.lines }, { files: 10, lines: 500 });
+  assert.deepEqual({ files: lane.caps.files, lines: lane.caps.lines }, { files: null, lines: null });
+});
+
+test('null caps are no limit: a large change passes the gate, and a number still caps its own count', () => {
+  const nullCaps = { files: null, lines: null };
+  const many = Array.from({ length: 200 }, (_, i) => rawRec(`docs/f${i}.md`, { status: 'A' }));
+  assert.equal(run(many, undefined, nullCaps).ok, true);
+  assert.equal(run([rawRec('docs/a.md')], [numRec('docs/a.md', 90000, 0)], nullCaps).ok, true);
+  assert.deepEqual(codes(run(many, undefined, { files: null, lines: 100 })), ['TOO_LARGE']);
+  assert.deepEqual(codes(run(many, undefined, { files: 10, lines: null })), ['TOO_LARGE']);
+});
+
+test('the lane caps let a large change pass the gate, so a revert to numbers fails here', () => {
+  const many = Array.from({ length: 50 }, (_, i) => rawRec(`docs/f${i}.md`, { status: 'A' }));
+  const numstat = many.map((r) => numRec(r.path, 400, 0));
+  assert.equal(gateChange({ raw: many, numstat }, { caps: LANE.caps }).ok, true);
+});
+
+test('a partial or non-integer null mix is still refused', () => {
+  const change = { raw: [rawRec('docs/a.md')], numstat: [numRec('docs/a.md')] };
+  for (const caps of [{ files: null }, { files: null, lines: '5' }, { files: -1, lines: null }]) {
+    assert.throws(() => gateChange(change, { caps }), /caps/, JSON.stringify(caps));
+  }
 });
