@@ -29,7 +29,7 @@ impl SpaceManager {
     pub fn allocate_space_id(&mut self) -> Result<u32, String> {
         space_id_kernel::take_id(&mut self.space_ids).ok_or_else(|| {
             tracing::error!(
-                cell_id = self.space_ids.cell_id(),
+                cell_id = self.space_ids.cell_id(), // nt:id-only a cell process number, it has no name
                 spaces_live = self.spaces.len(),
                 reason = "space_ids_exhausted",
                 "Every space id of this cell has been given out: no new space can be \

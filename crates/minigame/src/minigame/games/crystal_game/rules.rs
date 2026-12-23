@@ -49,8 +49,14 @@ impl CrystalGame {
     /// so only an accepted click (which always sends updateslots) can win.
     /// Stopping the clock here is what stops a later `failure`.
     pub(super) fn settle_click(&mut self, mut out: Vec<GameOutput>) -> Vec<GameOutput> {
-        let columns_solved = self.board.columns_solved();
-        if click_wins(!out.is_empty(), self.outcome.is_some(), columns_solved) {
+        let accepted = !out.is_empty();
+        // The board is only searched after a click that changed it.
+        let columns_solved = if accepted {
+            self.board.columns_solved()
+        } else {
+            0
+        };
+        if click_wins(accepted, self.outcome.is_some(), columns_solved) {
             self.outcome = Some("victory");
             self.timer_state = 0;
             tracing::info!(

@@ -64,6 +64,9 @@ pub pure fn refresh_token(minted: i64, expiry: i64, now: i64, ttl_secs: i64, max
     ensures result matches Renew(c) && ttl_secs >= 0 && now + ttl_secs <= minted + max_session_secs && now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs
     ensures result matches Renew(d) && ttl_secs >= 0 && minted + max_session_secs <= now + ttl_secs && minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs
     ensures result matches Renew(e) && now + ttl_secs > 9223372036854775807 && minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807
+    ensures result matches Renew(i) && ttl_secs < 0 && now + ttl_secs >= -9223372036854775808 && now + ttl_secs <= minted + max_session_secs ==> i == now + ttl_secs
+    ensures result matches Renew(j) && ttl_secs < 0 && now + ttl_secs >= -9223372036854775808 && now + ttl_secs > minted + max_session_secs ==> j == minted + max_session_secs
+    ensures result matches Renew(k) && now + ttl_secs < -9223372036854775808 ==> k == -9223372036854775808
     ensures result matches SessionOver(f) && now <= minted ==> f == 0
     ensures result matches SessionOver(g) && now >= minted && now - minted <= 9223372036854775807 ==> g == now - minted
     ensures result matches SessionOver(h) && now - minted > 9223372036854775807 ==> h == 9223372036854775807

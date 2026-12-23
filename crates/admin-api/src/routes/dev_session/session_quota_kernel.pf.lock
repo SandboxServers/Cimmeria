@@ -92,11 +92,14 @@
         "result matches RefreshStep::Renew(c) ==> ttl_secs >= 0 ==> now + ttl_secs <= minted + max_session_secs ==> now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs",
         "result matches RefreshStep::Renew(d) ==> ttl_secs >= 0 ==> minted + max_session_secs <= now + ttl_secs ==> minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs",
         "result matches RefreshStep::Renew(e) ==> now + ttl_secs > 9223372036854775807 ==> minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807",
+        "result matches RefreshStep::Renew(i) ==> ttl_secs < 0 ==> now + ttl_secs >= -9223372036854775808 ==> now + ttl_secs <= minted + max_session_secs ==> i == now + ttl_secs",
+        "result matches RefreshStep::Renew(j) ==> ttl_secs < 0 ==> now + ttl_secs >= -9223372036854775808 ==> now + ttl_secs > minted + max_session_secs ==> j == minted + max_session_secs",
+        "result matches RefreshStep::Renew(k) ==> now + ttl_secs < -9223372036854775808 ==> k == -9223372036854775808",
         "result matches RefreshStep::SessionOver(f) ==> now <= minted ==> f == 0",
         "result matches RefreshStep::SessionOver(g) ==> now >= minted ==> now - minted <= 9223372036854775807 ==> g == now - minted",
         "result matches RefreshStep::SessionOver(h) ==> now - minted > 9223372036854775807 ==> h == 9223372036854775807"
       ],
-      "hash": "9ff3a61fa468b6174022d7d32818347c2921794f93f1a9e8ca48b8dc3620e007",
+      "hash": "a4b1d1016c580bb4aa0de0f5116c94c0a4df9c0d99657f75b5087c61e84569a9",
       "requires": [],
       "signature": {
         "flavor": "pure",

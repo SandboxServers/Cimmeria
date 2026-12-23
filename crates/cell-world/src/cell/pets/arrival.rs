@@ -97,11 +97,17 @@ fn arrival_step(
     arrival: &PetArrival,
     now: Instant,
 ) -> ArrivalStep {
-    let witnesses = space_mgr.get_witnesses_of(pet);
+    let owner = space_mgr.pets.owner_of(pet);
+    // Another owner's pet is dropped whoever sees it, so skip the search.
+    let witnesses = if owner == Some(arrival.owner_id) {
+        space_mgr.get_witnesses_of(pet)
+    } else {
+        Vec::new()
+    };
     let verdict = summon_life_kernel::arrival_step(
         // `forget_pet` scrubs the queue on every removal, so a different
         // owner means the id was reused past a missed scrub.
-        space_mgr.pets.owner_of(pet),
+        owner,
         arrival.owner_id,
         // The owner's id may belong to another player now (destroyed and
         // reused before the sweep): that player is not the summoner, so the
