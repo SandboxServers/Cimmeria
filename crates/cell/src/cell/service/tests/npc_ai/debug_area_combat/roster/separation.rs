@@ -25,6 +25,12 @@ pub(super) async fn ai_step(
         crate::cell::service::ticks::npc_movement_tick(mgr);
     }
     let flags = decide(mgr, ids, tx, rx).await;
+    rewind_make_room(mgr, ids);
+    flags
+}
+
+/// Rewind the make-room cooldown of each id by one second (one AI step).
+pub(super) fn rewind_make_room(mgr: &mut SpaceManager, ids: &[u32]) {
     for &id in ids {
         if let Some(e) = mgr.get_entity_mut(id) {
             e.leash.separate_at = e
@@ -33,7 +39,6 @@ pub(super) async fn ai_step(
                 .and_then(|t| t.checked_sub(Duration::from_secs(1)));
         }
     }
-    flags
 }
 
 /// The AI half of a step, as `convergence_investigation::run()` does it: one AI
