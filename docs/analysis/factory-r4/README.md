@@ -1,8 +1,8 @@
 # factory-r4: the factory writes code and opens pull requests
 
-> **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-22
-> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [wave 9](work-packets-w9.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 and 5 to 8 are on `main`. The live probes (R4-20) passed on 2026-12-22 ([results](worknotes/r4-20-probes.md)). R4-21 switched planning and coding on in `lane.json`; the lane stays off until the owner sets `FACTORY_CODE` to `on`, and no issue has been planned or built. Next is the pilot (R4-22). The number 4 is not used.
+> **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-23
+> **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [wave 9](work-packets-w9.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [pilot record](worknotes/r4-22-pilot.md), [resume card](RESUME.md)
+> **Status:** waves 1 to 3 and 5 to 8, and R4-50 to R4-70, are on `main`. The live probes (R4-20) passed on 2026-12-22 ([results](worknotes/r4-20-probes.md)). The pilot (R4-22) has planned and built all five issues; four pull requests are merged and #2480 waits for the owner ([pilot record](worknotes/r4-22-pilot.md#phase-c-the-five-pilot-issues)). B1 and B17 are still open. The number 4 is not used.
 
 ## Purpose
 
@@ -59,6 +59,9 @@ The owner's decisions of 2026-12-21 are the fixed points:
 | F19 | The donor's `spec-writer`, `architect`, `decompose.mjs` and `routes.mjs` cannot be switched on as they are: their schemas have no criterion numbers or sources, `decompose` files child issues that our own form check refuses, and the routes sit behind the donor's pilot switch | D-R4-24 |
 | F20 | The hosted image leaves program folders open to every user outside the three that `lockdown.sh` closes. The likely one is `/usr/lib/jvm`, which `/usr/bin/java` links into. The check that caught it named no path, and it did not look at the folders above a link's target | D-R4-26, R4-50 |
 | F22 | With `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` the pinned CLI ignores `--dangerously-skip-permissions`, prints a warning, and refuses every tool that is not allowed by name. The lane named none, so its coder could run almost no command and write no file. The probe's text also named the model token, and the real model refused that task twice out of twice. The scrub removes a `DATABASE_URL` that holds a password from the coder's shell. F21 is R4-51's | D-R4-28, R4-52 |
+| F27 | A pause or lane-off set during a run did not stop its later jobs (run 51127321129) | D-R4-33, R4-60 to R4-65 |
+| F28 | The `outcome` job lacked `pull-requests: write`, so no first round could finish (run 51113047117) | D-R4-35, R4-59 |
+| F29 | Triage drops every duplicate verdict, because its plan includes a label and a close that triage may not do | No packet yet |
 
 ## How planning works
 
@@ -138,6 +141,9 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 | D-R4-25 | Verify, CI Doctor, automatic updates and the lab are not needed for turn-on | Decided (owner), and the architect agrees | Full CI, enforced criteria, the plan approval and a person's review cover the first pull requests. What only a running game can show ends up on the person's list (`cannot_check`) |
 | D-R4-26 | The lockdown closes every file and folder open to everyone under `/usr`, `/opt`, `/etc` and the runner's home, and checks the runner's real `PATH` through every link. Every check runs and names the rule and path that failed, never a value; the script then stops | Proposed | F20. Rejected: a clean `PATH` for `coder` only, because later runner steps use the real one; and adding `/usr/lib/jvm` to the list, because the next image can open another folder |
 | D-R4-28 | The lane names the tools a model may use: `Bash`, plus edits in its own work folder for the coder; `Bash` only for the reviewer; nothing for the planning stages. The scrub and the skip flag both stay. A probe prints why it failed, as words from a fixed list and numbers | Proposed | F22. D-FW27 is kept, so no owner decision changes. Rejected: turning the scrub off, because a command can then find the token name in the CLI's process; and `Edit`, `Write` or `Read` with no path, because that opens every file of the user. D-R4-27 is R4-51's |
+| D-R4-33 | Code and plan lane writes re-read `FACTORY_PAUSED`, `FACTORY_CODE` and `FACTORY_MODE` live before each write, in `codeClient`, and fail closed. Supersedes D-FW12 for writers | Built (#2452, triage in #2451) | Rejected: a check job before `push`, which leaves a gap; `/factory pause` cancelling runs, which misses a variable set by hand |
+| D-R4-34 | A live stop writes nothing. The sweep corrects the status comment after resume. The one exception: the `pr` job may reopen a pull request it has just closed | Built (#2452) | A pause must stop every write, and must not leave a pull request closed |
+| D-R4-35 | App-token permissions are pinned exactly, computed from the client's rows where there are any | Built (#2450) | The old test checked only a maximum, so a missing permission passed |
 
 ## Protected paths
 
@@ -300,6 +306,7 @@ The owner answered these on 2026-12-21:
 | R4-C6 | Limit the factory Environments to `main`? | **No, leave them open to any branch.** This is against the recommendation. The risk is recorded in the [threat model](worknotes/threat-model.md#accepted-risk-any-branch-can-use-the-factory-environments) |
 | R4-C4 | Full CI on every factory pull request? | **Yes** |
 | R4-C5 | Keep a coding run that had a permission denial? | **Yes, and report it** |
+| R4-C17 | Give the push App `cimmeria-factory-push` "Variables: Read-only"? (2026-12-22) | **Done.** Repository variables are not secrets, and the App gains no write |
 
 The rest are open. None of them blocks waves 5 to 8: everything merges switched off and is built to the recommendation, so another answer means a follow-up packet. R4-C13 to R4-C16 are cheapest to change before wave 7 starts.
 
@@ -372,9 +379,18 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Done (#2428) | wave 8 on `main` |
 | [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Done (#2430) | R4-50 on `main` (done) |
 | R4-58 | 9 | Block the release and image-scan files (R4-C12, widened) | packet-coder | Done (#2435) | none |
+| R4-59 | 9 | `outcome` permission; every App token pinned exactly | packet-coder | Done (#2450) | R4-21 |
+| R4-60 | 9 | The live switch check | packet-coder | Done (#2450) | R4-59 |
+| R4-61 to R4-64 | 9 | Every code and plan lane write reads the switches live | packet-coder, security | Done (#2452) | R4-60, R4-C17 |
+| R4-65 | 9 | Triage writers read the pause live | packet-coder, security | Done (#2451) | R4-60 |
+| R4-66 | 9 | Respect GitHub rate limits (a to c). Never tried against a real limit | packet-coder | Done (#2467) | none |
+| R4-67 | 9 | Fewer factory comments (a to c) | packet-coder | Done (#2465) | none |
+| R4-68 | 9 | Build line cap 300 to 500 | packet-coder | Done (#2475) | none |
+| R4-69 | 9 | Suspend the file and line caps (R4-C7 stays open) | packet-coder | Done (#2477) | R4-68 |
+| R4-70 | 9 | A superseded, cancelled CI run is not red. Not yet seen against a live duplicate pair | packet-coder | Done (#2479) | none |
 | [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P6 (all passed on 2026-12-22) | orchestrator, ops, owner | Done | R4-52 on `main`; the `build` probe also needs R4-51 |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | Done | R4-20 |
-| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
+| [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot ([record](worknotes/r4-22-pilot.md)) | orchestrator, owner | InProgress: #2480, B1 and B17 open | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |
 
 The factory cannot build itself, so all of these are built by local agents.
