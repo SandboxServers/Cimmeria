@@ -42,6 +42,12 @@ function stubGh(c, { runsAt = () => [], jobs = [], failCall = () => false }) {
 
 const BUILD_OK = [{ name: 'cargo build + nextest (linux)', conclusion: 'success' }];
 const BUILD_SKIPPED = [{ name: 'cargo build + nextest (linux)', conclusion: 'skipped' }];
+const TOUCH = '.github/workflows/spec-touch.yml';
+const CRATES = { changedPaths: ['crates/x/src/lib.rs'] };
+
+/** The time fields of a run that started and ended at these mm:ss marks. */
+const at = (mark) => `2026-12-23T14:${mark}Z`;
+const span = (start, end) => ({ created_at: at(start), run_started_at: at(start), updated_at: at(end) });
 
 test('judgeRuns: all green, one red, a red replaced by a newer green, a cancelled run with a newer one', () => {
   const docs = { changedPaths: ['docs/a.md'] };
@@ -208,4 +214,61 @@ test('waitForCi: a good poll resets the failed-poll count', async () => {
   const gh = stubGh(c, { runsAt, failCall: (n) => n <= 4 || (n >= 6 && n <= 9) });
   const ci = await waitForCi({ gh, headSha: SHA, changedPaths: ['docs/a.md'], minutes: 60, now: c.now, sleep: c.sleep });
   assert.equal(ci.state, 'green');
+});
+
+test('judgeRuns: a cancelled duplicate with the higher run number gives way to the run GitHub kept (R4-70)', () => {
+  const runs = [
+    run(5805, TEST, 'cancelled', span('44:35', '44:49')),
+    run(5804, TEST, 'success', span('44:35', '58:43')),
+    run(3555, TOUCH, 'cancelled', span('44:35', '44:37')),
+    run(3554, TOUCH, 'success', span('44:35', '44:50')),
+    run(2667, LINT, 'cancelled', span('44:35', '44:37')),
+    run(2668, LINT, 'success', span('44:35', '47:09')),
+  ];
+  for (const list of [runs, [...runs].reverse()]) {
+    const verdict = judgeRuns(list, BUILD_OK, CRATES);
+    assert.equal(verdict.state, 'green');
+    assert.deepEqual(verdict.failed, []);
+    assert.deepEqual(verdict.runs.map((r) => r.id).sort(), [2668, 3554, 5804]);
+  }
+  assert.equal(judgeRuns(runs, BUILD_SKIPPED, CRATES).state, 'not_full');
+});
+
+test('waitForCi: waits for the surviving run and reads its jobs, not those of the cancelled one (R4-70)', async () => {
+  const c = clock();
+  const runsAt = (t) => [
+    run(5805, TEST, 'cancelled', span('44:35', '44:49')),
+    run(5804, TEST, 'success', {
+      ...span('44:35', '58:43'),
+      ...(t < 10 * MIN ? { status: 'in_progress', conclusion: null, updated_at: at('44:35') } : {}),
+    }),
+  ];
+  const gh = stubGh(c, { runsAt, jobs: BUILD_OK });
+  const ci = await waitForCi({ gh, headSha: SHA, ...CRATES, minutes: 60, now: c.now, sleep: c.sleep });
+  assert.equal(ci.state, 'green');
+  assert.equal(c.t, 11 * MIN);
+  assert.deepEqual(gh.calls.filter((p) => p.includes('/jobs')), ['/repos/{repo}/actions/runs/5804/jobs?per_page=100']);
+});
+
+test('judgeRuns: a genuine cancel or failure is never green (R4-70)', () => {
+  const cancelled = (id) => run(id, LINT, 'cancelled', span('44:35', '44:49'));
+  const rerun = { created_at: at('44:35'), run_started_at: at('50:00'), updated_at: at('50:30'), run_attempt: 2 };
+  const cases = [
+    ['no other run', [cancelled(2)], 2],
+    ['both cancelled', [cancelled(1), cancelled(2)], 2],
+    ['the success ended before the cancelled run started', [run(1, LINT, 'success', span('44:10', '44:20')), cancelled(2)], 2],
+    ['the success started more than a minute earlier', [run(1, LINT, 'success', span('40:00', '50:00')), cancelled(2)], 2],
+    ['a re-run was cancelled', [run(1, LINT, 'success', span('44:35', '47:00')), run(2, LINT, 'cancelled', rerun)], 2],
+    ['no times', [run(1, LINT, 'success'), run(2, LINT, 'cancelled')], 2],
+    ['the surviving run failed', [run(1, LINT, 'failure', span('44:35', '47:00')), cancelled(2)], 1],
+    ['the newest run failed', [run(1, LINT, 'success', span('44:35', '47:00')), run(2, LINT, 'failure', span('44:35', '47:00'))], 2],
+    ['a failure is newer than the success', [
+      run(1, LINT, 'success', span('44:35', '47:00')), run(2, LINT, 'failure', span('44:35', '47:00')), cancelled(3),
+    ], 2],
+  ];
+  for (const [name, runs, failed] of cases) {
+    const verdict = judgeRuns([run(100, TEST, 'success'), ...runs], [], { changedPaths: ['docs/a.md'] });
+    assert.equal(verdict.state, 'red', name);
+    assert.deepEqual(verdict.failed, [failed], name);
+  }
 });

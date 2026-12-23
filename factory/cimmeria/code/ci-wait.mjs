@@ -14,6 +14,7 @@ const PASS = new Set(['success', 'skipped', 'neutral']);
 const POLL_MS = 2 * 60_000;
 const FIRST_MS = 3 * 60_000;
 const FAILED_LIMIT = 5;
+const SAME_START_MS = 60_000;
 const SHA = /^[0-9a-f]{40}$/;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -21,10 +22,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** True when run `a` is newer than run `b`: by run_number, then run_attempt. */
 const isNewer = (a, b) => (a.run_number - b.run_number || a.run_attempt - b.run_attempt) > 0;
 
-/**
- * The newest run of each workflow path. A cancelled run that has a newer run for its path
- * is never the newest, so it is dropped here.
- */
+/** The newest run of each workflow path, by run number and attempt. */
 function newestByPath(runs) {
   const newest = new Map();
   for (const run of runs) {
@@ -32,6 +30,30 @@ function newestByPath(runs) {
     if (!have || isNewer(run, have)) newest.set(run.path, run);
   }
   return [...newest.values()];
+}
+
+const startOf = (run) => Date.parse(run.run_started_at ?? run.created_at);
+
+/**
+ * True when `run` is the one GitHub kept when it cancelled `cancelled`: both started within a minute, and `run` was
+ * still going when `cancelled` started. A missing time gives false, so the cancelled run stays and reads as red.
+ */
+function isSurvivor(run, cancelled) {
+  const start = startOf(cancelled);
+  return Math.abs(startOf(run) - start) <= SAME_START_MS
+    && (run.status !== 'completed' || Date.parse(run.updated_at) > start);
+}
+
+/**
+ * The run to judge for each workflow path: the newest one. Two runs created in the same second can be numbered either
+ * way round, so a newest run that was cancelled gives way to its survivor (R4-70). Any other cancelled run stays.
+ */
+function keptByPath(runs) {
+  const others = new Map(newestByPath(runs.filter((r) => r.conclusion !== 'cancelled')).map((r) => [r.path, r]));
+  return newestByPath(runs).map((run) => {
+    const other = others.get(run.path);
+    return run.conclusion === 'cancelled' && other && isSurvivor(other, run) ? other : run;
+  });
 }
 
 /** The kept runs as the ci.json rows: { path, id, conclusion }. */
@@ -50,7 +72,7 @@ export const changedPathsOf = (files) => files.flatMap((f) => [f.filename, f.pre
  * Returns { state, runs, failed } with state green, red or not_full.
  */
 export function judgeRuns(runs, jobs, { changedPaths = [] } = {}) {
-  const kept = newestByPath(runs);
+  const kept = keptByPath(runs);
   const test = kept.find((r) => r.path === TEST_WORKFLOW);
   if (!test || kept.some((r) => r.status !== 'completed')) return null;
   const failed = kept
@@ -68,7 +90,7 @@ export function judgeRuns(runs, jobs, { changedPaths = [] } = {}) {
 async function poll(gh, headSha, changedPaths) {
   const body = await gh.req('GET', `/repos/{repo}/actions/runs?head_sha=${headSha}&event=pull_request&per_page=100`);
   const runs = body?.workflow_runs ?? [];
-  const kept = newestByPath(runs);
+  const kept = keptByPath(runs);
   const test = kept.find((r) => r.path === TEST_WORKFLOW);
   let jobs = null;
   if (needsBuildJob(changedPaths) && test?.status === 'completed') {
