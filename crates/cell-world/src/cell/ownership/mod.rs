@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 #[cfg(test)]
 mod edge_tests;
 #[cfg(test)]
+mod fixture;
+#[cfg(test)]
 mod kernel_tests;
 pub mod loot_kernel;
 mod loot_rights;

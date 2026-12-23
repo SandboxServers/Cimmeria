@@ -7,87 +7,13 @@ use std::time::{Duration, Instant};
 use cimmeria_common::Vector3;
 use cimmeria_wire::state_field::BSF_DEAD;
 
+use super::fixture::*;
 use super::*;
 use crate::cell::space_manager::SpaceManager;
-use crate::cell::squad::SquadMember;
-use crate::test_fixtures::{add_pet_owner, seed_pet_template, PET_FIXTURE_TEMPLATE_ID};
-
-/// The owner in most tests: entity id and player id 1007.
-const HOLDER: u32 = 7;
-/// A squad mate of `HOLDER` (player id 1008).
-const MATE: u32 = 8;
 
 /// Agnos is loaded, a pet fixture is seeded, and the owner and its mate exist.
 fn world() -> SpaceManager {
-    let mut mgr = SpaceManager::new(1);
-    mgr.parse_spaces_xml(
-        r#"<?xml version="1.0"?><Spaces>
-        <Space WorldName="Agnos" Instanced="false" MinX="-2400" MaxX="2200" MinY="-3200" MaxY="2800" />
-        </Spaces>"#,
-    )
-    .unwrap();
-    mgr.create_startup_spaces(
-        r#"<?xml version="1.0"?><Spaces><Space WorldName="Agnos" /></Spaces>"#,
-    )
-    .unwrap();
-    seed_pet_template(&mut mgr, PET_FIXTURE_TEMPLATE_ID);
-    for id in [HOLDER, MATE] {
-        add_pet_owner(&mut mgr, id, "Agnos", [10.0, 0.0, 10.0], 12);
-    }
-    mgr
-}
-
-/// An untapped NPC in Agnos, 4 m from the owner's start point.
-fn spawn_npc(mgr: &mut SpaceManager) -> u32 {
-    let id = mgr.allocate_npc_id();
-    mgr.spawn_npc(id, "Agnos", [4.0, 0.0, 0.0], [0.0; 3])
-        .unwrap();
-    id
-}
-
-/// A position well outside the 150 m range of the NPC.
-fn far_away() -> Vector3 {
-    Vector3::new(1000.0, 0.0, 1000.0)
-}
-
-/// Gives `npc` a player hold on `HOLDER`, tapped and last hit at `t0`.
-fn hold_by_owner(mgr: &mut SpaceManager, npc: u32, t0: Instant) {
-    let state = EncounterOwnership {
-        holder: Holder::Player {
-            entity_id: HOLDER,
-            player_id: 1007,
-        },
-        tapped_at: t0,
-        last_holder_damage: t0,
-        last_presence: t0,
-        contributors: BTreeMap::new(),
-    };
-    mgr.get_entity_mut(npc).unwrap().extensions.insert(state);
-}
-
-/// The encounter state on `npc`, if any.
-fn state(mgr: &SpaceManager, npc: u32) -> Option<&EncounterOwnership> {
-    mgr.get_entity(npc)?.extensions.get::<EncounterOwnership>()
-}
-
-/// Puts the owner and its mate in one squad (the mate joins the owner's squad).
-fn form_squad(mgr: &mut SpaceManager) {
-    let leader = SquadMember {
-        player_id: 1007,
-        name: "Holder".to_string(),
-        level: 12,
-        archetype: 1,
-    };
-    let mate = SquadMember {
-        player_id: 1008,
-        name: "Mate".to_string(),
-        level: 12,
-        archetype: 1,
-    };
-    mgr.resources
-        .squads_mut()
-        .force_join(mate, leader)
-        .expect("fixture: the squad forms");
+    world_with(&[HOLDER, MATE])
 }
 
 /// Reverting the presence check (always absent) makes this fail: the owner
@@ -180,7 +106,7 @@ fn a_dead_owner_keeps_ownership_while_present() {
 #[test]
 fn a_squad_member_in_range_keeps_ownership() {
     let mut mgr = world();
-    form_squad(&mut mgr);
+    form_squad(&mut mgr, &[1008]);
     let npc = spawn_npc(&mut mgr);
     mgr.get_entity_mut(HOLDER).unwrap().position = far_away();
     let t0 = Instant::now();
@@ -197,7 +123,7 @@ fn a_squad_member_in_range_keeps_ownership() {
 #[test]
 fn a_member_who_left_the_squad_no_longer_keeps_it() {
     let mut mgr = world();
-    form_squad(&mut mgr);
+    form_squad(&mut mgr, &[1008]);
     let npc = spawn_npc(&mut mgr);
     mgr.get_entity_mut(HOLDER).unwrap().position = far_away();
     mgr.get_entity_mut(MATE).unwrap().position = Vector3::new(10.0, 0.0, 10.0);

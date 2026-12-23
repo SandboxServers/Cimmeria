@@ -4,15 +4,12 @@
 
 use std::time::{Duration, Instant};
 
+use super::fixture::*;
 use super::*;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::{SquadMember, SquadResources};
-use crate::test_fixtures::{add_pet_owner, seed_pet_template, PET_FIXTURE_TEMPLATE_ID};
+use crate::test_fixtures::{add_pet_owner, PET_FIXTURE_TEMPLATE_ID};
 
-/// The first player in the squad test, entity id and player id 1007.
-const HOLDER: u32 = 7;
-/// A squad mate of `HOLDER` (player id 1008).
-const MATE: u32 = 8;
 /// A player outside the squad (player id 1009).
 const STRANGER: u32 = 9;
 
@@ -23,35 +20,7 @@ fn add_player(mgr: &mut SpaceManager, entity_id: u32) {
 
 /// Agnos is loaded, a pet fixture is seeded, and the three players exist.
 fn world() -> SpaceManager {
-    let mut mgr = SpaceManager::new(1);
-    mgr.parse_spaces_xml(
-        r#"<?xml version="1.0"?><Spaces>
-        <Space WorldName="Agnos" Instanced="false" MinX="-2400" MaxX="2200" MinY="-3200" MaxY="2800" />
-        </Spaces>"#,
-    )
-    .unwrap();
-    mgr.create_startup_spaces(
-        r#"<?xml version="1.0"?><Spaces><Space WorldName="Agnos" /></Spaces>"#,
-    )
-    .unwrap();
-    seed_pet_template(&mut mgr, PET_FIXTURE_TEMPLATE_ID);
-    for id in [HOLDER, MATE, STRANGER] {
-        add_player(&mut mgr, id);
-    }
-    mgr
-}
-
-/// An untapped NPC in Agnos.
-fn spawn_npc(mgr: &mut SpaceManager) -> u32 {
-    let id = mgr.allocate_npc_id();
-    mgr.spawn_npc(id, "Agnos", [4.0, 0.0, 0.0], [0.0; 3])
-        .unwrap();
-    id
-}
-
-/// The encounter state on `npc`, if any.
-fn state(mgr: &SpaceManager, npc: u32) -> Option<&EncounterOwnership> {
-    mgr.get_entity(npc)?.extensions.get::<EncounterOwnership>()
+    world_with(&[HOLDER, MATE, STRANGER])
 }
 
 /// Reverting the `BSF_DEAD` clause in `note_damaging_hit` makes this fail:
