@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PROTECTED, gateChange, parseNumstat, parseRaw } from '../../cimmeria/code/change-gate.mjs';
@@ -280,4 +280,9 @@ test('parseRaw and parseNumstat read real git output', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('lane.json sets the build caps to 10 files and 500 lines, so a silent change fails', () => {
+  const lane = JSON.parse(readFileSync(new URL('../../cimmeria/code/lane.json', import.meta.url), 'utf8'));
+  assert.deepEqual({ files: lane.caps.files, lines: lane.caps.lines }, { files: 10, lines: 500 });
 });
