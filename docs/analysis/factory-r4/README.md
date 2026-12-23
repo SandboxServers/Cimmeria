@@ -268,7 +268,7 @@ All five are open with `factory:opt-in` and `kind:chore`. Their text is data for
 | 2 | #2405, gauge wording | About seven comment and doc files. Tests the CRLF rule |
 | 3 | #2403, shared ownership test fixture | Six test files |
 | After the first three | #2406, shared cooldown rewind helper | Two test files, needs the live database |
-| After the first three | #2402, split the NPC death module | A move that is likely to pass 300 lines |
+| After the first three | #2402, split the NPC death module | A move that was likely to pass the first cap of 300 lines |
 
 Before each one, check that nobody has already done it.
 
@@ -305,7 +305,7 @@ The rest are open. None of them blocks waves 5 to 8: everything merges switched 
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| R4-C7 | Size caps after the first three pull requests. 2026-12-22 owner: line cap raised to 500 (files stay 10) to build #2403; R4-C7 final caps still open. | (a) 30 files and 1,500 lines. (b) Stay at 10 and 300. (c) No cap | **(a)**, then review it after ten pull requests |
+| R4-C7 | Size caps after the first three pull requests. 2026-12-22 owner: line cap raised to 500 (files stay 10) to build #2403; R4-C7 final caps still open. | (a) 30 files and 1,500 lines. (b) Stay at 10 and 500. (c) No cap | **(a)**, then review it after ten pull requests |
 | R4-C8 | Stop the push App from creating tags and other branches with a ruleset? | (a) Not now. (b) Add tag and branch rulesets with a bypass for people and release jobs | **(a)**. A wrong bypass list would break releases. The job's own code allows only its one branch |
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
 | R4-C10 | Triage time limit: 45 minutes in the workflow, 120 in the docs | (a) Correct the docs to 45. (b) Raise the workflow | **(a)**. The longest triage run read took 4.7 minutes |
