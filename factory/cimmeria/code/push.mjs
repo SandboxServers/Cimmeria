@@ -84,7 +84,7 @@ export async function pushChange({
   }
 
   // Every added or modified blob must be the one the factory hashed: GitHub returns the same sha or nothing is written.
-  // One at a time: GitHub asks for no parallel writes (D-R4-36), and a change has at most 10 files.
+  // One at a time: GitHub asks for no parallel writes (D-R4-36).
   let blobMismatch = null;
   for (const r of records.filter((x) => x.status !== 'D')) {
     const content = gitPlain(repoDir, ['cat-file', 'blob', r.sha], { buffer: true });
