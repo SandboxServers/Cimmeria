@@ -20,7 +20,7 @@ Rules for the plan:
 - A part depends on another only when it cannot be built first. Name it in `depends_on`, by its `id`.
 - Give each part its `steps` and its `tests`, in plain words.
 - The `verify` list says how a person checks the whole change.
-- Estimate the files and the changed lines honestly. A plan over the limit is posted, but not built, so do not shrink the estimate to fit.
+- Estimate the files and the changed lines honestly. When the prompt gives a file or line limit, a plan over it is posted, but not built, so do not shrink the estimate to fit.
 
 Write plain words that someone who does not program can read.
 
