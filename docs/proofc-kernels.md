@@ -239,4 +239,4 @@ The gate proves the kernels. `cargo test` checks the Rust around them. Four thin
 | `--deny-secret-exposure` | A kernel that reveals a `Secret<T>`. |
 | Drift comparison | Hand edits to generated Rust, and Rust that was not rebuilt after a `.pf` change. |
 
-The compiler repository is private for now. The workflow needs a `PROOFC_REPO_URL` repository variable and a `PROOFC_DEPLOY_KEY` secret (a deploy key that can only read the compiler repository), or `PROOFC_SRC_DIR` on a self-hosted runner. With neither a URL nor a source directory it fails, so a skipped proof never looks like a pass. Pull requests from forks get no secrets and fail for that reason. The compiler commit is pinned in the workflow: bump it in the same PR that regenerates the Rust.
+The workflow installs the compiler from its public repository, [aurablacklight/hentype](https://github.com/aurablacklight/hentype), or from `PROOFC_SRC_DIR` on a self-hosted runner. If the install fails, so does the job, so a skipped proof never looks like a pass. The compiler commit is pinned in the workflow: bump it in the same PR that regenerates the Rust.
