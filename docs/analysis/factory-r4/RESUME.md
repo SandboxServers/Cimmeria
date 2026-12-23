@@ -1,18 +1,19 @@
 # factory-r4: resume card
 
-> **Updated:** 2026-12-22 · **Companions:** [ledger](README.md), [wave 9](work-packets-w9.md), [dispatch rules](work-packets-w5.md), [stage contract](work-packets-w6.md#stage-contract), [owner steps](worknotes/owner-steps.md)
+> **Updated:** 2026-12-23 · **Companions:** [ledger](README.md), [pilot record](worknotes/r4-22-pilot.md), [wave 9](work-packets-w9.md), [dispatch rules](work-packets-w5.md), [stage contract](work-packets-w6.md#stage-contract), [owner steps](worknotes/owner-steps.md)
 
-**State:** waves 1 to 3 and 5 to 8 and R4-50 to R4-58 are on `main`. The live probes (R4-20) passed on 2026-12-22 ([results](worknotes/r4-20-probes.md)). R4-21 switched planning and coding on in `lane.json`; `FACTORY_CODE` stays with the owner.
+**State:** waves 1 to 3 and 5 to 8 and R4-50 to R4-70 are on `main`. The lane is on. The pilot (R4-22) built all five issues: #2466, #2474, #2476 and #2478 are merged; #2480 is open. R4-C17 is done.
 
-**Next action:** merge R4-21, then the owner does [step 5](worknotes/owner-steps.md#5-turn-the-lane-on), then the pilot R4-22 and close-out R4-23.
+**Next action:** the owner reviews #2480. Then update the NPC combat ledger rows ([follow-up](worknotes/r4-22-pilot.md#follow-up-the-npc-combat-ledger)), decide B17 and B1, answer R4-C7, and close out (R4-23).
 
 **Watch**
 
 - Security review by `network-security-auth`: every packet with "security" in the ledger's packet table.
-- After an issue-template or R3 merge, run the factory suite again on the integration branch. R4-30 depends on `formGate`.
+- After an issue-template or R3 merge, run the factory suite again on the integration branch.
 - No packet edits a donor file, `paths.json`, `policy.mjs` or an issue-template file.
 - Merge only when every check except CodeRabbit has passed; the merge queue does not require all of them (#2415 merged with a failing `agent-skills` job).
+- Do not trust a factory pull request's test or revert claims, or its doc-update-map rows: check them.
 
-**Not proven:** whether a planning model can read its own token (the A5 pass shows only that no token variable name appeared in its output, T21); the first App's permissions; run times and token use on a real issue; a continuation over newer workflow files (UAT C4).
+**Not proven:** whether a planning model can read its own token (the A5 pass shows only that no token variable name appeared in its output, T21); R4-66 against a real GitHub rate limit; R4-70 against a live duplicate CI pair.
 
-**Owner calls:** answered: C1 to C6. Open, built to the recommendation: C13 to C16 (planning; cheapest to change before wave 7) and C7 to C11. C12 was answered on 2026-12-22 (R4-58). The owner also adds the label `factory:plan` (step 4). [Ledger](README.md#owner-calls).
+**Owner calls:** answered: C1 to C6, C12, C17. Open: R4-C7 (file and line caps are suspended meanwhile; a pure move exceeds any single line cap), C13 to C16 and C8 to C11. [Ledger](README.md#owner-calls).
