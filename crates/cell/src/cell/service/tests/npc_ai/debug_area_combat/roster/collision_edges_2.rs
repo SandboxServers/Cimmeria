@@ -8,8 +8,6 @@
 //! `docs/analysis/npc-combat-master/worknotes/nm-b16b-collision.md`. Reverting
 //! nothing: this file adds tests only, so removing it removes the cases.
 
-use std::time::Duration;
-
 use tokio::sync::mpsc;
 
 use super::super::PLAYER;
@@ -18,7 +16,7 @@ use super::collision_edges::{
 };
 use super::convergence_investigation::{gap, pit, place, pos, BASE};
 use super::scavdog_speed_investigation::DOG_TEMPLATE;
-use super::separation::decide;
+use super::separation::{decide, rewind_make_room};
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::load_spawn_templates;
@@ -48,7 +46,7 @@ struct Sample {
 /// away from `ids[0]` on each tick (0 keeps it still). Every `per_ai`th tick runs
 /// the AI half through `separation::decide` (the AI tick, the aim finish, the
 /// warm-up, the ability reset and the drain), and the make-room cooldown is then
-/// rewound one second, as `separation.rs` `ai_step` does.
+/// rewound one second by `separation::rewind_make_room`.
 async fn run_ticks(
     mgr: &mut SpaceManager,
     ids: &[u32],
@@ -73,14 +71,7 @@ async fn run_ticks(
         let ai = t % per_ai == 0;
         let flags = if ai {
             let flags = decide(mgr, ids, tx, rx).await;
-            for &id in ids {
-                if let Some(e) = mgr.get_entity_mut(id) {
-                    e.leash.separate_at = e
-                        .leash
-                        .separate_at
-                        .and_then(|at| at.checked_sub(Duration::from_secs(1)));
-                }
-            }
+            rewind_make_room(mgr, ids);
             flags
         } else {
             Vec::new()
