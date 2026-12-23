@@ -143,7 +143,7 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 | Builds at a time | 1 |
 | Fix rounds after the first build | 2 |
 | Files changed | 10 |
-| Lines changed (added plus deleted) | 300 |
+| Lines changed (added plus deleted) | 500 |
 | Patch size | 20 MiB |
 | Wait for CI | 60 minutes |
 | Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |

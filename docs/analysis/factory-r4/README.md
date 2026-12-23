@@ -123,7 +123,7 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 | D-R4-10 | A scheduled sweep every 30 minutes marks a dead run's status comment as stopped | Proposed | F10. Rejected: `always()` and the banned trigger |
 | D-R4-11 | The coder's repo rules come from a factory-owned file that is put in the prompt | Proposed | See [How the coder gets the rules](#how-the-coder-gets-the-repo-rules) |
 | D-R4-12 | For the coder and reviewer, a permission denial is counted and reported; it no longer voids the run. Triage is unchanged | Decided (owner, R4-C5) | See [D-FW50 revisited](#d-fw50-revisited) |
-| D-R4-13 | Limits: 1 run at a time, 120 minutes and 120 turns for the coder, 2 fix rounds, attempt 1 only. The first three pull requests are at most 10 files and 300 lines | Proposed; later caps R4-C7 | R4-2 and D-FW38. All live in `lane.json`, so a change is a reviewed diff |
+| D-R4-13 | Limits: 1 run at a time, 120 minutes and 120 turns for the coder, 2 fix rounds, attempt 1 only. The first three pull requests are at most 10 files and 300 lines. 2026-12-22 owner: line cap raised to 500 (files stay 10) to build #2403; R4-C7 final caps still open. | Proposed; later caps R4-C7 | R4-2 and D-FW38. All live in `lane.json`, so a change is a reviewed diff |
 | D-R4-14 | Implementer: Sonnet, high effort. Reviewer: Sonnet, medium effort | Decided (D-FW43) | Set in `lane.json`, not in repo variables |
 | D-R4-15 | Hosted runs get no MCP servers, no lab and no game client. An issue that needs them stops with `blocked` | Proposed | R4-6, R4-7 and R4-8 wait for a later campaign |
 | D-R4-16 | The factory never queues, merges, approves or closes a pull request for good | Decided (owner: a person queues) | The only close is the one-second close and reopen of D-R4-6 |
@@ -305,7 +305,7 @@ The rest are open. None of them blocks waves 5 to 8: everything merges switched 
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| R4-C7 | Size caps after the first three pull requests | (a) 30 files and 1,500 lines. (b) Stay at 10 and 300. (c) No cap | **(a)**, then review it after ten pull requests |
+| R4-C7 | Size caps after the first three pull requests. 2026-12-22 owner: line cap raised to 500 (files stay 10) to build #2403; R4-C7 final caps still open. | (a) 30 files and 1,500 lines. (b) Stay at 10 and 300. (c) No cap | **(a)**, then review it after ten pull requests |
 | R4-C8 | Stop the push App from creating tags and other branches with a ruleset? | (a) Not now. (b) Add tag and branch rulesets with a bypass for people and release jobs | **(a)**. A wrong bypass list would break releases. The job's own code allows only its one branch |
 | R4-C9 | CodeRabbit on factory pull requests | (a) Leave it as it is; its comments are not fed back. (b) Turn it off for `factory/*`. (c) Feed them into the fix rounds | **(a)** |
 | R4-C10 | Triage time limit: 45 minutes in the workflow, 120 in the docs | (a) Correct the docs to 45. (b) Raise the workflow | **(a)**. The longest triage run read took 4.7 minutes |

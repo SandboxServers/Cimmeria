@@ -21,7 +21,7 @@ The planning lane is **off until the owner sets the repository variable `FACTORY
 5. **If something is wrong,** change the issue, then remove and re-add `factory:plan`. A new run posts new comments, and only the newest run counts.
 6. **If it is right,** add `factory:build`. This approves the plan.
 
-A model that has a question stops the run. Answer it in the issue text or in a comment (only approvers' comments are read), then remove and re-add `factory:plan`. A plan over 10 files or 300 lines is posted and marked too big, and the status comment asks you to split the issue. The build refuses it.
+A model that has a question stops the run. Answer it in the issue text or in a comment (only approvers' comments are read), then remove and re-add `factory:plan`. A plan over 10 files or 500 lines is posted and marked too big, and the status comment asks you to split the issue. The build refuses it.
 
 Removing `factory:plan` does not stop a run that has started.
 
