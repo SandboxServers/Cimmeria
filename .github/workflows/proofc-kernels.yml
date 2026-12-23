@@ -48,7 +48,9 @@ jobs:
       - name: install Rust toolchain
         uses: ./.github/actions/rust-toolchain
         with:
-          components: rustfmt
+          # Everything rust-toolchain.toml lists, though only rustfmt is used: a missing one
+          # is installed on the first rustfmt call, and parallel kernels then break each other.
+          components: rustfmt, clippy
 
       # PROOFC_REF is pinned here so that a compiler bump is a reviewed change.
       # vars.PROOFC_SRC_DIR is for self-hosted runners: an existing checkout of the
