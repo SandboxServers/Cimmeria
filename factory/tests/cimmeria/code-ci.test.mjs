@@ -240,7 +240,7 @@ test('waitForCi: waits for the surviving run and reads its jobs, not those of th
     run(5805, TEST, 'cancelled', span('44:35', '44:49')),
     run(5804, TEST, 'success', {
       ...span('44:35', '58:43'),
-      ...(t < 10 * MIN ? { status: 'in_progress', conclusion: null } : {}),
+      ...(t < 10 * MIN ? { status: 'in_progress', conclusion: null, updated_at: at('44:35') } : {}),
     }),
   ];
   const gh = stubGh(c, { runsAt, jobs: BUILD_OK });
