@@ -89,7 +89,7 @@ The push job refuses a change that touches a protected path, before it writes an
 
 `protected.json` also names "sensitive" paths. Those are allowed, and the pull request body lists them so you read them closely.
 
-The gate also refuses symlinks, submodules, new executable files, mode changes, binary files and disallowed path names. Note what this means for docs: `docs/agents/` and `TESTING.md` are protected, so a change that must update them needs a person.
+The gate also refuses symlinks, submodules, new executable files, mode changes, binary files and disallowed path names. Note what this means for docs: `docs/agents/` and `TESTING.md` are protected, so a change that must update them needs a person. 2026-12-23 owner: file and line caps suspended to measure real change sizes; R4-C7 open. The build has no file or line limit, so `TOO_LARGE` does not fire until a numeric cap is set again.
 
 ## Stop codes
 
@@ -142,8 +142,8 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 |---|---|
 | Builds at a time | 1 |
 | Fix rounds after the first build | 2 |
-| Files changed | 10 |
-| Lines changed (added plus deleted) | 500 |
+| Files changed | No limit (suspended 2026-12-23; R4-C7 open) |
+| Lines changed (added plus deleted) | No limit (suspended 2026-12-23; R4-C7 open) |
 | Patch size | 20 MiB |
 | Wait for CI | 60 minutes |
 | Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |

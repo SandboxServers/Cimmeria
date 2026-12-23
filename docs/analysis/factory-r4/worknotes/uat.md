@@ -74,7 +74,7 @@ B5a and B13 stand. B1 still needs a second account that is not an approver.
 
 | Case | Do | Expect |
 |---|---|---|
-| C1 | #2404 | A pull request a person can merge, at most 10 files and 500 lines (line cap raised from 300, owner 2026-12-22, R4-68) |
+| C1 | #2404 | A pull request a person can merge. No file or line cap (suspended by the owner, 2026-12-23, R4-69; R4-C7 open): record the files and lines it changed |
 | C2 | #2405 | The same, and `docs/` files keep CRLF |
 | C3 | #2403 | The same |
 | C4 | On one of them, ask for a change in a comment, then remove and add the label, after `main` has moved | The same pull request, one more commit, no force push. Note whether newer workflow files on `main` cause a refusal |

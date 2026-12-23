@@ -142,6 +142,20 @@ test('a too-big plan as the publisher posts it is refused as PLAN_TOO_BIG', () =
   }
 });
 
+// A plan whose estimate is far past any numeric cap; too_big is what planData sets under the lane caps.
+const huge = (stage, r) => {
+  if (stage !== 'plan') return r;
+  const data = { ...r.data, estimate: { files: 500, lines: 90000 } };
+  const checked = planData({ ...data, verdict: 'go' }, { criteria: DEFAULT_CRITERIA, caps: LANE.caps });
+  return { ...r, data: { ...data, too_big: checked.data.too_big } };
+};
+
+test('a huge plan under the lane caps is not refused for its size', () => {
+  const result = check(approvedComments({ change: huge }));
+  assert.equal(result.ok, true);
+  assert.equal(result.plan.too_big, false);
+});
+
 test('a newer planning run blocks an older too-big plan as PLAN_MISSING', () => {
   const newer = {
     id: 9000,

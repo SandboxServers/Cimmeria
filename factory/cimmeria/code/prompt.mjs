@@ -68,11 +68,16 @@ function hasCriteria(criteria) {
 }
 
 function limitsText(caps) {
-  if (!caps || !Number.isSafeInteger(caps.files) || !Number.isSafeInteger(caps.lines)) {
-    throw new TypeError('caps needs whole-number files and lines');
+  if (!caps || ![caps.files, caps.lines].every((n) => n === null || Number.isSafeInteger(n))) {
+    throw new TypeError('caps needs whole-number files and lines, or null for no limit');
   }
-  return `Limits for your change: at most ${caps.files} files and ${caps.lines} changed lines in total. `
-    + 'A protected or binary file, a symlink, a submodule and an executable file are refused.';
+  const counts = [];
+  if (caps.files !== null) counts.push(`${caps.files} files`);
+  if (caps.lines !== null) counts.push(`${caps.lines} changed lines`);
+  const limit = counts.length === 0
+    ? 'There is no file or line limit for your change; keep the change as small as the work needs. '
+    : `Limits for your change: at most ${counts.join(' and ')} in total. `;
+  return limit + 'A protected or binary file, a symlink, a submodule and an executable file are refused.';
 }
 
 function conflictsText(conflicts, nonce) {

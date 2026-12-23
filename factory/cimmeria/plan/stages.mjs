@@ -128,9 +128,9 @@ const refusedPath = (path) => REFUSED.some((re) => re.test(path));
 
 /**
  * planData: a plan is invalid when its parts do not hold together. Every reason is listed in `details`.
- * `too_big` is set by code: it is true when the estimate or the parts go over `caps`.
+ * `too_big` is set by code: it is true when the estimate or the parts go over `caps`. A cap of `null` is no limit.
  * @param {object} output the model's plan output, already checked against its schema
- * @param {{ criteria: Array<{ id: string }>, caps: { files: number, lines: number } }} options
+ * @param {{ criteria: Array<{ id: string }>, caps: { files: number|null, lines: number|null } }} options
  */
 export function planData(output, { criteria, caps }) {
   const limit = overLimit(output);
@@ -172,7 +172,9 @@ export function planData(output, { criteria, caps }) {
 
   if (reasons.length > 0) return { ok: false, code: 'PLAN_INVALID', details: reasons };
   const { estimate } = output;
-  const tooBig = estimate.files > caps.files || estimate.lines > caps.lines || files.size > caps.files;
+  // A null cap is no limit, so it never makes a plan too big.
+  const over = (count, cap) => cap !== null && count > cap;
+  const tooBig = over(estimate.files, caps.files) || over(estimate.lines, caps.lines) || over(files.size, caps.files);
   const data = { approach: output.approach, parts, verify: output.verify, docs: output.docs, estimate, too_big: tooBig, questions };
   return { ok: true, verdict, data };
 }

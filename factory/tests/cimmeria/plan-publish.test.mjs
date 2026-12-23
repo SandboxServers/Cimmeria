@@ -95,10 +95,10 @@ function workspace() {
 }
 
 /** Runs one stage: the stored records of the earlier stages go in, the record it wrote comes back. */
-async function publish(gh, stage, { recs, output = OUTPUTS[stage], run = DONE, root, out }) {
+async function publish(gh, stage, { recs, output = OUTPUTS[stage], run = DONE, root, out, lane = LIVE }) {
   const records = Object.fromEntries(READS[stage].map((name) => [name, recs[name]]));
   const outcome = await publishStage({
-    gh, stage, records, output, run, statusId: STATUS_ID, workspace: root, outDir: out, lane: LIVE, env: ENV, botLogin: BOT,
+    gh, stage, records, output, run, statusId: STATUS_ID, workspace: root, outDir: out, lane, env: ENV, botLogin: BOT,
     runUrl: 'run-link',
   });
   const file = join(out, `${stage}.json`);
@@ -226,6 +226,8 @@ test('a plan that names a protected file is not posted, and the status gives the
 });
 
 test('a plan that is too big is posted, the status is stopped with the split sentence', async () => {
+  // The lane caps are null (no limit), so this test gives its own numeric caps to make the plan too big.
+  const lane = { ...LIVE, caps: { ...LANE.caps, files: 10, lines: 500 } };
   const { gh } = stubGh();
   const root = workspace();
   const recs = { intake: intakeRecord() };
@@ -233,7 +235,7 @@ test('a plan that is too big is posted, the status is stopped with the split sen
   try {
     for (const stage of ['research', 'refine']) recs[stage] = (await publish(gh, stage, { recs, root, out })).record;
     const plan = { ...OUTPUTS.plan, estimate: { files: 999, lines: 999999 } };
-    const { outcome, record } = await publish(gh, 'plan', { recs, output: plan, root, out });
+    const { outcome, record } = await publish(gh, 'plan', { recs, output: plan, root, out, lane });
     assert.deepEqual(outcome, { verdict: 'stop', code: null });
     assert.equal(record.verdict, 'stop');
     assert.equal(gh.posted.length, 3);

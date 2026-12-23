@@ -21,7 +21,7 @@ The planning lane is **off until the owner sets the repository variable `FACTORY
 5. **If something is wrong,** change the issue, then remove and re-add `factory:plan`. A new run posts new comments, and only the newest run counts.
 6. **If it is right,** add `factory:build`. This approves the plan.
 
-A model that has a question stops the run. Answer it in the issue text or in a comment (only approvers' comments are read), then remove and re-add `factory:plan`. A plan over 10 files or 500 lines is posted and marked too big, and the status comment asks you to split the issue. The build refuses it.
+A model that has a question stops the run. Answer it in the issue text or in a comment (only approvers' comments are read), then remove and re-add `factory:plan`. There is no file or line limit: no plan is marked too big, and the build does not refuse one for its size. A plan that was marked too big before the caps were suspended is still refused: remove and re-add `factory:plan`. 2026-12-23 owner: file and line caps suspended to measure real change sizes; R4-C7 open.
 
 Removing `factory:plan` does not stop a run that has started.
 
@@ -88,6 +88,6 @@ A run that dies without writing its stop keeps a "working on" comment until the 
 ## What planning cannot do
 
 - **It is read only.** The planning models can read and search the repository, and nothing else. They run no code and no tests.
-- **It does not split an issue.** When the plan is too big, you split it.
+- **It does not split an issue.** When a change is too big for one build, you split it.
 - **It is not proof that the plan is right.** The checks confirm that named files exist, that every criterion is in a part and that no protected file is named. They cannot tell whether the approach works. Read it.
 - **It is not proven on a real issue.** Only the `plan` probe has run on GitHub, on a fixture issue ([results](../analysis/factory-r4/worknotes/r4-20-probes.md)), so model quality, run times and cost on real issues are unknown.

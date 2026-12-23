@@ -1,6 +1,7 @@
 // Offline tests for the code checks on the research, criteria and plan output. No model and no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { LANE } from '../../cimmeria/code/lane.mjs';
 import { criteriaData, planData, researchData, isRepoPath } from '../../cimmeria/plan/stages.mjs';
 
 const REAL = 'factory/cimmeria/plan/stops.mjs';
@@ -208,6 +209,21 @@ test('too_big is true over a limit and false at the limit', () => {
   const result = planOf(plan({ parts: threeFiles, estimate: { files: 1, lines: 1 } }), { files: 2, lines: 100 });
   assert.equal(result.ok, true);
   assert.equal(result.data.too_big, true);
+});
+
+test('null caps are no limit: a huge plan is not too big, and a number still caps its own count', () => {
+  const huge = plan({ estimate: { files: 500, lines: 90000 }, parts: [PART({ files: [PART_FILE, 'a/b.mjs', 'c/d.mjs'] })] });
+  const nullResult = planOf(huge, { files: null, lines: null });
+  assert.equal(nullResult.ok, true);
+  assert.equal(nullResult.data.too_big, false);
+  assert.equal(planOf(plan({ estimate: { files: 1, lines: 1 } }), { files: null, lines: 0 }).data.too_big, true);
+  assert.equal(planOf(plan({ estimate: { files: 500, lines: 1 } }), { files: 10, lines: null }).data.too_big, true);
+});
+
+test('the lane caps let a huge plan through, so a revert to numbers fails here', () => {
+  const result = planOf(plan({ estimate: { files: 500, lines: 90000 } }), LANE.caps);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.too_big, false);
 });
 
 test('a question turns go into stop in each stage, and a stop with no question gets one', () => {
