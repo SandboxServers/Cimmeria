@@ -51,8 +51,8 @@ jobs:
           components: rustfmt
 
       # The compiler repo is private for now, so its location is repo configuration:
-      #   vars.PROOFC_REPO_URL     https clone URL of the compiler repo
-      #   secrets.PROOFC_REPO_TOKEN  read-only token for it; drop it once it is public
+      #   vars.PROOFC_REPO_URL       git clone URL of the compiler repo (ssh:// with a key)
+      #   secrets.PROOFC_DEPLOY_KEY  read-only deploy key for it; drop it once it is public
       #   vars.PROOFC_SRC_DIR      fallback for self-hosted runners: an existing
       #                            checkout, installed editable (skips the clone)
       # PROOFC_REF is pinned here so that a compiler bump is a reviewed change.
@@ -62,23 +62,24 @@ jobs:
         env:
           PROOFC_REPO_URL: ${{ vars.PROOFC_REPO_URL }}
           PROOFC_REF: 44406d78fd4cc6b9da9001f7e672b662e2fad763 # v0.17.0
-          PROOFC_REPO_TOKEN: ${{ secrets.PROOFC_REPO_TOKEN }}
+          PROOFC_DEPLOY_KEY: ${{ secrets.PROOFC_DEPLOY_KEY }}
           PROOFC_SRC_DIR: ${{ vars.PROOFC_SRC_DIR }}
         run: |
           if [ -n "$PROOFC_SRC_DIR" ]; then
             python -m pip install --quiet --editable "$PROOFC_SRC_DIR"
           elif [ -n "$PROOFC_REPO_URL" ]; then
-            if [ -n "$PROOFC_REPO_TOKEN" ]; then
-              # Send the token as a header for this step only, never in the URL.
-              auth="$(printf 'x-access-token:%s' "$PROOFC_REPO_TOKEN" | base64 -w0)"
-              echo "::add-mask::$auth"
-              export GIT_CONFIG_COUNT=1
-              export GIT_CONFIG_KEY_0="http.${PROOFC_REPO_URL}.extraheader"
-              export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            if [ -n "$PROOFC_DEPLOY_KEY" ]; then
+              # The key exists for this step only, and only GitHub's own host key is trusted.
+              ssh_dir="$(mktemp -d)"
+              trap 'rm -rf "$ssh_dir"' EXIT
+              (umask 077 && printf '%s\n' "$PROOFC_DEPLOY_KEY" > "$ssh_dir/key")
+              # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+              echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+              export GIT_SSH_COMMAND="ssh -F /dev/null -i $ssh_dir/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
             fi
             python -m pip install --quiet "git+${PROOFC_REPO_URL}@${PROOFC_REF}"
           else
-            echo "::error::Set the PROOFC_REPO_URL repository variable (and PROOFC_REPO_TOKEN while the compiler repo is private)."
+            echo "::error::Set the PROOFC_REPO_URL repository variable (and the PROOFC_DEPLOY_KEY secret while the compiler repo is private)."
             exit 1
           fi
           proofc --version
