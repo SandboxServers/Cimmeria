@@ -1,9 +1,11 @@
 //! AI-tick detectors (2 s cadence).
 //!
 //! - [`before_tick`] runs over **every** NPC, admitted or not: the
-//!   `npc_ai_idle_unticked{world}` gauge (audit A1/T4: an Idle NPC with no
-//!   aggression, patrol or wander is never handed to a handler and leaves no
-//!   trace).
+//!   `npc_ai_idle_unticked{world}` gauge (audit A1/T4: an Idle NPC the AI tick
+//!   does not admit is never handed to a handler and leaves no trace). That
+//!   is an NPC with no aggression, patrol or wander, an incapacitated NPC
+//!   (a corpse moved out of `Dead`, or one at 0 HEALTH), or a training dummy
+//!   in `Idle`.
 //! - [`after_handler`] runs for each ticked NPC after its handler:
 //!   `npc_ai event=npc_off_mesh` and `npc_ai event=stuck`.
 
@@ -35,6 +37,8 @@ pub fn before_tick(space_mgr: &mut SpaceManager, admitted: &HashSet<u32>, now: I
             continue;
         };
         let state = e.ai_state();
+        // Only `Dead` and `Spawning` are skipped; every other Idle NPC that
+        // is not in `admitted` is counted, incapacitated ones included.
         if state == AiState::Dead || state == AiState::Spawning {
             continue;
         }
@@ -94,8 +98,9 @@ fn report_idle_unticked(
                 world = %world,
                 idle_unticked = count,
                 suppressed,
-                "npc_ai: Idle NPCs the AI tick never visits (no aggression, patrol \
-                 or wander) -- they will not notice a player on their own"
+                "npc_ai: Idle NPCs the AI tick does not admit (no aggression, patrol \
+                 or wander, incapacitated, or a training dummy) -- they will \
+                 not notice a player on their own"
             );
         }
     }

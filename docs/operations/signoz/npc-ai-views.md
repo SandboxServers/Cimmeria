@@ -28,7 +28,7 @@ Every metric panel filters on `service.name = 'cimmeria-server'`. Counters use `
 | `detector-totals` | Detector totals over the range, per world (table) | the first seven metrics above, reduced to `sum` | `world` |
 | `path-requests-by-status` | Path request status mix | metric `npc_path_requests_total` | `status` |
 | `path-fail-and-partial` | Path failures by reason + partial corridors | metrics `npc_path_fail_total` (by `reason`) and `npc_path_partial_total` (by `state`) | as named |
-| `idle-unticked` | Idle NPCs the AI tick skips | up/down gauge `npc_ai_idle_unticked`, time aggregation `avg` | `world` |
+| `idle-unticked` | Idle NPCs the AI tick does not admit (includes incapacitated NPCs and training dummies in Idle) | up/down gauge `npc_ai_idle_unticked`, time aggregation `avg` | `world` |
 | `decisions-by-outcome` | AI tick decisions by outcome | metric `npc_ai_decisions_total` | `decision_outcome` |
 | `cover-coverage` | Cover coverage per space (log list) | logs, `scope_name = 'cover.coverage'` | none; columns `space_id`, `world_id`, `nodes_in_world`, `nodes_on_mesh`, `sets_in_world`, `cover_npcs`, `reason` |
 | `no-cover-reasons` | no_cover reasons (log count table) | logs, `scope_name = 'npc_ai' AND decision_outcome = 'no_cover'` | `reason`, `world` |
