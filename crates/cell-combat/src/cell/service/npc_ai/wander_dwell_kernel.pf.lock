@@ -1,0 +1,43 @@
+{
+  "enums": {},
+  "functions": {
+    "roll_dwell_ms": {
+      "ensures": [
+        "result >= 500",
+        "result >= min_ms",
+        "min_ms <= max_ms && max_ms >= 500 ==> result <= max_ms",
+        "min_ms > max_ms && min_ms >= 500 ==> result == min_ms",
+        "min_ms <= 500 && max_ms <= 500 ==> result == 500"
+      ],
+      "hash": "5b3844ee0b0170c1eb8fe5fc592e91f552dc8599a41d51fa9842065369ab32a0",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seed",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "min_ms",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "max_ms",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": "splitmix64-threshold-v1",
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

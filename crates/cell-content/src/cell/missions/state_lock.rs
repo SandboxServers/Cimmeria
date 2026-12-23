@@ -35,6 +35,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
 use cimmeria_content_engine::actions::Action;
+use cimmeria_entity::mission_rules_kernel::TrackerLock;
 use cimmeria_entity::missions::MissionInstance;
 use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK};
 
@@ -92,12 +93,10 @@ fn reset_throttle(entity_id: u32) {
 /// unreadable, or their load outcome has not arrived yet.
 pub fn lock_reason(entity_id: u32, space_mgr: &SpaceManager) -> Option<&'static str> {
     let missions = &space_mgr.get_entity(entity_id)?.missions;
-    if missions.is_state_unknown() {
-        Some("saved_missions_unreadable")
-    } else if missions.is_load_pending() {
-        Some("saved_missions_pending")
-    } else {
-        None
+    match missions.lock() {
+        TrackerLock::Open => None,
+        TrackerLock::Unreadable => Some("saved_missions_unreadable"),
+        TrackerLock::StillLoading => Some("saved_missions_pending"),
     }
 }
 
@@ -211,7 +210,7 @@ pub fn defer_dropped_chains(
     let Some(entity) = space_mgr.get_entity_mut(entity_id) else {
         return;
     };
-    if !entity.missions.is_state_unknown() && !entity.missions.is_load_pending() {
+    if entity.missions.lock() == TrackerLock::Open {
         return;
     }
     for (chain_id, action) in actions {

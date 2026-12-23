@@ -1,0 +1,178 @@
+{
+  "enums": {},
+  "functions": {
+    "clip_room": {
+      "ensures": [
+        "result.loaded >= 0 && result.room >= 0",
+        "clip_size >= 0 ==> result.loaded + result.room == clip_size",
+        "clip_size < 0 ==> result.loaded == 0 && result.room == 0",
+        "stored >= 0 && stored <= clip_size ==> result.loaded == stored",
+        "stored < 0 ==> result.loaded == 0",
+        "clip_size >= 0 && stored > clip_size ==> result.loaded == clip_size"
+      ],
+      "hash": "aecd732289844bc75d5b9f657b77b03212fa30e794fef4b2f9b7e7e92a3b1ccb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "clip_size",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "stored",
+            "type": "i32"
+          }
+        ],
+        "returns": "ClipRoom"
+      }
+    },
+    "draw_step": {
+      "ensures": [
+        "result.moved >= 0 && result.left >= 0",
+        "wanted >= 0 ==> result.moved + result.left == wanted",
+        "wanted < 0 ==> result.moved == 0 && result.left == 0",
+        "stack >= 0 ==> result.moved <= stack",
+        "stack < 0 ==> result.moved == 0",
+        "result.left > 0 && stack >= 0 ==> result.moved == stack"
+      ],
+      "hash": "1f686906441c30c4a8ae84c7a2691d907b51bc620e7f4b7801f68e18bf8d5511",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "wanted",
+            "type": "i32"
+          }
+        ],
+        "returns": "RoundStep"
+      }
+    },
+    "fill_step": {
+      "ensures": [
+        "result.moved >= 0 && result.left >= 0",
+        "rounds >= 0 ==> result.moved + result.left == rounds",
+        "rounds < 0 ==> result.moved == 0 && result.left == 0",
+        "stack >= 0 && result.moved > 0 ==> stack + result.moved <= cap",
+        "stack >= 0 && result.left > 0 && stack < cap ==> stack + result.moved == cap",
+        "stack < 0 || stack >= cap ==> result.moved == 0"
+      ],
+      "hash": "0359acf71665a0caba93b38c3fcc7ab5d87465aa5d63f2a97b955140a77c604c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cap",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "rounds",
+            "type": "i32"
+          }
+        ],
+        "returns": "RoundStep"
+      }
+    },
+    "settle_switch": {
+      "ensures": [
+        "result.rounds == remainder",
+        "result.switched == (remainder == 0)",
+        "result.switched ==> result.ammo_type == to_type",
+        "!result.switched ==> result.ammo_type == from_type"
+      ],
+      "hash": "a8bd320f393259453eaaaf430ed18dee010a2adcb3c61a9117b01e10f1e42f47",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "remainder",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "from_type",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "to_type",
+            "type": "i32"
+          }
+        ],
+        "returns": "ClipSwitch"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "ClipRoom": {
+      "fields": [
+        {
+          "name": "loaded",
+          "type": "i32"
+        },
+        {
+          "name": "room",
+          "type": "i32"
+        }
+      ],
+      "hash": "22ad21878a6d732d9ae61e627421dc0a6040ae3443fa57372156eee01adcd0a4",
+      "invariant": null
+    },
+    "ClipSwitch": {
+      "fields": [
+        {
+          "name": "switched",
+          "type": "bool"
+        },
+        {
+          "name": "rounds",
+          "type": "i32"
+        },
+        {
+          "name": "ammo_type",
+          "type": "i32"
+        }
+      ],
+      "hash": "447a1f19345b019a858920ead1b4f4f47d31aba4a9682cd52b569fda7ca4427a",
+      "invariant": null
+    },
+    "RoundStep": {
+      "fields": [
+        {
+          "name": "moved",
+          "type": "i32"
+        },
+        {
+          "name": "left",
+          "type": "i32"
+        }
+      ],
+      "hash": "eda61fe01d16dcab4bea33e3c3cad75c832bd9b7ac23524b6a37b8c05955115b",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

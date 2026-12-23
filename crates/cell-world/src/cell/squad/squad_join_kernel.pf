@@ -1,0 +1,143 @@
+// Verified rules of joining a squad: what an accepted invite does (D-ORG06), what
+// a GM join does (ORG-04), and which minimap pings pass. The registry looks the
+// squads up; these functions decide.
+
+/// The squad the inviter, or the member a GM joins, is in now.
+pub struct HostSquad {
+    id: i32,
+    host_leads: bool,
+    full: bool,
+}
+
+/// What a join does, or the first reason it is refused. `JoinSquad` adds the
+/// player to that squad; `FoundSquad` creates one with that id, led by the host.
+pub enum JoinPlan {
+    JoinSquad(i32),
+    FoundSquad(i32),
+    SelfTarget,
+    AlreadyInSquad,
+    SquadGone,
+    HostLeft,
+    HostNotLeader,
+    SquadFull,
+    HostOffline,
+    IdsExhausted,
+}
+
+/// Whether a ping passes, or the first reason it does not.
+pub enum PingVerdict {
+    Accepted,
+    NotInSquad,
+    WrongSquad,
+    TooSoon,
+}
+
+/// Apply an accepted invite. `invited_to` is the squad the invite named and
+/// `invited_exists` whether it still exists. The squad joined is always the one
+/// the inviter leads now, and it is the one the invite named if it named one.
+pub pure fn accept_invite(invitee_in_squad: bool, invited_to: Option<i32>, invited_exists: bool, host: Option<HostSquad>, host_online: bool, next_id: Option<i32>) -> JoinPlan
+    ensures (result matches AlreadyInSquad) == invitee_in_squad
+    ensures (result matches SquadGone) == (!invitee_in_squad && (invited_to matches Some(_)) && !invited_exists)
+    ensures (result matches HostLeft) == (!invitee_in_squad && invited_exists && (invited_to matches Some(a)) && !(host matches Some(b) && b.id == a))
+    ensures result matches HostNotLeader ==> !invitee_in_squad && host matches Some(c) && !c.host_leads
+    ensures result matches SquadFull ==> !invitee_in_squad && host matches Some(d) && d.host_leads && d.full
+    ensures result matches JoinSquad(e) ==> !invitee_in_squad && host matches Some(f) && f.id == e && f.host_leads && !f.full
+    ensures result matches JoinSquad(g) && invited_to matches Some(h) ==> invited_exists && g == h
+    ensures !invitee_in_squad && (invited_to matches None) && host matches Some(i) && !i.host_leads ==> result matches HostNotLeader
+    ensures !invitee_in_squad && (invited_to matches None) && host matches Some(j) && j.host_leads && j.full ==> result matches SquadFull
+    ensures !invitee_in_squad && (invited_to matches None) && host matches Some(k) && k.host_leads && !k.full ==> result matches JoinSquad(_)
+    ensures !invitee_in_squad && invited_exists && invited_to matches Some(l) && host matches Some(m) && m.id == l && !m.host_leads ==> result matches HostNotLeader
+    ensures !invitee_in_squad && invited_exists && invited_to matches Some(n) && host matches Some(o) && o.id == n && o.host_leads && o.full ==> result matches SquadFull
+    ensures !invitee_in_squad && invited_exists && invited_to matches Some(p) && host matches Some(q) && q.id == p && q.host_leads && !q.full ==> result matches JoinSquad(_)
+    ensures (result matches HostOffline) == (!invitee_in_squad && (invited_to matches None) && (host matches None) && !host_online)
+    ensures (result matches IdsExhausted) == (!invitee_in_squad && (invited_to matches None) && (host matches None) && host_online && (next_id matches None))
+    ensures (result matches FoundSquad(_)) == (!invitee_in_squad && (invited_to matches None) && (host matches None) && host_online && (next_id matches Some(_)))
+    ensures result matches FoundSquad(r) ==> next_id matches Some(s) && r == s
+    ensures !(result matches SelfTarget)
+{
+    if invitee_in_squad {
+        return AlreadyInSquad;
+    }
+    let gone = match invited_to {
+        Some(_) => !invited_exists,
+        None => false,
+    };
+    if gone {
+        return SquadGone;
+    }
+    let host_left = match invited_to {
+        Some(named) => match host {
+            Some(now_in) => now_in.id != named,
+            None => true,
+        },
+        None => false,
+    };
+    if host_left {
+        return HostLeft;
+    }
+    match host {
+        Some(squad) => if !squad.host_leads {
+            HostNotLeader
+        } else if squad.full {
+            SquadFull
+        } else {
+            JoinSquad(squad.id)
+        },
+        None => if !host_online {
+            HostOffline
+        } else {
+            match next_id {
+                Some(fresh) => FoundSquad(fresh),
+                None => IdsExhausted,
+            }
+        },
+    }
+}
+
+/// A GM joins `host_id`'s squad without an invite. No leader check, but the
+/// membership rules hold: one squad each, and never over the size limit.
+pub pure fn gm_join(joiner_id: i32, host_id: i32, joiner_in_squad: bool, host: Option<HostSquad>, next_id: Option<i32>) -> JoinPlan
+    ensures (result matches SelfTarget) == (joiner_id == host_id)
+    ensures (result matches AlreadyInSquad) == (joiner_id != host_id && joiner_in_squad)
+    ensures (result matches SquadFull) == (joiner_id != host_id && !joiner_in_squad && (host matches Some(a) && a.full))
+    ensures (result matches JoinSquad(_)) == (joiner_id != host_id && !joiner_in_squad && (host matches Some(b) && !b.full))
+    ensures result matches JoinSquad(c) ==> host matches Some(d) && c == d.id
+    ensures (result matches FoundSquad(_)) == (joiner_id != host_id && !joiner_in_squad && (host matches None) && (next_id matches Some(_)))
+    ensures result matches FoundSquad(e) ==> next_id matches Some(f) && e == f
+    ensures (result matches IdsExhausted) == (joiner_id != host_id && !joiner_in_squad && (host matches None) && (next_id matches None))
+{
+    if joiner_id == host_id {
+        return SelfTarget;
+    }
+    if joiner_in_squad {
+        return AlreadyInSquad;
+    }
+    match host {
+        Some(squad) => if squad.full { SquadFull } else { JoinSquad(squad.id) },
+        None => match next_id {
+            Some(fresh) => FoundSquad(fresh),
+            None => IdsExhausted,
+        },
+    }
+}
+
+/// A ping must name the sender's own squad, and comes at most once a second.
+/// `since_last_ns` is the time since the sender's last accepted ping.
+pub pure fn check_ping(own_squad: Option<i32>, named: i32, since_last_ns: Option<u64>) -> PingVerdict
+    ensures (result matches NotInSquad) == (own_squad matches None)
+    ensures (result matches WrongSquad) == (own_squad matches Some(a) && a != named)
+    ensures (result matches TooSoon) == ((own_squad matches Some(b) && b == named) && (since_last_ns matches Some(c) && c < 1000000000))
+    ensures (result matches Accepted) == ((own_squad matches Some(d) && d == named) && !(since_last_ns matches Some(e) && e < 1000000000))
+{
+    match own_squad {
+        Some(own) => if own != named {
+            WrongSquad
+        } else {
+            match since_last_ns {
+                Some(gap) => if gap < 1000000000 { TooSoon } else { Accepted },
+                None => Accepted,
+            }
+        },
+        None => NotInSquad,
+    }
+}

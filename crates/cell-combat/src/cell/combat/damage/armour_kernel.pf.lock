@@ -1,0 +1,63 @@
+{
+  "enums": {},
+  "functions": {
+    "armour_rating": {
+      "ensures": [
+        "-2147483648 <= factor + density && factor + density <= 2147483647 ==> result == factor + density",
+        "factor + density > 2147483647 ==> result == 2147483647",
+        "factor + density < -2147483648 ==> result == -2147483648"
+      ],
+      "hash": "41f84199a54af13a9d577bc6c5bf28e0116a9af52b88a9a03a7c7cc6c7dc870b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "factor",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "density",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "damage_after_armour": {
+      "ensures": [
+        "result >= 0",
+        "rolled <= mitigated ==> result == 0",
+        "rolled > mitigated && rolled - mitigated <= 2147483647 ==> result == rolled - mitigated",
+        "rolled - mitigated > 2147483647 ==> result == 2147483647",
+        "mitigated >= 0 && rolled >= 0 ==> result <= rolled"
+      ],
+      "hash": "4f1aae42313393259dfd7bac804eb88292fe1a541812f2055b6698169e52e3d4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "rolled",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "mitigated",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

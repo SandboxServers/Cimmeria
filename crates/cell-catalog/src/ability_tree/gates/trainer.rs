@@ -14,6 +14,7 @@
 
 use super::super::catalog::TreeNode;
 use super::super::predicate::{TrainContext, TrainReject};
+use super::ability_gate_kernel::{self, PinKind, PinVerdict};
 
 /// What the player's pinned interaction target says about trainer authority.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,13 +35,23 @@ pub enum TrainerPin<'a> {
     },
 }
 
+/// The pin as the verified rules see it.
+fn pin_kind(pin: TrainerPin<'_>) -> PinKind {
+    match pin {
+        TrainerPin::Unpinned => PinKind::Unpinned,
+        TrainerPin::Despawned => PinKind::Despawned,
+        TrainerPin::NotATrainer => PinKind::NotATrainer,
+        TrainerPin::Trainer { .. } => PinKind::Trainer,
+    }
+}
+
 /// A trainer is pinned, and it still exists.
 pub(super) fn pinned(ctx: &TrainContext<'_>, _node: &TreeNode) -> Result<(), TrainReject> {
-    match ctx.trainer {
-        TrainerPin::Unpinned => Err(TrainReject::NoTrainerPinned),
-        TrainerPin::Despawned => Err(TrainReject::TrainerDespawned),
-        TrainerPin::NotATrainer => Err(TrainReject::PinNotATrainer),
-        TrainerPin::Trainer { .. } => Ok(()),
+    match ability_gate_kernel::pin_verdict(pin_kind(ctx.trainer)) {
+        PinVerdict::Allowed => Ok(()),
+        PinVerdict::NoTrainerPinned => Err(TrainReject::NoTrainerPinned),
+        PinVerdict::TrainerDespawned => Err(TrainReject::TrainerDespawned),
+        PinVerdict::PinNotATrainer => Err(TrainReject::PinNotATrainer),
     }
 }
 
@@ -56,10 +67,9 @@ pub(super) fn offered(ctx: &TrainContext<'_>, node: &TreeNode) -> Result<(), Tra
 
 /// The player is still within interaction range of the pinned trainer.
 pub(super) fn in_range(ctx: &TrainContext<'_>, _node: &TreeNode) -> Result<(), TrainReject> {
-    match ctx.trainer {
-        TrainerPin::Trainer {
-            in_range: false, ..
-        } => Err(TrainReject::TrainerOutOfRange),
-        _ => Ok(()),
+    let reachable = matches!(ctx.trainer, TrainerPin::Trainer { in_range: true, .. });
+    if !ability_gate_kernel::range_allows(pin_kind(ctx.trainer), reachable) {
+        return Err(TrainReject::TrainerOutOfRange);
     }
+    Ok(())
 }

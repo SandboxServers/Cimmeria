@@ -7,6 +7,8 @@ use std::collections::HashMap;
 
 use rand::RngExt;
 
+use super::super::ability_kernel::spend_ability;
+use super::alignment_rules_kernel::{rarest_type, takes, Command};
 use super::cascade;
 use super::moves::{self, Cell};
 use super::piece::Piece;
@@ -55,16 +57,15 @@ impl AlignmentGame {
             self.refuse("activateabilitycheat", "bad_cheat_number");
             return vec![];
         };
-        if self.phase != Phase::Ready {
+        if !takes(self.phase, Command::Ability) {
             self.refuse("activateabilitycheat", "not_ready");
             return vec![];
         }
-        let mask = 1u32 << bit;
-        if self.abilities_mask & mask == 0 {
+        let Some(left) = spend_ability(self.abilities_mask, 1 << bit) else {
             self.refuse("activateabilitycheat", "ability_not_held");
             return vec![];
-        }
-        self.abilities_mask &= !mask;
+        };
+        self.abilities_mask = left;
         // The add-time bonus depends on the state when the cheat started.
         let add_time = self.ability_add_time;
         let mut out = self.run_ability(bit);
@@ -150,19 +151,12 @@ impl AlignmentGame {
     /// Bits 4, 6, 7 and 12 (item cheat 2): clears every cell of the least common
     /// type 1-8. Ties go to the lower type.
     fn clear_least_common(&mut self) -> Vec<GameOutput> {
-        let mut counts = [0usize; 10];
+        let mut counts = [0u32; 10];
         for piece in self.board.iter().flatten() {
             counts[usize::from(piece.kind)] += 1;
         }
-        let mut least: Option<(u8, usize)> = None;
-        for kind in 1..=8u8 {
-            let count = counts[usize::from(kind)];
-            if count > 0 && least.is_none_or(|(_, best)| count < best) {
-                least = Some((kind, count));
-            }
-        }
-        let flood = match least {
-            Some((kind, _)) => self.cells_where(|piece| piece.kind == kind),
+        let flood = match rarest_type(counts) {
+            Some(kind) => self.cells_where(|piece| usize::from(piece.kind) == kind),
             None => Vec::new(),
         };
         self.clear_flood(&flood)

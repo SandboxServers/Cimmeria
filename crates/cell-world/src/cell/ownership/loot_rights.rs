@@ -18,7 +18,9 @@ use cimmeria_entity::organization::SquadLootType;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::SquadResources;
 
+use super::loot_kernel::{dealt_to, reservation_over, take_verdict, TakeVerdict};
 use super::{CreditSet, OwnershipSettings};
+use crate::cell::duel::kernel_time::nanos;
 
 /// Loot rights on a corpse, a `CellEntity::extensions` entry. Absent means the
 /// legacy shared list. Server-only.
@@ -37,13 +39,19 @@ pub struct LootRights {
 impl LootRights {
     /// Whether `player_id` may take the item at `item_index` at `now`.
     pub fn may_take(&self, player_id: i32, item_index: i32, now: Instant) -> bool {
-        if !self.eligible.contains(&player_id) {
-            return false;
-        }
-        match self.assigned.get(&item_index) {
-            None => true,
-            Some(&holder) => holder == player_id || now >= self.stamped_at + self.open_after,
-        }
+        self.take_verdict(player_id, item_index, now) == TakeVerdict::Allowed
+    }
+
+    /// Whether `player_id` may take the item at `item_index` at `now`, or why
+    /// not.
+    pub fn take_verdict(&self, player_id: i32, item_index: i32, now: Instant) -> TakeVerdict {
+        let held_for = now.checked_duration_since(self.stamped_at).map(nanos);
+        take_verdict(
+            self.eligible.contains(&player_id),
+            self.assigned.get(&item_index).copied(),
+            player_id,
+            reservation_over(held_for, nanos(self.open_after)),
+        )
     }
 
     /// Whether `player_id` may see the corpse's loot window at all.
@@ -86,10 +94,13 @@ pub fn stamp_loot_rights(space_mgr: &mut SpaceManager, corpse: u32, set: &Credit
         None => return,
     };
     let mut assigned = BTreeMap::new();
-    if mode == Some(SquadLootType::RoundRobin) && !eligible.is_empty() {
+    if mode == Some(SquadLootType::RoundRobin) {
         let order: Vec<i32> = eligible.iter().copied().collect();
-        for (n, index) in indices.into_iter().enumerate() {
-            assigned.insert(index, order[n % order.len()]);
+        for (n, index) in (0..).zip(indices) {
+            let turn = dealt_to(n, order.len() as u32);
+            if let Some(&player_id) = turn.and_then(|t| order.get(t as usize)) {
+                assigned.insert(index, player_id);
+            }
         }
     }
     if let Some(e) = space_mgr.get_entity_mut(corpse) {

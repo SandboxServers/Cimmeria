@@ -1,0 +1,96 @@
+// Verified order of the checks on an owner's `petInvokeAbility`: what the pet can
+// do now, and whether the target may be hit. Lookups, distance and line of sight
+// stay in Rust.
+
+/// Whether the pet can use the ability now, or the first reason it cannot.
+pub enum PetReady {
+    CanCast,
+    NotInList,
+    ToggledOff,
+    NotImplemented,
+    PetIsDead,
+    StillCasting,
+    OnCooldown,
+}
+
+/// Whether the ordered cast may be aimed at the target, or the first reason it
+/// may not.
+pub enum OrderTarget {
+    MayHit,
+    OtherSpace,
+    TargetGone,
+    MayNotFight,
+    WrongState,
+    OutOfRange,
+    NoLineOfSight,
+}
+
+/// The pet's side, in the order the variants of `PetReady` are declared. A pet
+/// never casts what its owner cannot see on its bar or has switched off.
+pub pure fn pet_ready(in_list: bool, toggled_off: bool, unimplemented: bool, dead: bool, casting: bool, on_cooldown: bool) -> PetReady
+    ensures (result matches NotInList) == !in_list
+    ensures (result matches ToggledOff) == (in_list && toggled_off)
+    ensures (result matches NotImplemented) == (in_list && !toggled_off && unimplemented)
+    ensures (result matches PetIsDead) == (in_list && !toggled_off && !unimplemented && dead)
+    ensures (result matches StillCasting) == (in_list && !toggled_off && !unimplemented && !dead && casting)
+    ensures (result matches OnCooldown) == (in_list && !toggled_off && !unimplemented && !dead && !casting && on_cooldown)
+    ensures (result matches CanCast) == (in_list && !toggled_off && !unimplemented && !dead && !casting && !on_cooldown)
+{
+    if !in_list {
+        return NotInList;
+    }
+    if toggled_off {
+        return ToggledOff;
+    }
+    if unimplemented {
+        return NotImplemented;
+    }
+    if dead {
+        return PetIsDead;
+    }
+    if casting {
+        return StillCasting;
+    }
+    if on_cooldown { OnCooldown } else { CanCast }
+}
+
+/// The target's side, in the order the variants of `OrderTarget` are declared.
+/// A `target_id` of 0 or less is a cast without a target, which hits nobody and
+/// passes. A target that is anywhere else than in the pet's space never does.
+pub pure fn order_target(
+    target_id: i32,
+    present: bool,
+    in_pet_space: bool,
+    may_fight: bool,
+    state_ok: bool,
+    in_range: bool,
+    in_sight: bool
+) -> OrderTarget
+    ensures (result matches OtherSpace) == (target_id > 0 && present && !in_pet_space)
+    ensures (result matches TargetGone) == (target_id > 0 && !present)
+    ensures (result matches MayNotFight) == (target_id > 0 && present && in_pet_space && !may_fight)
+    ensures (result matches WrongState) == (target_id > 0 && present && in_pet_space && may_fight && !state_ok)
+    ensures (result matches OutOfRange) == (target_id > 0 && present && in_pet_space && may_fight && state_ok && !in_range)
+    ensures (result matches NoLineOfSight) == (target_id > 0 && present && in_pet_space && may_fight && state_ok && in_range && !in_sight)
+    ensures (result matches MayHit) == (target_id <= 0 || present && in_pet_space && may_fight && state_ok && in_range && in_sight)
+{
+    if target_id <= 0 {
+        return MayHit;
+    }
+    if !present {
+        return TargetGone;
+    }
+    if !in_pet_space {
+        return OtherSpace;
+    }
+    if !may_fight {
+        return MayNotFight;
+    }
+    if !state_ok {
+        return WrongState;
+    }
+    if !in_range {
+        return OutOfRange;
+    }
+    if in_sight { MayHit } else { NoLineOfSight }
+}

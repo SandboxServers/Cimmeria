@@ -1,0 +1,86 @@
+{
+  "enums": {},
+  "functions": {
+    "drain_step": {
+      "ensures": [
+        "result.0 >= 0 && result.1 >= 0",
+        "result.0 + result.1 == remaining",
+        "pool_cur <= 0 ==> result.0 == remaining && result.1 == 0",
+        "pool_cur > 0 && remaining <= pool_cur ==> result.0 == 0 && result.1 == remaining",
+        "pool_cur > 0 && remaining > pool_cur ==> result.0 == remaining - pool_cur && result.1 == pool_cur"
+      ],
+      "hash": "52ea7cb2627cc7c90877c5ea8d4f7a090ecabdfe3542899efa34810e7b9ab03c",
+      "requires": [
+        "remaining >= 0"
+      ],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "remaining",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "pool_cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32)"
+      }
+    },
+    "drain_three_pools": {
+      "ensures": [
+        "result.0 >= 0 && result.1 >= 0",
+        "incoming <= 0 ==> result.0 == 0 && result.1 == 0",
+        "incoming > 0 ==> result.0 + result.1 == incoming",
+        "result.2 >= 0 && result.3 >= 0 && result.4 >= 0",
+        "result.2 + result.3 + result.4 == result.1",
+        "p0 <= 0 ==> result.2 == 0",
+        "p0 > 0 && incoming > 0 && incoming <= p0 ==> result.2 == incoming",
+        "p0 > 0 && incoming > 0 && incoming > p0 ==> result.2 == p0",
+        "p1 <= 0 ==> result.3 == 0",
+        "p1 > 0 && incoming > 0 && incoming - result.2 <= p1 ==> result.3 == incoming - result.2",
+        "p1 > 0 && incoming > 0 && incoming - result.2 > p1 ==> result.3 == p1",
+        "p2 <= 0 ==> result.4 == 0",
+        "p2 > 0 && incoming > 0 && incoming - result.2 - result.3 <= p2 ==> result.4 == incoming - result.2 - result.3",
+        "p2 > 0 && incoming > 0 && incoming - result.2 - result.3 > p2 ==> result.4 == p2"
+      ],
+      "hash": "75bca52fe4394ef867aa6bf23d91d88239329194de2f99caaf853f9e68a5d68f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "incoming",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p0",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p1",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "p2",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32, i32, i32, i32)"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

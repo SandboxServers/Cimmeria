@@ -48,6 +48,7 @@ use std::time::{Duration, Instant};
 use crate::stats::StatList;
 
 use super::absorb_pool::AbsorbPool;
+use super::stat_buff_kernel;
 use super::{CellEntity, PlayerIdentity};
 
 /// `EF_Beneficial_Effect` (1): which side of the client's effect bar an
@@ -282,15 +283,13 @@ pub struct TimedEffectApplied {
 /// Returns what moved, or `None` when the entity has no such stat.
 pub fn shift_stat_widening(stats: &mut StatList, stat: i32, delta: i32) -> Option<StatShift> {
     let s = stats.get_mut(stat)?;
-    let (min, cur, max) = (s.min, s.cur, s.max);
-    let new_cur = cur.saturating_add(delta);
-    let new_min = min.min(new_cur);
-    let new_max = max.max(new_cur);
-    s.update(new_min, new_cur, new_max);
+    let (bounds, d_min, d_cur, d_max) =
+        stat_buff_kernel::shift_widening(s.min, s.cur, s.max, delta);
+    s.update(bounds.min(), bounds.cur(), bounds.max());
     Some(StatShift {
-        cur: new_cur - cur,
-        min: new_min - min,
-        max: new_max - max,
+        cur: d_cur,
+        min: d_min,
+        max: d_max,
     })
 }
 
@@ -299,10 +298,9 @@ pub fn shift_stat_widening(stats: &mut StatList, stat: i32, delta: i32) -> Optio
 /// entity has no such stat.
 pub fn unshift_stat(stats: &mut StatList, stat: i32, shift: StatShift) -> Option<()> {
     let s = stats.get_mut(stat)?;
-    let new_min = s.min.saturating_sub(shift.min);
-    let new_max = s.max.saturating_sub(shift.max).max(new_min);
-    let new_cur = s.cur.saturating_sub(shift.cur).clamp(new_min, new_max);
-    s.update(new_min, new_cur, new_max);
+    let bounds =
+        stat_buff_kernel::unshift_bounds(s.min, s.cur, s.max, shift.min, shift.cur, shift.max);
+    s.update(bounds.min(), bounds.cur(), bounds.max());
     Some(())
 }
 
@@ -458,10 +456,12 @@ impl CellEntity {
         }
         self.refit_ledger_stat(stat_id, cur.saturating_add(delta));
         let s = self.stats.get(stat_id)?;
+        let (d_min, d_cur, d_max) =
+            stat_buff_kernel::saturating_shift_deltas(min, cur, max, s.min, s.cur, s.max);
         Some(StatShift {
-            cur: s.cur - cur,
-            min: s.min - min,
-            max: s.max - max,
+            cur: d_cur,
+            min: d_min,
+            max: d_max,
         })
     }
 
@@ -485,7 +485,8 @@ impl CellEntity {
             return;
         };
         if let Some(s) = self.stats.get_mut(stat_id) {
-            s.update(base_min.min(cur), cur, base_max.max(cur));
+            let bounds = stat_buff_kernel::refit_baseline(base_min, base_max, cur);
+            s.update(bounds.min(), bounds.cur(), bounds.max());
         }
     }
 
@@ -505,8 +506,8 @@ impl CellEntity {
         };
         let (_, base_min, base_max) = self.stat_buffs.baselines.remove(pos);
         if let Some(s) = self.stats.get_mut(stat_id) {
-            let cur = s.cur.clamp(base_min, base_max.max(base_min));
-            s.update(base_min, cur, base_max.max(base_min));
+            let bounds = stat_buff_kernel::restore_baseline(base_min, base_max, s.cur);
+            s.update(bounds.min(), bounds.cur(), bounds.max());
         }
     }
 }

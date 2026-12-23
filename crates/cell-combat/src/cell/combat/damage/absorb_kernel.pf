@@ -1,0 +1,42 @@
+/// Verified shield absorption drain kernel for Cimmeria combat damage pipeline.
+/// Proves exact damage + absorption conservation across all 3 shield pools with zero i32 overflow.
+/// Drains a single shield pool by up to `remaining` damage.
+/// Returns (damage_left, drained_from_pool).
+pub pure fn drain_step(remaining: i32, pool_cur: i32) -> (i32, i32)
+    requires remaining >= 0
+    ensures result.0 >= 0 && result.1 >= 0
+    ensures result.0 + result.1 == remaining
+    ensures pool_cur <= 0 ==> result.0 == remaining && result.1 == 0
+    ensures pool_cur > 0 && remaining <= pool_cur ==> result.0 == 0 && result.1 == remaining
+    ensures pool_cur > 0 && remaining > pool_cur ==> result.0 == (remaining - pool_cur) && result.1 == pool_cur
+{
+    let avail: i32 = if pool_cur < 0 { 0 } else { pool_cur };
+    let drain: i32 = if remaining < avail { remaining } else { avail };
+    (remaining - drain, drain)
+}
+
+/// Drains up to 3 shield pools in priority order (elemental, energy-charged, item-charged).
+/// Returns (damage_left, total_absorbed, drain_p0, drain_p1, drain_p2).
+pub pure fn drain_three_pools(incoming: i32, p0: i32, p1: i32, p2: i32) -> (i32, i32, i32, i32, i32)
+    ensures result.0 >= 0 && result.1 >= 0
+    ensures incoming <= 0 ==> result.0 == 0 && result.1 == 0
+    ensures incoming > 0 ==> result.0 + result.1 == incoming
+    ensures result.2 >= 0 && result.3 >= 0 && result.4 >= 0
+    ensures result.2 + result.3 + result.4 == result.1
+    ensures p0 <= 0 ==> result.2 == 0
+    ensures p0 > 0 && incoming > 0 && incoming <= p0 ==> result.2 == incoming
+    ensures p0 > 0 && incoming > 0 && incoming > p0 ==> result.2 == p0
+    ensures p1 <= 0 ==> result.3 == 0
+    ensures p1 > 0 && incoming > 0 && incoming - result.2 <= p1 ==> result.3 == incoming - result.2
+    ensures p1 > 0 && incoming > 0 && incoming - result.2 > p1 ==> result.3 == p1
+    ensures p2 <= 0 ==> result.4 == 0
+    ensures p2 > 0 && incoming > 0 && incoming - result.2 - result.3 <= p2 ==> result.4 == incoming - result.2 - result.3
+    ensures p2 > 0 && incoming > 0 && incoming - result.2 - result.3 > p2 ==> result.4 == p2
+{
+    let start: i32 = if incoming < 0 { 0 } else { incoming };
+    let s0: (i32, i32) = drain_step(start, p0);
+    let s1: (i32, i32) = drain_step(s0.0, p1);
+    let s2: (i32, i32) = drain_step(s1.0, p2);
+    let total_absorbed: i32 = s0.1 + s1.1 + s2.1;
+    (s2.0, total_absorbed, s0.1, s1.1, s2.1)
+}

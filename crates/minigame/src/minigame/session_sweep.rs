@@ -7,6 +7,7 @@ use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use super::{MinigameSession, SessionRegistry, SessionRegistryInner};
+use crate::minigame::session_rules_kernel::pending_expired;
 
 impl SessionRegistry {
     /// Drop every registered-but-never-connected session older than `ttl`.
@@ -106,7 +107,10 @@ pub(super) fn expire_pending_locked(
     let expired: Vec<u32> = inner
         .sessions
         .iter()
-        .filter(|(_, s)| !s.connected && now.saturating_duration_since(s.created_at) >= ttl)
+        .filter(|(_, s)| {
+            let age = now.saturating_duration_since(s.created_at);
+            pending_expired(s.connected, duration_ns(age), duration_ns(ttl))
+        })
         .map(|(id, _)| *id)
         .collect();
 
@@ -148,4 +152,10 @@ async fn report_expired(result_tx: &mpsc::Sender<CellToBaseMsg>, entity_id: u32,
             "Minigame: expiry report failed, the player keeps the minigame hold until the cell restarts"
         );
     }
+}
+
+/// `d` in nanoseconds, the unit the verified rules take. Anything past
+/// `u64::MAX` (584 years) reads as that.
+fn duration_ns(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }

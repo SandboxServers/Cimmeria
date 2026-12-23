@@ -18,7 +18,7 @@ use crate::minigame::game::GameOutput;
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
-use super::setup::Board;
+use super::crystal_rules_kernel::{click_wins, judge_deadlines, DeadlineVerdict};
 use super::CrystalGame;
 
 /// Seconds the clock loses per 250 ms tick. Exact in binary, so 64 ticks
@@ -49,7 +49,14 @@ impl CrystalGame {
     /// so only an accepted click (which always sends updateslots) can win.
     /// Stopping the clock here is what stops a later `failure`.
     pub(super) fn settle_click(&mut self, mut out: Vec<GameOutput>) -> Vec<GameOutput> {
-        if !out.is_empty() && self.outcome.is_none() && self.board == Board::solved() {
+        let accepted = !out.is_empty();
+        // The board is only searched after a click that changed it.
+        let columns_solved = if accepted {
+            self.board.columns_solved()
+        } else {
+            0
+        };
+        if click_wins(accepted, self.outcome.is_some(), columns_solved) {
             self.outcome = Some("victory");
             self.timer_state = 0;
             tracing::info!(
@@ -89,18 +96,18 @@ impl CrystalGame {
     /// click has come. Returns the end's outputs, or none while the game goes
     /// on. Called on every frame (the click included) and on every tick.
     pub(super) fn expire(&mut self) -> Vec<GameOutput> {
-        if self.outcome.is_some() {
-            return vec![];
-        }
         let now = Instant::now();
-        if self.timer_state == 1 {
-            if self.clock_deadline.is_some_and(|at| now >= at) {
-                return self.lose("timeout");
-            }
-        } else if self.idle_deadline.is_some_and(|at| now >= at) {
-            return self.lose("no_first_click");
+        let due = |at: Option<Instant>| at.is_some_and(|at| now >= at);
+        match judge_deadlines(
+            self.outcome.is_some(),
+            self.timer_state == 1,
+            due(self.clock_deadline),
+            due(self.idle_deadline),
+        ) {
+            DeadlineVerdict::GoesOn => vec![],
+            DeadlineVerdict::Timeout => self.lose("timeout"),
+            DeadlineVerdict::NoFirstClick => self.lose("no_first_click"),
         }
-        vec![]
     }
 
     /// Ends the game as lost: the clock stops and `failure` is sent.

@@ -263,7 +263,11 @@ pub async fn handle_remote_player_loaded(
         .ring_transporters
         .get(region_id)
         .map(|t| (t.state, t.expects_player(entity_id)));
-    if let Some((State::RemoteLoadWait, true)) = ring {
+    if space_mgr
+        .ring_transporters
+        .get(region_id)
+        .is_some_and(|t| t.takes_arrival(entity_id))
+    {
         mark_player_loaded(region_id, entity_id, tx, space_mgr, engine).await;
         return;
     }
@@ -361,14 +365,14 @@ async fn kick_off_warmup(
         .ring_transporters
         .get(destination_region_id)
         .map(|d| (d.state, d.remote_region_id));
-    if let Some((State::RecvWait, Some(back))) = dst_link {
-        if back == source_region_id {
-            if let Some(dst) = space_mgr.ring_transporters.get_mut(destination_region_id) {
-                dst.remote_send(now);
-            }
-            dispatch_effects(effects, tx, space_mgr, engine).await;
-            return;
-        }
+    if let Some(dst) = space_mgr
+        .ring_transporters
+        .get_mut(destination_region_id)
+        .filter(|d| d.holds_place_for(source_region_id))
+    {
+        dst.remote_send(now);
+        dispatch_effects(effects, tx, space_mgr, engine).await;
+        return;
     }
 
     // The destination did not advance, so it is not prepared to receive

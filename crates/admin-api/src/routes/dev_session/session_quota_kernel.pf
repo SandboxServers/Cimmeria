@@ -1,0 +1,85 @@
+// Verified rules of the dev-session endpoints: the fixed-window request quota,
+// and how long one minted session may be refreshed.
+
+/// The counter a caller shares. `elapsed_ns` is the time since its window opened.
+pub struct HeldWindow {
+    count: u32,
+    elapsed_ns: u64,
+}
+
+/// What one request does. `Unlimited` counts nothing, `Open` starts a window with
+/// this request as its first, `Count` stores the new count, and `Retry` refuses
+/// for that many seconds.
+pub enum QuotaStep {
+    Unlimited,
+    Open,
+    Count(u32),
+    Retry(u64),
+}
+
+/// Whether a token may be refreshed. `Renew` carries the new expiry in Unix
+/// seconds, and `SessionOver` how long ago the session was minted.
+pub enum RefreshStep {
+    Renew(i64),
+    SessionOver(i64),
+    TokenExpired,
+}
+
+/// Count one request. A limit of 0 turns the quota off. Otherwise at most `limit`
+/// requests pass in a window, and waiting the advertised time always lands in the
+/// next one.
+pub pure fn count_request(held: Option<HeldWindow>, limit: u32, window_ns: u64) -> QuotaStep
+    ensures (result matches Unlimited) == (limit == 0)
+    ensures (result matches Open) == (limit > 0 && !(held matches Some(a) && a.elapsed_ns < window_ns))
+    ensures (result matches Count(_)) == (limit > 0 && (held matches Some(b) && b.elapsed_ns < window_ns && b.count < limit))
+    ensures (result matches Retry(_)) == (limit > 0 && (held matches Some(c) && c.elapsed_ns < window_ns && c.count >= limit))
+    ensures result matches Count(n) && held matches Some(d) ==> n == d.count + 1 && n <= limit
+    ensures result matches Retry(secs) && held matches Some(e) ==> e.elapsed_ns + secs * 1000000000 > window_ns
+    ensures result matches Retry(most) && held matches Some(f) ==> f.elapsed_ns + (most - 1) * 1000000000 <= window_ns
+{
+    if limit == 0 {
+        return Unlimited;
+    }
+    match held {
+        Some(window) => if window.elapsed_ns >= window_ns {
+            Open
+        } else if window.count >= limit {
+            Retry((window_ns - window.elapsed_ns) / 1000000000 + 1)
+        } else {
+            Count(window.count + 1)
+        },
+        None => Open,
+    }
+}
+
+/// Refresh a token minted at `minted` that expires at `expiry`. Every refresh
+/// keeps the mint time, so no chain of them outlives `max_session_secs`. An
+/// expired token is never renewed. A mint time ahead of the clock reads as now.
+pub pure fn refresh_token(minted: i64, expiry: i64, now: i64, ttl_secs: i64, max_session_secs: i64) -> RefreshStep
+    ensures (result matches SessionOver(_)) == (now - minted >= max_session_secs || max_session_secs <= 0)
+    ensures (result matches TokenExpired) == (now - minted < max_session_secs && max_session_secs > 0 && expiry <= now)
+    ensures (result matches Renew(_)) == (now - minted < max_session_secs && max_session_secs > 0 && expiry > now)
+    ensures result matches Renew(a) ==> a <= minted + max_session_secs
+    ensures result matches Renew(b) && ttl_secs > 0 ==> b > now
+    ensures result matches Renew(c) && ttl_secs >= 0 && now + ttl_secs <= minted + max_session_secs && now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs
+    ensures result matches Renew(d) && ttl_secs >= 0 && minted + max_session_secs <= now + ttl_secs && minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs
+    ensures result matches Renew(e) && now + ttl_secs > 9223372036854775807 && minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807
+    ensures result matches Renew(i) && ttl_secs < 0 && now + ttl_secs >= -9223372036854775808 && now + ttl_secs <= minted + max_session_secs ==> i == now + ttl_secs
+    ensures result matches Renew(j) && ttl_secs < 0 && now + ttl_secs >= -9223372036854775808 && now + ttl_secs > minted + max_session_secs ==> j == minted + max_session_secs
+    ensures result matches Renew(k) && now + ttl_secs < -9223372036854775808 ==> k == -9223372036854775808
+    ensures result matches SessionOver(f) && now <= minted ==> f == 0
+    ensures result matches SessionOver(g) && now >= minted && now - minted <= 9223372036854775807 ==> g == now - minted
+    ensures result matches SessionOver(h) && now - minted > 9223372036854775807 ==> h == 9223372036854775807
+{
+    let since = now.saturating_sub(minted);
+    let elapsed: i64 = if since < 0 { 0 } else { since };
+    if elapsed >= max_session_secs {
+        return SessionOver(elapsed);
+    }
+    if expiry <= now {
+        return TokenExpired;
+    }
+    let deadline = minted.saturating_add(max_session_secs);
+    let renewed = now.saturating_add(ttl_secs);
+    Renew(if renewed < deadline { renewed } else { deadline })
+}

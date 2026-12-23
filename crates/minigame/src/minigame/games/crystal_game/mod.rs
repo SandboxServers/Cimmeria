@@ -16,10 +16,13 @@ use crate::minigame::game::{GameOutput, MinigameInstance};
 use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::MinigameSession;
 
+mod crystal_rules_kernel;
 mod moves;
 mod rules;
 mod setup;
 
+#[cfg(test)]
+mod tests_kernel;
 #[cfg(test)]
 mod tests_moves;
 #[cfg(test)]

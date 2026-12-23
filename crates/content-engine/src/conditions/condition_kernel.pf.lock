@@ -1,0 +1,123 @@
+{
+  "enums": {
+    "CompareOp": {
+      "hash": "51b1a0ed22db419146c4beaa0a1b480b45b94c34a6d73968cd0fb096ce29d324",
+      "variants": [
+        {
+          "name": "Equal",
+          "payload": []
+        },
+        {
+          "name": "NotEqual",
+          "payload": []
+        },
+        {
+          "name": "AtLeast",
+          "payload": []
+        },
+        {
+          "name": "AtMost",
+          "payload": []
+        },
+        {
+          "name": "MoreThan",
+          "payload": []
+        },
+        {
+          "name": "LessThan",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "below_max": {
+      "ensures": [
+        "result == (current matches Some(c) && (maximum matches Some(m) && c < m))"
+      ],
+      "hash": "77fbf91343e03a3ab18f3eae5566393573555c6be9a1ea6d8556a83d099efcca",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "current",
+            "type": "Option<i64>"
+          },
+          {
+            "mode": "value",
+            "name": "maximum",
+            "type": "Option<i64>"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "compare": {
+      "ensures": [
+        "op matches CompareOp::Equal ==> result == (actual == expected)",
+        "op matches CompareOp::NotEqual ==> result == (actual != expected)",
+        "op matches CompareOp::AtLeast ==> result == (actual >= expected)",
+        "op matches CompareOp::AtMost ==> result == (actual <= expected)",
+        "op matches CompareOp::MoreThan ==> result == (actual > expected)",
+        "op matches CompareOp::LessThan ==> result == (actual < expected)"
+      ],
+      "hash": "ae36faaebc350f44b5d986a0d0a08e12e55a56bc5d6a70b8adc6435d3406cb3d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "op",
+            "type": "CompareOp"
+          },
+          {
+            "mode": "value",
+            "name": "actual",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "expected",
+            "type": "i64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "compare_unordered": {
+      "ensures": [
+        "is_same matches None ==> !result",
+        "op matches CompareOp::Equal ==> result == (is_same matches Some(e) && e)",
+        "op matches CompareOp::NotEqual ==> result == (is_same matches Some(n) && !n)",
+        "!(op matches CompareOp::Equal) && !(op matches CompareOp::NotEqual) ==> !result"
+      ],
+      "hash": "d4e4b7aa18df6bb270eba149394767275676f262f808f504d3a320981faf95e6",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "op",
+            "type": "CompareOp"
+          },
+          {
+            "mode": "value",
+            "name": "is_same",
+            "type": "Option<bool>"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

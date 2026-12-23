@@ -9,11 +9,13 @@ use tokio::sync::mpsc;
 
 use super::super::super::super::ConnectedClientState;
 use super::super::inventory::core::send_full_inventory_update;
+use super::super::inventory::stack_kernel::take_from_stack;
 use super::helpers::send_cash_changed_to_client;
 use super::purchase_helpers::normalize_item_quantities;
 use super::serializers::reserve_free_inventory_slots;
 use super::store::handle_open_vendor_store;
 use super::telemetry::{VendorItem, VendorLog};
+use super::{cash_refusal_reason, economy_types, vendor_kernel};
 use crate::base::inventory_locks::take_inventory_locks;
 use crate::cell::messages::BaseToCellMsg;
 
@@ -193,7 +195,8 @@ pub async fn handle_buyback_vendor_items(
             return;
         }
 
-        let Some(line_cash_cost) = row.unit_price.checked_mul(*quantity) else {
+        let Some(line_cash_cost) = vendor_kernel::compute_line_cash_cost(row.unit_price, *quantity)
+        else {
             let _ = tx.rollback().await;
             tel.refused(
                 "price_overflow",
@@ -203,25 +206,29 @@ pub async fn handle_buyback_vendor_items(
             return;
         };
 
-        total_cash_cost = match total_cash_cost.checked_add(line_cash_cost) {
-            Some(total) => total,
-            None => {
-                let _ = tx.rollback().await;
-                tel.refused("price_overflow", only).await;
-                return;
-            }
-        };
+        total_cash_cost =
+            match vendor_kernel::accumulate_nonneg_cost(total_cash_cost, line_cash_cost) {
+                Some(total) => total,
+                None => {
+                    let _ = tx.rollback().await;
+                    tel.refused("price_overflow", only).await;
+                    return;
+                }
+            };
     }
 
-    if balance < total_cash_cost {
-        let _ = tx.rollback().await;
-        tel.refused(
-            "insufficient_cash",
-            only.price(total_cash_cost).cash(balance),
-        )
-        .await;
-        return;
-    }
+    let debited_balance = match economy_types::debit_naquadah(balance, total_cash_cost) {
+        Ok(new_balance) => new_balance,
+        Err(refusal) => {
+            let _ = tx.rollback().await;
+            tel.refused(
+                cash_refusal_reason(refusal),
+                only.price(total_cash_cost).cash(balance),
+            )
+            .await;
+            return;
+        }
+    };
 
     let new_cash_total = if total_cash_cost > 0 {
         match sqlx::query_scalar::<_, i32>(
@@ -251,7 +258,7 @@ pub async fn handle_buyback_vendor_items(
             }
         }
     } else {
-        balance
+        debited_balance
     };
 
     for (item_id, quantity) in &items {
@@ -274,7 +281,7 @@ pub async fn handle_buyback_vendor_items(
         // price. Full-move clears it to 0 (item is back in main inventory). Partial-move
         // inserts the moved portion with flags=0 but leaves the remaining buyback row's
         // flags untouched so the remainder can still be bought back at the original price.
-        let result = if *quantity >= row.stack_size {
+        let result = if take_from_stack(row.stack_size, *quantity).left == 0 {
             sqlx::query(
                 "UPDATE sgw_inventory \
                  SET container_id = $1, slot_id = $2, flags = 0 \

@@ -1,0 +1,63 @@
+/// Verified ammo clamping and slot stat-id arithmetic for Cimmeria bandolier helpers.
+/// Eliminates clamp(0, clip_size) panic when clip_size < 0 and i32 overflow on slot_id.
+/// Clamps ammo count into [0, max(0, clip_size)].
+pub pure fn clamp_ammo(current: i32, clip_size: i32) -> i32
+    ensures result >= 0
+    ensures clip_size <= 0 ==> result == 0
+    ensures clip_size > 0 ==> result <= clip_size
+    ensures clip_size >= 0 && current >= 0 && current <= clip_size ==> result == current
+    ensures clip_size >= 0 && current > clip_size ==> result == clip_size
+    ensures current < 0 ==> result == 0
+{
+    let eff_clip: i32 = if clip_size < 0 { 0 } else { clip_size };
+    current.clamp(0, eff_clip)
+}
+
+/// Computes AMMO_SLOT_1 + slot_id without i32 overflow.
+pub pure fn ammo_stat_id(ammo_slot_1: i32, slot_id: i32) -> Option<i32>
+    ensures ammo_slot_1 + slot_id >= -2147483648 && ammo_slot_1 + slot_id <= 2147483647 ==> result matches Some(id) && id == ammo_slot_1 + slot_id
+    ensures ammo_slot_1 + slot_id < -2147483648 || ammo_slot_1 + slot_id > 2147483647 ==> result matches None
+{
+    ammo_slot_1.checked_add(slot_id)
+}
+
+/// One AmmoSlot stat: rounds loaded in the magazine and the magazine size.
+pub struct AmmoSlot {
+    loaded: i32,
+    capacity: i32,
+} invariant 0 <= loaded && loaded <= capacity
+
+/// The AmmoSlot stat for one bandolier slot: capacity is max(0, clip_size) and
+/// loaded is current clamped into it.
+pub pure fn ammo_slot(current: i32, clip_size: i32) -> AmmoSlot
+    ensures clip_size <= 0 ==> result.capacity == 0
+    ensures clip_size > 0 ==> result.capacity == clip_size
+    ensures current < 0 ==> result.loaded == 0
+    ensures current >= 0 && current <= result.capacity ==> result.loaded == current
+    ensures current > result.capacity ==> result.loaded == result.capacity
+{
+    let capacity: i32 = if clip_size < 0 { 0 } else { clip_size };
+    AmmoSlot { loaded: clamp_ammo(current, capacity), capacity: capacity }
+}
+
+/// All five AmmoSlot stats (AMMO_SLOT_1..=AMMO_SLOT_5), slot by slot from the
+/// ammo and clip size in that bandolier slot. An empty slot passes zeros.
+pub pure fn ammo_slot_table(current: &[i32; 5], clip_size: &[i32; 5]) -> [AmmoSlot; 5]
+    ensures forall k in 0..5 => clip_size[k] <= 0 ==> result[k].capacity == 0
+    ensures forall k in 0..5 => clip_size[k] > 0 ==> result[k].capacity == clip_size[k]
+    ensures forall k in 0..5 => current[k] < 0 ==> result[k].loaded == 0
+    ensures forall k in 0..5 => current[k] >= 0 && current[k] <= result[k].capacity ==> result[k].loaded == current[k]
+    ensures forall k in 0..5 => current[k] > result[k].capacity ==> result[k].loaded == result[k].capacity
+{
+    let mut table: [AmmoSlot; 5] = [ammo_slot(0, 0); 5];
+    for i in 0..5
+        invariant forall k in 0..i => clip_size[k] <= 0 ==> table[k].capacity == 0
+        invariant forall k in 0..i => clip_size[k] > 0 ==> table[k].capacity == clip_size[k]
+        invariant forall k in 0..i => current[k] < 0 ==> table[k].loaded == 0
+        invariant forall k in 0..i => current[k] >= 0 && current[k] <= table[k].capacity ==> table[k].loaded == current[k]
+        invariant forall k in 0..i => current[k] > table[k].capacity ==> table[k].loaded == table[k].capacity
+    {
+        table[i] = ammo_slot(current[i], clip_size[i]);
+    }
+    table
+}

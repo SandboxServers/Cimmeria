@@ -69,7 +69,14 @@ pub fn game_time_secs() -> f32 {
 
 /// Ticks for `elapsed` time since the epoch. Wraps after about 13.6 years.
 pub fn ticks_at(elapsed: Duration) -> u32 {
-    (elapsed.as_millis() / u128::from(TICK_PERIOD_MS)) as u32
+    let ms = elapsed.as_millis();
+    match u64::try_from(ms) {
+        Ok(elapsed_ms) => {
+            crate::wire_kernel::elapsed_ms_to_ticks(elapsed_ms, u64::from(TICK_PERIOD_MS))
+                .expect("TICK_PERIOD_MS is a positive constant") as u32
+        }
+        Err(_) => (ms / u128::from(TICK_PERIOD_MS)) as u32,
+    }
 }
 
 /// Seconds for `elapsed` time since the epoch.

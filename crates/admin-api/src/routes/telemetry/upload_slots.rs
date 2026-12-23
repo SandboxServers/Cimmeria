@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+use super::upload_budget_kernel;
 use super::upload_gate::Route;
 
 /// In-flight uploads per `(route, address key)`.
@@ -45,13 +46,13 @@ impl PeerSlots {
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let n = map.entry((route, key)).or_insert(0);
-        if *n >= per_peer {
+        let Some(taken) = upload_budget_kernel::take_slot(*n, per_peer) else {
             if *n == 0 {
                 map.remove(&(route, key));
             }
             return None;
-        }
-        *n += 1;
+        };
+        *n = taken;
         Some(PeerSlot {
             owner: Arc::clone(self),
             route,

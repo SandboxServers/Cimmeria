@@ -1,0 +1,120 @@
+// Verified rules for a corpse's loot: how many of an item drop, who each item
+// is dealt to, who may take it, and when a refused item may go back. The caller
+// reads the clock and rolls the dice; times are nanoseconds.
+
+/// How many of an item drop for one random number. Always between the row's
+/// least and most. A row whose least is above its most drops its least.
+pub pure fn rolled_quantity(least: i32, most: i32, random: u32) -> i32
+    ensures least <= most ==> result >= least && result <= most
+    ensures least > most ==> result == least
+    ensures least <= most ==> result == (least + random % (most - least + 1))
+{
+    if least >= most {
+        return least;
+    }
+    let choices: i64 = i64_from(most) - i64_from(least) + 1;
+    let step: i64 = i64_from(random) % choices;
+    i32_from(i64_from(least) + step)
+}
+
+/// Which player the item in place `item` is dealt to, counting both from 0.
+/// Items go round the players in turn. Nothing is dealt with no players.
+pub pure fn dealt_to(item: u32, players: u32) -> Option<u32>
+    ensures (result matches None) == (players == 0)
+    ensures result matches Some(player) ==> player < players
+    ensures result matches Some(player) ==> item < players ==> player == item
+    ensures result matches Some(player) ==> player == item % players
+{
+    if players == 0 {
+        None
+    } else {
+        Some(item % players)
+    }
+}
+
+/// Whether a dealt item has been held long enough to be open to every eligible
+/// player. `held_for` is nothing when the clock reads before the deal.
+pub pure fn reservation_over(held_for: Option<u64>, open_after: u64) -> bool
+    ensures held_for matches Some(held) ==> result == (held >= open_after)
+    ensures (held_for matches None) ==> !result
+{
+    match held_for {
+        Some(held) => held >= open_after,
+        None => false,
+    }
+}
+
+/// Whether a player may take an item, or why not.
+pub enum TakeVerdict {
+    Allowed,
+    NotEligible,
+    HeldForOther,
+}
+
+/// Only eligible players take anything. An item dealt to another player is
+/// theirs alone until its reservation is over.
+pub pure fn take_verdict(eligible: bool, dealt_player: Option<i32>, player_id: i32, open: bool) -> TakeVerdict
+    ensures (result matches NotEligible) == !eligible
+    ensures eligible && (dealt_player matches None) ==> result matches Allowed
+    ensures dealt_player matches Some(holder) ==> (result matches HeldForOther) == (eligible && holder != player_id && !open)
+    ensures (result matches HeldForOther) ==> dealt_player matches Some(_)
+{
+    if !eligible {
+        return NotEligible;
+    }
+    match dealt_player {
+        Some(holder) => if holder == player_id || open { Allowed } else { HeldForOther },
+        None => Allowed,
+    }
+}
+
+/// Whether an item whose grant was refused may go back, or why not.
+pub enum RestoreVerdict {
+    PutBack,
+    CorpseChanged,
+    IndexTaken,
+}
+
+/// The item goes back only to the body it came from, at an index that body has
+/// handed out and that no item holds, so it can never be there twice.
+pub pure fn restore_verdict(same_respawn: bool, same_template: bool, index: i32, next_index: i32, index_held: bool) -> RestoreVerdict
+    ensures (result matches CorpseChanged) == (!same_respawn || !same_template || index >= next_index)
+    ensures (result matches IndexTaken) == (same_respawn && same_template && index < next_index && index_held)
+    ensures (result matches PutBack) == (same_respawn && same_template && index < next_index && !index_held)
+{
+    if !same_respawn || !same_template || index >= next_index {
+        return CorpseChanged;
+    }
+    if index_held {
+        return IndexTaken;
+    }
+    PutBack
+}
+
+/// What happens to the loot window and the corpse after one item was taken.
+pub enum AfterTake {
+    // This player can take more.
+    Refresh,
+    // This player's own roll of a container is used up.
+    SpendRoll,
+    // Nothing for this player now, but the corpse still holds items.
+    CloseWindow,
+    // The corpse is empty and stops being lootable.
+    CorpseEmpty,
+}
+
+/// A corpse stops being lootable only when no item is left on it for anyone.
+pub pure fn after_take(player_sees_items: bool, is_container: bool, corpse_holds_items: bool) -> AfterTake
+    ensures (result matches Refresh) == player_sees_items
+    ensures (result matches SpendRoll) == (!player_sees_items && is_container)
+    ensures (result matches CloseWindow) == (!player_sees_items && !is_container && corpse_holds_items)
+    ensures (result matches CorpseEmpty) == (!player_sees_items && !is_container && !corpse_holds_items)
+{
+    if player_sees_items {
+        return Refresh;
+    }
+    if is_container {
+        return SpendRoll;
+    }
+    if corpse_holds_items { CloseWindow } else { CorpseEmpty }
+}

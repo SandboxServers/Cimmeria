@@ -4,6 +4,7 @@
 use sqlx::PgPool;
 
 use super::super::claim::{lock_escrow, lock_mail, OpError};
+use super::super::claim_kernel::{due_verdict, expiry_plan, mail_cash, DueVerdict, ExpiryPlan};
 use super::super::return_::{return_locked, SYSTEM_MAIL};
 use crate::cell::mail::codes::flags::MAIL_COD;
 
@@ -97,16 +98,25 @@ pub(in super::super) async fn expire_one(
     let Some(mail) = lock_mail(&mut tx, owner, mail_id).await? else {
         return Ok(ExpireOutcome::Skipped("not_found_for_owner"));
     };
-    if mail.archived() {
-        return Ok(ExpireOutcome::Skipped("archived"));
-    }
-    let Some(expires_at) = mail.expires_at.filter(|at| *at <= now) else {
-        return Ok(ExpireOutcome::Skipped("not_due"));
+    let expires_at = match (
+        due_verdict(mail.archived(), mail.expires_at, now),
+        mail.expires_at,
+    ) {
+        (DueVerdict::Due, Some(at)) => at,
+        (DueVerdict::NeverExpires, _) => return Ok(ExpireOutcome::Skipped("archived")),
+        (DueVerdict::NotDue | DueVerdict::Due, _) => return Ok(ExpireOutcome::Skipped("not_due")),
     };
     let item = lock_escrow(&mut tx, mail_id).await?;
     let cod = mail.cod();
-    let gift_cash = if cod { 0 } else { mail.cash };
-    let returnable = !mail.returned && !mail.cod_paid && mail.sender_id.is_some();
+    let held = mail_cash(cod, mail.cash);
+    let plan = expiry_plan(
+        item.is_some(),
+        cod,
+        mail.cash,
+        mail.returned,
+        mail.cod_paid,
+        mail.sender_id.is_some(),
+    );
     let mut expired = Expired {
         mail_id,
         owner,
@@ -114,14 +124,14 @@ pub(in super::super) async fn expire_one(
         sender_name: mail.sender_id.map(|_| mail.sender_name.clone()),
         path: ExpiryPath::Deleted,
         expires_at,
-        cash: gift_cash,
-        cod_cancelled: if cod { mail.cash } else { 0 },
+        cash: held.gift(),
+        cod_cancelled: held.cod_price(),
         item_id: item.map(|i| i.item_id),
         item_type_id: item.map(|i| i.type_id),
         subject: mail.subject.clone(),
     };
 
-    if item.is_none() && gift_cash == 0 && !(cod && returnable) {
+    if plan == ExpiryPlan::Delete {
         // `cash` here is 0, or the price of an unpaid COD nobody can pay.
         let deleted = sqlx::query(
             "DELETE FROM sgw_gate_mail m \
@@ -142,34 +152,30 @@ pub(in super::super) async fn expire_one(
         return Ok(ExpireOutcome::Expired(expired));
     }
 
-    let quarantine_reason = if mail.returned {
-        Some("already_returned")
-    } else if mail.cod_paid {
+    let quarantine_reason = match plan {
+        ExpiryPlan::KeepReturned => "already_returned",
         // A paid COD's item is the recipient's: returning it would give the
         // seller the item and the price (SS-M3 integration edit).
-        Some("cod_paid")
-    } else if mail.sender_id.is_none() {
-        Some("system_mail")
-    } else {
-        None
-    };
-    let quarantine_reason = match quarantine_reason {
-        Some(reason) => reason,
-        None => match return_locked(&mut tx, owner, mail_id, &mail, now).await {
-            Ok(returned) => {
-                tx.commit().await?;
-                expired.path = ExpiryPath::Returned {
-                    to_player_id: returned.to_player_id,
-                };
-                expired.cash = returned.cash;
-                expired.cod_cancelled = returned.cod_cancelled;
-                return Ok(ExpireOutcome::Expired(expired));
+        ExpiryPlan::KeepCodPaid => "cod_paid",
+        ExpiryPlan::KeepNoSender => "system_mail",
+        // `Delete` is the branch above.
+        ExpiryPlan::SendBack | ExpiryPlan::Delete => {
+            match return_locked(&mut tx, owner, mail_id, &mail, now).await {
+                Ok(returned) => {
+                    tx.commit().await?;
+                    expired.path = ExpiryPath::Returned {
+                        to_player_id: returned.to_player_id,
+                    };
+                    expired.cash = returned.cash;
+                    expired.cod_cancelled = returned.cod_cancelled;
+                    return Ok(ExpireOutcome::Expired(expired));
+                }
+                // `sender_id` is set but the row is gone (the foreign key nulls
+                // it on delete, so only a race with a character delete).
+                Err(OpError::Refused(r)) if r == SYSTEM_MAIL => "sender_gone",
+                Err(e) => return Err(e),
             }
-            // `sender_id` is set but the row is gone (the foreign key nulls
-            // it on delete, so only a race with a character delete).
-            Err(OpError::Refused(r)) if r == SYSTEM_MAIL => "sender_gone",
-            Err(e) => return Err(e),
-        },
+        }
     };
 
     let quarantined = sqlx::query(

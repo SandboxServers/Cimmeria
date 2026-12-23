@@ -66,9 +66,10 @@ pub const fn bag_name(container_id: i32) -> Option<&'static str> {
 /// Values are `BAG_SIZES` in `deprecated/python/common/Constants.py:142-163`. Every
 /// other view of container capacity derives from this function:
 /// [`BAG_SIZES`] (what `onBagInfo` declares) is built from it at compile
-/// time, and `cimmeria_wire::containers::bag_max_slots` re-exports it. It
-/// lives here rather than in `cimmeria-wire` because `cimmeria-wire`
-/// depends on this crate, not the other way round.
+/// time, and `cimmeria_wire::containers::bag_max_slots` restates it in a
+/// verified kernel that a test holds equal to it. It lives here rather than
+/// in `cimmeria-wire` because `cimmeria-wire` depends on this crate, not the
+/// other way round.
 ///
 /// Containers 17-20 (bank, auction, Team vault, Command vault) return
 /// their ceiling of 100. For the three vaults that is the most they can
@@ -223,7 +224,7 @@ impl Inventory {
     /// CHECK constraint already keeps it in 40-100; the clamp only stops a
     /// hand-edited row from declaring slots the server will never accept.
     pub fn with_bank_slots(mut self, bank_slots: i32) -> Self {
-        let slots = bank_slots.clamp(0, bag_max_slots(INV_BANK));
+        let slots = crate::inventory_kernel::clamp_bag_slots(bank_slots, bag_max_slots(INV_BANK));
         self.bags.insert(
             INV_BANK,
             Bag {
@@ -239,7 +240,8 @@ impl Inventory {
     /// [`Self::with_bank_slots`]. Any other container is left unchanged.
     pub fn with_org_vault_slots(mut self, container_id: i32, slots: i32) -> Self {
         if matches!(container_id, INV_TEAM_BANK | INV_COMMAND_BANK) {
-            let slots = slots.clamp(0, bag_max_slots(container_id));
+            let slots =
+                crate::inventory_kernel::clamp_bag_slots(slots, bag_max_slots(container_id));
             self.bags.insert(
                 container_id,
                 Bag {

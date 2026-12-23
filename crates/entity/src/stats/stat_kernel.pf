@@ -1,0 +1,105 @@
+/// Verified core math and invariant kernel for Cimmeria `Stat` and `StatList::scale_for_level`.
+/// Proves the min <= cur <= max wire invariant and eliminates latent i32 overflows in
+/// `cur + delta`, `cur - old`, `level - 1`, `per_level * (level - 1)`, and `clamp(min, max)` panics.
+pub struct StatBounds {
+    min: i32,
+    cur: i32,
+    max: i32,
+} invariant min <= cur && cur <= max
+
+/// Projects any (min, cur, max) triple into a valid StatBounds.
+/// Preserves valid triples untouched; if min > max, pulls min down to max and clamps cur.
+pub pure fn normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> StatBounds
+    ensures result.min <= result.cur && result.cur <= result.max
+    ensures raw_min <= raw_max ==> result.min == raw_min && result.max == raw_max
+    ensures raw_min > raw_max ==> result.min == raw_max && result.cur == raw_max && result.max == raw_max
+    ensures raw_min <= raw_cur && raw_cur <= raw_max ==> result.cur == raw_cur
+    ensures raw_min <= raw_max && raw_cur < raw_min ==> result.cur == raw_min
+    ensures raw_min <= raw_max && raw_cur > raw_max ==> result.cur == raw_max
+{
+    let eff_min: i32 = if raw_min > raw_max { raw_max } else { raw_min };
+    let eff_cur: i32 = raw_cur.clamp(eff_min, raw_max);
+    StatBounds { min: eff_min, cur: eff_cur, max: raw_max }
+}
+
+/// Sets dynamic current value, clamped into [min, max].
+pub pure fn set_current(s: &mut StatBounds, value: i32) -> i32
+    ensures s.min == old(s.min) && s.max == old(s.max)
+    ensures result == s.cur
+    ensures value < s.min ==> s.cur == s.min
+    ensures value > s.max ==> s.cur == s.max
+    ensures value >= s.min && value <= s.max ==> s.cur == value
+{
+    s.cur = value.clamp(s.min, s.max);
+    s.cur
+}
+
+/// Changes current value by a relative delta using saturating arithmetic.
+/// Returns the saturated change applied (exact whenever representable in i32).
+pub pure fn change_stat(s: &mut StatBounds, delta: i32) -> i32
+    ensures s.min == old(s.min) && s.max == old(s.max)
+    ensures old(s.cur) + delta < s.min ==> s.cur == s.min
+    ensures old(s.cur) + delta > s.max ==> s.cur == s.max
+    ensures old(s.cur) + delta >= s.min && old(s.cur) + delta <= s.max ==> s.cur == old(s.cur) + delta
+    ensures s.cur - old(s.cur) > 2147483647 ==> result == 2147483647
+    ensures s.cur - old(s.cur) < -2147483648 ==> result == -2147483648
+    ensures s.cur - old(s.cur) >= -2147483648 && s.cur - old(s.cur) <= 2147483647 ==> result == s.cur - old(s.cur)
+{
+    let prev: i32 = s.cur;
+    s.cur = s.cur.saturating_add(delta).clamp(s.min, s.max);
+    s.cur.saturating_sub(prev)
+}
+
+/// Sets dynamic maximum, pulling min down if needed and clamping cur into [min, max].
+pub pure fn set_max(s: &mut StatBounds, new_max: i32)
+    ensures s.max == new_max
+    ensures old(s.min) > new_max ==> s.min == new_max
+    ensures old(s.min) <= new_max ==> s.min == old(s.min)
+    ensures s.min <= s.cur && s.cur <= s.max
+    ensures old(s.cur) <= new_max ==> s.cur == old(s.cur)
+    ensures old(s.cur) > new_max ==> s.cur == new_max
+{
+    s.max = new_max;
+    if s.min > s.max {
+        s.min = s.max;
+    }
+    s.cur = s.cur.clamp(s.min, s.max);
+}
+
+/// Sets dynamic minimum, pushing max up if needed and clamping cur into [min, max].
+pub pure fn set_min(s: &mut StatBounds, new_min: i32)
+    ensures s.min == new_min
+    ensures old(s.max) < new_min ==> s.max == new_min
+    ensures old(s.max) >= new_min ==> s.max == old(s.max)
+    ensures s.min <= s.cur && s.cur <= s.max
+    ensures old(s.cur) >= new_min ==> s.cur == old(s.cur)
+    ensures old(s.cur) < new_min ==> s.cur == new_min
+{
+    s.min = new_min;
+    if s.max < s.min {
+        s.max = s.min;
+    }
+    s.cur = s.cur.clamp(s.min, s.max);
+}
+
+/// Computes non-negative level-scaled max stat: max(0, base + per_level * (max(level, 1) - 1)).
+/// Eliminates negative level-0 bonus (#107), signed wrap, and i32 multiplication/addition overflow.
+pub pure fn scale_stat_max(base: i32, per_level: i32, level: i32) -> i32
+    ensures result >= 0
+    ensures level <= 1 && base >= 0 ==> result == base
+    ensures level <= 1 && base < 0 ==> result == 0
+    ensures base >= 0 && per_level >= 0 ==> result >= base
+    ensures level > 1 && per_level * (level - 1) >= -2147483648 && per_level * (level - 1) <= 2147483647
+        && base + per_level * (level - 1) >= 0 && base + per_level * (level - 1) <= 2147483647
+        ==> result == base + per_level * (level - 1)
+{
+    let eff_level: i32 = if level < 1 { 1 } else { level };
+    let extra_levels: i32 = eff_level - 1;
+    let bonus: i32 = per_level.saturating_mul(extra_levels);
+    let raw: i32 = base.saturating_add(bonus);
+    if raw < 0 {
+        0
+    } else {
+        raw
+    }
+}

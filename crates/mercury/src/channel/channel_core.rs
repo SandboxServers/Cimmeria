@@ -22,28 +22,7 @@ use crate::unpacker::FragmentAssembler;
 
 use super::rto::{Rto, RtoConfig};
 use super::state::{AbandonedPacket, ChannelState, LogIdentity, RxEntry, TxEntry, TxHole};
-
-/// True if `a` is sequence-before-or-equal `b` in Mercury's 28-bit modular
-/// sequence space (`SEQUENCE_MASK = 0x0FFF_FFFF`).
-///
-/// Shared by [`Channel::register_sent_packet`]'s sorted insert and the
-/// transmit-hole tracking in [`super::ack`] — both need the same "is this
-/// seq at or before that one, allowing for wraparound" comparator. A plain
-/// `a <= b` on the raw `u32`s breaks the moment either operand wraps past
-/// `NULL_SEQUENCE`; masking the difference to the 28-bit half range
-/// (`0x0800_0000`) interprets wraparound correctly:
-///
-/// ```text
-/// a = 0x0FFF_FFFE, b = 0x0000_0001 (b is after the wrap)
-///   32-bit: diff = 0x0FFF_FFFD, > 0x8000_0000 is false -> "a after b" (wrong)
-///   28-bit: diff = 0x0FFF_FFFD, > 0x0800_0000 is true  -> "a before b" (right)
-/// ```
-pub(super) fn seq_mod_leq(a: u32, b: u32) -> bool {
-    let a = a & crate::packet::SEQUENCE_MASK;
-    let b = b & crate::packet::SEQUENCE_MASK;
-    let diff = a.wrapping_sub(b) & crate::packet::SEQUENCE_MASK;
-    diff == 0 || diff > 0x0800_0000
-}
+use super::tx_ack_kernel::seq_mod_leq;
 
 /// Insert `entry` into `deque` at the position that keeps it sorted by
 /// `packet.sequence` (oldest/lowest at the front), per [`seq_mod_leq`].

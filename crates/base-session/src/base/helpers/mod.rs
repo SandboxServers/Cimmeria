@@ -610,6 +610,7 @@ pub(crate) use retransmit_scan::collect_pending_retransmits_for_session;
 pub use retransmit_scan::{collect_pending_retransmits, PendingRetransmit};
 
 mod session_bound;
+pub mod session_match_kernel;
 pub use session_bound::{send_to_session_bound_reliable, snapshot_recipient, RecipientSnapshot};
 
 mod reliable_send;

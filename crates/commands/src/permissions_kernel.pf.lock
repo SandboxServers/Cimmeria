@@ -1,0 +1,185 @@
+{
+  "enums": {
+    "AccessTier": {
+      "hash": "1c8f6927c848715bb986fbc431609522ecf67f727a3638edde2357fc55347f50",
+      "variants": [
+        {
+          "name": "Player",
+          "payload": []
+        },
+        {
+          "name": "Moderator",
+          "payload": []
+        },
+        {
+          "name": "GameMaster",
+          "payload": []
+        },
+        {
+          "name": "Admin",
+          "payload": []
+        },
+        {
+          "name": "Developer",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "access_rank": {
+      "ensures": [
+        "result <= 4",
+        "tier matches AccessTier::Player ==> result == 0",
+        "tier matches AccessTier::Moderator ==> result == 1",
+        "tier matches AccessTier::GameMaster ==> result == 2",
+        "tier matches AccessTier::Admin ==> result == 3",
+        "tier matches AccessTier::Developer ==> result == 4"
+      ],
+      "hash": "c776ac011e16611dfd5e4bcfc5eecb5661136cd7be511ddb3b8efcd4bfbf80ed",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "tier",
+            "type": "AccessTier"
+          }
+        ],
+        "returns": "u8"
+      }
+    },
+    "can_execute": {
+      "ensures": [
+        "result == (actor_rank >= required_rank)"
+      ],
+      "hash": "12a3e5678c4e3736e67231375503b35eac4fceb7b2ccbf25ce6fd15ca5f1dd82",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "actor_rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "required_rank",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "execute_is_antitone_in_requirement": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "80a429f759466a81966609b016e13c089887c28c7a7b835b424a0fb33033557c",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "actor_rank",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "lower",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "higher",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "execute_is_monotone_in_actor": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "d908eaf842cebd3da0d6103810e262413853a1f8ea284aaa07f1c594926e8955",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "lower",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "higher",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "required_rank",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "execute_is_reflexive": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "c4a9fd849566b281087b479d8370faf396ee7c3399fb835d2a2b35f3908e53f7",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "rank",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "execute_is_transitive": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "8e4436a2e8da90d857c8f7126eb28c79d8ff235560402bdf06c55f38c78c4122",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "c",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

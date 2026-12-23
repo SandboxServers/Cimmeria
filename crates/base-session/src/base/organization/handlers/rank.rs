@@ -22,13 +22,14 @@
 //! After the commit every online member, the target included, gets
 //! `onMemberRankChangedOrganization` [40] (`broadcast_to_org`).
 
-use cimmeria_entity::organization::{OrgPermission, OrgRank};
+use cimmeria_entity::organization::OrgRank;
 use cimmeria_wire::cell::client_methods::organization::{
     build_on_member_rank_changed_organization, ON_MEMBER_RANK_CHANGED_ORGANIZATION,
 };
 use sqlx::{Postgres, Transaction};
 
 use super::answer::{db_failed, refusal_text, refuse};
+use super::authority;
 use super::broadcast::broadcast_to_org;
 use super::fanout::feedback;
 use super::log_names::label;
@@ -188,30 +189,7 @@ async fn rank_locked(
     row.target_player_name = label(&target.name);
     row.name_target(ctx);
     row.target_rank = Some(target.rank.as_u8());
-    if target.player_id == player.player_id {
-        return Err(OrgReject::SelfTarget);
-    }
-    let to = OrgRank::try_from(rank)
-        .ok()
-        .filter(|r| r.is_valid_for(header.org_type))
-        .ok_or(OrgReject::RankNotInType)?;
-    if to == OrgRank::LEADER {
-        return Err(OrgReject::LeaderNotAssignable);
-    }
-    if to == target.rank {
-        return Err(OrgReject::RankUnchanged);
-    }
-    let needed = if to > target.rank {
-        OrgPermission::PROMOTE
-    } else {
-        OrgPermission::DEMOTE
-    };
-    if !access.permissions().contains(needed) {
-        return Err(OrgReject::MissingPermission);
-    }
-    if access.rank() <= target.rank || access.rank() <= to {
-        return Err(OrgReject::RankTooLow);
-    }
+    let to = authority::change_rank(&access, player, &target, rank)?;
     match set_rank(tx, &access, org_id, target.player_id, to).await {
         Ok(_) => {
             let sync =

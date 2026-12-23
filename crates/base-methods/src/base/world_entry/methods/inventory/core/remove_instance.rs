@@ -19,6 +19,7 @@ use super::super::super::super::super::gm_feedback::send_gm_feedback_to_client;
 use super::super::super::super::super::ConnectedClientState;
 use super::super::super::vendor::helpers::sync_bandolier_after_inventory_change;
 use super::super::move_::player_accessible;
+use super::super::stack_kernel::take_from_stack;
 use super::access::{refuse_inaccessible, AccessOp};
 use super::{send_full_inventory_update, send_on_remove_item, InventoryInstanceRow};
 use crate::base::outbox::{self, CellOutboxPayload};
@@ -199,7 +200,8 @@ pub(super) async fn remove_instance(
         return false;
     }
 
-    let removed_all = quantity >= source.stack_size;
+    let take = take_from_stack(source.stack_size, quantity);
+    let removed_all = take.left == 0;
     let result = if removed_all {
         sqlx::query("DELETE FROM sgw_inventory WHERE character_id = $1 AND item_id = $2")
             .bind(player_id)
@@ -306,11 +308,7 @@ pub(super) async fn remove_instance(
     // Stack counts before and after this removal, so a partial decrement is
     // visible without a second query. A full removal leaves nothing behind.
     let stack_before = source.stack_size;
-    let stack_after = if removed_all {
-        0
-    } else {
-        stack_before - quantity
-    };
+    let stack_after = take.left;
     let origin = match (op, notify_gm) {
         (AccessOp::Use, _) => "consume_for_use",
         (AccessOp::Remove, true) => "gm",
@@ -342,11 +340,7 @@ pub(super) async fn remove_instance(
     if notify_gm {
         // On a full delete the row may hold fewer than the requested quantity, so
         // report the count that actually committed rather than what was asked for.
-        let removed_qty = if removed_all {
-            source.stack_size
-        } else {
-            quantity
-        };
+        let removed_qty = take.removed;
         send_gm_feedback_to_client(
             entity_id,
             &format!("gmRemoveItem: removed {removed_qty}x item {item_id}"),

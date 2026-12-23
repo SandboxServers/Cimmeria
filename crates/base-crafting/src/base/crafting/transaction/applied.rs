@@ -75,6 +75,11 @@ pub struct CraftApplied {
 }
 
 impl CraftApplied {
+    /// Each stack fits in i32, but totals across several products may not.
+    pub(in crate::base::crafting) fn granted_units(&self) -> i64 {
+        self.granted.iter().map(|g| i64::from(g.quantity())).sum()
+    }
+
     /// Stacks consumed to nothing: their rows are gone.
     pub fn drained(&self) -> Vec<ConsumedStack> {
         self.consumed
@@ -199,6 +204,13 @@ mod tests {
             }],
             blueprints: None,
         }
+    }
+
+    #[test]
+    fn grant_totals_can_exceed_a_single_stack() {
+        let mut a = applied();
+        a.granted[1].after = i32::MAX;
+        assert_eq!(a.granted_units(), i64::from(i32::MAX) + 3);
     }
 
     #[test]

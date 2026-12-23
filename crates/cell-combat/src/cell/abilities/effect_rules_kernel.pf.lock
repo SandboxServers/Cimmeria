@@ -1,0 +1,275 @@
+{
+  "enums": {
+    "AreaDamage": {
+      "hash": "62d39c26174ee194e5d5ced75f9dfc18ba1a71ef2dccd2478927d087beb18941",
+      "variants": [
+        {
+          "name": "Nothing",
+          "payload": []
+        },
+        {
+          "name": "LeftToFanOut",
+          "payload": []
+        },
+        {
+          "name": "OneEntry",
+          "payload": []
+        },
+        {
+          "name": "EntryPerPool",
+          "payload": []
+        }
+      ]
+    },
+    "EffectLanding": {
+      "hash": "79a05c9a80dfe82e02f36bef84ca88a28fa3c372e2df9047ff6d2c964da66b67",
+      "variants": [
+        {
+          "name": "UserByFlag",
+          "payload": []
+        },
+        {
+          "name": "UserBySelfAbility",
+          "payload": []
+        },
+        {
+          "name": "AlliesInRadius",
+          "payload": []
+        },
+        {
+          "name": "TargetDealsDamage",
+          "payload": []
+        },
+        {
+          "name": "TargetGroupPending",
+          "payload": []
+        },
+        {
+          "name": "TargetDefault",
+          "payload": []
+        }
+      ]
+    },
+    "EffectShape": {
+      "hash": "917ec7c99f8861edaf1eab62ec02969d9aaaf732cf96f07ff542c2c5c60204c7",
+      "variants": [
+        {
+          "name": "Single",
+          "payload": []
+        },
+        {
+          "name": "Radius",
+          "payload": []
+        },
+        {
+          "name": "GroupOrAura",
+          "payload": []
+        },
+        {
+          "name": "OtherArea",
+          "payload": []
+        }
+      ]
+    },
+    "LaunchAim": {
+      "hash": "95b3ca004e76918c13c197d744ed97a39f481fd15f69a6e58a44af386730180d",
+      "variants": [
+        {
+          "name": "KeepTarget",
+          "payload": []
+        },
+        {
+          "name": "DropAllOffTarget",
+          "payload": []
+        },
+        {
+          "name": "DropUserHalfOnly",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "area_damage": {
+      "ensures": [
+        "(result matches AreaDamage::Nothing) == (!hits_health && !hits_focus)",
+        "(result matches AreaDamage::LeftToFanOut) == ((hits_health || hits_focus) && direct_single)",
+        "(result matches AreaDamage::OneEntry) == (hits_health && hits_focus && !direct_single && health_unrolled == focus_unrolled)",
+        "(result matches AreaDamage::EntryPerPool) == (!direct_single && (hits_health != hits_focus || hits_health && hits_focus && health_unrolled != focus_unrolled))"
+      ],
+      "hash": "ee5c1b0e14c34d2840a7e2b9cf15bb39b6c32483010e49f65d650ca7197369e1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "hits_health",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "hits_focus",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "direct_single",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "health_unrolled",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "focus_unrolled",
+            "type": "bool"
+          }
+        ],
+        "returns": "AreaDamage"
+      }
+    },
+    "effect_landing": {
+      "ensures": [
+        "(result matches EffectLanding::UserByFlag) == (resolve_on_user && !deals_damage)",
+        "(result matches EffectLanding::UserBySelfAbility) == (!resolve_on_user && self_ability && !cast_has_area_effect && shape matches EffectShape::Single && !deals_damage)",
+        "(result matches EffectLanding::TargetDealsDamage) == (deals_damage && (resolve_on_user || self_ability && !cast_has_area_effect && shape matches EffectShape::Single))",
+        "(result matches EffectLanding::AlliesInRadius) == (!resolve_on_user && shape matches EffectShape::Radius && !ground_cast && player_caster && helpful)",
+        "(result matches EffectLanding::TargetGroupPending) == (!resolve_on_user && shape matches EffectShape::GroupOrAura)",
+        "(result matches EffectLanding::TargetDefault) == (!resolve_on_user && (shape matches EffectShape::OtherArea || shape matches EffectShape::Single && !(self_ability && !cast_has_area_effect) || shape matches EffectShape::Radius && !(!ground_cast && player_caster && helpful)))"
+      ],
+      "hash": "3b7cb360cae2a78c9467bcde78e707dabf2c6672f648e9c82e8060a9d3bac203",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "resolve_on_user",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "self_ability",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "cast_has_area_effect",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "deals_damage",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "shape",
+            "type": "EffectShape"
+          },
+          {
+            "mode": "value",
+            "name": "ground_cast",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "player_caster",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "helpful",
+            "type": "bool"
+          }
+        ],
+        "returns": "EffectLanding"
+      }
+    },
+    "effect_lands": {
+      "ensures": [
+        "result == (takes_no_roll || !missed)"
+      ],
+      "hash": "e3c5fff728acd065ec0160278b55123807e8c887e654660468d93a7e74688a32",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "takes_no_roll",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "missed",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "hit_skips_roll": {
+      "ensures": [
+        "result == (known_effects > 0 && rolled_effects == 0)"
+      ],
+      "hash": "706a8e57985c3c3c39f677cb52e1a81449c2ecce5b6de9bcf7ca4f109ad0411f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "known_effects",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "rolled_effects",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "launch_aim": {
+      "ensures": [
+        "(result matches LaunchAim::KeepTarget) == (off_target_effects == 0 || target_effects > 0 && may_attack)",
+        "(result matches LaunchAim::DropAllOffTarget) == (off_target_effects > 0 && target_effects == 0)",
+        "(result matches LaunchAim::DropUserHalfOnly) == (off_target_effects > 0 && target_effects > 0 && !may_attack)"
+      ],
+      "hash": "429ef8d1915d8b4188f9292d7c4a17f9de9f48640c9ba60ecdc53733dd36b3b1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "off_target_effects",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "target_effects",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "may_attack",
+            "type": "bool"
+          }
+        ],
+        "returns": "LaunchAim"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

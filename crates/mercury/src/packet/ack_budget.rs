@@ -16,7 +16,7 @@
 //!
 //! [`PACKET_MAX_SIZE`]: crate::consts::PACKET_MAX_SIZE
 
-use crate::consts::PACKET_MAX_SIZE;
+use super::ack_budget_kernel::{acks_that_fit, encrypted_size};
 use crate::encryption::EncryptionVersion;
 
 /// Largest plaintext a data packet occupies before its ACK footers: the
@@ -29,20 +29,22 @@ pub const MAX_DATA_PLAINTEXT_BEFORE_ACKS: usize = 1411;
 /// Plaintext bound for tickSync, an unreliable packet with a tiny body.
 pub const TICK_SYNC_PLAINTEXT_BEFORE_ACKS: usize = 32;
 
-const AES_BLOCK: usize = 16;
 const MAC_LEN: usize = 16;
 const V2_PREFIX_LEN: usize = 1 + 16;
-const ACK_LEN: usize = 4;
-const ACK_COUNT_LEN: usize = 1;
+
+/// Bytes around the ciphertext: the MAC, and under v2 the version and IV.
+const fn overhead(version: EncryptionVersion) -> usize {
+    match version {
+        EncryptionVersion::V1 => MAC_LEN,
+        EncryptionVersion::V2 => V2_PREFIX_LEN + MAC_LEN,
+    }
+}
 
 /// Encrypted datagram size for a plaintext of `len` bytes. PKCS7 always
 /// adds 1 to 16 bytes, so an aligned plaintext grows by a whole block.
-pub const fn encrypted_len(len: usize, version: EncryptionVersion) -> usize {
-    let padded = (len / AES_BLOCK + 1) * AES_BLOCK;
-    match version {
-        EncryptionVersion::V1 => padded + MAC_LEN,
-        EncryptionVersion::V2 => V2_PREFIX_LEN + padded + MAC_LEN,
-    }
+/// Verified in `ack_budget_kernel.pf`.
+pub fn encrypted_len(len: usize, version: EncryptionVersion) -> usize {
+    encrypted_size(len, overhead(version))
 }
 
 /// Largest plaintext that encrypts to `wire_len` bytes: the inverse of
@@ -50,29 +52,20 @@ pub const fn encrypted_len(len: usize, version: EncryptionVersion) -> usize {
 /// datagram's length alone does not say how much of its last block is
 /// padding. A send that measures a built packet sizes its ACKs from this.
 pub const fn max_plaintext_len(wire_len: usize, version: EncryptionVersion) -> usize {
-    let overhead = match version {
-        EncryptionVersion::V1 => MAC_LEN,
-        EncryptionVersion::V2 => V2_PREFIX_LEN + MAC_LEN,
-    };
-    wire_len.saturating_sub(overhead).saturating_sub(1)
+    wire_len.saturating_sub(overhead(version)).saturating_sub(1)
 }
 
 /// Most ACKs that fit after `plaintext_before_acks` bytes while keeping the
-/// encrypted datagram within [`PACKET_MAX_SIZE`]. Also capped at 255, the
+/// encrypted datagram within
+/// [`PACKET_MAX_SIZE`](crate::consts::PACKET_MAX_SIZE). Also capped at 255, the
 /// most the one-byte ACK count footer can express.
-pub const fn ack_budget(plaintext_before_acks: usize, version: EncryptionVersion) -> usize {
-    let mut n = u8::MAX as usize;
-    loop {
-        let len = plaintext_before_acks + ACK_COUNT_LEN + n * ACK_LEN;
-        if encrypted_len(len, version) <= PACKET_MAX_SIZE || n == 0 {
-            return n;
-        }
-        n -= 1;
-    }
+/// The kernel proves both halves: the budget fits, and one more ACK would not.
+pub fn ack_budget(plaintext_before_acks: usize, version: EncryptionVersion) -> usize {
+    acks_that_fit(plaintext_before_acks, overhead(version))
 }
 
 /// ACK budget for any data packet: 10 under v1, 2 under v2.
-pub const fn data_ack_budget(version: EncryptionVersion) -> usize {
+pub fn data_ack_budget(version: EncryptionVersion) -> usize {
     ack_budget(MAX_DATA_PLAINTEXT_BEFORE_ACKS, version)
 }
 
@@ -105,6 +98,7 @@ pub fn take_acks(pending: &mut Vec<u32>, max: usize) -> Vec<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::consts::PACKET_MAX_SIZE;
     use crate::encryption::MercuryEncryption;
     use crate::packet::{build_outgoing, FLAG_HAS_ACKS, FLAG_HAS_SEQUENCE, FLAG_RELIABLE};
 

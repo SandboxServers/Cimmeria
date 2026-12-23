@@ -29,14 +29,18 @@
 //! expires, and re-opening the registrar meanwhile does not refill it, so
 //! a player gets at most that many names per window. Re-opening an entry
 //! that still has attempts keeps its budget and its expiry. Only one name
-//! may be in flight to the base at a time ([`Pending::in_flight`]).
+//! may be in flight to the base at a time ([`Pending::in_flight`]). These rules
+//! are verified in `org_offer_kernel.pf`.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use cimmeria_entity::organization::OrgType;
+use cimmeria_entity::organization::{duration_ns, OrgType};
 
+use self::org_offer_kernel::{NameVerdict, Offer, OpenPlan};
 use super::space_manager::SpaceResources;
+
+mod org_offer_kernel;
 
 /// How long a registrar's offer stays open.
 pub const PENDING_CREATION_TTL: Duration = Duration::from_secs(5 * 60);
@@ -131,8 +135,14 @@ impl PendingCreations {
         self.by_player.get(&player_id)
     }
 
-    fn expired(p: &Pending, now: Instant) -> bool {
-        now.saturating_duration_since(p.opened_at) >= PENDING_CREATION_TTL
+    /// The player's offer as the verified rules read it.
+    fn offer(&self, player_id: i32, now: Instant) -> Option<Offer> {
+        self.get(player_id).map(|p| Offer {
+            age_ns: duration_ns(now.saturating_duration_since(p.opened_at)),
+            space_id: p.space_id,
+            attempts_left: p.attempts_left,
+            in_flight: p.in_flight,
+        })
     }
 
     /// Record an offer of `org_type` from `npc_entity_id` in `space_id`.
@@ -144,29 +154,31 @@ impl PendingCreations {
         space_id: u32,
         now: Instant,
     ) -> Result<Opened, OpenReject> {
-        if let Some(p) = self.by_player.get_mut(&player_id) {
-            if !Self::expired(p, now) {
-                if p.attempts_left == 0 {
-                    return Err(OpenReject::Exhausted);
+        match org_offer_kernel::open_offer(self.offer(player_id, now)) {
+            OpenPlan::Spent => Err(OpenReject::Exhausted),
+            OpenPlan::Refresh => {
+                if let Some(p) = self.by_player.get_mut(&player_id) {
+                    p.org_type = org_type;
+                    p.npc_entity_id = npc_entity_id;
+                    p.space_id = space_id;
                 }
-                p.org_type = org_type;
-                p.npc_entity_id = npc_entity_id;
-                p.space_id = space_id;
-                return Ok(Opened::Refreshed);
+                Ok(Opened::Refreshed)
+            }
+            OpenPlan::Create(attempts_left) => {
+                self.by_player.insert(
+                    player_id,
+                    Pending {
+                        org_type,
+                        npc_entity_id,
+                        space_id,
+                        opened_at: now,
+                        attempts_left,
+                        in_flight: false,
+                    },
+                );
+                Ok(Opened::Created)
             }
         }
-        self.by_player.insert(
-            player_id,
-            Pending {
-                org_type,
-                npc_entity_id,
-                space_id,
-                opened_at: now,
-                attempts_left: PENDING_CREATION_ATTEMPTS,
-                in_flight: false,
-            },
-        );
-        Ok(Opened::Created)
     }
 
     /// Check a name may be sent against the player's offer, for a character
@@ -179,25 +191,27 @@ impl PendingCreations {
         space_id: u32,
         now: Instant,
     ) -> Result<OrgType, (TakeMiss, Option<Pending>)> {
-        let Some(p) = self.by_player.get_mut(&player_id) else {
-            return Err((TakeMiss::NoPending, None));
+        let verdict = org_offer_kernel::send_name(self.offer(player_id, now), space_id);
+        let miss = match verdict {
+            NameVerdict::Send => None,
+            NameVerdict::NoOffer => Some(TakeMiss::NoPending),
+            NameVerdict::Expired => Some(TakeMiss::Expired),
+            NameVerdict::SpaceChanged => Some(TakeMiss::SpaceChanged),
+            NameVerdict::InFlight => Some(TakeMiss::InFlight),
+            NameVerdict::Exhausted => Some(TakeMiss::Exhausted),
         };
-        if Self::expired(p, now) {
-            let gone = self.by_player.remove(&player_id);
-            return Err((TakeMiss::Expired, gone));
+        match (miss, self.by_player.get_mut(&player_id)) {
+            (None, Some(p)) => {
+                p.in_flight = true;
+                Ok(p.org_type)
+            }
+            (Some(miss @ (TakeMiss::Expired | TakeMiss::SpaceChanged)), _) => {
+                Err((miss, self.by_player.remove(&player_id)))
+            }
+            (Some(miss), held) => Err((miss, held.copied())),
+            // `Send` is given only for a held offer.
+            (None, None) => Err((TakeMiss::NoPending, None)),
         }
-        if p.space_id != space_id {
-            let gone = self.by_player.remove(&player_id);
-            return Err((TakeMiss::SpaceChanged, gone));
-        }
-        if p.in_flight {
-            return Err((TakeMiss::InFlight, Some(*p)));
-        }
-        if p.attempts_left == 0 {
-            return Err((TakeMiss::Exhausted, Some(*p)));
-        }
-        p.in_flight = true;
-        Ok(p.org_type)
     }
 
     /// A name was refused (by the cell's text check or by the base): spend
@@ -206,8 +220,9 @@ impl PendingCreations {
     /// while the name was at the base).
     pub fn charge_attempt(&mut self, player_id: i32) -> Option<u8> {
         let p = self.by_player.get_mut(&player_id)?;
-        p.attempts_left = p.attempts_left.saturating_sub(1);
-        p.in_flight = false;
+        let left = org_offer_kernel::charge_refusal(p.attempts_left);
+        p.attempts_left = left.attempts_left;
+        p.in_flight = left.in_flight;
         Some(p.attempts_left)
     }
 
@@ -258,5 +273,7 @@ impl OrgCreationResources for SpaceResources {
     }
 }
 
+#[cfg(test)]
+mod org_offer_tests;
 #[cfg(test)]
 mod tests;

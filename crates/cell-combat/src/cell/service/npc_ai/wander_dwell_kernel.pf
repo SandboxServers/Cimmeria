@@ -1,0 +1,15 @@
+/// Verified dwell roll for a wandering NPC.
+/// Draws a pause in `[min_ms, max(min_ms, max_ms)]` that is deterministic in its seed, then
+/// raises it to the 500 ms floor. No bound, inverted or extreme, can panic or overflow.
+pub pure fn roll_dwell_ms(seed: u64, min_ms: u32, max_ms: u32) -> u32
+    ensures result >= 500
+    ensures result >= min_ms
+    ensures min_ms <= max_ms && max_ms >= 500 ==> result <= max_ms
+    ensures min_ms > max_ms && min_ms >= 500 ==> result == min_ms
+    ensures min_ms <= 500 && max_ms <= 500 ==> result == 500
+{
+    let hi: u32 = if max_ms < min_ms { min_ms } else { max_ms };
+    let mut rng: Rng<u32> = Rng(seed, min_ms, hi);
+    let drawn: u32 = rng.next();
+    if drawn < 500 { 500 } else { drawn }
+}

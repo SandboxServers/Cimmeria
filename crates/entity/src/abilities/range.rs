@@ -26,6 +26,7 @@
 
 use std::collections::HashMap;
 
+use super::range_check_kernel::{self, RangeVerdict};
 use super::{AbilityDef, AF_USE_WEAPON_RANGE};
 use crate::cell_entity::CellEntity;
 
@@ -154,15 +155,35 @@ impl RangeBounds {
     /// NPC caster: the NPC fight tick owns its minimum-range behaviour (a
     /// mobile NPC backs away, a stationary one keeps firing), so only a
     /// player's cast is refused inside `min` (#1016).
+    ///
+    /// The rule is proven in `range_check_kernel.pf`. A NaN fails no
+    /// comparison, so a NaN distance is not refused and a NaN bound does not
+    /// bind.
     pub fn refusal(&self, distance: f32, enforce_min: bool) -> Option<RangeRefusal> {
-        if distance > self.max {
-            Some(RangeRefusal::TooFar)
-        } else if enforce_min && distance < self.min {
-            Some(RangeRefusal::TooClose)
-        } else {
-            None
+        let distance = order_key(distance)?;
+        let min = order_key(self.min).unwrap_or(i64::MIN);
+        let max = order_key(self.max).unwrap_or(i64::MAX);
+        match range_check_kernel::check_range(distance, min, max, enforce_min) {
+            RangeVerdict::InRange => None,
+            RangeVerdict::TooFar => Some(RangeRefusal::TooFar),
+            RangeVerdict::TooClose => Some(RangeRefusal::TooClose),
         }
     }
+}
+
+/// An integer that sorts exactly as `value` does among the `f32`s, both
+/// zeros equal and the infinities at the ends, or `None` for NaN. Nothing is
+/// rounded, so comparing two keys is comparing the two floats.
+pub(super) fn order_key(value: f32) -> Option<i64> {
+    if value.is_nan() {
+        return None;
+    }
+    let magnitude = i64::from(value.abs().to_bits());
+    Some(if value.is_sign_negative() {
+        -magnitude
+    } else {
+        magnitude
+    })
 }
 
 /// The range bounds of a cast of `def` with `weapon` equipped, in metres.

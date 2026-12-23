@@ -37,4 +37,6 @@ pub mod combat;
 pub mod inventory;
 pub mod npc;
 pub mod player;
+mod progression_kernel;
+mod proofc_prelude;
 pub mod world;

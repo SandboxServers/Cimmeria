@@ -65,6 +65,7 @@
 //! eviction. Each fragment costs O(log pending), not O(pending).
 
 mod pending;
+mod reassembly_kernel;
 
 use std::collections::BTreeMap;
 
@@ -72,36 +73,14 @@ use bytes::Bytes;
 use cimmeria_common::{CimmeriaError, Result};
 
 use crate::consts::{MAX_FRAGMENTS, MAX_PENDING_FRAGMENTED_BUNDLES, MAX_PENDING_FRAGMENT_BYTES};
+use crate::packet::fragment_seq_kernel::{
+    bundles_overlap, fragment_slot, is_strictly_newer, FragmentRangeError,
+};
 use crate::packet::{ParsedPacket, SEQUENCE_MASK};
 
 use pending::PendingMessage;
 pub use pending::{FragmentCapHits, FragmentCapReason};
-
-/// 28-bit modular "is `later` strictly after `earlier`" comparison.
-///
-/// Sequence numbers live in a 28-bit ring (`mercury-wire-format` spec
-/// §1.7 + §2.4 R4). The half-range cutoff (`1 << 27`) decides
-/// forward-vs-backward direction across the wraparound at `SEQUENCE_MASK`.
-/// Returns `false` when `later == earlier`.
-fn is_strictly_newer_mod28(later: u32, earlier: u32) -> bool {
-    let diff = later.wrapping_sub(earlier) & SEQUENCE_MASK;
-    diff != 0 && diff < 0x0800_0000
-}
-
-/// 28-bit modular "do ranges `[a_begin, a_end]` and `[b_begin, b_end]`
-/// overlap?" Each range is treated as a contiguous arc on the 28-bit
-/// sequence-number ring, with the begin→end direction defined by the
-/// modular distance. Because every Mercury bundle is capped at
-/// `MAX_FRAGMENTS` fragments and `MAX_FRAGMENTS << (1 << 27)`, no
-/// legitimate range exceeds the half-range cutoff, so this test is
-/// unambiguous in practice.
-fn ranges_overlap_mod28(a_begin: u32, a_end: u32, b_begin: u32, b_end: u32) -> bool {
-    let a_len = a_end.wrapping_sub(a_begin) & SEQUENCE_MASK;
-    let b_len = b_end.wrapping_sub(b_begin) & SEQUENCE_MASK;
-    let b_in_a = (b_begin.wrapping_sub(a_begin) & SEQUENCE_MASK) <= a_len;
-    let a_in_b = (a_begin.wrapping_sub(b_begin) & SEQUENCE_MASK) <= b_len;
-    b_in_a || a_in_b
-}
+use reassembly_kernel::{held_after, is_full, judge_place, judge_room, FragmentPlace, RoomVerdict};
 
 // ── FragmentAssembler ───────────────────────────────────────────────────────
 
@@ -157,22 +136,18 @@ impl FragmentAssembler {
         total_frags: u8,
         data: Bytes,
     ) -> Result<Option<Bytes>> {
-        if total_frags == 0 {
-            return Err(CimmeriaError::FragmentReassembly(
-                "total_frags must be > 0".into(),
-            ));
-        }
-        if total_frags as usize > MAX_FRAGMENTS {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "total_frags {} exceeds MAX_FRAGMENTS {}",
-                total_frags, MAX_FRAGMENTS
-            )));
-        }
-        if frag_index >= total_frags {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "frag_index {} >= total_frags {}",
-                frag_index, total_frags
-            )));
+        let reason = match judge_place(frag_index, total_frags, MAX_FRAGMENTS) {
+            FragmentPlace::Valid => None,
+            FragmentPlace::NoFragments => Some("total_frags must be > 0".to_owned()),
+            FragmentPlace::TooMany => Some(format!(
+                "total_frags {total_frags} exceeds MAX_FRAGMENTS {MAX_FRAGMENTS}"
+            )),
+            FragmentPlace::PastEnd => Some(format!(
+                "frag_index {frag_index} >= total_frags {total_frags}"
+            )),
+        };
+        if let Some(reason) = reason {
+            return Err(CimmeriaError::FragmentReassembly(reason));
         }
 
         // Arrival-triggered eviction. See the module doc's "Reassembly
@@ -197,11 +172,11 @@ impl FragmentAssembler {
         // below as a hard reject, not an eviction.
         let key = first_seq & SEQUENCE_MASK;
         let new_end = key.wrapping_add(total_frags as u32 - 1) & SEQUENCE_MASK;
-        let overlapping = self.overlapping_keys(key, new_end);
+        let overlapping = self.overlapping_keys(key, total_frags);
 
         if overlapping
             .iter()
-            .any(|&existing| is_strictly_newer_mod28(existing, key))
+            .any(|&existing| is_strictly_newer(existing, key))
         {
             tracing::debug!(
                 first_seq = key,
@@ -238,7 +213,7 @@ impl FragmentAssembler {
         // Admission of a new bundle: at the count cap, evict the
         // earliest arrival to make room.
         if !self.pending.contains_key(&key) {
-            while self.pending.len() >= MAX_PENDING_FRAGMENTED_BUNDLES {
+            while is_full(self.pending.len(), MAX_PENDING_FRAGMENTED_BUNDLES) {
                 if !self.evict_earliest_except(key, FragmentCapReason::BundleCount) {
                     break;
                 }
@@ -268,16 +243,26 @@ impl FragmentAssembler {
 
         // Byte cap: make room by evicting earlier arrivals; if this
         // bundle alone would exceed the cap, drop it.
-        let len = data.len();
-        while self.pending_bytes + len > MAX_PENDING_FRAGMENT_BYTES {
-            if !self.evict_earliest_except(key, FragmentCapReason::PendingBytes) {
-                if let Some(msg) = self.remove(key) {
-                    self.cap_hits
-                        .record(FragmentCapReason::OversizeBundle, &msg, key);
+        let held = loop {
+            let has_other = self.by_arrival.values().any(|&other| other != key);
+            match judge_room(
+                self.pending_bytes,
+                data.len(),
+                MAX_PENDING_FRAGMENT_BYTES,
+                has_other,
+            ) {
+                RoomVerdict::Keep(held) => break held,
+                RoomVerdict::EvictOther
+                    if self.evict_earliest_except(key, FragmentCapReason::PendingBytes) => {}
+                RoomVerdict::EvictOther | RoomVerdict::DropBundle => {
+                    if let Some(msg) = self.remove(key) {
+                        self.cap_hits
+                            .record(FragmentCapReason::OversizeBundle, &msg, key);
+                    }
+                    return Ok(None);
                 }
-                return Ok(None);
             }
-        }
+        };
 
         // Store a copy so the held allocation is exactly the counted
         // bytes. The live path already gets an owned body from
@@ -288,7 +273,7 @@ impl FragmentAssembler {
             return Ok(None);
         };
         let complete = pending.insert(frag_index, data);
-        self.pending_bytes += len;
+        self.pending_bytes = held;
         if complete {
             // All fragments received — assemble and remove from pending.
             Ok(self.remove(key).map(PendingMessage::assemble))
@@ -297,15 +282,16 @@ impl FragmentAssembler {
         }
     }
 
-    /// Keys of pending bundles whose range overlaps `[key, new_end]`,
-    /// excluding `key` itself.
+    /// Keys of pending bundles that share a sequence number with the
+    /// `total_frags` starting at `key`, excluding `key` itself.
     ///
     /// An existing bundle spans at most `MAX_FRAGMENTS` sequence numbers,
     /// so it can only overlap if its `first_seq` lies within
     /// `MAX_FRAGMENTS - 1` before `key` or inside the incoming range. The
     /// candidate window is therefore at most `2 × MAX_FRAGMENTS - 1` keys
     /// wide, split in two where it crosses the 28-bit wrap.
-    fn overlapping_keys(&self, key: u32, new_end: u32) -> Vec<u32> {
+    fn overlapping_keys(&self, key: u32, total_frags: u8) -> Vec<u32> {
+        let new_end = key.wrapping_add(total_frags as u32 - 1) & SEQUENCE_MASK;
         let lo = key.wrapping_sub(MAX_FRAGMENTS as u32 - 1) & SEQUENCE_MASK;
         let candidates: Vec<u32> = if lo <= new_end {
             self.pending.range(lo..=new_end).map(|(&k, _)| k).collect()
@@ -321,8 +307,12 @@ impl FragmentAssembler {
             .filter(|&existing| existing != key)
             .filter(|&existing| {
                 let msg = &self.pending[&existing];
-                let existing_end = existing.wrapping_add(msg.total_fragments as u32 - 1);
-                ranges_overlap_mod28(key, new_end, existing, existing_end)
+                bundles_overlap(
+                    key,
+                    u32::from(total_frags),
+                    existing,
+                    u32::from(msg.total_fragments),
+                )
             })
             .collect()
     }
@@ -366,7 +356,7 @@ impl FragmentAssembler {
     fn remove(&mut self, key: u32) -> Option<PendingMessage> {
         let msg = self.pending.remove(&key)?;
         self.by_arrival.remove(&msg.admitted);
-        self.pending_bytes -= msg.bytes;
+        self.pending_bytes = held_after(self.pending_bytes, msg.bytes);
         Some(msg)
     }
 
@@ -428,36 +418,24 @@ impl FragmentAssembler {
             )
         })?;
 
-        // Modular fragment-count derivation. Sequence numbers live in
-        // a 28-bit ring (spec §1.7 + §2.4 R4), so a wire-arriving bundle
-        // with `frag_end < frag_begin` in u32 is a legitimate wrap
-        // (e.g. begin=0x0FFFFFFE, end=0x00000001, total=4 across the
-        // wrap boundary). Reject only when the implied total exceeds
-        // `MAX_FRAGMENTS` — under modular arithmetic every (begin, end)
-        // pair represents *some* range; a garbage range like begin=10,
-        // end=5 implies a ~268M-fragment wrap, naturally caught by the
-        // cap. Uses the same `SEQUENCE_MASK` arithmetic as
-        // `add_fragment`'s `ranges_overlap_mod28` / `is_strictly_newer_mod28`
-        // so the two entry points handle wraparound identically.
-        let total_u64 = (end.wrapping_sub(begin) & SEQUENCE_MASK) as u64 + 1;
-        if total_u64 > MAX_FRAGMENTS as u64 {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "fragment range {begin}..={end} ({total_u64} fragments) exceeds MAX_FRAGMENTS {MAX_FRAGMENTS}"
-            )));
-        }
-        let total_frags = total_u64 as u8;
-
-        // seq must lie within the modular range — otherwise we'd map
-        // to a nonsensical fragment index. Modular subtraction handles
-        // the wrap case (e.g. for a [0x0FFFFFFE..=0x00000001] bundle,
-        // seq=0x00000000 → idx=2).
-        let idx_u32 = seq.wrapping_sub(begin) & SEQUENCE_MASK;
-        if (idx_u32 as u64) >= total_u64 {
-            return Err(CimmeriaError::FragmentReassembly(format!(
-                "seq {seq} outside fragment range {begin}..={end}"
-            )));
-        }
-        let frag_index = idx_u32 as u8;
+        // The verified `fragment_slot` works on the 28-bit ring (spec §1.7 +
+        // §2.4 R4), so a bundle with `frag_end < frag_begin` is a legitimate
+        // wrap: begin=0x0FFFFFFE, end=0x00000001 is 4 fragments, and
+        // seq=0x00000000 is its index 2. A garbage range such as begin=10,
+        // end=5 comes out as a wrap of about 268M fragments and is refused.
+        // A slot is proven to have `index < total <= MAX_FRAGMENTS`, so both
+        // fit in a `u8`.
+        let slot = fragment_slot(seq, begin, end).map_err(|err| {
+            CimmeriaError::FragmentReassembly(match err {
+                FragmentRangeError::TooMany(total) => format!(
+                    "fragment range {begin}..={end} ({total} fragments) exceeds MAX_FRAGMENTS {MAX_FRAGMENTS}"
+                ),
+                FragmentRangeError::Outside => {
+                    format!("seq {seq} outside fragment range {begin}..={end}")
+                }
+            })
+        })?;
+        let (frag_index, total_frags) = (slot.index() as u8, slot.total() as u8);
 
         self.add_fragment(begin, frag_index, total_frags, pkt.body.clone())
     }
@@ -471,5 +449,7 @@ impl Default for FragmentAssembler {
 
 #[cfg(test)]
 mod cap_tests;
+#[cfg(test)]
+mod reassembly_kernel_tests;
 #[cfg(test)]
 mod tests;

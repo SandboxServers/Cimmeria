@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use rand::rngs::StdRng;
 use rand::RngExt;
 
+use super::hex_board_kernel::{hex_step, moved};
 use super::piece::Piece;
 use super::AlignmentGame;
 use crate::minigame::protocol::SfsValue;
@@ -131,12 +132,6 @@ pub(super) fn goal_totals(tier: u8, level: u8) -> Vec<u32> {
 pub(super) const TRIANGLE_PAIRS: [(usize, usize); 6] =
     [(5, 0), (4, 5), (3, 4), (0, 1), (1, 2), (2, 3)];
 
-/// Neighbour offsets n0-n5 for an even column `y`.
-const OFFSETS_EVEN: [(i32, i32); 6] = [(-1, 0), (-1, 1), (0, 1), (1, 0), (0, -1), (-1, -1)];
-
-/// Neighbour offsets n0-n5 for an odd column `y`.
-const OFFSETS_ODD: [(i32, i32); 6] = [(-1, 0), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)];
-
 /// Neighbour `n` (0-5) of cell `(x, y)`, or `None` when it is off the board.
 pub(super) fn neighbour(
     board: &[Vec<Piece>],
@@ -144,19 +139,10 @@ pub(super) fn neighbour(
     y: usize,
     n: usize,
 ) -> Option<(usize, usize)> {
-    let offsets = if y.is_multiple_of(2) {
-        OFFSETS_EVEN
-    } else {
-        OFFSETS_ODD
-    };
-    let nx = x as i32 + offsets[n].0;
-    let ny = y as i32 + offsets[n].1;
-    if nx < 0 || ny < 0 {
-        return None;
-    }
-    let (nx, ny) = (nx as usize, ny as usize);
-    let column = board.get(nx)?;
-    (ny < column.len()).then_some((nx, ny))
+    let step = hex_step(u8::try_from(n).ok()?, y.is_multiple_of(2));
+    let nx = moved(x, step.dx, board.len())?;
+    let ny = moved(y, step.dy, board[nx].len())?;
+    Some((nx, ny))
 }
 
 /// Whether cell `(x, y)` sits in a triangle of three equal types: some pair of

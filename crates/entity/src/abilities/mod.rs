@@ -32,6 +32,9 @@ mod manager;
 #[cfg(test)]
 mod manager_weapon_grant_tests;
 mod range;
+mod range_check_kernel;
+#[cfg(test)]
+mod range_check_tests;
 mod shield_nvps;
 mod weapon_requirement;
 mod wire;

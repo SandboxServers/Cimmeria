@@ -1,0 +1,328 @@
+{
+  "enums": {
+    "Command": {
+      "hash": "b3e7ca9b1519b1af4eb747f745691a341d22d149d273a28e5025d6943ae42e3f",
+      "variants": [
+        {
+          "name": "Swap",
+          "payload": []
+        },
+        {
+          "name": "Cascade",
+          "payload": []
+        },
+        {
+          "name": "CheckForCascade",
+          "payload": []
+        },
+        {
+          "name": "Score",
+          "payload": []
+        },
+        {
+          "name": "Hint",
+          "payload": []
+        },
+        {
+          "name": "Ability",
+          "payload": []
+        }
+      ]
+    },
+    "Phase": {
+      "hash": "6127970ca08a3ad2d270fcbe3a4a177d35552118dd241cb41404bc7b11ead262",
+      "variants": [
+        {
+          "name": "Ready",
+          "payload": []
+        },
+        {
+          "name": "AwaitCascade",
+          "payload": []
+        },
+        {
+          "name": "AwaitCheck",
+          "payload": []
+        },
+        {
+          "name": "AwaitScore",
+          "payload": []
+        },
+        {
+          "name": "Ended",
+          "payload": []
+        }
+      ]
+    },
+    "TickVerdict": {
+      "hash": "1fd2b1915081b0080a4625d1913e8c0ee1a9f7829606ea175a957a6c041efecc",
+      "variants": [
+        {
+          "name": "TimeUp",
+          "payload": []
+        },
+        {
+          "name": "CountsDown",
+          "payload": []
+        },
+        {
+          "name": "Paused",
+          "payload": [
+            "u32"
+          ]
+        }
+      ]
+    },
+    "VictoryVerdict": {
+      "hash": "b57004957be6a5e024c213ce8cdfdddf6eaa470ba64e0506dcd91348cce18c42",
+      "variants": [
+        {
+          "name": "NotEarned",
+          "payload": []
+        },
+        {
+          "name": "NotReady",
+          "payload": []
+        },
+        {
+          "name": "Won",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "add_points": {
+      "ensures": [
+        "score + points <= 4294967295 ==> result == score + points",
+        "score + points > 4294967295 ==> result == 4294967295"
+      ],
+      "hash": "41c466e88f4af0a81b6055dcd0fe9df37a6ab8d5e28a9fc163788713135a89f1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "score",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "points",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "bonus_seconds": {
+      "ensures": [
+        "cascades == 0 ==> result == 0",
+        "cascades == 1 ==> result == 2",
+        "cascades == 2 ==> result == 5",
+        "cascades == 3 ==> result == 8",
+        "cascades >= 4 ==> result == 12"
+      ],
+      "hash": "66570f3ac63db2fedc993b43aee2cf8dd11676c9bc8a60ec4f7d65946b544c16",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cascades",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "goals_met": {
+      "ensures": [
+        "result == (scores.len() == totals.len() && scores.len() <= 4 && (forall k in 0..4 => k < scores.len() && k < totals.len() ==> scores[k] >= totals[k]))"
+      ],
+      "hash": "916e8b4917b8d30cc46f26db4d9e274a0177bbf015672cb7d8769bd441246529",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "scores",
+            "type": "&[u32]"
+          },
+          {
+            "mode": "ref",
+            "name": "totals",
+            "type": "&[u32]"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "judge_tick": {
+      "ensures": [
+        "(result matches TickVerdict::TimeUp) == (wall_clock_over || !running && paused_ticks >= 239)",
+        "(result matches TickVerdict::CountsDown) == (!wall_clock_over && running)",
+        "!wall_clock_over && !running && paused_ticks < 239 ==> result matches TickVerdict::Paused(n) && n == paused_ticks + 1"
+      ],
+      "hash": "46b46d72db9752a059a36668403bf68c238ed8d041c143e477219941ee3dce2e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "wall_clock_over",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "running",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "paused_ticks",
+            "type": "u32"
+          }
+        ],
+        "returns": "TickVerdict"
+      }
+    },
+    "judge_victory": {
+      "ensures": [
+        "(result matches VictoryVerdict::NotEarned) == !goals_were_met",
+        "(result matches VictoryVerdict::Won) == (goals_were_met && phase matches Phase::Ready)",
+        "(result matches VictoryVerdict::NotReady) == (goals_were_met && !(phase matches Phase::Ready))"
+      ],
+      "hash": "ec846cd3be94b3bb989fc2b4627f5da0a15809abeb5aad79ac369220cc2c186e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "goals_were_met",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "Phase"
+          }
+        ],
+        "returns": "VictoryVerdict"
+      }
+    },
+    "next_drop": {
+      "ensures": [
+        "drop >= 5 ==> result == 0",
+        "drop < 5 && scored ==> result == drop + 1",
+        "drop < 5 && !scored ==> result == drop"
+      ],
+      "hash": "97596cc23de48ec58e6bf38dfe2e90ea037ba1d789c6f7274b4c89ddf12e9d28",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "drop",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "scored",
+            "type": "bool"
+          }
+        ],
+        "returns": "u8"
+      }
+    },
+    "piece_points": {
+      "ensures": [
+        "cascades == 0 ==> result == count",
+        "cascades == 1 && count <= 2863311530 ==> result == count * 3 / 2",
+        "cascades == 1 && count > 2863311530 ==> result == 4294967295",
+        "cascades == 2 && count <= 1431655765 ==> result == count * 3",
+        "cascades == 2 && count > 1431655765 ==> result == 4294967295",
+        "cascades == 3 && count <= 858993459 ==> result == count * 5",
+        "cascades == 3 && count > 858993459 ==> result == 4294967295",
+        "cascades >= 4 && count <= 429496729 ==> result == count * 10",
+        "cascades >= 4 && count > 429496729 ==> result == 4294967295"
+      ],
+      "hash": "5161935ea6c23d540cbe6b0ed23ed788199cde05e8ccf49c8eeffa87bddf2015",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "count",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "cascades",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "rarest_type": {
+      "ensures": [
+        "(result matches None) == (forall k in 1..9 => counts[k] == 0)",
+        "result matches Some(t) ==> 1 <= t && t <= 8",
+        "result matches Some(t) ==> 1 <= t ==> t <= 8 ==> counts[t] > 0 && (forall k in 1..9 => counts[k] > 0 ==> counts[t] < counts[k] || counts[t] == counts[k] && t <= k)"
+      ],
+      "hash": "cc92de4f486609cd729ecb8c11c3b111e71ee6800e04a836e8b3903163269288",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "counts",
+            "type": "[u32; 10]"
+          }
+        ],
+        "returns": "Option<usize>"
+      }
+    },
+    "takes": {
+      "ensures": [
+        "command matches Command::Cascade ==> result == (phase matches Phase::AwaitCascade)",
+        "command matches Command::CheckForCascade ==> result == (phase matches Phase::AwaitCheck)",
+        "command matches Command::Score ==> result == (phase matches Phase::AwaitScore)",
+        "command matches Command::Swap || command matches Command::Hint || command matches Command::Ability ==> result == (phase matches Phase::Ready)"
+      ],
+      "hash": "1056957bdadf3bbe31cb33741562674f350241034de6f415742652507470d0bd",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "phase",
+            "type": "Phase"
+          },
+          {
+            "mode": "value",
+            "name": "command",
+            "type": "Command"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

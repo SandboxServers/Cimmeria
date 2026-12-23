@@ -1,0 +1,187 @@
+{
+  "enums": {
+    "ListRead": {
+      "hash": "c2eba650fd2a5e4ccf3b54f02ae43af149157350a29ac832709a60c5e049da52",
+      "variants": [
+        {
+          "name": "NoCount",
+          "payload": []
+        },
+        {
+          "name": "TooLong",
+          "payload": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Fits",
+          "payload": [
+            "List"
+          ]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "field_span": {
+      "ensures": [
+        "at + size > len ==> result matches None",
+        "at + size <= len ==> result matches Some(s) && (s.start == at && s.end == at + size)"
+      ],
+      "hash": "4acd864175c13f9c61d2e60ab3fce99e2bec5d4c9a759697a0b076ec8a0ee658",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "len",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "at",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "size",
+            "type": "usize"
+          }
+        ],
+        "returns": "Option<Span>"
+      }
+    },
+    "fits": {
+      "ensures": [
+        "result == (size > 0 && count * size + after <= room)"
+      ],
+      "hash": "cdea7b17f35223223b310c401c1adca4e17d46c8bf7d3579fddf190e1a82d862",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "count",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "size",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "after",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "room",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "read_list": {
+      "ensures": [
+        "(result matches ListRead::NoCount) == (at + 4 > bytes.len())",
+        "result matches ListRead::TooLong(count) ==> at + 4 <= bytes.len() && count == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3] && (size == 0 || at + 4 + count * size + after > bytes.len())",
+        "result matches ListRead::Fits(list) ==> at + 4 <= bytes.len() && size > 0 && list.count == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3] && list.start == at + 4 && list.end == at + 4 + list.count * size && list.end + after <= bytes.len() && list.count <= bytes.len()"
+      ],
+      "hash": "b6744685d97e265e58eb6beddde29318a5b7c5235901d9e807a99a699e49db63",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "bytes",
+            "type": "&[u8]"
+          },
+          {
+            "mode": "value",
+            "name": "at",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "size",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "after",
+            "type": "u8"
+          }
+        ],
+        "returns": "ListRead"
+      }
+    },
+    "read_u32": {
+      "ensures": [
+        "at + 4 > bytes.len() ==> result matches None",
+        "at + 4 <= bytes.len() ==> result matches Some(v) && v == bytes[at] + 256 * bytes[at + 1] + 65536 * bytes[at + 2] + 16777216 * bytes[at + 3]"
+      ],
+      "hash": "8690918023a383ba0e56bccdde95ea8da8ab062c28e22657b05bd7193a4db590",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "bytes",
+            "type": "&[u8]"
+          },
+          {
+            "mode": "value",
+            "name": "at",
+            "type": "usize"
+          }
+        ],
+        "returns": "Option<u32>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "List": {
+      "fields": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "start",
+          "type": "usize"
+        },
+        {
+          "name": "end",
+          "type": "usize"
+        }
+      ],
+      "hash": "e28e72fc8db3ff9557b13351a7a7000723b5fcf577bda0ba83897baac3694d52",
+      "invariant": null
+    },
+    "Span": {
+      "fields": [
+        {
+          "name": "start",
+          "type": "usize"
+        },
+        {
+          "name": "end",
+          "type": "usize"
+        }
+      ],
+      "hash": "29bd0028fd20c69a06cebce70e2812860cd8298dbc66620ea515615662404531",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

@@ -97,6 +97,7 @@ mod replay;
 mod replay_camera;
 mod replay_native;
 mod session_budget;
+mod upload_budget_kernel;
 mod upload_gate;
 mod upload_slots;
 
@@ -122,6 +123,8 @@ mod replay_tests;
 mod session_budget_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod upload_budget_tests;
 #[cfg(test)]
 mod upload_limits_tests;
 

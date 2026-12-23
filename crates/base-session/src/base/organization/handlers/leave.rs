@@ -18,6 +18,7 @@
 //! a client that hid the organization on the press shows it again.
 
 use cimmeria_entity::cell_entity::PlayerIdentity;
+use cimmeria_entity::organization::org_authority_kernel::{leave_plan, LeavePlan};
 use cimmeria_entity::organization::{OrgLeaveReason, OrgRank};
 use cimmeria_wire::cell::client_methods::organization::{
     build_on_member_left_organization, build_on_organization_left, ON_MEMBER_LEFT_ORGANIZATION,
@@ -242,10 +243,11 @@ async fn decide(
     let db = |e: OrgStoreError| db_error(e, player, who, org_id, org_name);
     let roster = load_roster(&mut **tx, org_id).await.map_err(db)?;
     let from_rank = access.rank();
-    if roster.len() > 1 && from_rank == OrgRank::LEADER {
+    let plan = leave_plan(roster.len(), from_rank.as_u8());
+    if matches!(plan, LeavePlan::LeaderMustStay) {
         return Err((OrgReject::LeaderCannotLeave, Some(org_type), org_name));
     }
-    if roster.len() <= 1 {
+    if matches!(plan, LeavePlan::Disband) {
         return match disband(tx, &access, org_id).await {
             Ok(_) => Ok(Decided {
                 outcome: LeaveOutcome::Disbanded,

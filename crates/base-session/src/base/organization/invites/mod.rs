@@ -10,7 +10,7 @@
 //!
 //! An entry is found only by the invitee's `player_id` **and** the request
 //! id together ([`OrgInviteState::take`]), and the first response removes
-//! it, accept or decline. Request ids carry [`BASE_INVITE_REQUEST_FLAG`]
+//! it, accept or decline. Request ids carry `BASE_INVITE_REQUEST_FLAG`
 //! (bit 29), so the cell routes `organizationInviteResponse` (CM 8) here,
 //! and count up from one process-wide counter that is never rewound, so an
 //! id is never reused within a server run.
@@ -29,7 +29,10 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use cimmeria_entity::organization::{OrgType, BASE_INVITE_REQUEST_FLAG};
+use cimmeria_entity::organization::invite_rules_kernel::{
+    self as rules, InviteAnswer, InviteSide, InviteVerdict,
+};
+use cimmeria_entity::organization::{duration_ns, OrgType};
 
 /// How long an invite answers.
 pub const INVITE_TTL: Duration = Duration::from_secs(60);
@@ -47,14 +50,17 @@ static NEXT_REQUEST: AtomicI32 = AtomicI32::new(1);
 
 /// The next base invite request id: `BASE_INVITE_REQUEST_FLAG | n`, with
 /// `n` in `1..2^29`. `None` once the range is spent, so bit 30 (the squad
-/// org-id bit) and the sign bit are never set.
+/// org-id bit) and the sign bit are never set. Verified in
+/// `invite_rules_kernel.pf`.
 pub fn next_request_id() -> Option<i32> {
+    let issue = |n| rules::issue_request_id(InviteSide::Base, n);
     NEXT_REQUEST
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-            (n < BASE_INVITE_REQUEST_FLAG).then_some(n + 1)
+            issue(n).map(|id| id.next)
         })
         .ok()
-        .map(|n| BASE_INVITE_REQUEST_FLAG | n)
+        .and_then(issue)
+        .map(|id| id.request_id)
 }
 
 /// One pending Team or Command invite, on the invitee's session.
@@ -131,7 +137,7 @@ impl OrgInviteState {
         while self
             .sent
             .front()
-            .is_some_and(|&t| now.saturating_duration_since(t) >= INVITE_RATE_WINDOW)
+            .is_some_and(|&t| !rules::send_counts(duration_ns(now.saturating_duration_since(t))))
         {
             self.sent.pop_front();
         }
@@ -142,7 +148,7 @@ impl OrgInviteState {
     /// counts the send once it happens.
     pub fn may_send(&mut self, now: Instant) -> bool {
         self.purge(now);
-        self.sent.len() < INVITE_RATE_MAX
+        rules::may_send(self.sent.len())
     }
 
     /// Count one sent invite against the rate limit.
@@ -189,18 +195,13 @@ impl OrgInviteState {
         now: Instant,
     ) -> Result<PendingOrgInvite, IssueReject> {
         self.purge(now);
-        let mut held = 0;
-        for inv in self
-            .pending
-            .iter()
-            .filter(|i| i.invitee_player_id == invitee_player_id)
-        {
-            if inv.inviter_player_id == inviter_player_id {
-                return Err(IssueReject::InviteLimit);
-            }
-            held += 1;
-        }
-        if held >= MAX_PENDING_PER_INVITEE {
+        let held = || {
+            self.pending
+                .iter()
+                .filter(|i| i.invitee_player_id == invitee_player_id)
+        };
+        let from_this_inviter = held().any(|i| i.inviter_player_id == inviter_player_id);
+        if rules::invitee_has_room(from_this_inviter, held().count()) != InviteVerdict::Allowed {
             return Err(IssueReject::InviteLimit);
         }
         let request_id = next_request_id().ok_or(IssueReject::IdsExhausted)?;
@@ -236,16 +237,18 @@ impl OrgInviteState {
             .position(|i| i.request_id == request_id && i.invitee_player_id == invitee_player_id);
         // Look up before the purge, so an expired entry reports as expired
         // rather than unknown.
-        let expired = at.is_some_and(|i| now >= self.pending[i].expires_at);
         let taken = at.map(|i| self.pending.remove(i));
         self.purge(now);
-        match taken {
-            Some(inv) if !expired => Ok(inv),
-            Some(inv) => {
+        let left = taken
+            .as_ref()
+            .map(|i| duration_ns(i.expires_at.saturating_duration_since(now)));
+        match (rules::answer_invite(left, false), taken) {
+            (InviteAnswer::Live, Some(inv)) => Ok(inv),
+            (InviteAnswer::Expired, Some(inv)) => {
                 self.expired.push(inv);
                 Err(TakeMiss::Expired)
             }
-            None => Err(TakeMiss::Unknown),
+            _ => Err(TakeMiss::Unknown),
         }
     }
 

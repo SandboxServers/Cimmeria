@@ -1,0 +1,99 @@
+// Verified rules of a squad: how many fit, who may change the loot mode or kick,
+// and what a departure does. A squad holds at most 6 members (audit A-18). The
+// registry keeps the roster in join order; these functions decide.
+
+/// What a loot-mode request does.
+pub enum LootVerdict {
+    Apply,
+    OutOfRange,
+    LeaderOnly,
+}
+
+/// Whether a kick goes through, or the first reason it does not.
+pub enum KickVerdict {
+    Allowed,
+    NotInThatSquad,
+    NotLeader,
+    TargetNotInSquad,
+    SelfKick,
+}
+
+/// What becomes of the squad when a member goes.
+pub enum DeparturePlan {
+    Disband,
+    PromoteLongestStanding,
+    KeepLeader,
+}
+
+/// Whether a squad of `member_count` has no room left.
+pub pure fn squad_is_full(member_count: usize) -> bool
+    ensures result == (member_count >= 6)
+{
+    member_count >= 6
+}
+
+/// Only 0 (round robin) and 1 (free for all) are loot modes, and only the
+/// leader sets one. An unknown mode is refused before the rank is looked at.
+pub pure fn loot_change(raw_mode: i32, is_leader: bool) -> LootVerdict
+    ensures raw_mode != 0 && raw_mode != 1 ==> result matches OutOfRange
+    ensures (raw_mode == 0 || raw_mode == 1) && !is_leader ==> result matches LeaderOnly
+    ensures (result matches Apply) == ((raw_mode == 0 || raw_mode == 1) && is_leader)
+{
+    if raw_mode != 0 && raw_mode != 1 {
+        return OutOfRange;
+    }
+    if !is_leader {
+        return LeaderOnly;
+    }
+    Apply
+}
+
+/// The kick checks, in the order the variants of `KickVerdict` are declared.
+/// `target` is the member the given name matched, if any.
+pub pure fn kick_admission(in_that_squad: bool, actor_is_leader: bool, actor: i32, target: Option<i32>) -> KickVerdict
+    ensures !in_that_squad ==> result matches NotInThatSquad
+    ensures in_that_squad && !actor_is_leader ==> result matches NotLeader
+    ensures in_that_squad && actor_is_leader && (target matches None) ==> result matches TargetNotInSquad
+    ensures in_that_squad && actor_is_leader && (target matches Some(t) && t == actor) ==> result matches SelfKick
+    ensures in_that_squad && actor_is_leader && (target matches Some(t) && t != actor) ==> result matches Allowed
+    ensures result matches Allowed ==> in_that_squad && actor_is_leader
+    ensures result matches Allowed ==> target matches Some(t) && t != actor
+{
+    if !in_that_squad {
+        return NotInThatSquad;
+    }
+    if !actor_is_leader {
+        return NotLeader;
+    }
+    match target {
+        Some(id) => if id == actor { SelfKick } else { Allowed },
+        None => TargetNotInSquad,
+    }
+}
+
+/// Disbanding is decided before promotion: a squad left with one member
+/// dissolves and promotes nobody. Otherwise a departing leader is replaced.
+pub pure fn departure_plan(remaining_count: usize, departed_was_leader: bool) -> DeparturePlan
+    ensures remaining_count <= 1 ==> result matches Disband
+    ensures remaining_count >= 2 && departed_was_leader ==> result matches PromoteLongestStanding
+    ensures remaining_count >= 2 && !departed_was_leader ==> result matches KeepLeader
+    ensures result matches PromoteLongestStanding ==> remaining_count >= 2 && departed_was_leader
+{
+    if remaining_count <= 1 {
+        return Disband;
+    }
+    if departed_was_leader {
+        return PromoteLongestStanding;
+    }
+    KeepLeader
+}
+
+/// Where the longest-standing remaining member sits in the roster as it was
+/// before the departure: the earliest join that is not the one leaving.
+pub pure fn heir_join_index(departed_index: usize) -> usize
+    ensures result != departed_index
+    ensures departed_index == 0 ==> result == 1
+    ensures departed_index > 0 ==> result == 0
+{
+    if departed_index == 0 { 1 } else { 0 }
+}

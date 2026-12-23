@@ -1,0 +1,218 @@
+{
+  "enums": {
+    "Admission": {
+      "hash": "3ce2b8532bd5c93932f580b4a7b805b819d8f348dbc4e5d0b037cb75fc94b29b",
+      "variants": [
+        {
+          "name": "Admit",
+          "payload": [
+            "usize"
+          ]
+        },
+        {
+          "name": "UnexpectedPeer",
+          "payload": []
+        },
+        {
+          "name": "UnexpectedPeerWithSessions",
+          "payload": []
+        },
+        {
+          "name": "NoFreeTicket",
+          "payload": []
+        }
+      ]
+    },
+    "ClaimVerdict": {
+      "hash": "1e43f43cf21922dc15a399704a687af41b627ad6a4a8bf383fdceb89689d258e",
+      "variants": [
+        {
+          "name": "Claimed",
+          "payload": []
+        },
+        {
+          "name": "NoSession",
+          "payload": []
+        },
+        {
+          "name": "WrongTicket",
+          "payload": []
+        },
+        {
+          "name": "WrongGame",
+          "payload": []
+        },
+        {
+          "name": "AlreadyClaimed",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "admit": {
+      "ensures": [
+        "(result matches Admission::UnexpectedPeer) == (sessions_for_peer == 0 && !any_session)",
+        "(result matches Admission::UnexpectedPeerWithSessions) == (sessions_for_peer == 0 && any_session)",
+        "(result matches Admission::NoFreeTicket) == (sessions_for_peer > 0 && connections >= sessions_for_peer)",
+        "(result matches Admission::Admit(_)) == (connections < sessions_for_peer)",
+        "result matches Admission::Admit(n) ==> n == connections + 1 && n <= sessions_for_peer"
+      ],
+      "hash": "5be3ea23db82d560fbd464efb5857850e82ec525ae54f07f1eed122a8d4353b6",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "sessions_for_peer",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "connections",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "any_session",
+            "type": "bool"
+          }
+        ],
+        "returns": "Admission"
+      }
+    },
+    "claim": {
+      "ensures": [
+        "(result matches ClaimVerdict::NoSession) == (session matches None)",
+        "(result matches ClaimVerdict::WrongTicket) == (session matches Some(a) && !a.ticket_matches)",
+        "(result matches ClaimVerdict::WrongGame) == (session matches Some(b) && (b.ticket_matches && !b.game_matches))",
+        "(result matches ClaimVerdict::AlreadyClaimed) == (session matches Some(c) && (c.ticket_matches && (c.game_matches && c.connected)))",
+        "(result matches ClaimVerdict::Claimed) == (session matches Some(d) && (d.ticket_matches && (d.game_matches && !d.connected)))"
+      ],
+      "hash": "79e70f0e347eaf3ad1013607e3b3a4a6788396bfcffc3f563aa7780f49b7a55d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "session",
+            "type": "Option<ClaimFacts>"
+          }
+        ],
+        "returns": "ClaimVerdict"
+      }
+    },
+    "pending_expired": {
+      "ensures": [
+        "result == (!connected && age_ns >= ttl_ns)"
+      ],
+      "hash": "f46a9d81f8129f86828c43b8cb4c7e5b147dd34d0b802902927a98ce0496f60f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "connected",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "age_ns",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "ttl_ns",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "result_counts": {
+      "ensures": [
+        "result == (result_code <= 2 && (session matches Some(a) && (a.ticket_matches && (a.player_matches && (a.instance == a.claimed_instance && (a.instance != 0 && (a.connected && (!a.already_reported && !a.canceled))))))))"
+      ],
+      "hash": "17f8ef55dd64518aa034e80493cbd56853901f27795166d15ff91e960f55417f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "result_code",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "session",
+            "type": "Option<ResultFacts>"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "ClaimFacts": {
+      "fields": [
+        {
+          "name": "ticket_matches",
+          "type": "bool"
+        },
+        {
+          "name": "game_matches",
+          "type": "bool"
+        },
+        {
+          "name": "connected",
+          "type": "bool"
+        }
+      ],
+      "hash": "91c13430421b70dcefa758eac67c1802e40a02d47749e3d18ddf065c82ccad12",
+      "invariant": null
+    },
+    "ResultFacts": {
+      "fields": [
+        {
+          "name": "ticket_matches",
+          "type": "bool"
+        },
+        {
+          "name": "player_matches",
+          "type": "bool"
+        },
+        {
+          "name": "claimed_instance",
+          "type": "u64"
+        },
+        {
+          "name": "instance",
+          "type": "u64"
+        },
+        {
+          "name": "connected",
+          "type": "bool"
+        },
+        {
+          "name": "already_reported",
+          "type": "bool"
+        },
+        {
+          "name": "canceled",
+          "type": "bool"
+        }
+      ],
+      "hash": "57d0a0c8bcdb9858d0ebcc38715ae632da7b846d9a74d38a2f2edd34b1c218af",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

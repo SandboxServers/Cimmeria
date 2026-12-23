@@ -4,6 +4,7 @@
 //! rows, then call these to decide. Each refusal is a [`BMError`], the id the
 //! client gets in `onBMError` and whose [`BMError::reason`] is logged.
 
+use super::black_market_kernel::{self as kernel, BidRejection};
 use super::types::{auction_status, AuctionRow, LISTABLE_BAGS, MAX_ACTIVE_LISTINGS};
 use super::wire::{required_min_bid, BMError};
 
@@ -11,10 +12,7 @@ use super::wire::{required_min_bid, BMError};
 /// that is either 0 (none) or at least the starting price. A starting price
 /// of 0 would let a 0 bid "win", and the sweep settles only a positive bid.
 pub fn validate_prices(starting_price: i32, buyout_price: i32) -> Result<(), BMError> {
-    if starting_price < 1 {
-        return Err(BMError::InvalidPrice);
-    }
-    if buyout_price != 0 && buyout_price < starting_price {
+    if !kernel::validate_prices(starting_price, buyout_price) {
         return Err(BMError::InvalidPrice);
     }
     Ok(())
@@ -35,7 +33,7 @@ pub fn validate_listed_item(container_id: i32, bound: bool) -> Result<(), BMErro
 
 /// The per-seller cap (D5): at most [`MAX_ACTIVE_LISTINGS`] active.
 pub fn validate_listing_cap(active_listings: i64) -> Result<(), BMError> {
-    if active_listings >= MAX_ACTIVE_LISTINGS {
+    if !kernel::validate_listing_cap(active_listings, MAX_ACTIVE_LISTINGS) {
         return Err(BMError::TooManyListings);
     }
     Ok(())
@@ -51,7 +49,7 @@ pub fn is_open(auction: &AuctionRow, now: i32) -> bool {
 
 /// Is `bid_amount` a buyout? Any bid at or above a non-zero buyout price.
 pub fn is_buyout(auction: &AuctionRow, bid_amount: i32) -> bool {
-    auction.buyout_price > 0 && bid_amount >= auction.buyout_price
+    kernel::is_buyout_bid(i64::from(auction.buyout_price), i64::from(bid_amount))
 }
 
 /// Validate a `placeBid` against the locked auction row and the bidder's
@@ -67,24 +65,21 @@ pub fn validate_bid(
     effective_balance: i64,
     now: i32,
 ) -> Result<(), BMError> {
-    if !is_open(auction, now) {
-        return Err(BMError::AuctionGone);
-    }
-    if auction.seller_id == bidder_id {
-        return Err(BMError::IsSeller);
-    }
-    let charge = if is_buyout(auction, bid_amount) {
-        i64::from(auction.buyout_price)
-    } else {
-        if i64::from(bid_amount) < required_min_bid(auction) {
-            return Err(BMError::BidTooLow);
-        }
-        i64::from(bid_amount)
-    };
-    if effective_balance < charge {
-        return Err(BMError::NotEnoughFunds);
-    }
-    Ok(())
+    kernel::validate_bid_decision(
+        is_open(auction, now),
+        auction.seller_id == bidder_id,
+        i64::from(auction.buyout_price),
+        required_min_bid(auction),
+        i64::from(bid_amount),
+        effective_balance,
+    )
+    .map(|_charge| ())
+    .map_err(|rejection| match rejection {
+        BidRejection::AuctionGone => BMError::AuctionGone,
+        BidRejection::IsSeller => BMError::IsSeller,
+        BidRejection::BidTooLow => BMError::BidTooLow,
+        BidRejection::NotEnoughFunds => BMError::NotEnoughFunds,
+    })
 }
 
 /// Validate a `cancelAuction`: the auction must be open and the caller its
@@ -226,6 +221,45 @@ mod tests {
         );
         a.buyout_price = 0;
         assert!(!is_buyout(&a, 5_000), "no buyout price, no buyout");
+    }
+
+    /// An over-bid on a buyout costs the buyout price, however large the bid.
+    #[test]
+    fn over_bid_buyout_charges_only_the_buyout_price() {
+        assert_eq!(
+            kernel::validate_bid_decision(true, false, 1_000, 1_039, 5_000, 1_000),
+            Ok(1_000)
+        );
+        let mut a = active_auction();
+        a.buyout_price = 1_000;
+        assert_eq!(validate_bid(&a, 200, i32::MAX, 1_000, NOW), Ok(()));
+    }
+
+    /// The next minimum over an `i32::MAX` bid is above every `i32` bid, so
+    /// only a buyout can still land.
+    #[test]
+    fn bidding_at_the_top_of_i32_does_not_overflow() {
+        let mut a = active_auction();
+        a.current_bid = i32::MAX;
+        a.current_bidder = Some(201);
+        assert_eq!(
+            validate_bid(&a, 202, i32::MAX, i64::MAX, NOW),
+            Err(BMError::BidTooLow)
+        );
+        a.buyout_price = i32::MAX;
+        assert_eq!(validate_bid(&a, 202, i32::MAX, i64::MAX, NOW), Ok(()));
+    }
+
+    #[test]
+    fn expiry_compares_cleanly_at_the_i32_extremes() {
+        let mut a = active_auction();
+        a.expires_at = i32::MAX;
+        assert_eq!(validate_bid(&a, 200, 50, 10_000, i32::MIN), Ok(()));
+        a.expires_at = i32::MIN;
+        assert_eq!(
+            validate_bid(&a, 200, 50, 10_000, i32::MAX),
+            Err(BMError::AuctionGone)
+        );
     }
 
     #[test]

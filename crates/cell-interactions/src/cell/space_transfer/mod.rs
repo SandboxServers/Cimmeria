@@ -534,11 +534,11 @@ pub(crate) fn resolve_destination_space(
         None => match space_mgr.default_space_for_world(world_name) {
             Some(sid) => Ok(Some(sid)),
             // No instance loaded. For an instanced world that's normal —
-            // the create path allocates one. For a non-instanced world it
-            // means the world is missing from `cell_spaces.xml`, and
-            // `find_or_create_space` would fail base-side *after* teardown,
-            // so refuse now.
-            None if space_mgr.is_world_instanced(world_name) => Ok(None),
+            // the create path allocates one, unless the cell's space ids are
+            // spent. For a non-instanced world it means the world is missing
+            // from `cell_spaces.xml`. Either way `find_or_create_space` would
+            // fail base-side *after* teardown, so refuse now.
+            None if space_mgr.world_is_enterable(world_name) => Ok(None),
             None => Err(TransferRejected::WorldNotLoadable(world_name.to_string())),
         },
     }

@@ -1,5 +1,6 @@
 //! Install the durable Frost letter mission postimage and announce its completion.
 
+use cimmeria_entity::mission_rules_kernel::TrackerLock;
 use cimmeria_entity::missions::{
     MissionInstance, MissionObjective, MISSION_COMPLETED, STATUS_COMPLETED,
 };
@@ -38,7 +39,7 @@ pub(crate) fn install_letter_turn_in(
     let Some(entity) = space_mgr.get_entity_mut(entity_id) else {
         return false;
     };
-    if entity.missions.is_state_unknown() || entity.missions.is_load_pending() {
+    if entity.missions.lock() != TrackerLock::Open {
         return false;
     }
     let Some(prior) = entity.missions.get_mission(1360) else {

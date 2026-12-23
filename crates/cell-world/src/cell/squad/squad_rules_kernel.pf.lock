@@ -1,0 +1,199 @@
+{
+  "enums": {
+    "DeparturePlan": {
+      "hash": "f850103168f998911f3e25b4c5767d5e82713c4e36d73e7aefef585fd6974427",
+      "variants": [
+        {
+          "name": "Disband",
+          "payload": []
+        },
+        {
+          "name": "PromoteLongestStanding",
+          "payload": []
+        },
+        {
+          "name": "KeepLeader",
+          "payload": []
+        }
+      ]
+    },
+    "KickVerdict": {
+      "hash": "bfeacb59620d51c4a874aa2ebc9af1518e4cb5b46c2e2316ec48fcd83ab7cac4",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NotInThatSquad",
+          "payload": []
+        },
+        {
+          "name": "NotLeader",
+          "payload": []
+        },
+        {
+          "name": "TargetNotInSquad",
+          "payload": []
+        },
+        {
+          "name": "SelfKick",
+          "payload": []
+        }
+      ]
+    },
+    "LootVerdict": {
+      "hash": "fd4c26b2e98cfee814216cbd9b24cf74583cc056bc49e80229c08df39befcf1d",
+      "variants": [
+        {
+          "name": "Apply",
+          "payload": []
+        },
+        {
+          "name": "OutOfRange",
+          "payload": []
+        },
+        {
+          "name": "LeaderOnly",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "departure_plan": {
+      "ensures": [
+        "remaining_count <= 1 ==> result matches DeparturePlan::Disband",
+        "remaining_count >= 2 && departed_was_leader ==> result matches DeparturePlan::PromoteLongestStanding",
+        "remaining_count >= 2 && !departed_was_leader ==> result matches DeparturePlan::KeepLeader",
+        "result matches DeparturePlan::PromoteLongestStanding ==> remaining_count >= 2 && departed_was_leader"
+      ],
+      "hash": "e97b3f6324ac77bd1350a174456938d784fd016439f8d41fa9837267cb1c78e8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "remaining_count",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "departed_was_leader",
+            "type": "bool"
+          }
+        ],
+        "returns": "DeparturePlan"
+      }
+    },
+    "heir_join_index": {
+      "ensures": [
+        "result != departed_index",
+        "departed_index == 0 ==> result == 1",
+        "departed_index > 0 ==> result == 0"
+      ],
+      "hash": "04715edbe5da51548347584c20d21d746d09a09578f534cedbfe27c467f42af1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "departed_index",
+            "type": "usize"
+          }
+        ],
+        "returns": "usize"
+      }
+    },
+    "kick_admission": {
+      "ensures": [
+        "!in_that_squad ==> result matches KickVerdict::NotInThatSquad",
+        "in_that_squad && !actor_is_leader ==> result matches KickVerdict::NotLeader",
+        "in_that_squad && actor_is_leader && target matches None ==> result matches KickVerdict::TargetNotInSquad",
+        "in_that_squad ==> actor_is_leader ==> target matches Some(t) ==> t == actor ==> result matches KickVerdict::SelfKick",
+        "in_that_squad ==> actor_is_leader ==> target matches Some(t) ==> t != actor ==> result matches KickVerdict::Allowed",
+        "result matches KickVerdict::Allowed ==> in_that_squad && actor_is_leader",
+        "result matches KickVerdict::Allowed ==> target matches Some(t) && t != actor"
+      ],
+      "hash": "ad912e5fb8f7a1f3111c489f7a8174a0450341ee7ed15f8980f52d63906e505f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "in_that_squad",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "actor_is_leader",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "actor",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "KickVerdict"
+      }
+    },
+    "loot_change": {
+      "ensures": [
+        "raw_mode != 0 && raw_mode != 1 ==> result matches LootVerdict::OutOfRange",
+        "(raw_mode == 0 || raw_mode == 1) && !is_leader ==> result matches LootVerdict::LeaderOnly",
+        "(result matches LootVerdict::Apply) == ((raw_mode == 0 || raw_mode == 1) && is_leader)"
+      ],
+      "hash": "acf2e742c5d806e5cbedf452eee7db6f03dd5618e47d67df343f2b54e258054f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "raw_mode",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "is_leader",
+            "type": "bool"
+          }
+        ],
+        "returns": "LootVerdict"
+      }
+    },
+    "squad_is_full": {
+      "ensures": [
+        "result == (member_count >= 6)"
+      ],
+      "hash": "fdd26045a326f0a02d5a4c98bea4085f47537ed08059d6b250faa7b5f041a588",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "member_count",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

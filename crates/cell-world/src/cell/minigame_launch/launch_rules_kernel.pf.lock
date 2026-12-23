@@ -1,0 +1,133 @@
+{
+  "enums": {
+    "StartCheck": {
+      "hash": "b32f73dac41795a47fabc70dde441c512235baf49a705d05f47488c071b2af81",
+      "variants": [
+        {
+          "name": "MayStart",
+          "payload": []
+        },
+        {
+          "name": "OfferExpired",
+          "payload": []
+        },
+        {
+          "name": "PlayerMismatch",
+          "payload": []
+        },
+        {
+          "name": "PlayerDead",
+          "payload": []
+        },
+        {
+          "name": "PlayerMoved",
+          "payload": []
+        },
+        {
+          "name": "AlreadyPlaying",
+          "payload": []
+        },
+        {
+          "name": "OfferPending",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "accept_check": {
+      "ensures": [
+        "(result matches StartCheck::OfferExpired) == (time_left == 0)",
+        "(result matches StartCheck::PlayerMismatch) == (time_left > 0 && !same_player)",
+        "(result matches StartCheck::PlayerDead) == (time_left > 0 && same_player && dead)",
+        "(result matches StartCheck::PlayerMoved) == (time_left > 0 && same_player && !dead && !same_space)",
+        "(result matches StartCheck::AlreadyPlaying) == (time_left > 0 && same_player && !dead && same_space && playing)",
+        "(result matches StartCheck::MayStart) == (time_left > 0 && same_player && !dead && same_space && !playing)",
+        "!(result matches StartCheck::OfferPending)"
+      ],
+      "hash": "2ef6a18f36866706935597a68e994d7c0ef5475a2d576323ff358348a629a8b5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "time_left",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "same_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "playing",
+            "type": "bool"
+          }
+        ],
+        "returns": "StartCheck"
+      }
+    },
+    "queued_check": {
+      "ensures": [
+        "(result matches StartCheck::PlayerMismatch) == !same_player",
+        "(result matches StartCheck::PlayerDead) == (same_player && dead)",
+        "(result matches StartCheck::PlayerMoved) == (same_player && !dead && !same_space)",
+        "(result matches StartCheck::AlreadyPlaying) == (same_player && !dead && same_space && playing)",
+        "(result matches StartCheck::OfferPending) == (same_player && !dead && same_space && !playing && offer_open)",
+        "(result matches StartCheck::MayStart) == (same_player && !dead && same_space && !playing && !offer_open)",
+        "!(result matches StartCheck::OfferExpired)"
+      ],
+      "hash": "48258bc0990677ae7dda0b85fbddf2240191101d4cc88ed875de7078293516bc",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "same_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "playing",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "offer_open",
+            "type": "bool"
+          }
+        ],
+        "returns": "StartCheck"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

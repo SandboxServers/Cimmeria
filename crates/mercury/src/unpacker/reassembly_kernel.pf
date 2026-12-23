@@ -1,0 +1,72 @@
+// Verified limits of reassembly: which fragments are well formed, and how
+// much memory unfinished bundles may hold. A peer chooses the fragments, so it
+// must not be able to push the held bytes past the cap.
+
+/// Whether a fragment's place in its bundle makes sense.
+pub enum FragmentPlace {
+    Valid,
+    // The bundle claims no fragments.
+    NoFragments,
+    // The bundle claims more fragments than a bundle may have.
+    TooMany,
+    // The index is not below the total.
+    PastEnd,
+}
+
+/// Judges fragment `index` of `total`, when a bundle has at most `most`.
+pub pure fn judge_place(index: u8, total: u8, most: usize) -> FragmentPlace
+    ensures (result matches NoFragments) == (total == 0)
+    ensures (result matches TooMany) == (total > 0 && total > most)
+    ensures (result matches PastEnd) == (total > 0 && total <= most && index >= total)
+    ensures (result matches Valid) == (total > 0 && total <= most && index < total)
+{
+    if total == 0 {
+        return NoFragments;
+    }
+    if usize_from(total) > most {
+        return TooMany;
+    }
+    if index >= total { PastEnd } else { Valid }
+}
+
+/// What happens to a fragment's bytes.
+pub enum RoomVerdict {
+    // They are kept, and this many bytes are now held.
+    Keep(usize),
+    // The oldest other bundle must go first.
+    EvictOther,
+    // Its bundle is dropped: it is too big even on its own.
+    DropBundle,
+}
+
+/// Judges whether `incoming` more bytes may be held on top of `held`, when at
+/// most `most` may be. `has_other` is whether some other unfinished bundle can
+/// make room. What is kept never goes past the limit.
+pub pure fn judge_room(held: usize, incoming: usize, most: usize, has_other: bool) -> RoomVerdict
+    ensures result matches Keep(total) ==> total == held + incoming && total <= most
+    ensures held + incoming <= most ==> result matches Keep(_)
+    ensures (result matches EvictOther) == (held + incoming > most && has_other)
+    ensures (result matches DropBundle) == (held + incoming > most && !has_other)
+{
+    if held <= most && incoming <= most - held {
+        return Keep(held + incoming);
+    }
+    if has_other { EvictOther } else { DropBundle }
+}
+
+/// Whether a new bundle must wait for an old one to go: `open` bundles are
+/// unfinished, and at most `most` may be.
+pub pure fn is_full(open: usize, most: usize) -> bool
+    ensures result == (open >= most)
+{
+    open >= most
+}
+
+/// The bytes still held once a bundle of `freed` bytes is gone. It never wraps
+/// to a huge number, which would refuse every later fragment.
+pub pure fn held_after(held: usize, freed: usize) -> usize
+    ensures freed <= held ==> result == held - freed
+    ensures freed > held ==> result == 0
+{
+    held.saturating_sub(freed)
+}

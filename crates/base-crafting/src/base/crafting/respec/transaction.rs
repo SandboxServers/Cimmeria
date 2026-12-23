@@ -4,6 +4,7 @@
 
 use sqlx::PgPool;
 
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::inventory_locks::take_inventory_locks;
 use crate::base::crafting::persistence::load_crafting_state_locked;
@@ -108,13 +109,16 @@ pub async fn respec_in_db(
     let asp_after: i32 = sqlx::query_scalar(
         "UPDATE sgw_player \
          SET discipline_ids = '{}', \
-             applied_science_points = LEAST(applied_science_points::bigint + $2, 2147483647)::int, \
+             applied_science_points = $2, \
              applied_science_points_spent = 0 \
          WHERE player_id = $1 \
          RETURNING applied_science_points",
     )
     .bind(player_id)
-    .bind(i64::from(refund))
+    .bind(crafting_kernel::grant_asp(
+        state.applied_science_points,
+        refund,
+    ))
     .fetch_one(&mut *tx)
     .await
     .map_err(RespecFailure::sql("update_player"))?;

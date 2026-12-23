@@ -1,0 +1,17 @@
+// Verified spending of a minigame ability. A session holds up to 15 abilities,
+// one bit each. An ability works once: its bit is cleared before its effect
+// runs. The bit is given as its value, 1 to 16384, so holding it means the
+// quotient is odd, and clearing it is a subtraction.
+
+/// The bits left once the ability of `bit` is spent. `None` when it is not
+/// held, or is past the 15 abilities.
+pub pure fn spend_ability(held: u32, bit: u32) -> Option<u32>
+    ensures bit == 0 || bit > 16384 ==> result matches None
+    ensures bit > 0 && bit <= 16384 && held / bit % 2 == 0 ==> result matches None
+    ensures bit > 0 && bit <= 16384 && held / bit % 2 == 1 ==> result matches Some(left) && left == held - bit
+{
+    if bit == 0 || bit > 16384 || held / bit % 2 == 0 {
+        return None;
+    }
+    Some(held - bit)
+}

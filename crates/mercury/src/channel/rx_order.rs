@@ -52,6 +52,10 @@
 //! - Unreliable packets are not deduplicated. The client's `+0x128`
 //!   structure only suppresses network-duplicated unreliable datagrams,
 //!   which are all position frames or keepalives that a repeat cannot harm.
+//!
+//! The sequence arithmetic, the window classification and the stall-warning
+//! decision live in `rx_order_kernel`, generated from `rx_order_kernel.pf`,
+//! where they are proven for every input.
 
 use bytes::Bytes;
 use cimmeria_common::Result;
@@ -60,12 +64,25 @@ use crate::consts;
 use crate::packet::{Packet, PacketFlags, ParsedPacket, SEQUENCE_MASK};
 
 use super::channel_core::Channel;
+use super::rx_order_kernel::{self, RxWindowDecision};
 use super::state::RxEntry;
 
 /// Half of the 28-bit sequence space. A modular distance at or beyond this
 /// from `expected_rx_seq` means "behind", mirroring the client's
 /// `uVar6 < 0x8000001` ahead test in `queueAckForPacket`.
 const HALF_SEQ_SPACE: u32 = 0x0800_0000;
+
+/// [`consts::RX_WINDOW_SIZE`] as the kernel takes it. The assertions below
+/// make the cast lossless.
+const RX_WINDOW: u32 = consts::RX_WINDOW_SIZE as u32;
+
+// The kernel spells the sequence space out as literals. Fail the build if
+// the packet format or the window ever stops matching them.
+const _: () = {
+    assert!(SEQUENCE_MASK == 2 * HALF_SEQ_SPACE - 1);
+    assert!(consts::RX_WINDOW_SIZE > 0);
+    assert!(consts::RX_WINDOW_SIZE < HALF_SEQ_SPACE as usize);
+};
 
 /// What the receive gate did with one inbound packet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,7 +161,7 @@ impl Channel {
     /// behind a gap that never fills. It adopts the first sequence
     /// instead, as the client's own `queueAckForPacket` does.
     pub fn anchor_rx_seq(&mut self, next_expected: u32) {
-        self.expected_rx_seq = next_expected & SEQUENCE_MASK;
+        self.expected_rx_seq = rx_order_kernel::mask_seq(next_expected);
         self.rx_anchored = true;
         self.rx_window.clear();
         self.rx_gap_since = None;
@@ -295,18 +312,19 @@ impl Channel {
     fn admit(&mut self, seq: u32, pkt: ParsedPacket) -> (RxOutcome, Vec<ParsedPacket>) {
         if !self.rx_anchored {
             // queueAckForPacket: `if (inSeqAt == SEQ_NULL) inSeqAt = seq;`
-            self.expected_rx_seq = seq;
+            self.expected_rx_seq = rx_order_kernel::mask_seq(seq);
             self.rx_anchored = true;
         }
 
-        let offset = seq.wrapping_sub(self.expected_rx_seq) & SEQUENCE_MASK;
-        if offset >= HALF_SEQ_SPACE {
-            return (RxOutcome::Duplicate, Vec::new());
-        }
-        let offset = offset as usize;
-        if offset >= consts::RX_WINDOW_SIZE {
-            return (RxOutcome::OutOfWindow, Vec::new());
-        }
+        // A buffered offset is proven to be inside the window, so the slot
+        // table never grows past `RX_WINDOW_SIZE`.
+        let decision = rx_order_kernel::classify_rx_packet(seq, self.expected_rx_seq, RX_WINDOW);
+        let offset = match decision {
+            RxWindowDecision::Duplicate => return (RxOutcome::Duplicate, Vec::new()),
+            RxWindowDecision::OutOfWindow => return (RxOutcome::OutOfWindow, Vec::new()),
+            RxWindowDecision::InOrder => 0,
+            RxWindowDecision::BufferAt(offset) => offset as usize,
+        };
 
         while self.rx_window.len() <= offset {
             self.rx_window.push_back(None);
@@ -324,7 +342,7 @@ impl Channel {
             if let Some(Some(entry)) = self.rx_window.pop_front() {
                 released.push(entry.packet);
             }
-            self.expected_rx_seq = self.expected_rx_seq.wrapping_add(1) & SEQUENCE_MASK;
+            self.expected_rx_seq = rx_order_kernel::advance_seq(self.expected_rx_seq, 1);
         }
         // Stall-watchdog bookkeeping. An empty window means no gap. A
         // window that is still non-empty after the head moved means the
@@ -364,15 +382,20 @@ impl Channel {
         let since = self.rx_gap_since?;
         let now = self.clock().now();
         let stalled_for = now.saturating_duration_since(since);
-        if stalled_for < std::time::Duration::from_millis(consts::RX_STALL_WARN_MS) {
-            return None;
-        }
+        let stalled_ms = saturating_ms(stalled_for);
         let first_warning = self.rx_stall_warned_at.is_none();
-        if let Some(last) = self.rx_stall_warned_at {
-            let rewarn = std::time::Duration::from_millis(consts::RX_STALL_REWARN_MS);
-            if now.saturating_duration_since(last) < rewarn {
-                return None;
-            }
+        // The kernel ignores this until a warning has been given.
+        let since_last_warn_ms = self
+            .rx_stall_warned_at
+            .map_or(0, |last| saturating_ms(now.saturating_duration_since(last)));
+        if !rx_order_kernel::should_warn_rx_stall(
+            stalled_ms,
+            consts::RX_STALL_WARN_MS,
+            !first_warning,
+            since_last_warn_ms,
+            consts::RX_STALL_REWARN_MS,
+        ) {
+            return None;
         }
         self.rx_stall_warned_at = Some(now);
         if first_warning {
@@ -384,7 +407,7 @@ impl Channel {
             .iter()
             .enumerate()
             .filter(|(_, slot)| slot.is_some())
-            .map(|(i, _)| self.expected_rx_seq.wrapping_add(i as u32) & SEQUENCE_MASK)
+            .map(|(i, _)| rx_order_kernel::advance_seq(self.expected_rx_seq, i as u32))
             .collect();
         let stall = RxStall {
             stalled_for,
@@ -410,10 +433,111 @@ impl Channel {
             last_buffered = stall.last_buffered,
             buffered = stall.buffered,
             depth = stall.depth,
-            stalled_ms = stall.stalled_for.as_millis() as u64,
+            stalled_ms,
             first_warning,
             "reliable gap is blocking in-order delivery -- the peer has not resent the missing packet"
         );
         Some(stall)
+    }
+}
+
+/// Whole milliseconds in `value`, saturating at `u64::MAX` instead of
+/// wrapping.
+fn saturating_ms(value: std::time::Duration) -> u64 {
+    value.as_millis().min(u64::MAX as u128) as u64
+}
+
+#[cfg(test)]
+mod rx_order_kernel_bridge_tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use super::*;
+    use crate::packet::{FLAG_HAS_SEQUENCE, FLAG_ON_CHANNEL, FLAG_RELIABLE};
+    use crate::test_harness::TestClock;
+
+    fn reliable(seq: u32) -> ParsedPacket {
+        ParsedPacket {
+            flags: FLAG_ON_CHANNEL | FLAG_HAS_SEQUENCE | FLAG_RELIABLE,
+            body: Bytes::from_static(b"x"),
+            seq_id: Some(seq),
+            first_req_offset: None,
+            frag_begin: None,
+            frag_end: None,
+            acks: Vec::new(),
+        }
+    }
+
+    fn anchored_at(seq: u32) -> (Channel, Arc<TestClock>) {
+        let clock = Arc::new(TestClock::new());
+        let mut ch = Channel::with_clock("127.0.0.1:9000".parse().unwrap(), clock.clone());
+        ch.anchor_rx_seq(seq);
+        (ch, clock)
+    }
+
+    #[test]
+    fn the_window_wraps_from_the_last_28_bit_sequence_to_zero() {
+        assert_eq!(rx_order_kernel::mask_seq(u32::MAX), SEQUENCE_MASK);
+        assert_eq!(rx_order_kernel::advance_seq(SEQUENCE_MASK, 1), 0);
+        assert_eq!(rx_order_kernel::seq_offset(0, SEQUENCE_MASK), 1);
+
+        // Bits above the 28th are not part of the sequence.
+        let (mut ch, _) = anchored_at(0xF000_0000 | SEQUENCE_MASK);
+        assert_eq!(ch.expected_rx_seq, SEQUENCE_MASK);
+
+        assert_eq!(ch.admit(0, reliable(0)).0, RxOutcome::Buffered);
+        assert_eq!(ch.rx_window.len(), 2, "the gap slot plus seq 0");
+        let (outcome, released) = ch.admit(SEQUENCE_MASK, reliable(SEQUENCE_MASK));
+        assert_eq!(outcome, RxOutcome::InOrder);
+        assert_eq!(released.len(), 2);
+        assert_eq!(ch.expected_rx_seq, 1);
+    }
+
+    #[test]
+    fn hostile_sequence_jumps_never_grow_the_window() {
+        for expected in [0, 1_000, SEQUENCE_MASK] {
+            let (mut ch, _) = anchored_at(expected);
+            for (jump, outcome) in [
+                (RX_WINDOW, RxOutcome::OutOfWindow),
+                (HALF_SEQ_SPACE - 1, RxOutcome::OutOfWindow),
+                (HALF_SEQ_SPACE, RxOutcome::Duplicate),
+                (SEQUENCE_MASK, RxOutcome::Duplicate),
+            ] {
+                let seq = expected.wrapping_add(jump) & SEQUENCE_MASK;
+                let (got, released) = ch.admit(seq, reliable(seq));
+                assert_eq!(got, outcome, "expected {expected}, jump {jump:#x}");
+                assert!(released.is_empty());
+                assert!(ch.rx_window.is_empty(), "no slot may be allocated");
+                assert_eq!(ch.expected_rx_seq, expected);
+            }
+
+            let edge = expected.wrapping_add(RX_WINDOW - 1) & SEQUENCE_MASK;
+            assert_eq!(ch.admit(edge, reliable(edge)).0, RxOutcome::Buffered);
+            assert_eq!(ch.rx_window.len(), consts::RX_WINDOW_SIZE);
+        }
+    }
+
+    #[test]
+    fn stall_warnings_fire_exactly_on_their_thresholds() {
+        let ms = Duration::from_millis(1);
+        let (mut ch, clock) = anchored_at(0);
+        ch.receive_parsed(reliable(1)).unwrap();
+
+        clock.advance(Duration::from_millis(consts::RX_STALL_WARN_MS) - ms);
+        assert_eq!(ch.check_rx_stall(), None);
+        clock.advance(ms);
+        assert!(ch.check_rx_stall().expect("first warning").first_warning);
+
+        clock.advance(Duration::from_millis(consts::RX_STALL_REWARN_MS) - ms);
+        assert_eq!(ch.check_rx_stall(), None);
+        clock.advance(ms);
+        assert!(!ch.check_rx_stall().expect("repeat warning").first_warning);
+        assert_eq!(ch.rx_stalls, 1);
+    }
+
+    #[test]
+    fn stall_milliseconds_saturate() {
+        assert_eq!(saturating_ms(Duration::from_micros(1_999_999)), 1_999);
+        assert_eq!(saturating_ms(Duration::MAX), u64::MAX);
     }
 }

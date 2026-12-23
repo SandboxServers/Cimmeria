@@ -7,6 +7,9 @@
 
 use std::time::{Duration, Instant};
 
+use cimmeria_entity::organization::duration_ns;
+
+use super::squad_join_kernel::{self as rules, PingVerdict};
 use super::SquadRegistry;
 
 /// The shortest gap between two accepted pings from one member.
@@ -36,24 +39,26 @@ impl PingReject {
 impl SquadRegistry {
     /// Accept or refuse a ping from `player_id` naming `squad_id`. Only an
     /// accepted ping starts a new interval, so a refused one never pushes
-    /// the next allowed ping further out.
+    /// the next allowed ping further out. The rule is verified in
+    /// `squad_join_kernel.pf`.
     pub fn check_ping(
         &mut self,
         player_id: i32,
         squad_id: i32,
         now: Instant,
     ) -> Result<(), PingReject> {
-        match self.squad_of(player_id) {
-            None => return Err(PingReject::NotInSquad),
-            Some(sid) if sid != squad_id => return Err(PingReject::WrongSquad),
-            Some(_) => {}
-        }
-        if let Some(&last) = self.last_ping.get(&player_id) {
-            if now.saturating_duration_since(last) < PING_MIN_INTERVAL {
-                return Err(PingReject::RateLimited);
+        let since_last = self
+            .last_ping
+            .get(&player_id)
+            .map(|&last| duration_ns(now.saturating_duration_since(last)));
+        match rules::check_ping(self.squad_of(player_id), squad_id, since_last) {
+            PingVerdict::Accepted => {
+                self.last_ping.insert(player_id, now);
+                Ok(())
             }
+            PingVerdict::NotInSquad => Err(PingReject::NotInSquad),
+            PingVerdict::WrongSquad => Err(PingReject::WrongSquad),
+            PingVerdict::TooSoon => Err(PingReject::RateLimited),
         }
-        self.last_ping.insert(player_id, now);
-        Ok(())
     }
 }

@@ -92,6 +92,9 @@ mod fight_warn;
 // `blind_in_slot` directly on the seeded Cellblock guards.
 #[doc(hidden)]
 pub mod fight_cover;
+mod fight_rules_kernel;
+#[cfg(test)]
+mod fight_rules_kernel_tests;
 mod fight_target;
 mod follow;
 #[cfg(test)]
@@ -129,6 +132,17 @@ mod walk_fire;
 #[cfg(test)]
 mod walk_fire_tests;
 mod wander;
+mod wander_dwell_kernel;
+
+/// Nanoseconds from `since` to `now`, as the fight rules kernel compares them.
+/// A `u64` holds more than 500 years; anything longer stops at the largest.
+fn nanos_since(since: std::time::Instant, now: std::time::Instant) -> u64 {
+    nanos(now.saturating_duration_since(since))
+}
+
+fn nanos(d: std::time::Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
+}
 
 // Re-export discipline: `cimmeria-services` reaches these as
 // `super::npc_ai::X` (the message loop) and `crate::cell::service::npc_ai::X`

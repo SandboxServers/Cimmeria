@@ -25,9 +25,11 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::mpsc;
 
+use super::super::duel::kernel_time::nanos;
 use super::super::effects::content_names::{sequence_name, template_name};
 use super::super::messages::CellToBaseMsg;
 use super::super::space_manager::SpaceManager;
+use super::super::summon_life_kernel::{self, ArrivalVerdict};
 use super::teardown::owner_identity;
 
 /// How long a queued VFX waits for the owner to witness its pet. The intro
@@ -95,33 +97,37 @@ fn arrival_step(
     arrival: &PetArrival,
     now: Instant,
 ) -> ArrivalStep {
-    match space_mgr.pets.owner_of(pet) {
-        None => return ArrivalStep::Drop("pet_gone"),
+    let owner = space_mgr.pets.owner_of(pet);
+    // Another owner's pet is dropped whoever sees it, so skip the search.
+    let witnesses = if owner == Some(arrival.owner_id) {
+        space_mgr.get_witnesses_of(pet)
+    } else {
+        Vec::new()
+    };
+    let verdict = summon_life_kernel::arrival_step(
         // `forget_pet` scrubs the queue on every removal, so a different
         // owner means the id was reused past a missed scrub.
-        Some(owner) if owner != arrival.owner_id => return ArrivalStep::Drop("owner_mismatch"),
-        Some(_) => {}
+        owner,
+        arrival.owner_id,
+        // The owner's id may belong to another player now (destroyed and
+        // reused before the sweep): that player is not the summoner, so the
+        // VFX is not theirs to release.
+        space_mgr
+            .pets
+            .summoner_matches(pet, space_mgr.player_identity(arrival.owner_id)),
+        space_mgr.get_entity(pet).is_some(),
+        witnesses.contains(&arrival.owner_id),
+        nanos(now.saturating_duration_since(arrival.queued_at)),
+        nanos(ARRIVAL_TIMEOUT),
+    );
+    match verdict {
+        ArrivalVerdict::ShowNow => ArrivalStep::Send(witnesses),
+        ArrivalVerdict::WaitForOwner => ArrivalStep::Wait,
+        ArrivalVerdict::PetGone => ArrivalStep::Drop("pet_gone"),
+        ArrivalVerdict::OwnerMismatch => ArrivalStep::Drop("owner_mismatch"),
+        ArrivalVerdict::SummonerMismatch => ArrivalStep::Drop("owner_identity_mismatch"),
+        ArrivalVerdict::NeverWitnessed => ArrivalStep::Drop("owner_never_witnessed"),
     }
-    // The owner's id now belongs to another player (destroyed and reused
-    // before the sweep): that player is not the summoner, so the VFX is not
-    // theirs to release.
-    if !space_mgr
-        .pets
-        .summoner_matches(pet, space_mgr.player_identity(arrival.owner_id))
-    {
-        return ArrivalStep::Drop("owner_identity_mismatch");
-    }
-    if space_mgr.get_entity(pet).is_none() {
-        return ArrivalStep::Drop("pet_gone");
-    }
-    let witnesses = space_mgr.get_witnesses_of(pet);
-    if witnesses.contains(&arrival.owner_id) {
-        return ArrivalStep::Send(witnesses);
-    }
-    if now.duration_since(arrival.queued_at) >= ARRIVAL_TIMEOUT {
-        return ArrivalStep::Drop("owner_never_witnessed");
-    }
-    ArrivalStep::Wait
 }
 
 /// Per-tick drain, run after the AoI tick. Returns how many VFX reached at

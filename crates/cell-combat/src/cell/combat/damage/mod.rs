@@ -12,10 +12,15 @@
 //! Submodules:
 //! - [`qr`]: QR scoring + beta-distribution roll → result code.
 //! - [`pipeline`]: the multi-stage damage-application formula.
+//! - `armour_kernel`: the proven integer armour step of the pipeline.
 //! - [`absorb`]: the absorb-shield drain every damage seam shares (AB-10).
 //! - [`cover_damage`]: cover as a per-node damage reduction (NA32, D-NA15a).
 
 mod absorb;
+mod absorb_kernel;
+mod armour_kernel;
+#[cfg(test)]
+mod armour_tests;
 mod cover_damage;
 mod pipeline;
 mod qr;

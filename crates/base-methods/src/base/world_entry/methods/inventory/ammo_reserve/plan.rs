@@ -1,18 +1,21 @@
 //! The round arithmetic of [`super::draw`] and [`super::return_rounds`], with
 //! no database: which stacks give up how many rounds, which take how many
-//! back, and what does not fit (D-AM05: rounds are never deleted).
+//! back, and what does not fit (D-AM05: rounds are never deleted). Each step is
+//! verified in `reserve_kernel.pf`; the walk over the stacks is here.
+
+use super::reserve_kernel::{draw_step, fill_step};
 
 /// How many rounds to take from each stack, in stack order, to draw up to
 /// `requested`. Never takes more than a stack holds, never more than
 /// `requested` in total; a short reserve yields a short draw.
 pub(super) fn plan_draw(stacks: &[i32], requested: i32) -> Vec<i32> {
-    let mut left = requested.max(0);
+    let mut wanted = requested;
     stacks
         .iter()
         .map(|&size| {
-            let take = size.max(0).min(left);
-            left -= take;
-            take
+            let step = draw_step(size, wanted);
+            wanted = step.left;
+            step.moved
         })
         .collect()
 }
@@ -31,21 +34,20 @@ pub(super) struct ReturnPlan {
 /// Fill existing stacks first (up to `cap` each), then open up to
 /// `free_slots` new stacks of at most `cap`, and report what is left.
 pub(super) fn plan_return(stacks: &[i32], cap: i32, free_slots: usize, n: i32) -> ReturnPlan {
-    let cap = cap.max(0);
     let mut left = n.max(0);
     let merges = stacks
         .iter()
         .map(|&size| {
-            let add = (cap - size).max(0).min(left);
-            left -= add;
-            add
+            let step = fill_step(size, cap, left);
+            left = step.left;
+            step.moved
         })
         .collect();
     let mut new_stacks = Vec::new();
     while left > 0 && cap > 0 && new_stacks.len() < free_slots {
-        let size = cap.min(left);
-        new_stacks.push(size);
-        left -= size;
+        let step = fill_step(0, cap, left);
+        new_stacks.push(step.moved);
+        left = step.left;
     }
     ReturnPlan {
         merges,

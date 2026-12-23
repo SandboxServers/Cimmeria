@@ -1,0 +1,62 @@
+// Verified rules of a pet's stance request (A-07). `allowed` holds the pet's
+// stance ids in the order the client was sent them, in its first `len` places.
+// The pet info window sends a listed id; the small pet bar sends a 1-based slot.
+
+/// The stance a request resolved to, and whether it was read as a slot.
+pub struct StanceChoice {
+    stance: i8,
+    by_slot: bool,
+}
+
+/// A listed stance id wins. Otherwise the value is a 1-based slot into the
+/// list, and anything else is refused. A list longer than its 5 places is
+/// refused outright.
+pub pure fn resolve_stance(allowed: &[i8; 5], len: usize, raw: i8) -> Option<StanceChoice>
+    ensures len > 5 ==> result matches None
+    ensures result matches Some(c) ==> exists i in 0..5 => i < len && allowed[i] == c.stance
+    ensures result matches Some(c) && !c.by_slot ==> c.stance == raw
+    ensures len <= 5 && (exists i in 0..5 => i < len && allowed[i] == raw) ==> result matches Some(c) && c.stance == raw && !c.by_slot
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 1 && len >= 1 ==> result matches Some(c) && c.by_slot && c.stance == allowed[0]
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 2 && len >= 2 ==> result matches Some(c) && c.by_slot && c.stance == allowed[1]
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 3 && len >= 3 ==> result matches Some(c) && c.by_slot && c.stance == allowed[2]
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 4 && len >= 4 ==> result matches Some(c) && c.by_slot && c.stance == allowed[3]
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && raw == 5 && len >= 5 ==> result matches Some(c) && c.by_slot && c.stance == allowed[4]
+    ensures len <= 5 && (forall i in 0..5 => i < len ==> allowed[i] != raw) && (raw < 1 || raw > 5 || (raw == 1 && len < 1) || (raw == 2 && len < 2) || (raw == 3 && len < 3) || (raw == 4 && len < 4) || (raw == 5 && len < 5)) ==> result matches None
+{
+    if len > 5 {
+        return None;
+    }
+    for i in 0..5
+        invariant forall j in 0..5 => j < i && j < len ==> allowed[j] != raw
+    {
+        if i < len && allowed[i] == raw {
+            return Some(StanceChoice { stance: raw, by_slot: false });
+        }
+    }
+    let slot: usize = match raw {
+        1 => 0,
+        2 => 1,
+        3 => 2,
+        4 => 3,
+        5 => 4,
+        _ => 5,
+    };
+    if slot < 5 && slot < len {
+        return Some(StanceChoice { stance: allowed[slot], by_slot: true });
+    }
+    None
+}
+
+/// The pet's deferred order after a stance change. Passive (0) picks no
+/// fight, so it drops the order; any other stance keeps it.
+pub pure fn order_after_stance_change(stance: i8, order: Option<u32>) -> Option<u32>
+    ensures stance == 0 ==> result matches None
+    ensures stance != 0 && (order matches None) ==> result matches None
+    ensures stance != 0 ==> (order matches Some(o) ==> result matches Some(r) && r == o)
+{
+    if stance == 0 {
+        None
+    } else {
+        order
+    }
+}

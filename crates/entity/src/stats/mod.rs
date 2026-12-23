@@ -13,6 +13,7 @@
 mod archetype;
 mod stat;
 mod stat_ids;
+pub mod stat_kernel;
 mod stat_list;
 
 #[cfg(test)]

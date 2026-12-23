@@ -3,12 +3,16 @@
 //! Conditions gate whether a chain's actions execute. All conditions on a chain
 //! must evaluate to `true` (logical AND) for the action list to run.
 
+mod condition_kernel;
+#[cfg(test)]
+mod condition_kernel_tests;
 #[cfg(test)]
 mod tests;
 
 use serde::{Deserialize, Serialize};
 
 use crate::context::ExecutionContext;
+use condition_kernel::{below_max, compare, compare_unordered, CompareOp};
 
 /// A condition that must be satisfied for a chain's actions to fire.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -365,14 +369,11 @@ impl Condition {
                 let max_key = format!("stat_{}_max", stat_id);
                 let cur = ctx.params.get(&cur_key).and_then(|v| v.as_i64());
                 let max = ctx.params.get(&max_key).and_then(|v| v.as_i64());
-                match (cur, max) {
-                    (Some(c), Some(m)) => c < m,
-                    // Fail-closed: missing context means we don't know the
-                    // stat state, so treat as "no headroom" rather than
-                    // firing the chain blindly. A missing populator call
-                    // would otherwise let consumables burn at full stat.
-                    _ => false,
-                }
+                // Fail-closed: missing context means we don't know the stat
+                // state, so treat as "no headroom" rather than firing the
+                // chain blindly. A missing populator call would otherwise let
+                // consumables burn at full stat.
+                below_max(cur, max)
             }
             Condition::World { operator, world_id } => {
                 let Some(actual) = ctx.world_id else {
@@ -409,13 +410,9 @@ impl Condition {
                 } else {
                     EntityTagStateValue::Dead
                 };
-                match operator {
-                    ComparisonOp::Eq => actual == *expected,
-                    ComparisonOp::Neq => actual != *expected,
-                    // Ordered operators mean nothing on a two-state value; the
-                    // loader warns and keeps the row so the chain stays gated.
-                    _ => false,
-                }
+                // Ordered operators mean nothing on a two-state value; the
+                // loader warns and keeps the row so the chain stays gated.
+                compare_unordered(operator.into(), Some(actual == *expected))
             }
             Condition::TutorialShown {
                 tutorial_id,
@@ -430,14 +427,23 @@ impl Condition {
                     );
                     return false;
                 };
-                match operator {
-                    ComparisonOp::Eq => shown.contains(tutorial_id),
-                    ComparisonOp::Neq => !shown.contains(tutorial_id),
-                    // Ordered operators mean nothing on a yes/no value; the
-                    // loader warns and keeps the row so the chain stays gated.
-                    _ => false,
-                }
+                // Ordered operators mean nothing on a yes/no value; the
+                // loader warns and keeps the row so the chain stays gated.
+                compare_unordered(operator.into(), Some(shown.contains(tutorial_id)))
             }
+        }
+    }
+}
+
+impl From<&ComparisonOp> for CompareOp {
+    fn from(op: &ComparisonOp) -> Self {
+        match op {
+            ComparisonOp::Eq => Self::Equal,
+            ComparisonOp::Neq => Self::NotEqual,
+            ComparisonOp::Gte => Self::AtLeast,
+            ComparisonOp::Lte => Self::AtMost,
+            ComparisonOp::Gt => Self::MoreThan,
+            ComparisonOp::Lt => Self::LessThan,
         }
     }
 }
@@ -448,30 +454,15 @@ impl Condition {
 /// greater than Harset (57)". The loader keeps such a row (dropping it
 /// would leave the chain ungated) but warns at load time.
 fn compare_world_id(actual: i32, expected: i32, op: &ComparisonOp) -> bool {
-    match op {
-        ComparisonOp::Eq => actual == expected,
-        ComparisonOp::Neq => actual != expected,
-        _ => false,
-    }
+    compare_unordered(op.into(), Some(actual == expected))
 }
 
 /// Compare two strings using a ComparisonOp (only Eq and Neq are meaningful).
 fn compare_str(actual: &str, expected: &str, op: &ComparisonOp) -> bool {
-    match op {
-        ComparisonOp::Eq => actual == expected,
-        ComparisonOp::Neq => actual != expected,
-        _ => false,
-    }
+    compare_unordered(op.into(), Some(actual == expected))
 }
 
 /// Compare two integers using a ComparisonOp.
 fn compare_i64(actual: i64, expected: i64, op: &ComparisonOp) -> bool {
-    match op {
-        ComparisonOp::Eq => actual == expected,
-        ComparisonOp::Neq => actual != expected,
-        ComparisonOp::Gte => actual >= expected,
-        ComparisonOp::Lte => actual <= expected,
-        ComparisonOp::Gt => actual > expected,
-        ComparisonOp::Lt => actual < expected,
-    }
+    compare(op.into(), actual, expected)
 }

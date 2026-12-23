@@ -6,7 +6,7 @@ use cimmeria_common::SpaceId;
 use cimmeria_entity::navigation::NavMesh;
 use cimmeria_entity::space::Space;
 
-use super::{SpaceInstance, SpaceManager, GRID_CELL_SIZE};
+use super::{space_id_kernel, SpaceInstance, SpaceManager, GRID_CELL_SIZE};
 
 /// `movement_navmesh_missing_total{world, reason}`: one per space created
 /// without a navmesh, beside its `movement.navmesh` WARN.
@@ -23,11 +23,26 @@ cimmeria_observability::metric_label! {
 }
 
 impl SpaceManager {
-    /// Allocate the next space ID using the `(cell_id << 16) | local_index` scheme.
-    pub fn allocate_space_id(&mut self) -> u32 {
-        let id = ((self.cell_id as u32) << 16) | self.next_local_id;
-        self.next_local_id += 1;
-        id
+    /// Allocate the next space ID using the `(cell_id << 16) | local_index`
+    /// scheme. Fails once this cell has given out all 65,536 of its ids: they
+    /// are not reused, so only a restart makes room (`space_id_kernel.pf`).
+    pub fn allocate_space_id(&mut self) -> Result<u32, String> {
+        space_id_kernel::take_id(&mut self.space_ids).ok_or_else(|| {
+            tracing::error!(
+                cell_id = self.space_ids.cell_id(), // nt:id-only a cell process number, it has no name
+                spaces_live = self.spaces.len(),
+                reason = "space_ids_exhausted",
+                "Every space id of this cell has been given out: no new space can be \
+                 created until the server restarts"
+            );
+            format!("Cell {} has no space ids left", self.space_ids.cell_id())
+        })
+    }
+
+    /// Whether [`Self::allocate_space_id`] would succeed now.
+    pub(super) fn has_space_id_left(&self) -> bool {
+        // Asks the allocator itself, on a copy.
+        space_id_kernel::take_id(&mut { self.space_ids }).is_some()
     }
 
     /// Create a `SpaceInstance` and insert it into the spaces map.
@@ -265,7 +280,7 @@ impl SpaceManager {
         }
 
         // Instanced: always create a fresh space — do NOT cache in world_spaces
-        let space_id = self.allocate_space_id();
+        let space_id = self.allocate_space_id()?;
         self.create_space_instance(space_id, world_name);
 
         tracing::info!(space_id, world = %world_name, "Created new instanced space");

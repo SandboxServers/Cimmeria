@@ -1,0 +1,254 @@
+{
+  "enums": {
+    "CreditRole": {
+      "hash": "f4c3e0c5b6e1d55411e31d7466643af3cc7eae27db031206ad0a54a098e8eedd",
+      "variants": [
+        {
+          "name": "Owner",
+          "payload": []
+        },
+        {
+          "name": "Member",
+          "payload": []
+        },
+        {
+          "name": "Contributor",
+          "payload": []
+        },
+        {
+          "name": "Uncredited",
+          "payload": []
+        }
+      ]
+    },
+    "CurrentHold": {
+      "hash": "935702e90338e89f498f2282e473529ed6f05400727e1c70cd97cbaab79b86f2",
+      "variants": [
+        {
+          "name": "Unheld",
+          "payload": []
+        },
+        {
+          "name": "ByNpc",
+          "payload": []
+        },
+        {
+          "name": "ByPlayer",
+          "payload": []
+        }
+      ]
+    },
+    "TapOutcome": {
+      "hash": "a28ef4b0c8d8e4a5ef1bf6ddda41881d99521daff8731d3874195ce472d7170a",
+      "variants": [
+        {
+          "name": "Tapped",
+          "payload": []
+        },
+        {
+          "name": "Replaced",
+          "payload": []
+        },
+        {
+          "name": "NpcHeld",
+          "payload": []
+        },
+        {
+          "name": "Contributed",
+          "payload": []
+        },
+        {
+          "name": "Ignored",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "credit_role": {
+      "ensures": [
+        "(result matches CreditRole::Owner) == (is_holder && holder_in_space)",
+        "(result matches CreditRole::Member) == (!is_holder && (in_squad || did_damage && shared))",
+        "(result matches CreditRole::Contributor) == (!is_holder && !in_squad && did_damage && !shared)",
+        "(result matches CreditRole::Uncredited) == (is_holder && !holder_in_space || !is_holder && !in_squad && !did_damage)"
+      ],
+      "hash": "0c66b09369a727331ffc0ed2ccad92b61aabc0ebfc75e62a97a5cabcd385559f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "is_holder",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "holder_in_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_squad",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "did_damage",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "shared",
+            "type": "bool"
+          }
+        ],
+        "returns": "CreditRole"
+      }
+    },
+    "hold_expired": {
+      "ensures": [
+        "by_player ==> result == (since_damage >= expiry && since_presence >= expiry)",
+        "!by_player ==> result == (since_damage >= expiry)"
+      ],
+      "hash": "e3a66ae68f30f6a828e0436fbb2163f6e7d74fb53b59f93bb7634ab0017efd77",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "by_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "since_damage",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "since_presence",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "expiry",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "plan_tap": {
+      "ensures": [
+        "(result.outcome matches TapOutcome::Tapped) == (hold matches CurrentHold::Unheld && by_player)",
+        "(result.outcome matches TapOutcome::NpcHeld) == (hold matches CurrentHold::Unheld && !by_player)",
+        "(result.outcome matches TapOutcome::Replaced) == (hold matches CurrentHold::ByNpc && by_player)",
+        "(result.outcome matches TapOutcome::Contributed) == (hold matches CurrentHold::ByPlayer && by_player)",
+        "(result.outcome matches TapOutcome::Ignored) == (!(hold matches CurrentHold::Unheld) && !by_player)",
+        "result.takes_hold == (hold matches CurrentHold::Unheld || hold matches CurrentHold::ByNpc && by_player)",
+        "result.counts_damage == by_player",
+        "hold matches CurrentHold::ByPlayer ==> result.refreshes_hold == (by_player && (by_holder || by_squad))",
+        "hold matches CurrentHold::ByNpc ==> result.refreshes_hold == (by_player || by_holder)",
+        "hold matches CurrentHold::Unheld ==> result.refreshes_hold"
+      ],
+      "hash": "8ee71f4360e28a5908f3bd865b1225d4e243d381d9e6b68a0e32c4f42c2dac04",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "hold",
+            "type": "CurrentHold"
+          },
+          {
+            "mode": "value",
+            "name": "by_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "by_holder",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "by_squad",
+            "type": "bool"
+          }
+        ],
+        "returns": "TapPlan"
+      }
+    },
+    "split_xp": {
+      "ensures": [
+        "result.each * recipients + result.undealt == base_xp",
+        "recipients > 0 ==> result.undealt < recipients",
+        "recipients == 0 ==> result.each == 0"
+      ],
+      "hash": "ca88742796b75645347617f17ea45098fcc4ade243e78752155f8f7931bd4789",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "base_xp",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "recipients",
+            "type": "u32"
+          }
+        ],
+        "returns": "XpSplit"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "TapPlan": {
+      "fields": [
+        {
+          "name": "outcome",
+          "type": "TapOutcome"
+        },
+        {
+          "name": "takes_hold",
+          "type": "bool"
+        },
+        {
+          "name": "counts_damage",
+          "type": "bool"
+        },
+        {
+          "name": "refreshes_hold",
+          "type": "bool"
+        }
+      ],
+      "hash": "20520fa34432edbf102d1577b6d166736636dad634ee66838b82786020542d6c",
+      "invariant": null
+    },
+    "XpSplit": {
+      "fields": [
+        {
+          "name": "each",
+          "type": "u64"
+        },
+        {
+          "name": "undealt",
+          "type": "u64"
+        }
+      ],
+      "hash": "f73923b04f39f02540ef148727494f18f1a3ce66e0f27a390126c36cfdc6c6c3",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

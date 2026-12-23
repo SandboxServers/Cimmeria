@@ -32,6 +32,7 @@ use crate::routes::dev_session::TokenClaims;
 
 use super::dto::TelemetryEvent;
 use super::launcher_budget::LauncherBudget;
+use super::upload_budget_kernel::{self, EventWindow};
 
 /// Budget window.
 pub(super) const WINDOW_SECS: i64 = 60;
@@ -116,23 +117,28 @@ impl SessionLedger {
             ..SessionTotals::default()
         });
         t.last_seen = now_secs;
-        if now_secs - t.window_start >= self.window_secs {
+        let step = upload_budget_kernel::admit_event(
+            EventWindow {
+                elapsed_secs: now_secs.saturating_sub(t.window_start),
+                count: t.window_count,
+                priority_extra: t.window_priority_extra,
+            },
+            self.window_secs,
+            priority,
+            self.budget,
+            self.priority_allowance,
+        );
+        if step.restart {
             t.window_start = now_secs;
-            t.window_count = 0;
-            t.window_priority_extra = 0;
         }
-        if t.window_count < self.budget {
-            t.window_count += 1;
+        t.window_count = step.count;
+        t.window_priority_extra = step.priority_extra;
+        if step.admitted {
             t.accepted_total += 1;
-            true
-        } else if priority && t.window_priority_extra < self.priority_allowance {
-            t.window_priority_extra += 1;
-            t.accepted_total += 1;
-            true
         } else {
             t.suppressed_total += 1;
-            false
         }
+        step.admitted
     }
 
     /// Which entry counts `sid`: its own when tracked or when there is

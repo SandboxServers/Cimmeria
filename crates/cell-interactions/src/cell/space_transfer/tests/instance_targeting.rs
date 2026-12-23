@@ -320,7 +320,7 @@ async fn by_id_transfer_reaches_an_instance_whose_world_is_not_in_the_table() {
     spawn_player(&mut mgr, 1, AGNOS, [10.0, 0.0, 20.0]);
     // Built directly: both production creation paths gate on the world table,
     // which is exactly the coupling this path is meant not to inherit.
-    let ghost = mgr.allocate_space_id();
+    let ghost = mgr.allocate_space_id().unwrap();
     mgr.create_space_instance(ghost, GHOST);
     assert!(
         mgr.canonical_world_name(GHOST).is_none(),
@@ -395,4 +395,21 @@ async fn by_id_transfer_still_refuses_an_npc_subject() {
 
     assert_eq!(err, TransferRejected::NotAPlayer);
     assert_origin_untouched(&before, &mgr, 500, &mut rx);
+}
+
+/// Once the cell has no space id to give a fresh instance, the transfer is
+/// refused while the player is still in their world. Letting it through would
+/// tear the player out and then fail to create the destination.
+#[tokio::test]
+async fn spent_space_ids_refuse_a_fresh_instance_before_any_teardown() {
+    let mut mgr = make_manager();
+    spawn_player(&mut mgr, 1, AGNOS, [10.0, 0.0, 20.0]);
+    assert_eq!(resolve_destination_space(INSTANCED, None, &mgr), Ok(None));
+    while mgr.allocate_space_id().is_ok() {}
+
+    assert_eq!(
+        resolve_destination_space(INSTANCED, None, &mgr),
+        Err(TransferRejected::WorldNotLoadable(INSTANCED.to_string()))
+    );
+    assert!(mgr.get_entity(1).is_some(), "the player stays put");
 }

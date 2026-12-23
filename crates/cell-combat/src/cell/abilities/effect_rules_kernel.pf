@@ -1,0 +1,132 @@
+// Verified rules for the effects of a cast: where each one lands, whether the
+// launch keeps the client's target, which effects a missed hit still lands, and
+// how the damage of several effects is put together.
+
+/// How an effect collects its targets, from its target collection method.
+pub enum EffectShape {
+    Single,
+    Radius,
+    GroupOrAura,
+    OtherArea,
+}
+
+/// Where one effect of a cast lands, and why. The first two land on the user,
+/// `AlliesInRadius` on the caster's allies, and the rest on the cast's target.
+pub enum EffectLanding {
+    UserByFlag,
+    UserBySelfAbility,
+    AlliesInRadius,
+    TargetDealsDamage,
+    TargetGroupPending,
+    TargetDefault,
+}
+
+/// Whether a launch keeps the target the client named.
+pub enum LaunchAim {
+    KeepTarget,
+    DropAllOffTarget,
+    DropUserHalfOnly,
+}
+
+/// How a hit's area damage joins its single-target damage.
+pub enum AreaDamage {
+    Nothing,
+    LeftToFanOut,
+    OneEntry,
+    EntryPerPool,
+}
+
+/// Where one effect lands. An effect that deals damage never lands on the user,
+/// and only a helpful radius effect of a player's non-ground cast spreads to
+/// allies.
+pub pure fn effect_landing(
+    resolve_on_user: bool,
+    self_ability: bool,
+    cast_has_area_effect: bool,
+    deals_damage: bool,
+    shape: EffectShape,
+    ground_cast: bool,
+    player_caster: bool,
+    helpful: bool
+) -> EffectLanding
+    ensures (result matches UserByFlag) == (resolve_on_user && !deals_damage)
+    ensures (result matches UserBySelfAbility) == (!resolve_on_user && self_ability && !cast_has_area_effect && (shape matches Single) && !deals_damage)
+    ensures (result matches TargetDealsDamage) == (deals_damage && (resolve_on_user || self_ability && !cast_has_area_effect && (shape matches Single)))
+    ensures (result matches AlliesInRadius) == (!resolve_on_user && (shape matches Radius) && !ground_cast && player_caster && helpful)
+    ensures (result matches TargetGroupPending) == (!resolve_on_user && (shape matches GroupOrAura))
+    ensures (result matches TargetDefault) == (!resolve_on_user && ((shape matches OtherArea) || (shape matches Single) && !(self_ability && !cast_has_area_effect) || (shape matches Radius) && !(!ground_cast && player_caster && helpful)))
+{
+    if resolve_on_user {
+        return if deals_damage { TargetDealsDamage } else { UserByFlag };
+    }
+    match shape {
+        Single => {
+            if self_ability && !cast_has_area_effect {
+                return if deals_damage { TargetDealsDamage } else { UserBySelfAbility };
+            }
+            TargetDefault
+        },
+        Radius => if !ground_cast && player_caster && helpful { AlliesInRadius } else { TargetDefault },
+        GroupOrAura => TargetGroupPending,
+        OtherArea => TargetDefault,
+    }
+}
+
+/// Whether the launch keeps the client's target. A cast whose every effect lands
+/// on the target keeps it. One with no effect for the target drops it, and a
+/// mixed one drops a target the caster may not attack, so the half that lands on
+/// the user still works.
+pub pure fn launch_aim(off_target_effects: usize, target_effects: usize, may_attack: bool) -> LaunchAim
+    ensures (result matches KeepTarget) == (off_target_effects == 0 || target_effects > 0 && may_attack)
+    ensures (result matches DropAllOffTarget) == (off_target_effects > 0 && target_effects == 0)
+    ensures (result matches DropUserHalfOnly) == (off_target_effects > 0 && target_effects > 0 && !may_attack)
+{
+    if off_target_effects == 0 {
+        return KeepTarget;
+    }
+    if target_effects == 0 {
+        return DropAllOffTarget;
+    }
+    if may_attack { KeepTarget } else { DropUserHalfOnly }
+}
+
+/// Whether an effect lands on a hit: always when it takes no roll, otherwise
+/// unless the roll missed.
+pub pure fn effect_lands(takes_no_roll: bool, missed: bool) -> bool
+    ensures result == (takes_no_roll || !missed)
+{
+    takes_no_roll || !missed
+}
+
+/// Whether a hit takes no roll at all: it has a known effect, and every known
+/// effect takes none.
+pub pure fn hit_skips_roll(known_effects: usize, rolled_effects: usize) -> bool
+    ensures result == (known_effects > 0 && rolled_effects == 0)
+{
+    known_effects > 0 && rolled_effects == 0
+}
+
+/// How area damage joins the hit. A target already hit by a direct
+/// single-target effect leaves it to the fan-out, so nobody is hit twice. The
+/// two pools share an entry only when they agree on taking the roll, so a pool
+/// that takes no roll is never rolled.
+pub pure fn area_damage(
+    hits_health: bool,
+    hits_focus: bool,
+    direct_single: bool,
+    health_unrolled: bool,
+    focus_unrolled: bool
+) -> AreaDamage
+    ensures (result matches Nothing) == (!hits_health && !hits_focus)
+    ensures (result matches LeftToFanOut) == ((hits_health || hits_focus) && direct_single)
+    ensures (result matches OneEntry) == (hits_health && hits_focus && !direct_single && health_unrolled == focus_unrolled)
+    ensures (result matches EntryPerPool) == (!direct_single && (hits_health != hits_focus || hits_health && hits_focus && health_unrolled != focus_unrolled))
+{
+    if !hits_health && !hits_focus {
+        return Nothing;
+    }
+    if direct_single {
+        return LeftToFanOut;
+    }
+    if hits_health && hits_focus && health_unrolled == focus_unrolled { OneEntry } else { EntryPerPool }
+}

@@ -26,11 +26,13 @@ pub(super) use begin::{
 
 use std::time::Instant;
 
+use cimmeria_common::Vector3;
 use tokio::sync::mpsc;
 
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+use super::fight_rules_kernel::{home_step, HomeStep};
 use policy::{horizontal_distance, LEASH_ARRIVE_RADIUS, LEASH_WALK_TIMEOUT, REAGGRO_SUPPRESSION};
 
 /// How a leash ended. The label is the `arrival` field on the
@@ -96,63 +98,60 @@ pub(super) async fn npc_ai_leash(
     let started = npc.leash.walk_started_at;
     let home_route_partial = npc.leash.home_route_partial;
 
-    let Some(spawn) = home else {
-        arrive(npc_id, Arrival::InPlace, tx, space_mgr).await;
-        return;
-    };
-
-    // Leashing reached without `begin_leash` (content `set_npc_ai_state`,
-    // the GM console) has no walk clock yet: start it now.
-    let started = match started {
-        Some(t) => t,
-        None => {
-            if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                npc.leash.walk_started_at = Some(now);
-            }
-            now
+    let started = started.unwrap_or(now);
+    if home.is_some() {
+        // Leashing reached without `begin_leash` (content `set_npc_ai_state`,
+        // the GM console) has no walk clock yet: start it now.
+        if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+            npc.leash.walk_started_at.get_or_insert(now);
         }
+    }
+    let near_home = |from: &Vector3, radius: f32| {
+        home.is_some_and(|spawn| horizontal_distance(from, &spawn) <= radius)
     };
-
-    if route_end.is_none() && horizontal_distance(&pos, &spawn) <= LEASH_ARRIVE_RADIUS {
-        arrive(npc_id, Arrival::Walked, tx, space_mgr).await;
-        return;
-    }
-    if now.saturating_duration_since(started) >= LEASH_WALK_TIMEOUT {
-        arrive(npc_id, Arrival::SnapTimeout, tx, space_mgr).await;
-        return;
-    }
-    // The end of a partial route home: spawn is on another mesh island, and
-    // replanning from here would only find the same island edge again until
-    // the walk timeout. Snap now (NA15).
-    if route_end.is_none() && home_route_partial {
-        arrive(npc_id, Arrival::SnapPartialRoute, tx, space_mgr).await;
-        return;
-    }
-    // Only a route that ends at home (or the partial route planned toward
-    // it) is a walk home. Anything else (none at all, or a chase route left
-    // behind by a Leashing entry that skipped the transition's stop) is
-    // replanned from where the NPC stands.
-    let heading_home = home_route_partial && route_end.is_some()
-        || route_end
-            .is_some_and(|end| horizontal_distance(&end, &spawn) <= LEASH_ARRIVE_RADIUS * 2.0);
-    if heading_home {
-        super::note_outcome("leash_walking");
-        return;
-    }
-    if begin::plan_home_path(space_mgr, npc_id, pos, spawn) > 0 {
-        super::note_outcome("leash_replan");
-        tracing::debug!(
-            target: "npc_ai.leash",
-            event = "replan",
-            npc_id,
-            npc_name = space_mgr.entity_label(npc_id),
-            had_route = route_end.is_some(),
-            npc_to_spawn = horizontal_distance(&pos, &spawn),
-            "NPC leashing without a route home: planned one"
-        );
-        return;
-    }
-    arrive(npc_id, Arrival::SnapNoPath, tx, space_mgr).await;
+    let step = home_step(
+        home.is_some(),
+        route_end.is_some(),
+        near_home(&pos, LEASH_ARRIVE_RADIUS),
+        home_route_partial,
+        // Only a route that ends at home (or the partial route planned toward
+        // it) is a walk home. Anything else (none at all, or a chase route
+        // left behind by a Leashing entry that skipped the transition's stop)
+        // is replanned from where the NPC stands.
+        route_end.is_some_and(|end| near_home(&end, LEASH_ARRIVE_RADIUS * 2.0)),
+        super::nanos_since(started, now),
+        super::nanos(LEASH_WALK_TIMEOUT),
+    );
+    let arrival = match step {
+        HomeStep::StayInPlace => Arrival::InPlace,
+        HomeStep::Arrive => Arrival::Walked,
+        HomeStep::SnapTimeout => Arrival::SnapTimeout,
+        // The end of a partial route home: spawn is on another mesh island,
+        // and replanning from here would only find the same island edge again
+        // until the walk timeout. Snap now (NA15).
+        HomeStep::SnapPartialRoute => Arrival::SnapPartialRoute,
+        HomeStep::KeepWalking => {
+            super::note_outcome("leash_walking");
+            return;
+        }
+        HomeStep::PlanRoute => match home {
+            Some(spawn) if begin::plan_home_path(space_mgr, npc_id, pos, spawn) > 0 => {
+                super::note_outcome("leash_replan");
+                tracing::debug!(
+                    target: "npc_ai.leash",
+                    event = "replan",
+                    npc_id,
+                    npc_name = space_mgr.entity_label(npc_id),
+                    had_route = route_end.is_some(),
+                    npc_to_spawn = horizontal_distance(&pos, &spawn),
+                    "NPC leashing without a route home: planned one"
+                );
+                return;
+            }
+            _ => Arrival::SnapNoPath,
+        },
+    };
+    arrive(npc_id, arrival, tx, space_mgr).await;
 }
 
 /// What a leash reset does with the NPC's `follow_target_id`.

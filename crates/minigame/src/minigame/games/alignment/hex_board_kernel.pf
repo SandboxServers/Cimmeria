@@ -1,0 +1,189 @@
+// Verified geometry of the Alignment board. Rows are offset: a cell touches
+// its left and right neighbours, and two cells in each row next to its own.
+// Which two depends on whether its row is even. Also verified: the order of
+// the checks a swap must pass, and what a swap does with the three pieces.
+
+/// How far a step goes in each direction, -1 to 1.
+pub struct HexStep {
+    dx: i8,
+    dy: i8,
+}
+
+/// The step to neighbour `direction` (0 to 5) from a cell in an even or odd
+/// row. Any other direction does not move.
+pub pure fn hex_step(direction: u8, even_row: bool) -> HexStep
+    ensures direction == 0 ==> result.dx == -1 && result.dy == 0
+    ensures direction == 1 ==> result.dy == 1 && (even_row ==> result.dx == -1) && (!even_row ==> result.dx == 0)
+    ensures direction == 2 ==> result.dy == 1 && (even_row ==> result.dx == 0) && (!even_row ==> result.dx == 1)
+    ensures direction == 3 ==> result.dx == 1 && result.dy == 0
+    ensures direction == 4 ==> result.dy == -1 && (even_row ==> result.dx == 0) && (!even_row ==> result.dx == 1)
+    ensures direction == 5 ==> result.dy == -1 && (even_row ==> result.dx == -1) && (!even_row ==> result.dx == 0)
+    ensures direction > 5 ==> result.dx == 0 && result.dy == 0
+{
+    // How far an even row sits to the left of an odd one.
+    let left: i8 = if even_row { -1 } else { 0 };
+    match direction {
+        0 => HexStep { dx: -1, dy: 0 },
+        1 => HexStep { dx: left, dy: 1 },
+        2 => HexStep { dx: left + 1, dy: 1 },
+        3 => HexStep { dx: 1, dy: 0 },
+        4 => HexStep { dx: left + 1, dy: -1 },
+        5 => HexStep { dx: left, dy: -1 },
+        _ => HexStep { dx: 0, dy: 0 },
+    }
+}
+
+/// The direction that leads back: a step and then its opposite, taken from the
+/// row the first one lands in, end where they began.
+pub pure fn opposite(direction: u8) -> u8
+    ensures direction <= 2 ==> result == direction + 3
+    ensures direction > 2 && direction <= 5 ==> result == direction - 3
+    ensures direction > 5 ==> result == direction
+{
+    if direction <= 2 {
+        return direction + 3;
+    }
+    if direction <= 5 { direction - 3 } else { direction }
+}
+
+/// Proof that `opposite` keeps its promise. Never called.
+pure fn opposite_leads_back(direction: u8, even_row: bool) -> bool
+    ensures result
+{
+    let there: HexStep = hex_step(direction, even_row);
+    let lands_even: bool = if there.dy == 0 { even_row } else { !even_row };
+    let back: HexStep = hex_step(opposite(direction), lands_even);
+    there.dx + back.dx == 0 && there.dy + back.dy == 0
+}
+
+/// A cell on the board.
+pub struct HexCell {
+    x: usize,
+    y: usize,
+}
+
+/// Where a step along one axis lands: `at` moved by `by` on a side of `size`
+/// cells, or `None` when it starts or ends off the board. No board is longer
+/// than 1000 cells.
+pub pure fn moved(at: usize, by: i8, size: usize) -> Option<usize>
+    ensures at >= size || size > 1000 ==> result matches None
+    ensures at + by < 0 || at + by >= size ==> result matches None
+    ensures at < size && size <= 1000 && at + by >= 0 && at + by < size ==> result matches Some(to) && to == at + by
+    ensures result matches Some(to) ==> to < size
+{
+    if at >= size || size > 1000 {
+        return None;
+    }
+    let to: i64 = i64_from(at) + i64_from(by);
+    if to < 0 || to >= i64_from(size) { None } else { Some(usize_from(to)) }
+}
+
+/// Whether two cells touch: one is a neighbour of the other.
+pub pure fn are_touching(a: HexCell, b: HexCell) -> bool
+    ensures a.y == b.y ==> result == (a.x + 1 == b.x || b.x + 1 == a.x)
+    ensures a.y != b.y && a.y + 1 != b.y && b.y + 1 != a.y ==> !result
+    ensures (a.y + 1 == b.y || b.y + 1 == a.y) && a.y % 2 == 0 ==> result == (b.x == a.x || b.x + 1 == a.x)
+    ensures (a.y + 1 == b.y || b.y + 1 == a.y) && a.y % 2 == 1 ==> result == (b.x == a.x || b.x == a.x + 1)
+{
+    let right: usize = if a.x > b.x { a.x } else { b.x };
+    let left: usize = if a.x > b.x { b.x } else { a.x };
+    if a.y == b.y {
+        return right - left == 1;
+    }
+    let rows: usize = if a.y > b.y { a.y - b.y } else { b.y - a.y };
+    if rows != 1 {
+        return false;
+    }
+    if a.x == b.x {
+        return true;
+    }
+    right - left == 1 && (b.x < a.x) == (a.y % 2 == 0)
+}
+
+/// Whether a swap goes through, or the first reason it does not.
+pub enum SwapVerdict {
+    Allowed,
+    NotTriangle,
+    Blocker,
+    Empty,
+    TypeMismatch,
+}
+
+/// The checks of a swap of three cells on the board, in the order of the
+/// variants. Each cell must touch the other two. `kinds` are the server's own
+/// pieces: 9 is a blocker and 0 an empty cell. `types_match` is whether the
+/// client named the same three pieces.
+pub pure fn judge_swap(triangle: bool, kinds: [u8; 3], types_match: bool) -> SwapVerdict
+    ensures (result matches NotTriangle) == !triangle
+    ensures (result matches Blocker) == (triangle && (exists k in 0..3 => kinds[k] == 9))
+    ensures (result matches Empty) == (triangle && (forall k in 0..3 => kinds[k] != 9) && (exists k in 0..3 => kinds[k] == 0))
+    ensures (result matches TypeMismatch) == (triangle && (forall k in 0..3 => kinds[k] != 9 && kinds[k] != 0) && !types_match)
+    ensures (result matches Allowed) == (triangle && (forall k in 0..3 => kinds[k] != 9 && kinds[k] != 0) && types_match)
+{
+    if !triangle {
+        return NotTriangle;
+    }
+    if kinds[0] == 9 || kinds[1] == 9 || kinds[2] == 9 {
+        return Blocker;
+    }
+    if kinds[0] == 0 || kinds[1] == 0 || kinds[2] == 0 {
+        return Empty;
+    }
+    if types_match { Allowed } else { TypeMismatch }
+}
+
+/// For each cell of a swapped triangle, which of the three pieces it gets.
+/// Turn 1 moves every piece on by one cell, any other turn by two. Each piece
+/// is used exactly once, so a swap never copies or loses one.
+pub pure fn turned(turn: u8) -> [usize; 3]
+    ensures turn == 1 ==> result[0] == 2 && result[1] == 0 && result[2] == 1
+    ensures turn != 1 ==> result[0] == 1 && result[1] == 2 && result[2] == 0
+    ensures forall k in 0..3 => result[k] < 3 && result[k] != k
+    ensures result[0] != result[1] && result[1] != result[2] && result[0] != result[2]
+{
+    if turn == 1 { [2, 0, 1] } else { [1, 2, 0] }
+}
+
+/// The two cells a cloned piece is decided by, as steps from the empty cell.
+pub struct CloneSteps {
+    // This cell must hold a piece.
+    test: HexStep,
+    // This cell is copied.
+    copy: HexStep,
+}
+
+/// Where a refill in drop direction `drop` clones from. The original game's
+/// table, quirks included: for drops 2 and 5 the two cells can differ, and in
+/// drop 1 an odd row reads a cell it does not touch. A drop past 5 reads the
+/// empty cell itself, so it clones nothing.
+pub pure fn clone_steps(drop: u8, even_row: bool) -> CloneSteps
+    ensures drop == 0 || drop == 5 ==> result.test.dx == 1 && result.test.dy == 0
+    ensures drop == 0 ==> result.copy.dx == 1 && result.copy.dy == 0
+    ensures drop == 1 ==> result.test.dy == -1 && (even_row ==> result.test.dx == 0) && (!even_row ==> result.test.dx == -1)
+    ensures drop == 1 || drop == 3 || drop == 4 ==> result.copy.dx == result.test.dx && result.copy.dy == result.test.dy
+    ensures drop == 2 ==> result.test.dy == -1 && (even_row ==> result.test.dx == -1) && (!even_row ==> result.test.dx == 0)
+    ensures drop == 2 ==> result.copy.dx == 0 && result.copy.dy == -1
+    ensures drop == 3 ==> result.test.dx == -1 && result.test.dy == 0
+    ensures drop == 4 ==> result.test.dy == 1 && (even_row ==> result.test.dx == -1) && (!even_row ==> result.test.dx == 0)
+    ensures drop == 5 ==> result.copy.dy == 1 && (even_row ==> result.copy.dx == 0) && (!even_row ==> result.copy.dx == 1)
+    ensures drop > 5 ==> result.test.dx == 0 && result.test.dy == 0 && result.copy.dx == 0 && result.copy.dy == 0
+{
+    let left: i8 = if even_row { -1 } else { 0 };
+    let right: HexStep = HexStep { dx: 1, dy: 0 };
+    let above: HexStep = HexStep { dx: 0, dy: -1 };
+    match drop {
+        0 => CloneSteps { test: right, copy: right },
+        1 => {
+            let at: HexStep = HexStep { dx: -1 - left, dy: -1 };
+            CloneSteps { test: at, copy: at }
+        },
+        2 => CloneSteps { test: HexStep { dx: left, dy: -1 }, copy: above },
+        3 => CloneSteps { test: HexStep { dx: -1, dy: 0 }, copy: HexStep { dx: -1, dy: 0 } },
+        4 => {
+            let below: HexStep = HexStep { dx: left, dy: 1 };
+            CloneSteps { test: below, copy: below }
+        },
+        5 => CloneSteps { test: right, copy: HexStep { dx: left + 1, dy: 1 } },
+        _ => CloneSteps { test: HexStep { dx: 0, dy: 0 }, copy: HexStep { dx: 0, dy: 0 } },
+    }
+}

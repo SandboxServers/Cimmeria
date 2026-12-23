@@ -2,9 +2,10 @@
 
 use tokio::sync::mpsc;
 
+use cimmeria_entity::mission_rules_kernel::{accept_check, AcceptCheck};
 use cimmeria_entity::missions::{
-    MissionInstance, MissionObjective, MISSION_ACTIVE, MISSION_COMPLETED, MISSION_FAILED,
-    MISSION_NOT_ACTIVE, STATUS_ACTIVE, STATUS_COMPLETED,
+    mission_phase, MissionInstance, MissionObjective, MISSION_NOT_ACTIVE, STATUS_ACTIVE,
+    STATUS_COMPLETED,
 };
 
 use super::{
@@ -87,15 +88,16 @@ pub async fn accept_mission(
     // Offer guard — see doc comment. Def-missing falls back fail-closed
     // (treat as non-repeatable) so an unseeded mission can't loop.
     if let Some((status, repeats)) = prior {
-        let refusal = match status {
-            MISSION_ACTIVE => Some("already_active"),
-            MISSION_FAILED if !def.is_some_and(|d| d.can_repeat_on_fail) => {
-                Some("failed_not_repeatable")
-            }
-            MISSION_COMPLETED if repeats > def.map_or(0, |d| d.num_repeats) => {
-                Some("repeat_cap_reached")
-            }
-            _ => None,
+        let refusal = match accept_check(
+            mission_phase(status),
+            repeats,
+            def.map_or(0, |d| d.num_repeats),
+            def.is_some_and(|d| d.can_repeat_on_fail),
+        ) {
+            AcceptCheck::MayAccept => None,
+            AcceptCheck::AlreadyActive => Some("already_active"),
+            AcceptCheck::FailedForGood => Some("failed_not_repeatable"),
+            AcceptCheck::RepeatCapReached => Some("repeat_cap_reached"),
         };
         if let Some(reason) = refusal {
             tracing::warn!(

@@ -1,0 +1,104 @@
+// Verified rules of the sign-in layer: the request limits (contract C7), how long
+// a secret works (C6), who may change sign-in methods, and which access tokens a
+// revoke ends (C16.3). Times are nanoseconds unless the name says otherwise.
+
+/// What one request does to its window. `restart` starts a fresh window now,
+/// `count` is the requests it has counted, and a request is allowed exactly when
+/// `wait_secs` is 0. Otherwise it may be tried again after `wait_secs`.
+pub struct WindowStep {
+    restart: bool,
+    count: u32,
+    wait_secs: u64,
+}
+
+/// The revokes of one account, as sequence numbers. `seq_all` ended every
+/// refresh family, and `seq_except` every family but the kept one.
+pub struct AccountRevokes {
+    seq_all: u64,
+    seq_except: u64,
+}
+
+/// Count one request in a fixed window opened `elapsed_ns` ago. At most `limit`
+/// requests pass in a window, a refused one is not counted, and waiting
+/// `wait_secs` always reaches the end of the window.
+pub pure fn count_request(count: u32, elapsed_ns: u64, window_ns: u64, limit: u32) -> WindowStep
+    ensures result.restart == (elapsed_ns >= window_ns)
+    ensures (result.wait_secs == 0) == ((elapsed_ns >= window_ns && limit > 0) || (elapsed_ns < window_ns && count < limit))
+    ensures result.wait_secs == 0 && elapsed_ns >= window_ns ==> result.count == 1
+    ensures result.wait_secs == 0 && elapsed_ns < window_ns ==> result.count == count + 1
+    ensures result.wait_secs == 0 ==> result.count <= limit
+    ensures result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.count == 0
+    ensures result.wait_secs > 0 && elapsed_ns < window_ns ==> result.count == count
+    ensures result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + result.wait_secs * 1000000000 >= window_ns
+    ensures result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + (result.wait_secs - 1) * 1000000000 < window_ns
+    ensures result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.wait_secs * 1000000000 >= window_ns
+    ensures result.wait_secs > 1 && elapsed_ns >= window_ns ==> (result.wait_secs - 1) * 1000000000 < window_ns
+{
+    let restart = elapsed_ns >= window_ns;
+    let counted: u32 = if restart { 0 } else { count };
+    if counted < limit {
+        return WindowStep { restart: restart, count: counted + 1, wait_secs: 0 };
+    }
+    let left = if restart { window_ns } else { window_ns - elapsed_ns };
+    let whole = left / 1000000000;
+    let secs = if left % 1000000000 > 0 { whole + 1 } else { whole };
+    WindowStep { restart: restart, count: counted, wait_secs: if secs == 0 { 1 } else { secs } }
+}
+
+/// Whether a provider account is old enough to sign up: always when no age is
+/// asked for or the provider gives no creation time, and otherwise exactly when
+/// `min_days` whole days have passed. A creation time in the future is too young.
+pub pure fn old_enough(created_ms: Option<i64>, now_ms: i64, min_days: u32) -> bool
+    ensures !result == (min_days > 0 && (created_ms matches Some(a) && now_ms - a < min_days * 86400000))
+{
+    match created_ms {
+        Some(created) => min_days == 0 || now_ms.saturating_sub(created) >= i64_from(min_days) * 86400000,
+        None => true,
+    }
+}
+
+/// Whether a code, grant or token issued `age_ns` ago still works.
+pub pure fn within_life(age_ns: u64, life_ns: u64) -> bool
+    ensures result == (age_ns < life_ns)
+{
+    age_ns < life_ns
+}
+
+/// Whether a token may add or remove a sign-in method: only one from a real
+/// sign-in at most 10 minutes old. A token minted from a refresh token never
+/// may, so a stolen refresh token cannot take the account over.
+pub pure fn may_change_methods(via_code: bool, age_ns: u64) -> bool
+    ensures result == (via_code && age_ns <= 600000000000)
+{
+    via_code && age_ns <= 600000000000
+}
+
+/// Whether a revoke after `fence` ended this token's refresh family: the
+/// family's own, one of the whole account, or one that spared another family.
+/// `is_kept` says the account's last sparing revoke spared this one.
+pub pure fn revoked_since(family_seq: Option<u64>, account: Option<AccountRevokes>, is_kept: bool, fence: u64) -> bool
+    ensures result == ((family_seq matches Some(a) && a > fence) || (account matches Some(b) && (b.seq_all > fence || (b.seq_except > fence && !is_kept))))
+{
+    let family = match family_seq {
+        Some(seq) => seq > fence,
+        None => false,
+    };
+    let whole = match account {
+        Some(tomb) => tomb.seq_all > fence || (tomb.seq_except > fence && !is_kept),
+        None => false,
+    };
+    family || whole
+}
+
+/// Record a revoke, numbered `seq`, that spares one family. When it spares
+/// another family than the last one did, the last one's revoke now covers every
+/// family, so a family spared earlier loses its exemption.
+pub pure fn revoke_all_but(held: AccountRevokes, same_kept: bool, seq: u64) -> AccountRevokes
+    ensures result.seq_except == seq
+    ensures same_kept ==> result.seq_all == held.seq_all
+    ensures !same_kept ==> result.seq_all >= held.seq_all && result.seq_all >= held.seq_except
+    ensures !same_kept ==> result.seq_all == held.seq_all || result.seq_all == held.seq_except
+{
+    let seq_all = if !same_kept && held.seq_except > held.seq_all { held.seq_except } else { held.seq_all };
+    AccountRevokes { seq_all: seq_all, seq_except: seq }
+}

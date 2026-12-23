@@ -16,7 +16,9 @@ use crate::cell::space_manager::SpaceManager;
 
 use super::super::constants::*;
 use super::handoff::request_execute_trade;
-use super::state::{apply_proposal, begin_trading, cancel_session, partners_in_range};
+use super::state::{
+    apply_proposal, begin_trading, both_sides_confirmed, cancel_session, partners_in_range,
+};
 use super::wire::{send_on_trade_results, send_on_trade_state_to_both};
 
 /// Sub-dispatcher for inbound trade methods (104..=107).
@@ -490,27 +492,7 @@ async fn handle_trade_lock_state(
     send_on_trade_state_to_both(entity_id, partner_entity_id, tx, space_mgr).await;
 
     // If both sides have reached LockedAndConfirmed → commit.
-    let (my_lock, their_lock) = {
-        let me = space_mgr.get_entity(entity_id);
-        let them = space_mgr.get_entity(partner_entity_id as u32);
-        match (me, them) {
-            (Some(m), Some(t)) => (
-                m.trade_proposal
-                    .as_ref()
-                    .map(|p| p.lock_state)
-                    .unwrap_or(ETRADELOCKSTATE_NONE),
-                t.trade_proposal
-                    .as_ref()
-                    .map(|p| p.lock_state)
-                    .unwrap_or(ETRADELOCKSTATE_NONE),
-            ),
-            _ => (ETRADELOCKSTATE_NONE, ETRADELOCKSTATE_NONE),
-        }
-    };
-
-    if my_lock == ETRADELOCKSTATE_LOCKED_AND_CONFIRMED
-        && their_lock == ETRADELOCKSTATE_LOCKED_AND_CONFIRMED
-    {
+    if both_sides_confirmed(entity_id, partner_entity_id, space_mgr) {
         request_execute_trade(entity_id, partner_entity_id, tx, space_mgr).await;
     }
 }

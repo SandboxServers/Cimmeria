@@ -2,7 +2,7 @@
 //!
 //! Each [`Bucket`] keeps a fixed window per key: the first request opens the
 //! window, and a request counts only while the window is open and under its
-//! limit. The clock is passed in, so tests need no sleeps. The state lives in
+//! limit (verified in `sign_in_rules_kernel.pf`). The clock is passed in, so tests need no sleeps. The state lives in
 //! this process and resets on restart, which is the contract's choice.
 
 use std::collections::HashMap;
@@ -10,6 +10,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::config::Limits;
+use crate::sign_in_rules_kernel as rules;
+use crate::stores::{age_ns, duration_ns, live};
 
 /// The most keys the limiter holds. A new key past this first drops the stale
 /// windows, then a batch of the IP-keyed windows that expire soonest. Account
@@ -33,7 +35,8 @@ const FIFTEEN_MINUTES: Duration = Duration::from_secs(900);
 const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(86_400);
 
-/// Milliseconds in one day, for the account-age check.
+/// Milliseconds in one day, for the account-age tests.
+#[cfg(test)]
 const MS_PER_DAY: i64 = 86_400_000;
 
 /// Discord's snowflake epoch (2015-01-01), in milliseconds.
@@ -138,19 +141,20 @@ impl RateLimiter {
             start: now,
             count: 0,
         });
-        if is_stale(bucket, entry, now) {
-            *entry = Window {
-                start: now,
-                count: 0,
-            };
+        let step = rules::count_request(
+            entry.count,
+            age_ns(entry.start, now),
+            duration_ns(window_len),
+            limit,
+        );
+        if step.restart {
+            entry.start = now;
         }
-        if entry.count < limit {
-            entry.count += 1;
-            return Ok(());
+        entry.count = step.count;
+        match step.wait_secs {
+            0 => Ok(()),
+            secs => Err(RetryAfter { secs }),
         }
-        let left = window_len.saturating_sub(now.saturating_duration_since(entry.start));
-        let secs = left.as_secs() + u64::from(left.subsec_nanos() > 0);
-        Err(RetryAfter { secs: secs.max(1) })
     }
 
     /// Drops every window that has run its length by `now`. `check` would reset
@@ -216,7 +220,7 @@ fn window_len(bucket: Bucket) -> Duration {
 /// Whether `window` has run its length by `now`. `check` starts a fresh window
 /// on this test and `reap` drops on it, so the two agree.
 fn is_stale(bucket: Bucket, window: &Window, now: Instant) -> bool {
-    now.saturating_duration_since(window.start) >= window_len(bucket)
+    !live(window.start, now, window_len(bucket))
 }
 
 /// Makes room for one new key at the cap. It drops every stale window first. If
@@ -264,14 +268,7 @@ pub fn discord_created_ms(snowflake: u64) -> i64 {
 
 /// Whether a provider account is old enough to sign up. Always true when
 /// `min_days` is 0 or the provider gave no creation time.
-pub fn old_enough(created_ms: Option<i64>, now_ms: i64, min_days: u32) -> bool {
-    match created_ms {
-        Some(created) if min_days > 0 => {
-            now_ms.saturating_sub(created) >= i64::from(min_days) * MS_PER_DAY
-        }
-        _ => true,
-    }
-}
+pub use rules::old_enough;
 
 #[cfg(test)]
 mod tests {

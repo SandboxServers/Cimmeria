@@ -100,6 +100,31 @@ fn timer_built_from_game_time_decodes_to_now_plus_duration_on_the_client_clock()
     );
 }
 
+/// After 2^32 ticks the u32 counter wraps to 0, matching `ticks_at`.
+#[test]
+fn tick_count_wraps_modulo_u32() {
+    let wrap_ms = (u64::from(u32::MAX) + 1) * u64::from(TICK_PERIOD_MS);
+    assert_eq!(ticks_at(Duration::from_millis(wrap_ms - 1)), u32::MAX);
+    assert_eq!(ticks_at(Duration::from_millis(wrap_ms)), 0);
+    assert_eq!(
+        ticks_at(Duration::from_millis(wrap_ms + u64::from(TICK_PERIOD_MS))),
+        1
+    );
+}
+
+/// A zero tick period is rejected at the verified boundary.
+#[test]
+fn zero_tick_period_is_rejected() {
+    let err = crate::wire_kernel::elapsed_ms_to_ticks(1_000, 0).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            crate::proofc_prelude::ContractError::PreconditionViolation { .. }
+        ),
+        "{err}"
+    );
+}
+
 /// The live clock reads the same instant in both units.
 #[test]
 fn live_ticks_and_seconds_read_the_same_clock() {

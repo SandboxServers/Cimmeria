@@ -1,0 +1,59 @@
+{
+  "enums": {},
+  "functions": {
+    "clamp_bag_slots": {
+      "ensures": [
+        "result >= 0",
+        "max_slots <= 0 ==> result == 0",
+        "requested < 0 ==> result == 0",
+        "max_slots > 0 && requested > max_slots ==> result == max_slots",
+        "max_slots >= 0 && requested >= 0 && requested <= max_slots ==> result == requested"
+      ],
+      "hash": "78300532dfa88b9dfe1e3b93d431d031547eb16a251041f9af2d7de5fa306816",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max_slots",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "clamp_expertise": {
+      "ensures": [
+        "result >= 0 && result <= 100",
+        "value < 0 ==> result == 0",
+        "value > 100 ==> result == 100",
+        "value >= 0 && value <= 100 ==> result == value"
+      ],
+      "hash": "242b65fe3019ad6f52266c57698f9d56249dff9272b5e24cb1e2cca87fd69a26",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "value",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -1,0 +1,254 @@
+{
+  "enums": {
+    "AfterTake": {
+      "hash": "884f63963afa2a0a13063918355299c7d98985281065f12ddd45c68d2978c3db",
+      "variants": [
+        {
+          "name": "Refresh",
+          "payload": []
+        },
+        {
+          "name": "SpendRoll",
+          "payload": []
+        },
+        {
+          "name": "CloseWindow",
+          "payload": []
+        },
+        {
+          "name": "CorpseEmpty",
+          "payload": []
+        }
+      ]
+    },
+    "RestoreVerdict": {
+      "hash": "a3d1f0253f65bbe562ffb09fdab11d9e49e6e633c627acc8d822d2e4b13e924c",
+      "variants": [
+        {
+          "name": "PutBack",
+          "payload": []
+        },
+        {
+          "name": "CorpseChanged",
+          "payload": []
+        },
+        {
+          "name": "IndexTaken",
+          "payload": []
+        }
+      ]
+    },
+    "TakeVerdict": {
+      "hash": "6646f01e4cfe79617e3e0960fd815742390cc9b36781d1c475378613862730fe",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NotEligible",
+          "payload": []
+        },
+        {
+          "name": "HeldForOther",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "after_take": {
+      "ensures": [
+        "(result matches AfterTake::Refresh) == player_sees_items",
+        "(result matches AfterTake::SpendRoll) == (!player_sees_items && is_container)",
+        "(result matches AfterTake::CloseWindow) == (!player_sees_items && !is_container && corpse_holds_items)",
+        "(result matches AfterTake::CorpseEmpty) == (!player_sees_items && !is_container && !corpse_holds_items)"
+      ],
+      "hash": "600b944c1acc18ffccc693d22d8041bea2c08d8514cdfa760f0e765252b01f6a",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "player_sees_items",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_container",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "corpse_holds_items",
+            "type": "bool"
+          }
+        ],
+        "returns": "AfterTake"
+      }
+    },
+    "dealt_to": {
+      "ensures": [
+        "(result matches None) == (players == 0)",
+        "result matches Some(player) ==> player < players",
+        "result matches Some(player) ==> item < players ==> player == item",
+        "result matches Some(player) ==> player == item % players"
+      ],
+      "hash": "3794ded88e2eec5ee6d33865bca736d4f6e1cd42f7b2ecdf17ecc49b57be55b0",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "item",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "players",
+            "type": "u32"
+          }
+        ],
+        "returns": "Option<u32>"
+      }
+    },
+    "reservation_over": {
+      "ensures": [
+        "held_for matches Some(held) ==> result == (held >= open_after)",
+        "held_for matches None ==> !result"
+      ],
+      "hash": "bf65bb7784eca5bccd02fb4927990fa96d282f07e538a32f6cf10f498aa4d7ea",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held_for",
+            "type": "Option<u64>"
+          },
+          {
+            "mode": "value",
+            "name": "open_after",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "restore_verdict": {
+      "ensures": [
+        "(result matches RestoreVerdict::CorpseChanged) == (!same_respawn || !same_template || index >= next_index)",
+        "(result matches RestoreVerdict::IndexTaken) == (same_respawn && same_template && index < next_index && index_held)",
+        "(result matches RestoreVerdict::PutBack) == (same_respawn && same_template && index < next_index && !index_held)"
+      ],
+      "hash": "a7b5cf52749cd0a9a7f56ec54f6dd36a3f0c93edb8cc4bc313a000f2fc6ec254",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "same_respawn",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "same_template",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "index",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "next_index",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "index_held",
+            "type": "bool"
+          }
+        ],
+        "returns": "RestoreVerdict"
+      }
+    },
+    "rolled_quantity": {
+      "ensures": [
+        "least <= most ==> result >= least && result <= most",
+        "least > most ==> result == least",
+        "least <= most ==> result == least + random % (most - least + 1)"
+      ],
+      "hash": "04987abacff5e5a34319850ba47e9314e69be682e06fed37a545a3206c7ddc8d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "least",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "most",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "random",
+            "type": "u32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "take_verdict": {
+      "ensures": [
+        "(result matches TakeVerdict::NotEligible) == !eligible",
+        "eligible && dealt_player matches None ==> result matches TakeVerdict::Allowed",
+        "dealt_player matches Some(holder) ==> (result matches TakeVerdict::HeldForOther) == (eligible && holder != player_id && !open)",
+        "result matches TakeVerdict::HeldForOther ==> dealt_player matches Some(_)"
+      ],
+      "hash": "6bb7537f118e044eb282d46dedf9888a33eca3cee8ff35a91cfb45fd1b5e8976",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "eligible",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "dealt_player",
+            "type": "Option<i32>"
+          },
+          {
+            "mode": "value",
+            "name": "player_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "open",
+            "type": "bool"
+          }
+        ],
+        "returns": "TakeVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

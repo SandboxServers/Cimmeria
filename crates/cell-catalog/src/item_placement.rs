@@ -8,9 +8,12 @@
 //! first bag the player carries. [`grant_container`] applies that to a
 //! grant that asked for a container (loot, content, GM, vendors), and
 //! [`default_grant_container`] is what the cell asks for when nothing
-//! names one.
+//! names one. The rules themselves are in `item_placement_kernel.pf`; this
+//! module reads the list.
 
 use cimmeria_entity::inventory::INV_MISSION;
+
+use crate::item_placement_kernel::{is_loose_bag, loose_bag, place_grant};
 
 /// The player's main bag (`INV_Main`).
 pub const INV_MAIN: i32 = 1;
@@ -26,10 +29,9 @@ pub const STORAGE_CONTAINERS: std::ops::RangeInclusive<i32> = 17..=20;
 /// a grant never does.
 pub const INV_BUYBACK: i32 = 16;
 
-/// Containers a grant never writes: buyback and the storage containers.
-pub fn never_granted(container_id: i32) -> bool {
-    container_id == INV_BUYBACK || STORAGE_CONTAINERS.contains(&container_id)
-}
+/// Whether a grant never writes a container: buyback and the storage
+/// containers.
+pub use crate::item_placement_kernel::never_granted;
 
 /// The first carried bag an item may be granted into.
 ///
@@ -43,13 +45,12 @@ pub fn never_granted(container_id: i32) -> bool {
 /// `{17,15}` gives 15, `{1,17}` gives 1, `{15,1}` gives 15, `{}` gives 1,
 /// `{17}` and `{2}` give `None`.
 pub fn first_player_container(container_sets: &[i32]) -> Option<i32> {
-    if container_sets.is_empty() {
-        return Some(INV_MAIN);
-    }
-    container_sets
-        .iter()
-        .copied()
-        .find(|&c| c == INV_MAIN || c == INV_CRAFTING)
+    loose_bag(container_sets.is_empty(), first_loose(container_sets))
+}
+
+/// The first main or crafting bag on the list.
+fn first_loose(container_sets: &[i32]) -> Option<i32> {
+    container_sets.iter().copied().find(|&c| is_loose_bag(c))
 }
 
 /// The container a grant lands in when its caller asked for `requested`.
@@ -70,26 +71,12 @@ pub fn first_player_container(container_sets: &[i32]) -> Option<i32> {
 /// `({17,15}, 17)` and `({17,15}, 1)` give 15; `({3,1,17}, 1)` gives 1;
 /// `({3,1,17}, 3)` gives 3; `({17}, 17)` gives `None`; `({2}, 1)` gives 2.
 pub fn grant_container(container_sets: &[i32], requested: i32) -> Option<i32> {
-    if never_granted(requested) {
-        return first_player_container(container_sets);
-    }
-    if requested != INV_MAIN && requested != INV_CRAFTING {
-        return Some(requested);
-    }
-    let allowed = if container_sets.is_empty() {
-        requested == INV_MAIN
-    } else {
-        container_sets.contains(&requested)
-    };
-    if allowed {
-        return Some(requested);
-    }
-    // An item that lists no carried bag but may sit in the mission bag (a
-    // mission item given into the main bag, #1675) goes to the mission bag.
-    Some(
-        first_player_container(container_sets)
-            .or_else(|| container_sets.contains(&INV_MISSION).then_some(INV_MISSION))
-            .unwrap_or(requested),
+    place_grant(
+        requested,
+        container_sets.is_empty(),
+        container_sets.contains(&requested),
+        first_loose(container_sets),
+        container_sets.contains(&INV_MISSION),
     )
 }
 

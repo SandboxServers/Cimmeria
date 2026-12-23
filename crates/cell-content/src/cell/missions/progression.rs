@@ -3,6 +3,7 @@
 
 use tokio::sync::mpsc;
 
+use cimmeria_entity::mission_rules_kernel::{step_outcome, StepOutcome};
 use cimmeria_entity::missions::{MissionObjective, STATUS_ACTIVE, STATUS_COMPLETED};
 
 use super::{
@@ -466,13 +467,14 @@ pub async fn complete_objective(
         .iter()
         .filter(|o| !o.optional)
         .count();
-    let all_required_complete = mission
+    let required_open = mission
         .active_objectives
         .iter()
-        .filter(|o| !o.optional)
-        .all(|o| o.status == STATUS_COMPLETED);
+        .filter(|o| !o.optional && o.status != STATUS_COMPLETED)
+        .count();
+    let outcome = step_outcome(required_count, required_open);
 
-    // Vacuous truth. `.all()` over an empty filter is `true`, so on a step
+    // Vacuous truth. No required objective is open, so on a step
     // whose objectives are ALL optional the first completion of any one of
     // them ends the mission. 37 seeded steps have that shape. This is not
     // new — `advance_step` has always loaded the real `is_optional` from
@@ -481,7 +483,7 @@ pub async fn complete_objective(
     // as-is deliberately (matching the fresh path is the defensible
     // behaviour and changing it is outside this packet), but logged so a
     // surprise completion in UAT is attributable instead of mysterious.
-    if all_required_complete && required_count == 0 {
+    if outcome == StepOutcome::FinishedNoneRequired {
         let names = cimmeria_names::book();
         tracing::warn!(
             account_id = who.account_id,
@@ -502,7 +504,7 @@ pub async fn complete_objective(
         );
     }
 
-    if all_required_complete {
+    if outcome != StepOutcome::Continue {
         mission.complete();
 
         // Send onStepUpdate completed

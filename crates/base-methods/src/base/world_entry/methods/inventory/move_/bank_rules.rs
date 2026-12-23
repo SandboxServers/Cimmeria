@@ -14,6 +14,7 @@ use cimmeria_entity::known_names;
 use cimmeria_wire::cell::vault::VaultAccess;
 use sqlx::{Postgres, Transaction};
 
+use super::super::stack_kernel::MoveShape;
 use super::container_policy::MoveEnd;
 
 /// Why a move is refused. [`MoveRefusal::reason`] is the stable
@@ -229,19 +230,6 @@ pub(super) fn move_kind(
         MoveShape::Whole if target_container_id == INV_BANK => "deposit",
         MoveShape::Whole => "withdraw",
     }
-}
-
-/// Which write a move made.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum MoveShape {
-    /// The whole stack into an empty slot.
-    Whole,
-    /// Part of the stack into an empty slot (a new row).
-    Split,
-    /// Into a stack of the same type with room for it.
-    Merge,
-    /// The whole stack with the occupant, which takes the source slot.
-    Swap,
 }
 
 #[cfg(test)]

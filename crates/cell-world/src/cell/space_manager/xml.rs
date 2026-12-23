@@ -163,7 +163,7 @@ impl SpaceManager {
                             );
                             continue;
                         }
-                        let space_id = self.allocate_space_id();
+                        let space_id = self.allocate_space_id()?;
                         self.create_space_instance(space_id, &world_name);
                         self.world_spaces.insert(world_name, space_id);
                     }
@@ -175,12 +175,13 @@ impl SpaceManager {
             buf.clear();
         }
 
+        let first_id = super::space_id_kernel::first_id(self.space_ids.cell_id());
         tracing::info!(
             count = self.spaces.len(),
             id_range = format_args!(
                 "{}..{}",
-                (self.cell_id as u32) << 16,
-                ((self.cell_id as u32) << 16) | (self.next_local_id.saturating_sub(1))
+                first_id,
+                first_id + self.space_ids.next_local().saturating_sub(1)
             ),
             "Created startup spaces from cell_spaces.xml"
         );

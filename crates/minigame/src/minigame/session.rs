@@ -14,6 +14,7 @@ use tokio::sync::{watch, Mutex};
 use tokio::time::Instant;
 
 pub use super::session_claim::ClaimRejection;
+use super::session_rules_kernel::{self as rules, ClaimFacts, ClaimVerdict};
 #[path = "session_admission.rs"]
 mod admission;
 pub use admission::{AdmissionGuard, AdmissionRefusal, AdmissionRefusalReason};
@@ -353,6 +354,8 @@ impl SessionRegistry {
     /// the claim wins and the session is connected (so the sweep skips it), or
     /// the sweep wins and this returns an error.
     ///
+    /// The checks and their order are verified in `session_rules_kernel.pf`.
+    ///
     /// Does not log: the caller has the peer address and logs the rejection
     /// (see [`ClaimRejection`] for why most of them are not WARN).
     pub async fn authenticate_and_claim(
@@ -362,31 +365,41 @@ impl SessionRegistry {
         game_name: &str,
     ) -> Result<MinigameSession, ClaimRejection> {
         let mut inner = self.inner.lock().await;
-        let session = inner
-            .sessions
-            .get_mut(&entity_id)
-            .ok_or(ClaimRejection::NoSession)?;
-        if session.ticket != password {
-            return Err(ClaimRejection::TicketMismatch {
-                player_name: session.player_name.clone(),
-            });
-        }
-        if session.game_name != game_name {
-            return Err(ClaimRejection::GameMismatch {
-                player_name: session.player_name.clone(),
-                expected: session.game_name.clone(),
-            });
-        }
+        let session = inner.sessions.get_mut(&entity_id);
         // One live connection per ticket: a second login while the first
         // is still playing would run a second game against the same victory
         // chains. The session leaves the registry when its connection task
         // ends, which needs the server to see the first socket go: a FIN or
         // RST, a failed or timed-out send, TCP keepalive giving up, or the
         // idle timeout.
-        if session.connected {
-            return Err(ClaimRejection::AlreadyClaimed {
-                player_name: session.player_name.clone(),
-            });
+        let verdict = rules::claim(session.as_deref().map(|s| ClaimFacts {
+            ticket_matches: s.ticket == password,
+            game_matches: s.game_name == game_name,
+            connected: s.connected,
+        }));
+        let Some(session) = session else {
+            return Err(ClaimRejection::NoSession);
+        };
+        let player_name = || session.player_name.clone();
+        match verdict {
+            ClaimVerdict::Claimed => {}
+            ClaimVerdict::NoSession => return Err(ClaimRejection::NoSession),
+            ClaimVerdict::WrongTicket => {
+                return Err(ClaimRejection::TicketMismatch {
+                    player_name: player_name(),
+                })
+            }
+            ClaimVerdict::WrongGame => {
+                return Err(ClaimRejection::GameMismatch {
+                    player_name: player_name(),
+                    expected: session.game_name.clone(),
+                })
+            }
+            ClaimVerdict::AlreadyClaimed => {
+                return Err(ClaimRejection::AlreadyClaimed {
+                    player_name: player_name(),
+                })
+            }
         }
         session.connected = true;
         let claimed = session.clone();

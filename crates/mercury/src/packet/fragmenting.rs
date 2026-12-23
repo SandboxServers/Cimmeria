@@ -24,63 +24,15 @@
 
 use std::ops::Range;
 
+use super::framing_kernel::guard_cut;
 use super::FRAGMENT_BODY_SIZE;
 
-/// Framing of one server-to-client message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ServerMessageFraming {
-    /// Fixed payload of this many bytes; the header is the id byte alone.
-    Constant(usize),
-    /// `u16` LE length prefix; the header is 3 bytes (id + length).
-    Word,
-}
-
-/// Framing of a server-to-client message id, `None` for an id that is not in
-/// the client's interface table (`0x38..=0x7E`).
-///
-/// Ids `0x80..=0xFE` are entity method calls, always `WORD_LENGTH`. Static
-/// ids follow the client's `InterfaceElementVec`, ported from
-/// `tools/pcap_dissect.py` (`SERVER_MSG_FORMAT`).
-pub fn server_message_framing(msg_id: u8) -> Option<ServerMessageFraming> {
-    use ServerMessageFraming::{Constant, Word};
-    Some(match msg_id {
-        0x00 => Word,         // authenticate
-        0x01 => Constant(4),  // bandwidthNotification
-        0x02 => Constant(1),  // updateFrequencyNotification
-        0x03 => Constant(4),  // setGameTime
-        0x04 => Constant(1),  // resetEntities
-        0x05 => Word,         // createBasePlayer
-        0x06 => Word,         // createCellPlayer
-        0x07 => Word,         // spaceData
-        0x08 => Constant(13), // spaceViewportInfo
-        0x09 => Word,         // createEntity
-        0x0A => Word,         // updateEntity
-        0x0B => Constant(5),  // entityInvisible
-        0x0C => Word,         // leaveAoI
-        0x0D => Constant(8),  // tickSync
-        0x0E => Constant(1),  // setSpaceViewport
-        0x0F => Constant(4),  // setVehicle
-        // avatarUpdate family (0x10..=0x2F).
-        0x10 | 0x14 | 0x18 | 0x20 | 0x24 | 0x28 => Constant(25),
-        0x11 | 0x15 | 0x19 | 0x21 | 0x25 | 0x29 => Constant(24),
-        0x12 | 0x16 | 0x1A | 0x22 | 0x26 | 0x2A => Constant(23),
-        0x13 | 0x17 | 0x1B | 0x23 | 0x27 | 0x2B => Constant(22),
-        0x1C | 0x2C => Constant(13),
-        0x1D | 0x2D => Constant(12),
-        0x1E | 0x2E => Constant(11),
-        0x1F | 0x2F => Constant(10),
-        0x30 => Constant(41), // detailedPosition
-        0x31 => Constant(49), // forcedPosition
-        0x32 => Constant(5),  // controlEntity
-        0x33 => Word,         // voiceData
-        0x34 => Word,         // restoreClient
-        0x35 => Word,         // restoreBaseApp
-        0x36 => Word,         // resourceFragment
-        0x37 => Constant(1),  // loggedOff
-        0x80..=0xFF => Word,  // entity methods, connectReply (0xFF)
-        _ => return None,
-    })
-}
+// Framing of a server-to-client message id, `None` for an id that is not in
+// the client's interface table (`0x38..=0x7F`). Ids `0x80..=0xFE` are entity
+// method calls, always `Word`. Static ids follow the client's
+// `InterfaceElementVec`, ported from `tools/pcap_dissect.py`
+// (`SERVER_MSG_FORMAT`).
+pub use super::framing_kernel::{server_message_framing, ServerMessageFraming};
 
 /// Where a body is cut into packets.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,9 +58,6 @@ impl FragmentPlan {
 
 /// One framing walk of a body from the front.
 struct Walk {
-    /// Cut positions a fragment boundary must avoid: `start + 1` and
-    /// `start + 2` of every `WORD_LENGTH` message.
-    forbidden: Vec<usize>,
     /// The start of every framed message.
     starts: Vec<usize>,
     /// Where the walk stopped: the body end, or the first message it could
@@ -117,25 +66,28 @@ struct Walk {
 }
 
 fn walk(body: &[u8]) -> Walk {
-    let mut forbidden = Vec::new();
     let mut starts = Vec::new();
     let mut pos = 0usize;
     while pos < body.len() {
         let Some(end) = super::message_head::message_end(body, pos) else {
             break;
         };
-        if server_message_framing(body[pos]) == Some(ServerMessageFraming::Word) {
-            forbidden.push(pos + 1);
-            forbidden.push(pos + 2);
-        }
         starts.push(pos);
         pos = end;
     }
     Walk {
-        forbidden,
         starts,
         framed_end: pos,
     }
+}
+
+/// `cut`, or the start of the message whose header it would split.
+fn cut_outside_headers(body: &[u8], starts: &[usize], cut: usize) -> usize {
+    let Some(at) = starts.partition_point(|&s| s < cut).checked_sub(1) else {
+        return cut;
+    };
+    let start = starts[at];
+    server_message_framing(body[start]).map_or(cut, |framing| guard_cut(cut, start, framing))
 }
 
 /// Plan the packet cuts for `body`. A body of at most [`FRAGMENT_BODY_SIZE`]
@@ -167,21 +119,17 @@ fn plan_fragments_inner(body: &[u8], isolate_first: bool) -> FragmentPlan {
         };
     }
     let walk = walk(body);
-    let forbidden = &walk.forbidden;
     let mut ranges = Vec::with_capacity(body.len().div_ceil(FRAGMENT_BODY_SIZE));
     let mut guarded = 0usize;
     let mut start = 0usize;
     while body.len() - start > FRAGMENT_BODY_SIZE || (start == 0 && first_cut.is_some()) {
-        let mut cut = if start == 0 {
+        let raw_cut = if start == 0 {
             first_cut.unwrap_or(FRAGMENT_BODY_SIZE)
         } else {
             start + FRAGMENT_BODY_SIZE
         };
-        // At most two steps: the forbidden run is `s + 1, s + 2`.
-        while forbidden.binary_search(&cut).is_ok() {
-            cut -= 1;
-            guarded += 1;
-        }
+        let cut = cut_outside_headers(body, &walk.starts, raw_cut);
+        guarded += raw_cut - cut; // at most two bytes per cut
         ranges.push(start..cut);
         start = cut;
     }

@@ -257,7 +257,7 @@ fn send_wait_arms_and_disarms_its_stall_deadline() {
     r.enter_send_wait(2, 100, now);
     assert_eq!(
         r.elapsed_deadline(now + SEND_WAIT_TIMEOUT),
-        Some(DeadlineKind::Stall)
+        Some(DueDeadline::StallDue)
     );
     assert_eq!(r.elapsed_deadline(now + SEND_WAIT_TIMEOUT / 2), None);
 
@@ -308,7 +308,7 @@ fn abort_releases_expected_and_loaded_passengers_show_before_unlock() {
 
     assert_eq!(
         dst.elapsed_deadline(now + REMOTE_LOAD_WAIT_TIMEOUT),
-        Some(DeadlineKind::Stall)
+        Some(DueDeadline::StallDue)
     );
 
     let effs = dst.abort_to_idle(None);
@@ -435,6 +435,6 @@ fn real_deadlines_are_checked_before_the_stall_deadline() {
     r.timers.hide_at = Some(now);
     assert_eq!(
         r.elapsed_deadline(now + SEND_WAIT_TIMEOUT),
-        Some(DeadlineKind::Hide)
+        Some(DueDeadline::HideDue)
     );
 }

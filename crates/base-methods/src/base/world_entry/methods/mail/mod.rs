@@ -38,6 +38,9 @@ use crate::cell::messages::MailOp;
 use crate::mercury::build_player_entity_method_packet;
 
 mod claim;
+mod claim_kernel;
+#[cfg(test)]
+mod claim_kernel_tests;
 mod cod;
 mod content;
 pub mod expiry;

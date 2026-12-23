@@ -1,0 +1,246 @@
+{
+  "enums": {
+    "Opponent": {
+      "hash": "ff153d896654a851cd36c66e5fea878f07313441f997d1818ec944e5644a69d1",
+      "variants": [
+        {
+          "name": "Player",
+          "payload": []
+        },
+        {
+          "name": "Npc",
+          "payload": []
+        }
+      ]
+    },
+    "Reaction": {
+      "hash": "03f4ba92e929027e136ed6dda136823af7a2037adbe8521824bd2a5f53374e0a",
+      "variants": [
+        {
+          "name": "Hostile",
+          "payload": []
+        },
+        {
+          "name": "Suspicious",
+          "payload": []
+        },
+        {
+          "name": "Neutral",
+          "payload": []
+        },
+        {
+          "name": "Friendly",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "applies_override": {
+      "ensures": [
+        "opponent matches Opponent::Player ==> result",
+        "opponent matches Opponent::Npc ==> result == (level != 1)"
+      ],
+      "hash": "e7fcae2b7b1669fd789d98e2f924c61d64dc04bcb3d55da3558b56a31508ac3d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "opponent",
+            "type": "Opponent"
+          },
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "faction_reaction": {
+      "ensures": [
+        "viewer >= 44 || target >= 44 ==> result matches Reaction::Neutral",
+        "viewer == target ==> !(result matches Reaction::Hostile)",
+        "(result matches Reaction::Friendly) == (viewer < 44 && target < 44 && (viewer == target || viewer == 1 || target == 1 || cell == 4))",
+        "(result matches Reaction::Hostile) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 1)",
+        "(result matches Reaction::Suspicious) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 2)"
+      ],
+      "hash": "9876e76d2c28213fb747d8c18c61f8a69cd7b523f83fa2e41257e48a1a5a32bc",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "viewer",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "target",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "cell",
+            "type": "u8"
+          }
+        ],
+        "returns": "Reaction"
+      }
+    },
+    "health_pct_inputs": {
+      "ensures": [
+        "(result matches None) == (max <= 0)",
+        "(result matches Some(_)) == (max > 0)",
+        "result matches Some(x) ==> x.1 == max",
+        "result matches Some(x) ==> cur >= 0 ==> x.0 == cur",
+        "result matches Some(x) ==> cur < 0 ==> x.0 == 0"
+      ],
+      "hash": "db0c229393c41b492ba936e0f6b7e99b29729facf4f086ac2da0d6cd5a508878",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<(i32, i32)>"
+      }
+    },
+    "hostile_to_players": {
+      "ensures": [
+        "result == (!pet && level == 1)"
+      ],
+      "hash": "f1768ea90e87cc1c0185dfd31233243e11e09f82c306868959b45618e5b61320",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "pet",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "npc_combatant": {
+      "ensures": [
+        "result == (!player && mob && !pet)"
+      ],
+      "hash": "451cfedc58cf47aaf9e538263c53f6eb37af421e78c5981fc90202054bac1cbd",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "mob",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "pet",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "npc_may_target": {
+      "ensures": [
+        "result == (viewer_id != target_id && viewer_combatant && target_combatant && level == 1)"
+      ],
+      "hash": "7e326360db917a08f44dd0efe1676dbdbbd09f961099142b4e380aaf4c7edba1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "viewer_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "target_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "viewer_combatant",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "target_combatant",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "pve_target": {
+      "ensures": [
+        "result == (!player && !pet && hostile_faction)"
+      ],
+      "hash": "ecbafeac5b45a62b56b7854cefdd032bf07b1bf8c8f4bf4960779b31cfe2f629",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "pet",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "hostile_faction",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

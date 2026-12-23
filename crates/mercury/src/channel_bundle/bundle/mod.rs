@@ -8,6 +8,7 @@
 use crate::packet::FRAGMENT_BODY_SIZE;
 
 use super::idbase::EXTENDED_ENCODING_MARKER;
+use super::method_id_kernel::{encode_method, MethodId};
 
 #[cfg(test)]
 mod tests;
@@ -91,6 +92,7 @@ impl ChannelBundle {
     ///
     /// **Field-width contract:** panics on inputs the Mercury wire format
     /// cannot represent:
+    /// - `idbase > 62`, which no entity type has
     /// - `method_index >= idbase + 256` (extended sub-index byte
     ///   overflow — for SGWPlayer's `idbase = 61` that's `61 + 255 = 316`)
     /// - `args.len()` such that the per-message length field would exceed
@@ -109,27 +111,18 @@ impl ChannelBundle {
         entity_id: u32,
         args: &[u8],
     ) {
-        let threshold = u16::from(idbase);
-        if method_index >= threshold {
-            let sub_index = u8::try_from(method_index - threshold).expect(
-                "method_index exceeds Mercury extended-encoding range (idbase + 255 = max)",
-            );
-            let payload_len = u16::try_from(4 + 1 + args.len())
-                .expect("entity-method payload exceeds Mercury u16 length field (~65 KB max)");
-            self.body.push(EXTENDED_ENCODING_MARKER);
-            self.body.extend_from_slice(&payload_len.to_le_bytes());
-            self.body.extend_from_slice(&entity_id.to_le_bytes());
-            self.body.push(sub_index);
-        } else {
-            let payload_len = u16::try_from(4 + args.len())
-                .expect("entity-method payload exceeds Mercury u16 length field (~65 KB max)");
-            // Safe: method_index < idbase <= 62 < u8::MAX, so `as u8`
-            // cannot truncate. The high bit is then set via `| 0x80` as
-            // the direct-encoding marker.
-            self.body.push((method_index as u8) | 0x80);
-            self.body.extend_from_slice(&payload_len.to_le_bytes());
-            self.body.extend_from_slice(&entity_id.to_le_bytes());
-        }
+        let method = encode_method(method_index, idbase)
+            .expect("method_index exceeds Mercury extended-encoding range (idbase + 255 = max)");
+        let (msg_id, sub_index) = match method {
+            MethodId::Direct(id) => (id, None),
+            MethodId::Extended(sub_index) => (EXTENDED_ENCODING_MARKER, Some(sub_index)),
+        };
+        let payload_len = u16::try_from(4 + usize::from(sub_index.is_some()) + args.len())
+            .expect("entity-method payload exceeds Mercury u16 length field (~65 KB max)");
+        self.body.push(msg_id);
+        self.body.extend_from_slice(&payload_len.to_le_bytes());
+        self.body.extend_from_slice(&entity_id.to_le_bytes());
+        self.body.extend(sub_index);
         self.body.extend_from_slice(args);
         self.num_messages += 1;
     }

@@ -1,0 +1,68 @@
+{
+  "enums": {
+    "RangeVerdict": {
+      "hash": "a5c41fa441f7d5362206930b99d8a1de567f3b27c59fe3f560ff177eb8d725f9",
+      "variants": [
+        {
+          "name": "InRange",
+          "payload": []
+        },
+        {
+          "name": "TooFar",
+          "payload": []
+        },
+        {
+          "name": "TooClose",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "check_range": {
+      "ensures": [
+        "result matches RangeVerdict::InRange ==> distance <= max",
+        "result matches RangeVerdict::InRange ==> !enforce_min || min <= distance",
+        "distance <= max && min <= distance ==> result matches RangeVerdict::InRange",
+        "distance <= max && !enforce_min ==> result matches RangeVerdict::InRange",
+        "distance > max ==> result matches RangeVerdict::TooFar",
+        "enforce_min && distance < min && distance <= max ==> result matches RangeVerdict::TooClose",
+        "result matches RangeVerdict::TooClose ==> enforce_min && distance < min && distance <= max"
+      ],
+      "hash": "6652e6fd497e35d4b91fb2cf084438065c090a2bd4323a93f31a620496d7272b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "distance",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "min",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "max",
+            "type": "i64"
+          },
+          {
+            "mode": "value",
+            "name": "enforce_min",
+            "type": "bool"
+          }
+        ],
+        "returns": "RangeVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

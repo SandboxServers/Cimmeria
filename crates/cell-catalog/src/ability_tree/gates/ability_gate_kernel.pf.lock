@@ -1,0 +1,244 @@
+{
+  "enums": {
+    "PinKind": {
+      "hash": "191824f4a87e247514b2aeee1738c323dd0af1d9921fde54d52ae77bb3908a40",
+      "variants": [
+        {
+          "name": "Unpinned",
+          "payload": []
+        },
+        {
+          "name": "Despawned",
+          "payload": []
+        },
+        {
+          "name": "NotATrainer",
+          "payload": []
+        },
+        {
+          "name": "Trainer",
+          "payload": []
+        }
+      ]
+    },
+    "PinVerdict": {
+      "hash": "3f5384018520f4e4760daffb4c28b7dbb4b3b1d9d6b4c67467673c59235cab73",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NoTrainerPinned",
+          "payload": []
+        },
+        {
+          "name": "TrainerDespawned",
+          "payload": []
+        },
+        {
+          "name": "PinNotATrainer",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "add_branch_credit": {
+      "ensures": [
+        "total >= 0 ==> result >= total",
+        "node_cost <= 0 ==> result == total",
+        "node_cost > 0 && total + node_cost <= 2147483647 ==> result == total + node_cost",
+        "total + node_cost > 2147483647 ==> result == 2147483647"
+      ],
+      "hash": "2f98fa8dc9a67726c2d6af58b930ccb2bc618eb22956ef719771bf1f39db3ba6",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "total",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "node_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "branch_points_open": {
+      "ensures": [
+        "result == (spent >= required_points)"
+      ],
+      "hash": "f0029037a92deceddf1a864de2dfe6eb79861aed5c7954f5b77a1fd3674d043f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "spent",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "required_points",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "effective_spend": {
+      "ensures": [
+        "trained + credit >= -2147483648 && trained + credit <= 2147483647 ==> result == trained + credit",
+        "trained + credit > 2147483647 ==> result == 2147483647",
+        "trained + credit < -2147483648 ==> result == -2147483648",
+        "credit >= 0 ==> result >= trained"
+      ],
+      "hash": "e28e45b4c7b81c2c7f69a1c0439e1e1b3829e5565f9f53e94f79eb23db212a08",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "trained",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "credit",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "level_allows": {
+      "ensures": [
+        "result == (level >= required_level)"
+      ],
+      "hash": "20f8d07dc1be9a51c1df473c90cc04ab6e8bb5862c6f3b5199c379b229bdf505",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "level",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "required_level",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "pin_verdict": {
+      "ensures": [
+        "(result matches PinVerdict::Allowed) == (kind matches PinKind::Trainer)",
+        "kind matches PinKind::Unpinned ==> result matches PinVerdict::NoTrainerPinned",
+        "kind matches PinKind::Despawned ==> result matches PinVerdict::TrainerDespawned",
+        "kind matches PinKind::NotATrainer ==> result matches PinVerdict::PinNotATrainer"
+      ],
+      "hash": "c034cf3fc772a743404881fb8fb73e7bfae0e82aeb6f962bf67a5f31177e6fb3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "PinKind"
+          }
+        ],
+        "returns": "PinVerdict"
+      }
+    },
+    "points_cover_cost": {
+      "ensures": [
+        "result == (training_points >= cost)",
+        "result && cost >= 0 ==> training_points - cost >= 0 && training_points - cost <= training_points"
+      ],
+      "hash": "bcb5519edb362200bb856aa230f02cb71c29001bb84e102af1a45f145aa872c8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "training_points",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "range_allows": {
+      "ensures": [
+        "kind matches PinKind::Trainer ==> result == in_range",
+        "!(kind matches PinKind::Trainer) ==> result"
+      ],
+      "hash": "120d556b2b8d4ebe923d47d2f0c78e3cfcbb367dea39b86df3b53bd80da3797d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "PinKind"
+          },
+          {
+            "mode": "value",
+            "name": "in_range",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "trainer_gates_need_reachable_trainer": {
+      "ensures": [
+        "result"
+      ],
+      "hash": "8b5d03d032e8e65e5642684db6e02fe71b3d3ab77bf7d786228b10ee0545b6e4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "kind",
+            "type": "PinKind"
+          },
+          {
+            "mode": "value",
+            "name": "in_range",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

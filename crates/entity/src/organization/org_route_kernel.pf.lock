@@ -1,0 +1,47 @@
+{
+  "enums": {
+    "OrgSpace": {
+      "hash": "964ea3fe5158a4ff11ed79c8c93477a8a4c41b244e59d28b4c083bcaa443da1e",
+      "variants": [
+        {
+          "name": "Base",
+          "payload": []
+        },
+        {
+          "name": "Squad",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "route_org_id": {
+      "ensures": [
+        "(result matches None) == (org_id <= 0)",
+        "org_id >= 1 && org_id <= 1073741823 ==> result matches Some(OrgSpace::Base)",
+        "org_id >= 1073741824 ==> result matches Some(OrgSpace::Squad)",
+        "result matches Some(OrgSpace::Base) ==> org_id >= 1 && org_id <= 1073741823",
+        "result matches Some(OrgSpace::Squad) ==> org_id >= 1073741824 && org_id <= 2147483647"
+      ],
+      "hash": "bac3463f60d20cbeda977ebf5da38538188808d4b45b88fd594594b389dfc9a6",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "org_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<OrgSpace>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

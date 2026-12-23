@@ -32,50 +32,37 @@
 use std::time::Instant;
 
 use cimmeria_mercury::channel::RxOutcome;
-use cimmeria_mercury::packet::SEQUENCE_MASK;
 
 use super::super::super::ConnectedClientState;
+use super::liveness_kernel::{self, Receipt};
 
 /// The newest unreliable sequence number the session has seen, kept in its
 /// extensions. Absent until the first sequenced unreliable packet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct UnreliableHighWater(pub(super) u32);
 
-/// `true` when `seq` is after `prev` in the 28-bit sequence space (less
-/// than half the space ahead, so the counter can wrap).
-fn seq_after(seq: u32, prev: u32) -> bool {
-    let ahead = seq.wrapping_sub(prev) & SEQUENCE_MASK;
-    ahead != 0 && ahead < SEQUENCE_MASK.div_ceil(2)
-}
-
 /// Whether one decrypted datagram proves the client is alive, updating the
 /// unreliable high-water mark as a side effect. `outcome` is the receive
 /// gate's verdict (`None` when the gate rejected the packet), and
-/// `unreliable_seq` the sequence of an unreliable packet.
+/// `unreliable_seq` the sequence of an unreliable packet. The rule is verified
+/// in `liveness_kernel.pf`.
 fn is_fresh(
     state: &mut ConnectedClientState,
     outcome: Option<RxOutcome>,
     unreliable_seq: Option<u32>,
     acks_retired: usize,
 ) -> bool {
-    let mut fresh = acks_retired > 0;
-    match outcome {
-        Some(RxOutcome::InOrder | RxOutcome::Buffered) => fresh = true,
-        Some(RxOutcome::Unordered) => {
-            if let Some(seq) = unreliable_seq.map(|s| s & SEQUENCE_MASK) {
-                let advanced = state
-                    .extensions
-                    .get::<UnreliableHighWater>()
-                    .is_none_or(|high| seq_after(seq, high.0));
-                if advanced {
-                    state.extensions.insert(UnreliableHighWater(seq));
-                    fresh = true;
-                }
-            }
-        }
-        Some(RxOutcome::Duplicate | RxOutcome::OutOfWindow) | None => {}
+    let receipt = match outcome {
+        Some(RxOutcome::InOrder | RxOutcome::Buffered) => Receipt::NewReliable,
+        Some(RxOutcome::Unordered) => Receipt::Unreliable(unreliable_seq),
+        Some(RxOutcome::Duplicate | RxOutcome::OutOfWindow) | None => Receipt::Stale,
+    };
+    let newest = state.extensions.get::<UnreliableHighWater>().map(|h| h.0);
+    let verdict = liveness_kernel::judge(receipt, acks_retired, newest);
+    if let Some(mark) = verdict.new_mark {
+        state.extensions.insert(UnreliableHighWater(mark));
     }
-    fresh
+    verdict.fresh
 }
 
 /// Refresh the session's `last_recv` when the datagram is fresh (see the
@@ -94,9 +81,45 @@ pub(super) fn record(
     }
 }
 
+/// The rule against the plain Rust it replaced, copied here as the reference.
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use cimmeria_mercury::packet::SEQUENCE_MASK;
+
+    use super::liveness_kernel::{judge, seq_after, Receipt};
+
+    fn old_seq_after(seq: u32, prev: u32) -> bool {
+        let ahead = seq.wrapping_sub(prev) & SEQUENCE_MASK;
+        ahead != 0 && ahead < SEQUENCE_MASK.div_ceil(2)
+    }
+
+    /// Returns (fresh, the mark stored).
+    fn old_judge(receipt: Receipt, acks: usize, newest: Option<u32>) -> (bool, Option<u32>) {
+        let mut fresh = acks > 0;
+        let mut mark = None;
+        match receipt {
+            Receipt::NewReliable => fresh = true,
+            Receipt::Unreliable(seq) => {
+                if let Some(seq) = seq.map(|s| s & SEQUENCE_MASK) {
+                    if newest.is_none_or(|high| old_seq_after(seq, high)) {
+                        mark = Some(seq);
+                        fresh = true;
+                    }
+                }
+            }
+            Receipt::Stale => {}
+        }
+        (fresh, mark)
+    }
+
+    const HALF: u32 = 1 << 27;
+
+    fn edges() -> Vec<u32> {
+        [0, 1, 2, HALF, SEQUENCE_MASK, SEQUENCE_MASK + 1, u32::MAX]
+            .into_iter()
+            .flat_map(|n| [n.wrapping_sub(1), n, n.wrapping_add(1)])
+            .collect()
+    }
 
     #[test]
     fn sequence_comparison_wraps() {
@@ -108,5 +131,34 @@ mod tests {
             "0 follows the top of the space"
         );
         assert!(!seq_after(SEQUENCE_MASK, 0));
+    }
+
+    #[test]
+    fn the_verified_rule_matches_the_old_one() {
+        for a in edges() {
+            for b in edges() {
+                assert_eq!(seq_after(a, b), old_seq_after(a, b), "{a:#x} {b:#x}");
+            }
+        }
+        let receipts = edges()
+            .into_iter()
+            .map(|seq| Receipt::Unreliable(Some(seq)))
+            .chain([
+                Receipt::Unreliable(None),
+                Receipt::NewReliable,
+                Receipt::Stale,
+            ]);
+        for receipt in receipts {
+            for newest in edges().into_iter().map(Some).chain([None]) {
+                for acks in [0, 1, usize::MAX] {
+                    let new = judge(receipt, acks, newest);
+                    assert_eq!(
+                        (new.fresh, new.new_mark),
+                        old_judge(receipt, acks, newest),
+                        "{receipt:?} after {newest:?}, {acks} acks"
+                    );
+                }
+            }
+        }
     }
 }

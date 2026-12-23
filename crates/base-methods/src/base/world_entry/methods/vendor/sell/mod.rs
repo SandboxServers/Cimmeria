@@ -9,6 +9,7 @@ use tokio::sync::mpsc;
 
 use super::super::super::super::ConnectedClientState;
 use super::super::inventory::core::send_full_inventory_update;
+use super::super::inventory::stack_kernel::take_from_stack;
 use super::helpers::{send_cash_changed_to_client, sync_bandolier_after_inventory_change};
 use super::purchase_helpers::load_vendor_template_lists;
 use super::purchase_helpers::normalize_item_quantities;
@@ -22,7 +23,7 @@ use crate::cell::messages::BaseToCellMsg;
 const INV_BANDOLIER: i32 = 3;
 const INV_BUYBACK: i32 = 16;
 const ITEM_FLAG_CAN_BE_SOLD: i32 = 1 << 10;
-use super::VENDOR_FILTER_BAGS;
+use super::{economy_types, vendor_kernel, VENDOR_FILTER_BAGS};
 
 #[derive(sqlx::FromRow)]
 struct SellInventoryRow {
@@ -191,20 +192,29 @@ pub async fn handle_sell_vendor_items(
             return;
         }
 
-        let Some(line_cash_gain) = row.unit_price.checked_mul(*quantity) else {
+        // A negative list price is refused: it would cut the credit for the
+        // other lines, or move the item to buyback without paying for it.
+        let Some(line_cash_gain) = vendor_kernel::compute_line_cash_cost(row.unit_price, *quantity)
+        else {
             let _ = tx.rollback().await;
-            tel.refused("price_overflow", line).await;
+            let reason = if row.unit_price < 0 {
+                "negative_price"
+            } else {
+                "price_overflow"
+            };
+            tel.refused(reason, line).await;
             return;
         };
 
-        total_cash_gain = match total_cash_gain.checked_add(line_cash_gain) {
-            Some(total) => total,
-            None => {
-                let _ = tx.rollback().await;
-                tel.refused("price_overflow", line).await;
-                return;
-            }
-        };
+        total_cash_gain =
+            match vendor_kernel::accumulate_nonneg_cost(total_cash_gain, line_cash_gain) {
+                Some(total) => total,
+                None => {
+                    let _ = tx.rollback().await;
+                    tel.refused("price_overflow", line).await;
+                    return;
+                }
+            };
 
         let Some(buyback_slot) = buyback_slots.next() else {
             let _ = tx.rollback().await;
@@ -213,7 +223,8 @@ pub async fn handle_sell_vendor_items(
             return;
         };
 
-        let result = if *quantity >= row.stack_size {
+        let whole_stack = take_from_stack(row.stack_size, *quantity).left == 0;
+        let result = if whole_stack {
             // Pin the UPDATE to the (character, item, container) triple that was
             // just locked above so we cannot accidentally relocate a same-item-id
             // row from a different container if the schema's uniqueness ever
@@ -279,7 +290,7 @@ pub async fn handle_sell_vendor_items(
 
         match result {
             Ok(r) if r.rows_affected() == 1 => {
-                if *quantity >= row.stack_size {
+                if whole_stack {
                     removed_items.push((*item_id, row.container_id));
                 }
                 if row.container_id == INV_BANDOLIER {
@@ -331,7 +342,7 @@ pub async fn handle_sell_vendor_items(
             }
         };
 
-        if current_balance.checked_add(total_cash_gain).is_none() {
+        if economy_types::credit_naquadah(current_balance, total_cash_gain).is_none() {
             let _ = tx.rollback().await;
             tel.refused(
                 "cash_overflow",

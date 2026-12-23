@@ -27,6 +27,8 @@ mod train_spend_tests;
 #[cfg(test)]
 mod train_trainer_agreement;
 mod wire;
+#[cfg(test)]
+mod wire_kernel_tests;
 
 pub(crate) use respec::handle_reset_my_abilities;
 use store_ops::handle_store_op;

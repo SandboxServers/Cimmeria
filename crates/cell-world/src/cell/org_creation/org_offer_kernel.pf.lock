@@ -1,0 +1,166 @@
+{
+  "enums": {
+    "NameVerdict": {
+      "hash": "c7d18a0b1bf9efcb94638ec1f41445aeb4ce377c8706ea14984d6c8903e1e39b",
+      "variants": [
+        {
+          "name": "Send",
+          "payload": []
+        },
+        {
+          "name": "NoOffer",
+          "payload": []
+        },
+        {
+          "name": "Expired",
+          "payload": []
+        },
+        {
+          "name": "SpaceChanged",
+          "payload": []
+        },
+        {
+          "name": "InFlight",
+          "payload": []
+        },
+        {
+          "name": "Exhausted",
+          "payload": []
+        }
+      ]
+    },
+    "OpenPlan": {
+      "hash": "530635e4ffae71dcd0b4d33bce197564344f21e9c5016261753342a9ea2ad217",
+      "variants": [
+        {
+          "name": "Create",
+          "payload": [
+            "u8"
+          ]
+        },
+        {
+          "name": "Refresh",
+          "payload": []
+        },
+        {
+          "name": "Spent",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "charge_refusal": {
+      "ensures": [
+        "!result.in_flight",
+        "attempts_left > 0 ==> result.attempts_left == attempts_left - 1",
+        "attempts_left == 0 ==> result.attempts_left == 0"
+      ],
+      "hash": "81272d3929c4c98db24ce3cb627e6dbd6b916275d55478ab9db062705c44f1de",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "attempts_left",
+            "type": "u8"
+          }
+        ],
+        "returns": "Budget"
+      }
+    },
+    "open_offer": {
+      "ensures": [
+        "(result matches OpenPlan::Create(_)) == !(held matches Some(a) && a.age_ns < 300000000000)",
+        "result matches OpenPlan::Create(n) ==> n == 3",
+        "(result matches OpenPlan::Refresh) == (held matches Some(b) && (b.age_ns < 300000000000 && b.attempts_left > 0))",
+        "(result matches OpenPlan::Spent) == (held matches Some(c) && (c.age_ns < 300000000000 && c.attempts_left == 0))"
+      ],
+      "hash": "c1b0687cd002fe99467761696f20725530322bde81c33bfadb4cb363ec44a985",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "Option<Offer>"
+          }
+        ],
+        "returns": "OpenPlan"
+      }
+    },
+    "send_name": {
+      "ensures": [
+        "(result matches NameVerdict::NoOffer) == (held matches None)",
+        "(result matches NameVerdict::Expired) == (held matches Some(a) && a.age_ns >= 300000000000)",
+        "(result matches NameVerdict::SpaceChanged) == (held matches Some(b) && (b.age_ns < 300000000000 && b.space_id != space_id))",
+        "(result matches NameVerdict::InFlight) == (held matches Some(c) && (c.age_ns < 300000000000 && (c.space_id == space_id && c.in_flight)))",
+        "(result matches NameVerdict::Exhausted) == (held matches Some(d) && (d.age_ns < 300000000000 && (d.space_id == space_id && (!d.in_flight && d.attempts_left == 0))))",
+        "(result matches NameVerdict::Send) == (held matches Some(e) && (e.age_ns < 300000000000 && (e.space_id == space_id && (!e.in_flight && e.attempts_left > 0))))"
+      ],
+      "hash": "7a3572ede1ecaf7d3551252f99ad222134e429ddb4c97fab0fb423f06b3f8d16",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "Option<Offer>"
+          },
+          {
+            "mode": "value",
+            "name": "space_id",
+            "type": "u32"
+          }
+        ],
+        "returns": "NameVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "Budget": {
+      "fields": [
+        {
+          "name": "attempts_left",
+          "type": "u8"
+        },
+        {
+          "name": "in_flight",
+          "type": "bool"
+        }
+      ],
+      "hash": "c5f8a6d69bcbd9d36a5369edf912c42fd709141a88beccfdc5dd6d41114a2d5a",
+      "invariant": null
+    },
+    "Offer": {
+      "fields": [
+        {
+          "name": "age_ns",
+          "type": "u64"
+        },
+        {
+          "name": "space_id",
+          "type": "u32"
+        },
+        {
+          "name": "attempts_left",
+          "type": "u8"
+        },
+        {
+          "name": "in_flight",
+          "type": "bool"
+        }
+      ],
+      "hash": "3d5010791632126e7fc480e7e4b8e92a119edd061d296b42d42cfe1e0d4d5786",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

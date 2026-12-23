@@ -17,7 +17,7 @@
 //!   an ally (another player the caster may not attack, in the same space:
 //!   [`super::support_shot::classify`], the support-dart rule);
 //! - anything else (a hostile, a neutral NPC, a dead or missing target, no
-//!   target) takes the D-AB02 branch, [`no_ally`]: fall back to the caster
+//!   target) takes the D-AB02 branch, [`FALLBACK_TO_CASTER`]: fall back to the caster
 //!   (the proposed default), or refuse with feedback.
 //!
 //! A beneficial cast then fires through [`fire_beneficial`], not the damage
@@ -42,6 +42,7 @@ use super::super::super::combat;
 use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
 use super::super::effect_routing::{land_effects, plan_cast, Landing};
+use super::cast_gate_kernel::{self, cast_landing, CastLanding, TargetGate};
 use super::support_shot::{classify, SupportTarget};
 use crate::cell::abilities::metrics::{self, RefusalReason};
 use crate::cell::abilities::wire_ledger::{self, WireCtx};
@@ -63,7 +64,7 @@ pub(crate) const NO_ALLY_FEEDBACK: &str = "That ability needs a friendly target.
 /// D-AB02, still open with the owner: what a beneficial `TargetTarget` cast
 /// with no ally to land on does. `true` is the proposed default (fall back
 /// to the caster); `false` refuses it with [`NO_ALLY_FEEDBACK`] before the
-/// cooldown is charged. [`no_ally`] is the only reader.
+/// cooldown is charged. [`resolve`] is the only reader.
 const FALLBACK_TO_CASTER: bool = true;
 
 /// Where a cast lands, from [`resolve_cast_target`].
@@ -108,39 +109,33 @@ fn resolve(
     def: Option<&AbilityDef>,
     wire_target: i32,
 ) -> (CastTarget, &'static str) {
-    if !is_player_beneficial(space_mgr, caster_id, def) {
-        let target = if wire_target > 0 {
-            CastTarget::Hostile(wire_target as u32)
-        } else {
-            CastTarget::None
-        };
-        return (target, "not_beneficial");
-    }
-    if def.is_some_and(|d| d.target_type_id == TARGET_SELF) {
-        return (CastTarget::Caster, RESOLUTION_SELF_ABILITY);
-    }
-    let ally = (wire_target > 0)
-        .then(|| {
-            let caster = space_mgr.get_entity(caster_id)?;
-            let target = space_mgr.get_entity(wire_target as u32)?;
-            let alive = !combat::is_dead_state(target.state_field);
-            (alive && classify(caster, target, space_mgr.resources.duels()) == SupportTarget::Ally)
-                .then_some(wire_target as u32)
-        })
-        .flatten();
-    match ally {
-        Some(id) => (CastTarget::Ally(id), RESOLUTION_ALLY),
-        None => no_ally(),
-    }
-}
-
-/// D-AB02: a beneficial `TargetTarget` cast with no ally to land on. The
-/// fallback and the refusal differ only here.
-fn no_ally() -> (CastTarget, &'static str) {
-    if FALLBACK_TO_CASTER {
-        (CastTarget::Caster, RESOLUTION_FALLBACK_TO_CASTER)
-    } else {
-        (CastTarget::None, RESOLUTION_REFUSED)
+    let beneficial = is_player_beneficial(space_mgr, caster_id, def);
+    let self_only = def.is_some_and(|d| d.target_type_id == TARGET_SELF);
+    let named = u32::try_from(wire_target).ok().filter(|&id| id > 0);
+    let living_ally = beneficial
+        && named.is_some_and(|id| {
+            let (Some(caster), Some(target)) =
+                (space_mgr.get_entity(caster_id), space_mgr.get_entity(id))
+            else {
+                return false;
+            };
+            !combat::is_dead_state(target.state_field)
+                && classify(caster, target, space_mgr.resources.duels()) == SupportTarget::Ally
+        });
+    let landing = cast_landing(
+        beneficial,
+        self_only,
+        named.is_some(),
+        living_ally,
+        FALLBACK_TO_CASTER,
+    );
+    match (landing, named) {
+        (CastLanding::OnNamedTarget, Some(id)) => (CastTarget::Hostile(id), "not_beneficial"),
+        (CastLanding::OnAlly, Some(id)) => (CastTarget::Ally(id), RESOLUTION_ALLY),
+        (CastLanding::OnCaster, _) if self_only => (CastTarget::Caster, RESOLUTION_SELF_ABILITY),
+        (CastLanding::OnCaster, _) => (CastTarget::Caster, RESOLUTION_FALLBACK_TO_CASTER),
+        _ if beneficial => (CastTarget::None, RESOLUTION_REFUSED),
+        _ => (CastTarget::None, "not_beneficial"),
     }
 }
 
@@ -391,19 +386,8 @@ async fn send_no_ally_feedback(
     }
 }
 
-/// The launch's target gate, from [`target_gate`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum TargetGate {
-    /// Go on. `friendly` is a support shot at an ally or a beneficial cast:
-    /// it never arms the auto-cycle attack loop.
-    Admitted { friendly: bool },
-    /// A support shot at a hostile target: refused with its own feedback.
-    SupportHostile,
-    /// Refused by #444 (logged here); the launch returns `false`.
-    Refused,
-}
-
-/// The single-target gate for `caster` aiming at `target`.
+/// The single-target gate for `caster` aiming at `target`, dead targets first.
+/// The rule is `cast_gate_kernel`'s; the two #444 refusals are logged here.
 ///
 /// **#444, the server-authority target-validity gate**, scoped to PLAYER
 /// attackers (that is the forgery vector). A non-beneficial cast resolves as
@@ -440,17 +424,15 @@ pub(super) fn target_gate(
     let duels = space_mgr.resources.duels();
     let who = space_mgr.player_identity(caster.entity_id.0 as u32);
     let target_who = space_mgr.player_identity(target.entity_id.0 as u32);
-    if support_shot {
-        match classify(caster, target, duels) {
-            SupportTarget::Hostile => return TargetGate::SupportHostile,
-            SupportTarget::Ally => return TargetGate::Admitted { friendly: true },
-            SupportTarget::Other => {}
-        }
-    }
-    if beneficial {
-        if classify(caster, target, duels) == SupportTarget::Ally {
-            return TargetGate::Admitted { friendly: true };
-        }
+    let gate = cast_gate_kernel::target_gate(
+        combat::is_dead_state(target.state_field),
+        caster.is_player,
+        support_shot,
+        beneficial,
+        classify(caster, target, duels),
+        combat::player_may_attack(caster, target, duels),
+    );
+    if gate == TargetGate::BeneficialAtNonAlly {
         tracing::warn!(
             target: "abilities",
             event = EVENT_BENEFICIAL_CAST,
@@ -476,9 +458,8 @@ pub(super) fn target_gate(
             ability_id,
             RefusalReason::BeneficialNonAllyTarget,
         );
-        return TargetGate::Refused;
     }
-    if caster.is_player && !combat::player_may_attack(caster, target, duels) {
+    if gate == TargetGate::NotAttackable {
         tracing::warn!(
             target: "abilities",
             event = "target_gate_non_hostile",
@@ -506,9 +487,8 @@ pub(super) fn target_gate(
             ability_id,
             RefusalReason::NonHostileTarget,
         );
-        return TargetGate::Refused;
     }
-    TargetGate::Admitted { friendly: false }
+    gate
 }
 
 /// Fire a committed beneficial cast at `resolved`, the caller's
@@ -615,8 +595,8 @@ mod tests {
     #[test]
     fn d_ab02_default_falls_back_to_the_caster() {
         assert_eq!(
-            no_ally(),
-            (CastTarget::Caster, RESOLUTION_FALLBACK_TO_CASTER)
+            cast_landing(true, false, true, false, FALLBACK_TO_CASTER),
+            CastLanding::OnCaster
         );
     }
 }

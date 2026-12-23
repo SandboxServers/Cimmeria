@@ -14,16 +14,42 @@ use cimmeria_wire::black_market::{
     MAX_AUCTION_ITEMS, MAX_STRING_LEN,
 };
 
+use super::black_market_kernel::{self as kernel, AuctionTier};
 use super::types::AuctionRow;
 
 pub use cimmeria_wire::black_market::{serialize_on_bm_error, BMError};
 
 // ── durations (S5) and the time-left bucket (S6) ─────────────────────────
 
+/// The verified kernel's name for a wire tier.
+const fn kernel_tier(tier: UIAuctionTime) -> AuctionTier {
+    match tier {
+        UIAuctionTime::VeryShort => AuctionTier::VeryShort,
+        UIAuctionTime::Short => AuctionTier::Short,
+        UIAuctionTime::Medium => AuctionTier::Medium,
+        UIAuctionTime::Long => AuctionTier::Long,
+        UIAuctionTime::VeryLong => AuctionTier::VeryLong,
+    }
+}
+
+/// The wire tier for a verified kernel tier.
+const fn wire_tier(tier: AuctionTier) -> UIAuctionTime {
+    match tier {
+        AuctionTier::VeryShort => UIAuctionTime::VeryShort,
+        AuctionTier::Short => UIAuctionTime::Short,
+        AuctionTier::Medium => UIAuctionTime::Medium,
+        AuctionTier::Long => UIAuctionTime::Long,
+        AuctionTier::VeryLong => UIAuctionTime::VeryLong,
+    }
+}
+
 /// Hours a listing of each `UIAuctionTime` tier runs, 1-based as the client
 /// sends it. The create form offers Medium, Long and VeryLong. No source
 /// gives the shipped durations; this table is design (the branch's guess,
 /// moved to the 1-based tiers).
+///
+/// The kernel holds the same table (a `const fn` cannot call into it); a test
+/// keeps the two equal.
 pub const fn tier_hours(tier: UIAuctionTime) -> i64 {
     match tier {
         UIAuctionTime::VeryShort => 12,
@@ -39,16 +65,13 @@ pub const fn tier_hours(tier: UIAuctionTime) -> i64 {
 /// the byte was out of range, so the caller can log the clamp. The clamped
 /// tier is what is stored and echoed, so storage and duration agree.
 pub fn clamp_auction_length(raw: u8) -> (UIAuctionTime, bool) {
-    match UIAuctionTime::try_from(raw) {
-        Ok(tier) => (tier, false),
-        Err(_) if raw == 0 => (UIAuctionTime::VeryShort, true),
-        Err(_) => (UIAuctionTime::VeryLong, true),
-    }
+    let (tier, clamped) = kernel::clamp_auction_length(raw);
+    (wire_tier(tier), clamped)
 }
 
 /// How long a listing of `tier` runs, in seconds.
 pub fn auction_length_seconds(tier: UIAuctionTime) -> i64 {
-    tier_hours(tier) * 3_600
+    kernel::auction_length_seconds(kernel_tier(tier))
 }
 
 /// `AuctionItem.endTimeValue` (S6): the time left, as the smallest tier
@@ -56,11 +79,10 @@ pub fn auction_length_seconds(tier: UIAuctionTime) -> i64 {
 /// with under 12 hours left, or already due, shows VeryShort. The client
 /// picks the row's timer icon from it.
 pub fn time_left_bucket(expires_at: i32, now: i32) -> UIAuctionTime {
-    let left = i64::from(expires_at) - i64::from(now);
-    UIAuctionTime::ALL
-        .into_iter()
-        .find(|&tier| left <= auction_length_seconds(tier))
-        .unwrap_or(UIAuctionTime::VeryLong)
+    wire_tier(kernel::time_left_bucket(
+        i64::from(expires_at),
+        i64::from(now),
+    ))
 }
 
 // ── bidding (D6) ──────────────────────────────────────────────────────────
@@ -68,17 +90,17 @@ pub fn time_left_bucket(expires_at: i32, now: i32) -> UIAuctionTime {
 /// The minimum next bid over a standing bid (decision D6): 5% more, and
 /// at least 1 more.
 pub fn next_min_bid(current: i64) -> i64 {
-    current.saturating_add((current / 20).max(1))
+    kernel::next_min_bid(current)
 }
 
 /// The lowest bid the server accepts next: the starting price until someone
 /// bids (at least 1), then [`next_min_bid`] over the standing bid.
 pub fn required_min_bid(auction: &AuctionRow) -> i64 {
-    if auction.current_bidder.is_some() && auction.current_bid > 0 {
-        next_min_bid(i64::from(auction.current_bid))
-    } else {
-        i64::from(auction.starting_price).max(1)
-    }
+    kernel::required_min_bid(
+        auction.current_bidder.is_some(),
+        i64::from(auction.current_bid),
+        i64::from(auction.starting_price),
+    )
 }
 
 // ── the AuctionItem row ───────────────────────────────────────────────────
@@ -197,3 +219,44 @@ pub fn serialize_on_bm_auctions(
 
 #[cfg(test)]
 mod tests;
+
+/// Boundaries of the delegation to the verified kernel.
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+
+    /// The `i32` time columns are widened before they are subtracted, so the
+    /// far ends of the range neither panic nor wrap into the wrong bucket.
+    #[test]
+    fn time_left_bucket_holds_at_the_i32_extremes() {
+        assert_eq!(
+            time_left_bucket(i32::MAX, i32::MIN),
+            UIAuctionTime::VeryLong
+        );
+        assert_eq!(
+            time_left_bucket(i32::MIN, i32::MAX),
+            UIAuctionTime::VeryShort
+        );
+        assert_eq!(
+            time_left_bucket(i32::MAX, i32::MAX),
+            UIAuctionTime::VeryShort
+        );
+    }
+
+    #[test]
+    fn next_min_bid_saturates_at_i64_max() {
+        assert_eq!(next_min_bid(i64::MAX - 1), i64::MAX);
+        assert_eq!(next_min_bid(i64::MAX), i64::MAX);
+    }
+
+    /// `tier_hours` is a second copy of the kernel's duration table.
+    #[test]
+    fn tier_table_matches_the_kernel() {
+        for tier in UIAuctionTime::ALL {
+            assert_eq!(wire_tier(kernel_tier(tier)), tier);
+            assert_eq!(kernel::tier_hours(kernel_tier(tier)), tier_hours(tier));
+            assert_eq!(auction_length_seconds(tier), tier_hours(tier) * 3_600);
+            assert_eq!(clamp_auction_length(tier as u8), (tier, false));
+        }
+    }
+}

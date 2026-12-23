@@ -1,0 +1,296 @@
+{
+  "enums": {
+    "InviteAnswer": {
+      "hash": "166d7d5abbd73154e3b4a1ee01c65c662d9a8b27a9dbc0488d6acd90e91e574b",
+      "variants": [
+        {
+          "name": "Live",
+          "payload": []
+        },
+        {
+          "name": "Expired",
+          "payload": []
+        },
+        {
+          "name": "Foreign",
+          "payload": []
+        },
+        {
+          "name": "Unknown",
+          "payload": []
+        }
+      ]
+    },
+    "InviteSide": {
+      "hash": "38974ad35d55ee19af68a31882e52f5096955a4488590078c7bda14ac33dc0a2",
+      "variants": [
+        {
+          "name": "Cell",
+          "payload": []
+        },
+        {
+          "name": "Base",
+          "payload": []
+        }
+      ]
+    },
+    "InviteVerdict": {
+      "hash": "999c4e0b3faecb1ca1b3c39ae5e9485c1f53e7a61ff35b7e927ea4998cc41c77",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "TargetInSquad",
+          "payload": []
+        },
+        {
+          "name": "InviterNotLeader",
+          "payload": []
+        },
+        {
+          "name": "SquadFull",
+          "payload": []
+        },
+        {
+          "name": "DuplicatePending",
+          "payload": []
+        },
+        {
+          "name": "InboxFull",
+          "payload": []
+        },
+        {
+          "name": "RateLimited",
+          "payload": []
+        },
+        {
+          "name": "IdsExhausted",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "answer_invite": {
+      "ensures": [
+        "(result matches InviteAnswer::Live) == (left_ns matches Some(a) && a > 0)",
+        "(result matches InviteAnswer::Expired) == (left_ns matches Some(b) && b == 0)",
+        "(result matches InviteAnswer::Foreign) == (left_ns matches None && held_elsewhere)",
+        "(result matches InviteAnswer::Unknown) == (left_ns matches None && !held_elsewhere)"
+      ],
+      "hash": "80b1c1db312926d69f68c86c51e696a3877e02d3473ef9bad497c3ebfaaa60f1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "left_ns",
+            "type": "Option<u64>"
+          },
+          {
+            "mode": "value",
+            "name": "held_elsewhere",
+            "type": "bool"
+          }
+        ],
+        "returns": "InviteAnswer"
+      }
+    },
+    "invitee_has_room": {
+      "ensures": [
+        "(result matches InviteVerdict::DuplicatePending) == from_this_inviter",
+        "(result matches InviteVerdict::InboxFull) == (!from_this_inviter && held >= 5)",
+        "(result matches InviteVerdict::Allowed) == (!from_this_inviter && held < 5)"
+      ],
+      "hash": "211b40a622d53318d8d1a026006f24164221aa697d3b4100dbb35d2de3b2528e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "from_this_inviter",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "usize"
+          }
+        ],
+        "returns": "InviteVerdict"
+      }
+    },
+    "issue_request_id": {
+      "ensures": [
+        "(result matches None) == (n < 1 || n >= 536870912)",
+        "result matches Some(a) ==> a.next == n + 1 && a.next <= 536870912",
+        "side matches InviteSide::Cell ==> result matches Some(b) ==> b.request_id == n && b.request_id / 536870912 % 2 == 0",
+        "side matches InviteSide::Base ==> result matches Some(c) ==> c.request_id == n + 536870912 && c.request_id / 536870912 % 2 == 1",
+        "result matches Some(d) ==> d.request_id > 0 && d.request_id < 1073741824"
+      ],
+      "hash": "e221a8459d500aac8396d3155b976ecce4a749e2dafef381fcaf98f8bdebd246",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "side",
+            "type": "InviteSide"
+          },
+          {
+            "mode": "value",
+            "name": "n",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<IssuedId>"
+      }
+    },
+    "may_send": {
+      "ensures": [
+        "result == (sent_in_window < 5)"
+      ],
+      "hash": "8ff3c11eefa9d2abd8314589ffb6dda92f76164575ba7534a17d4621cecc21cb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "sent_in_window",
+            "type": "usize"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "route_invite": {
+      "ensures": [
+        "(result matches None) == (request_id <= 0)",
+        "(result matches Some(InviteSide::Base)) == (request_id > 0 && request_id / 536870912 % 2 == 1)",
+        "(result matches Some(InviteSide::Cell)) == (request_id > 0 && request_id / 536870912 % 2 == 0)"
+      ],
+      "hash": "487ee1f73fbc17caa923b72a1810a19191ee09e8621649a298eed8d02c70f162",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "request_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<InviteSide>"
+      }
+    },
+    "send_counts": {
+      "ensures": [
+        "result == (age_ns < 30000000000)"
+      ],
+      "hash": "f831306275664f53845bfba7646ad62fc18722c50c803f701a8e388111db3942",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "age_ns",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "squad_invite": {
+      "ensures": [
+        "(result matches InviteVerdict::TargetInSquad) == target_in_squad",
+        "(result matches InviteVerdict::InviterNotLeader) == (!target_in_squad && (squad matches Some(a) && !a.leads))",
+        "(result matches InviteVerdict::SquadFull) == (!target_in_squad && (squad matches Some(b) && (b.leads && b.full)))",
+        "(result matches InviteVerdict::DuplicatePending) == (!target_in_squad && !(squad matches Some(c) && (!c.leads || c.full)) && from_this_inviter)",
+        "(result matches InviteVerdict::InboxFull) == (!target_in_squad && !(squad matches Some(d) && (!d.leads || d.full)) && !from_this_inviter && held >= 5)",
+        "(result matches InviteVerdict::RateLimited) == (!target_in_squad && !(squad matches Some(e) && (!e.leads || e.full)) && !from_this_inviter && held < 5 && sent_in_window >= 5)",
+        "(result matches InviteVerdict::IdsExhausted) == (!target_in_squad && !(squad matches Some(f) && (!f.leads || f.full)) && !from_this_inviter && held < 5 && sent_in_window < 5 && !ids_left)",
+        "(result matches InviteVerdict::Allowed) == (!target_in_squad && !(squad matches Some(g) && (!g.leads || g.full)) && !from_this_inviter && held < 5 && sent_in_window < 5 && ids_left)"
+      ],
+      "hash": "07e3260c35a3ae2d73a6dfe183b8cb9fab2f15bfd39ee1214dfdc3545b0fb847",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "target_in_squad",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "squad",
+            "type": "Option<InviterSquad>"
+          },
+          {
+            "mode": "value",
+            "name": "from_this_inviter",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "held",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "sent_in_window",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "ids_left",
+            "type": "bool"
+          }
+        ],
+        "returns": "InviteVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "InviterSquad": {
+      "fields": [
+        {
+          "name": "leads",
+          "type": "bool"
+        },
+        {
+          "name": "full",
+          "type": "bool"
+        }
+      ],
+      "hash": "4012acf922aa571e75921fd84f6ffb6a928eaf6797cbb07aee9a2a1d24a74ebb",
+      "invariant": null
+    },
+    "IssuedId": {
+      "fields": [
+        {
+          "name": "request_id",
+          "type": "i32"
+        },
+        {
+          "name": "next",
+          "type": "i32"
+        }
+      ],
+      "hash": "c50619b5d37ce0a72ace7e075d7089b2d3be12163ad4a6a303f4a0d1d05d98a5",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

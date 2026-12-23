@@ -37,6 +37,7 @@ use cimmeria_mercury::transport::Transport;
 use sqlx::PgPool;
 
 use super::claim::{unix_now, OpError};
+use super::claim_kernel::mail_expires_at;
 use super::notify::{notify_delivered, online_identity, Delivery};
 use crate::base::feedback::{
     send_to_current_player, serialize_on_player_communication, FeedbackCtx, CHAN_FEEDBACK,
@@ -61,7 +62,8 @@ fn quarantined_text(subject: &str) -> String {
 }
 
 /// A mail's life before the sweep takes it: 720 hours, the client's own
-/// Expires constant (`0x2d0`, SS-E1 M-Q3).
+/// Expires constant (`0x2d0`, SS-E1 M-Q3). `claim_kernel.pf` adds it; a test
+/// holds the two equal.
 pub const MAIL_TTL_SECS: i32 = 720 * 3600;
 
 /// How often the base sweep runs. The client shows expiry in whole hours
@@ -77,7 +79,7 @@ pub const SWEEP_MAX_PER_RUN: usize = 1_000;
 
 /// `expires_at` for a mail written or returned at `sent_time`.
 pub(super) fn expires_at(sent_time: i32) -> i32 {
-    sent_time.saturating_add(MAIL_TTL_SECS)
+    mail_expires_at(sent_time)
 }
 
 /// What started a sweep, for the logs.

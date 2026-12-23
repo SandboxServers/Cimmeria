@@ -77,6 +77,31 @@ fn an_unlisted_stance_id_is_read_as_a_slot() {
     assert_eq!(resolve_requested_stance(&no_passive, 0), None);
 }
 
+/// Every mask against every wire byte: a listed id wins, else the 1-based
+/// slot, else refused, and nothing outside the pet's list ever comes back.
+#[test]
+fn every_mask_and_value_resolves_within_the_pets_list() {
+    for mask in 0..=ALL_STANCES_MASK {
+        let pet = pet_with_mask(mask);
+        let listed = pet.allowed_stances();
+        for raw in i8::MIN..=i8::MAX {
+            let by_id = listed.iter().find(|s| s.wire() == raw);
+            let by_slot = usize::try_from(raw)
+                .ok()
+                .and_then(|n| n.checked_sub(1))
+                .and_then(|slot| listed.get(slot));
+            let expect = by_id
+                .map(|&s| (s, StanceSource::StanceId))
+                .or_else(|| by_slot.map(|&s| (s, StanceSource::SlotIndex)));
+            assert_eq!(
+                resolve_requested_stance(&pet, raw),
+                expect,
+                "mask {mask}, value {raw}"
+            );
+        }
+    }
+}
+
 // ── the handler ──
 
 #[tokio::test]

@@ -9,6 +9,7 @@ use super::claim::{
     answer_failure, lock_escrow, lock_mail, lock_players, unix_now, LockedMail, Op, OpError,
     Refusal, NOT_FOUND,
 };
+use super::claim_kernel::{mail_cash, return_verdict, ReturnVerdict};
 use super::expiry::expires_at;
 use super::notify::{notify_delivered, Delivery};
 use super::MailCtx;
@@ -96,14 +97,18 @@ pub(super) async fn return_locked(
     mail: &LockedMail,
     now: i32,
 ) -> Result<Returned, OpError> {
-    if mail.archived() {
-        return Err(ARCHIVED.into());
-    }
-    if mail.returned {
-        return Err(ALREADY_RETURNED.into());
-    }
-    if mail.cod_paid {
-        return Err(COD_PAID.into());
+    let verdict = return_verdict(
+        mail.archived(),
+        mail.returned,
+        mail.cod_paid,
+        mail.sender_id.is_some(),
+    );
+    match verdict {
+        ReturnVerdict::Returnable => {}
+        ReturnVerdict::Archived => return Err(ARCHIVED.into()),
+        ReturnVerdict::AlreadyReturned => return Err(ALREADY_RETURNED.into()),
+        ReturnVerdict::CodPaid => return Err(COD_PAID.into()),
+        ReturnVerdict::NoSender => return Err(SYSTEM_MAIL.into()),
     }
     let sender_id = mail.sender_id.ok_or(SYSTEM_MAIL)?;
     let item = lock_escrow(&mut *conn, mail_id).await?;
@@ -114,11 +119,8 @@ pub(super) async fn return_locked(
     let Some(returner) = players.iter().find(|p| p.player_id == player_id) else {
         return Err(NOT_FOUND.into());
     };
-    let (cash, cod_cancelled) = if mail.cod() {
-        (0, mail.cash)
-    } else {
-        (mail.cash, 0)
-    };
+    let held = mail_cash(mail.cod(), mail.cash);
+    let (cash, cod_cancelled) = (held.gift(), held.cod_price());
     let moved = sqlx::query(
         "UPDATE sgw_gate_mail SET character_id = $3, sender_id = $2, sender_name = $4, \
                 cash = $5, flags = flags & ~$6, returned = true, read_time = 0, sent_time = $7, \

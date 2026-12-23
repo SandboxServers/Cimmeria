@@ -42,6 +42,9 @@ mod handlers_tests;
 mod identity_schema_live_db;
 
 #[cfg(test)]
+mod session_expiry_tests;
+
+#[cfg(test)]
 mod handlers_ticket_tests;
 
 #[cfg(test)]
@@ -81,6 +84,13 @@ pub const TICKET_TTL: Duration = Duration::from_secs(30);
 
 /// How often the background reaper sweeps expired sessions and tickets.
 const REAPER_INTERVAL: Duration = Duration::from_secs(10);
+
+/// Whether `age` has used up `ttl`, decided by `session_ticket_kernel.pf`.
+/// Both are read as whole seconds, which is exact because every lifetime here
+/// is a whole number of seconds.
+fn lifetime_over(age: Duration, ttl: Duration) -> bool {
+    crate::session_ticket_kernel::ttl_expired(age.as_secs(), ttl.as_secs())
+}
 
 // ── Protocol constants ───────────────────────────────────────────────────────
 

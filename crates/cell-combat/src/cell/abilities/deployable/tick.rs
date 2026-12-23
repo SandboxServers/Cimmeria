@@ -209,7 +209,7 @@ async fn fire_pulse(
     let Some(s) = space_mgr.deployables.get_mut(deployable) else {
         return;
     };
-    s.totals.pulses += 1;
+    s.count_pulse();
     s.totals.hits += targets.len() as u32;
     s.totals.health_damage += health_damage;
     s.totals.focus_damage += focus_damage;

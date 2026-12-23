@@ -13,6 +13,7 @@
 //! `crafting` and no feedback: the 2009 client always sends the def's exact
 //! shape, so only a forged or corrupted packet lands there.
 
+use cimmeria_entity::arg_reader_kernel::{read_list, read_u32, ListRead};
 use tokio::sync::mpsc;
 
 use crate::cell::client_methods::player::ON_UPDATE_DISCIPLINE;
@@ -23,6 +24,8 @@ use super::constants::*;
 
 mod forward;
 
+#[cfg(test)]
+mod args_kernel_tests;
 #[cfg(test)]
 mod tests;
 
@@ -111,25 +114,28 @@ struct ArgReader<'a> {
 
 impl ArgReader<'_> {
     fn i32(&mut self) -> Result<i32, ArgsError> {
-        let bytes = self
-            .args
-            .get(self.offset..self.offset + 4)
-            .ok_or(ArgsError::Truncated {
-                offset: self.offset,
-            })?;
+        let value = read_u32(self.args, self.offset).ok_or(ArgsError::Truncated {
+            offset: self.offset,
+        })?;
         self.offset += 4;
-        Ok(i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+        Ok(value as i32)
     }
 
     fn i32_array(&mut self) -> Result<Vec<i32>, ArgsError> {
-        let start = self.offset;
-        let count = self.i32()? as u32 as usize;
-        // Bound the count by the bytes present before allocating: a forged
-        // count of u32::MAX must not reserve 16 GiB.
-        if count.saturating_mul(4) > self.args.len() - self.offset {
-            return Err(ArgsError::Truncated { offset: start });
-        }
-        (0..count).map(|_| self.i32()).collect()
+        // The count is bounded by the bytes present before allocating: a
+        // forged count of u32::MAX must not reserve 16 GiB.
+        let ListRead::Fits(list) = read_list(self.args, self.offset, 4, 0) else {
+            return Err(ArgsError::Truncated {
+                offset: self.offset,
+            });
+        };
+        self.offset = list.end;
+        Ok(self.args[list.start..list.end]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| i32::from_le_bytes(*c))
+            .collect())
     }
 }
 

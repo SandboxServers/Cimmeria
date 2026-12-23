@@ -80,6 +80,7 @@ mod player_presence;
 pub use occlusion::{eye_height_for, occluder_probe, DEFAULT_EYE_HEIGHT, RESIDENCY_RADIUS};
 mod queries;
 mod space_files;
+mod space_id_kernel;
 mod spatial;
 pub use spatial::AttackLosPolicy;
 mod spawn;
@@ -204,8 +205,10 @@ pub struct SpaceInstance {
 
 /// Manages spaces and cell entities for one CellApp.
 pub struct SpaceManager {
-    /// This cell's ID (used in space ID scheme: `(cell_id << 16) | local_index`).
-    pub(crate) cell_id: u16,
+    /// This cell's ID and the space ids it has given out. The scheme is
+    /// `(cell_id << 16) | local_index`; an id is never given twice
+    /// (`space_id_kernel.pf`).
+    pub(crate) space_ids: space_id_kernel::SpaceIds,
     /// World definitions keyed by WorldName (from spaces.xml).
     pub worlds: HashMap<String, WorldDef>,
     /// Active space instances keyed by space_id.
@@ -217,8 +220,6 @@ pub struct SpaceManager {
     /// Recently destroyed entities per space, so a late log row can still
     /// name a recycled entity ID (NT-02; see `entity_label_at`).
     pub departed: DepartedEntities,
-    /// Next local index for space ID allocation.
-    pub(crate) next_local_id: u32,
     /// Next NPC entity ID (starts at 100_000 to avoid player ID collision).
     pub(crate) next_npc_id: u32,
     /// Cached dialog_set_maps: dialog_set_map_id → (dialog_id, interaction_flags).
@@ -606,13 +607,12 @@ impl SpaceManager {
     /// Create a new SpaceManager with the given cell ID.
     pub fn new(cell_id: u16) -> Self {
         Self {
-            cell_id,
+            space_ids: space_id_kernel::fresh_ids(cell_id),
             worlds: HashMap::new(),
             spaces: HashMap::new(),
             world_spaces: HashMap::new(),
             entity_space: HashMap::new(),
             departed: DepartedEntities::default(),
-            next_local_id: 0,
             next_npc_id: 100_000,
             dialog_set_maps: HashMap::new(),
             monologue_dialog_ids: std::collections::HashSet::new(),

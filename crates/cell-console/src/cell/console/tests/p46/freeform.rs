@@ -234,7 +234,7 @@ async fn gotospace_reaches_a_live_instance_whose_world_is_not_in_the_table() {
     // is the point: the table and the live space set are separate sources of
     // truth, and this command answers to the second one.
     const GHOST: &str = "Ghost_Instance";
-    let ghost = mgr.allocate_space_id();
+    let ghost = mgr.allocate_space_id().unwrap();
     mgr.create_space_instance(ghost, GHOST);
     assert!(
         mgr.canonical_world_name(GHOST).is_none(),

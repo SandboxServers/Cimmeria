@@ -1,0 +1,165 @@
+{
+  "enums": {
+    "CutVerdict": {
+      "hash": "101b96b72fd2d476fb43c218bee4d0b4f17f5e9a9038888fc9df5bc166930b19",
+      "variants": [
+        {
+          "name": "NotStarted",
+          "payload": []
+        },
+        {
+          "name": "UnknownWire",
+          "payload": []
+        },
+        {
+          "name": "AlreadyCut",
+          "payload": []
+        },
+        {
+          "name": "PlayfieldInactive",
+          "payload": []
+        },
+        {
+          "name": "UnknownKind",
+          "payload": []
+        },
+        {
+          "name": "CutsGoal",
+          "payload": []
+        },
+        {
+          "name": "CutsPlayfield",
+          "payload": []
+        },
+        {
+          "name": "CutsMoving",
+          "payload": []
+        },
+        {
+          "name": "CutsObstacle",
+          "payload": []
+        }
+      ]
+    },
+    "WireKind": {
+      "hash": "423fa429192f2d3d63e40478522266722a6a7317d46bd48983af34852ff564f9",
+      "variants": [
+        {
+          "name": "Goal",
+          "payload": []
+        },
+        {
+          "name": "Playfield",
+          "payload": []
+        },
+        {
+          "name": "Moving",
+          "payload": []
+        },
+        {
+          "name": "Obstacle",
+          "payload": []
+        },
+        {
+          "name": "Other",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "after_cut": {
+      "ensures": [
+        "is_goal && goals_cut < 4294967295 ==> result.cut == goals_cut + 1",
+        "is_goal && goals_cut == 4294967295 ==> result.cut == goals_cut",
+        "!is_goal ==> result.cut == goals_cut",
+        "result.won == (result.cut == goals)"
+      ],
+      "hash": "086f0917d8127d3cc9f762742ac2bfce60452c6c1da89269af4cdeb20e3e7452",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "goals_cut",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "goals",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "is_goal",
+            "type": "bool"
+          }
+        ],
+        "returns": "GoalProgress"
+      }
+    },
+    "judge_cut": {
+      "ensures": [
+        "(result matches CutVerdict::NotStarted) == !started",
+        "(result matches CutVerdict::UnknownWire) == (started && wire matches None)",
+        "(result matches CutVerdict::AlreadyCut) == (started && wire matches Some(_) && is_cut)",
+        "(result matches CutVerdict::PlayfieldInactive) == (started && !is_cut && !playfield_active && wire matches Some(WireKind::Playfield))",
+        "(result matches CutVerdict::UnknownKind) == (started && !is_cut && wire matches Some(WireKind::Other))",
+        "(result matches CutVerdict::CutsGoal) == (started && !is_cut && wire matches Some(WireKind::Goal))",
+        "(result matches CutVerdict::CutsPlayfield) == (started && !is_cut && playfield_active && wire matches Some(WireKind::Playfield))",
+        "(result matches CutVerdict::CutsMoving) == (started && !is_cut && wire matches Some(WireKind::Moving))",
+        "(result matches CutVerdict::CutsObstacle) == (started && !is_cut && wire matches Some(WireKind::Obstacle))"
+      ],
+      "hash": "837a04d1e7229374bfb26582b188ff84259ffd7c5d34f9c429d7c01c8f9227b0",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "started",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "wire",
+            "type": "Option<WireKind>"
+          },
+          {
+            "mode": "value",
+            "name": "is_cut",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "playfield_active",
+            "type": "bool"
+          }
+        ],
+        "returns": "CutVerdict"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "GoalProgress": {
+      "fields": [
+        {
+          "name": "cut",
+          "type": "u32"
+        },
+        {
+          "name": "won",
+          "type": "bool"
+        }
+      ],
+      "hash": "28879ed9e9c9107741063d6acb1ab83bebd24433d7b8f3d29054cd8e59542355",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

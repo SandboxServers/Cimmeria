@@ -9,7 +9,9 @@ use crate::cell::abilities::WireRoute;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::{EntityNames, SpaceManager};
 
-use super::phase_effects::{due, log_fx, send, sequence_args, TitanPhaseFx};
+use super::super::fight_rules_kernel::{phase_step, PhaseStep};
+use super::super::{nanos, nanos_since};
+use super::phase_effects::{due, log_fx, send, sequence_args, TitanPhaseFx, RESEND_PERIOD};
 use super::{is_titan, Phase, TitanState};
 
 /// Sequence 3034, `Straegis-VFX.Str-TitanTransition` (kit-spec section 4).
@@ -46,36 +48,44 @@ pub(in crate::cell) async fn tick_phase(
     let Some(health) = npc.stats.get(cimmeria_entity::stats::HEALTH) else {
         return;
     };
-    let half_or_less = health.max > 0 && f64::from(health.cur) * 2.0 <= f64::from(health.max);
+    let (cur, max) = (health.cur, health.max);
     if !npc.extensions.contains::<TitanState>() {
         npc.extensions.insert(TitanState::default());
     }
-    let Some(state) = npc.extensions.get_mut::<TitanState>() else {
-        return;
-    };
-    if state.phase == Phase::D {
+    let in_d = npc
+        .extensions
+        .get::<TitanState>()
+        .is_some_and(|state| state.phase == Phase::D);
+    let sent_at = npc.extensions.get::<TitanPhaseFx>().map(|fx| fx.sent_at);
+    let now = Instant::now();
+    let step = phase_step(
+        in_d,
+        cur,
+        max,
+        sent_at.is_some(),
+        sent_at.flatten().map(|at| nanos_since(at, now)),
+        nanos(RESEND_PERIOD),
+    );
+    match step {
+        PhaseStep::NothingDue => return,
         // Re-send the D effects once per period. The first send waits one tick
         // after 3034 (the switch tick), so the transition is not cut short.
-        let now = Instant::now();
-        let Some(fx) = npc.extensions.get_mut::<TitanPhaseFx>() else {
-            return;
-        };
-        if !due(fx.sent_at, now) {
+        PhaseStep::SendEffects => {
+            let first = sent_at.flatten().is_none();
+            npc.extensions.insert(TitanPhaseFx { sent_at: Some(now) });
+            let reason = if first {
+                "phase_effects"
+            } else {
+                "phase_effects_resend"
+            };
+            send(npc_id, reason, tx, space_mgr).await;
             return;
         }
-        let reason = if fx.sent_at.is_none() {
-            "phase_effects"
-        } else {
-            "phase_effects_resend"
-        };
-        fx.sent_at = Some(now);
-        send(npc_id, reason, tx, space_mgr).await;
-        return;
+        PhaseStep::SwitchPhase => {}
     }
-    if !half_or_less {
-        return;
+    if let Some(state) = npc.extensions.get_mut::<TitanState>() {
+        state.phase = Phase::D;
     }
-    state.phase = Phase::D;
     let names = EntityNames::of(npc);
     log_change(names, npc_id, Phase::S, Phase::D, "health_below_50");
     npc.extensions.insert(TitanPhaseFx::default());

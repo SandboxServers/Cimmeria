@@ -1,0 +1,128 @@
+/// Clamp the mathematical sum even when the machine addition saturates.
+pub pure fn add_expertise(current: i32, delta: i32) -> i32
+    ensures 0 <= result && result <= 100
+    ensures current + delta <= 0 ==> result == 0
+    ensures current + delta >= 100 ==> result == 100
+    ensures 0 <= (current + delta) && current + delta <= 100 ==> result == (current + delta)
+    ensures delta >= 0 && current <= 100 ==> result >= current
+    ensures delta <= 0 && current >= 0 ==> result <= current
+{
+    current.saturating_add(delta).clamp(0, 100)
+}
+
+/// Apply a signed adjustment to the available points, bounded by the storage range.
+pub pure fn grant_asp(current: i32, delta: i32) -> i32
+    ensures 0 <= result && result <= 2_147_483_647
+    ensures current + delta < 0 ==> result == 0
+    ensures current + delta > 2_147_483_647 ==> result == 2_147_483_647
+    ensures 0 <= (current + delta) && current + delta <= 2_147_483_647 ==> result == (current + delta)
+    ensures delta >= 0 ==> result >= current
+{
+    current.saturating_add(delta).clamp(0, 2_147_483_647)
+}
+
+/// Refuse negative prices and overdrafts. A zero price leaves a valid balance intact.
+pub pure fn spend_asp(current: i32, cost: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (0 <= cost && cost <= current)
+    ensures result matches Some(left) ==> left == current - cost
+{
+    if cost < 0 || cost > current {
+        return None;
+    }
+    Some(current - cost)
+}
+
+/// Both component costs and product counts must be positive and fit in one quantity.
+pub pure fn craft_quantity(units: i32, runs: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (units > 0 && runs > 0 && units * runs <= 2_147_483_647)
+    ensures result matches Some(total) ==> total == units * runs
+{
+    if units <= 0 || runs <= 0 || units > 2_147_483_647 / runs {
+        return None;
+    }
+    Some(units * runs)
+}
+
+/// Take as much as possible. Return units taken, stock left, and demand left.
+pub pure fn take_stack(stock: i32, demand: i32) -> (i32, i32, i32)
+    ensures result.0 >= 0
+    ensures result.0 + result.1 == stock && result.0 + result.2 == demand
+    ensures stock <= 0 || demand <= 0 ==> result.0 == 0
+    ensures stock > 0 && demand > 0 ==> result.0 > 0 && result.1 >= 0 && result.2 >= 0
+    ensures stock > 0 && demand > 0 ==> result.1 == 0 || result.2 == 0
+{
+    if stock <= 0 || demand <= 0 {
+        (0, stock, demand)
+    } else if stock < demand {
+        (stock, 0, demand - stock)
+    } else {
+        (demand, stock - demand, 0)
+    }
+}
+
+/// An existing stack accepts the whole product or nothing.
+pub pure fn merge_stack(stock: i32, quantity: i32, capacity: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (stock >= 0 && quantity > 0 && stock + quantity <= capacity)
+    ensures result matches Some(after) ==> after == stock + quantity
+{
+    if stock < 0 || quantity <= 0 || capacity < stock || quantity > (capacity - stock) {
+        return None;
+    }
+    Some(stock + quantity)
+}
+
+/// A kit supplies at least one of each component per run and caps large totals.
+pub pure fn kit_quantity(units: i32, runs: i32) -> i32
+    ensures result >= 0
+    ensures runs <= 0 ==> result == 0
+    ensures runs > 0 && units <= 1 ==> result == runs
+    ensures runs > 0 && units > 1 && units * runs <= 2_147_483_647 ==> result == units * runs
+    ensures runs > 0 && units > 1 && units * runs > 2_147_483_647 ==> result == 2_147_483_647
+{
+    if runs <= 0 {
+        0
+    } else if units <= 1 {
+        runs
+    } else {
+        units.saturating_mul(runs)
+    }
+}
+
+/// Elementary ingredients must be exactly one tier below the component.
+pub pure fn elementary_tier(tier: i32) -> Option<i32>
+    ensures (result matches Some(_)) == (tier > -2_147_483_648)
+    ensures result matches Some(below) ==> below == tier - 1
+{
+    tier.checked_sub(1)
+}
+
+/// A guide advances one level only below the paradigm cap.
+pub pure fn raise_paradigm(level: i8, cap: i8) -> Option<i8>
+    ensures (result matches Some(_)) == (level < cap)
+    ensures result matches Some(next) ==> next == level + 1
+{
+    if level >= cap {
+        None
+    } else {
+        Some(level + 1)
+    }
+}
+
+/// Research requires positive expertise strictly below the item's competency.
+pub pure fn research_eligible(expertise: i32, competency: i32) -> bool
+    ensures result == (0 < expertise && expertise < competency)
+{
+    expertise > 0 && expertise < competency
+}
+
+/// Reserve a slot for the active induction when admitting another job.
+pub pure fn induction_has_room(queued: u64, active: bool, limit: u64) -> bool
+    ensures active ==> result == (queued + 1 < limit)
+    ensures !active ==> result == (queued < limit)
+{
+    if active {
+        queued.saturating_add(1) < limit
+    } else {
+        queued < limit
+    }
+}

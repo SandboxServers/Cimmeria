@@ -3,6 +3,7 @@
 use cimmeria_entity::inventory::INV_CRAFTING;
 use sqlx::{PgPool, Postgres, Transaction};
 
+use super::super::inventory::stack_kernel::take_from_stack;
 use crate::base::inventory_locks::take_inventory_locks;
 use crate::cell::messages::SavedMission;
 
@@ -254,7 +255,8 @@ async fn commit_letter_turn_in_inner(
         ));
     }
 
-    let consumed = if letter.stack_size == 1 {
+    let take = take_from_stack(letter.stack_size, 1);
+    let consumed = if take.left == 0 {
         sqlx::query(
             "DELETE FROM sgw_inventory WHERE item_id = $1 AND character_id = $2 \
              AND type_id = $3 AND container_id = $4 AND stack_size = 1",
@@ -336,7 +338,7 @@ async fn commit_letter_turn_in_inner(
     .bind(letter.item_id)
     .bind(letter.container_id)
     .bind(letter.stack_size)
-    .bind(letter.stack_size - 1)
+    .bind(take.left)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -346,7 +348,7 @@ async fn commit_letter_turn_in_inner(
         item_id: letter.item_id,
         container_id: letter.container_id,
         stack_before: letter.stack_size,
-        stack_after: letter.stack_size - 1,
+        stack_after: take.left,
     }))
 }
 

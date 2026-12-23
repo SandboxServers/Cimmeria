@@ -21,6 +21,7 @@
 //! pulsing shield). Settling charges a pool only for what the stat lost
 //! below the ledger's total, so that capacity is spent first.
 
+use super::absorb_pool_kernel;
 use super::stat_buff::TimedEffect;
 use super::CellEntity;
 
@@ -79,10 +80,10 @@ impl CellEntity {
                     .flat_map(|e| e.absorb.iter())
                     .filter(|p| p.stat_id == stat_id)
                     .map(|p| p.remaining.max(0))
-                    .sum();
-                amount.min((stat.max - stat.cur + freed).max(0))
+                    .fold(0i32, i32::saturating_add);
+                absorb_pool_kernel::absorb_pool_room(amount, stat.cur, stat.max, freed)
             })
-            .sum()
+            .fold(0i32, i32::saturating_add)
     }
 
     /// Add each `(stat_id, amount)` to its `absorb*` stat for a new entry.
@@ -110,7 +111,7 @@ impl CellEntity {
     pub(super) fn release_absorb(&mut self, entry: &TimedEffect) {
         for pool in &entry.absorb {
             if let Some(stat) = self.stats.get_mut(pool.stat_id) {
-                let back = pool.remaining.clamp(0, stat.cur.max(0));
+                let back = absorb_pool_kernel::clamp_release_amount(pool.remaining, stat.cur);
                 if back > 0 {
                     stat.change(-back);
                 }
@@ -140,18 +141,19 @@ impl CellEntity {
                 .flat_map(|e| e.absorb.iter())
                 .filter(|p| p.stat_id == stat_id)
                 .map(|p| p.remaining.max(0))
-                .sum();
+                .fold(0i32, i32::saturating_add);
             let cur = self.stats.get(stat_id).map_or(0, |s| s.cur.max(0));
-            let mut spent = owned - cur;
+            let mut spent = absorb_pool_kernel::compute_spent(owned, cur);
             for entry in self.stat_buffs.entries.iter_mut() {
                 if spent <= 0 {
                     break;
                 }
                 for pool in entry.absorb.iter_mut().filter(|p| p.stat_id == stat_id) {
-                    let take = spent.min(pool.remaining.max(0));
+                    let (new_spent, new_rem, take) =
+                        absorb_pool_kernel::settle_pool_step(spent, pool.remaining);
                     if take > 0 {
-                        pool.remaining -= take;
-                        spent -= take;
+                        pool.remaining = new_rem;
+                        spent = new_spent;
                         out.charged
                             .push((entry.effect_id, entry.invoker_id, stat_id, take));
                     }

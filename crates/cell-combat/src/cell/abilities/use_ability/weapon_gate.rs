@@ -9,6 +9,7 @@ use cimmeria_entity::abilities::AbilityDef;
 use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
 use super::super::metrics::{self, CastOutcome, RefusalReason};
+use super::cast_gate_kernel::{weapon_hold, WeaponHold};
 
 /// `true` when a weapon-attack gate holds the cast back: the caller returns
 /// `false` with no cooldown charged. Non-weapon abilities (heals, buffs,
@@ -38,15 +39,24 @@ pub(super) async fn hold_weapon_attack(
     // rejected so the first press locks in the queue. Ammo is NOT
     // checked here — the deferred re-invocation runs the normal ammo
     // check at fire time.
-    let is_weapon_attack = ability_def.is_some_and(|d| d.required_ammo > 0);
-    if !is_weapon_attack {
+    let Some(hold) = space_mgr.get_entity(entity_id).map(|e| {
+        weapon_hold(
+            ability_def.map_or(0, |d| d.required_ammo),
+            e.pending_attack_at.is_some(),
+            e.pending_slot_swap_at
+                .is_some_and(|t| std::time::Instant::now() < t),
+            e.is_player,
+            e.weapon_holstered,
+            !e.threatened_mobs.is_empty(),
+        )
+    }) else {
+        return false;
+    };
+    if hold == WeaponHold::Proceed {
         return false;
     }
     let who = space_mgr.player_identity(entity_id);
-    let queued_attack_already_pending = space_mgr
-        .get_entity(entity_id)
-        .is_some_and(|e| e.pending_attack_at.is_some());
-    if queued_attack_already_pending {
+    if hold == WeaponHold::AlreadyQueued {
         tracing::debug!(
             target: "abilities",
             event = "weapon_attack_already_queued",
@@ -75,11 +85,7 @@ pub(super) async fn hold_weapon_attack(
     // animation penalty that makes weapon swaps a real loadout choice.
     // Non-weapon abilities (heals, buffs) are still permitted — the
     // queue is about the FIRE pose, not a global ability lockout.
-    let slot_swap_in_progress = space_mgr.get_entity(entity_id).is_some_and(|e| {
-        e.pending_slot_swap_at
-            .is_some_and(|t| std::time::Instant::now() < t)
-    });
-    if slot_swap_in_progress {
+    if hold == WeaponHold::SwapInProgress {
         tracing::debug!(
             target: "abilities",
             event = "weapon_swap_in_progress",
@@ -102,12 +108,6 @@ pub(super) async fn hold_weapon_attack(
         return true;
     }
 
-    let needs_unholster_queue = space_mgr
-        .get_entity(entity_id)
-        .is_some_and(|e| e.is_player && e.weapon_holstered && e.threatened_mobs.is_empty());
-    if !needs_unholster_queue {
-        return false;
-    }
     if let Some(e) = space_mgr.get_entity_mut(entity_id) {
         e.set_weapon_holstered(false);
         e.combat_exit_at = Some(std::time::Instant::now());

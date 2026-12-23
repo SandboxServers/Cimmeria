@@ -22,8 +22,8 @@ use super::handlers::{handle_server_selection, handle_user_auth};
 use super::proxy::{proxy_layer, require_tls};
 use super::tls::{hsts_layer, tls_marker_layer, TlsCertStore, TlsListener};
 use super::{
-    AuthError, AuthRouteDeps, HandlerState, IdentityRoutes, LaunchTicketStore, PendingLogin,
-    SessionRecord, ShardInfo, REAPER_INTERVAL, SESSION_TTL, TICKET_TTL,
+    lifetime_over, AuthError, AuthRouteDeps, HandlerState, IdentityRoutes, LaunchTicketStore,
+    PendingLogin, SessionRecord, ShardInfo, REAPER_INTERVAL, SESSION_TTL, TICKET_TTL,
 };
 
 // ── AuthService ──────────────────────────────────────────────────────────────
@@ -453,7 +453,7 @@ fn reap_expired(
         let mut map = sessions.lock().unwrap();
         let keys: Vec<String> = map
             .iter()
-            .filter(|(_, s)| now.duration_since(s.created) >= SESSION_TTL)
+            .filter(|(_, s)| lifetime_over(now.duration_since(s.created), SESSION_TTL))
             .map(|(k, _)| k.clone())
             .collect();
         keys.into_iter()
@@ -476,7 +476,7 @@ fn reap_expired(
         let mut map = pending.lock().unwrap();
         let keys: Vec<String> = map
             .iter()
-            .filter(|(_, p)| now.duration_since(p.created) >= TICKET_TTL)
+            .filter(|(_, p)| lifetime_over(now.duration_since(p.created), TICKET_TTL))
             .map(|(k, _)| k.clone())
             .collect();
         keys.iter().filter_map(|k| map.remove(k)).collect()

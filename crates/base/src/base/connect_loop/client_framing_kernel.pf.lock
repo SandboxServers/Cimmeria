@@ -1,0 +1,166 @@
+{
+  "enums": {
+    "ClientFraming": {
+      "hash": "12d5fe57efb31b74c55bd6f2f1da730d04ae8e307b7cede65015645f64d4c287",
+      "variants": [
+        {
+          "name": "Constant",
+          "payload": [
+            "usize"
+          ]
+        },
+        {
+          "name": "Word",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "cell_method": {
+      "ensures": [
+        "msg_id < 128 || msg_id > 191 ==> result matches None",
+        "msg_id == 189 && sub matches None ==> result matches None",
+        "msg_id == 189 ==> sub matches Some(index) ==> result matches Some(method) && method == 61 + index",
+        "msg_id >= 128 && msg_id <= 191 && msg_id != 189 ==> result matches Some(method) && method == msg_id - 128"
+      ],
+      "hash": "a1455089152d0ec97db00bc7bc799aeec00e1889706eca7c8115fa6af43bf804",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "msg_id",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "sub",
+            "type": "Option<u8>"
+          }
+        ],
+        "returns": "Option<u16>"
+      }
+    },
+    "client_message_framing": {
+      "ensures": [
+        "msg_id == 2 || msg_id == 4 ==> result matches ClientFraming::Constant(size) && size == 36",
+        "msg_id == 3 || msg_id == 5 ==> result matches ClientFraming::Constant(size) && size == 40",
+        "msg_id == 6 ==> result matches ClientFraming::Constant(size) && size == 0",
+        "msg_id >= 8 && msg_id <= 10 ==> result matches ClientFraming::Constant(size) && size == 8",
+        "msg_id == 11 ==> result matches ClientFraming::Constant(size) && size == 4",
+        "msg_id == 12 ==> result matches ClientFraming::Constant(size) && size == 1",
+        "msg_id < 2 || msg_id == 7 || msg_id > 12 ==> result matches ClientFraming::Word"
+      ],
+      "hash": "f1d38d95818024fbd93686fc7a2c46bb2f6fce421e29b5c830c2445acbb05687",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "msg_id",
+            "type": "u8"
+          }
+        ],
+        "returns": "ClientFraming"
+      }
+    },
+    "payload_span": {
+      "ensures": [
+        "result matches Some(span) ==> at <= span.start && span.start <= span.end && span.end <= body.len()",
+        "framing matches ClientFraming::Constant(size) ==> at + size > body.len() ==> result matches None",
+        "framing matches ClientFraming::Constant(size) ==> at + size <= body.len() ==> result matches Some(span) && (span.start == at && span.end == at + size)",
+        "framing matches ClientFraming::Word && at + 2 > body.len() ==> result matches None",
+        "framing matches ClientFraming::Word && at + 2 <= body.len() && at + 2 + u16_from_le_bytes([body[at], body[at + 1]]) > body.len() ==> result matches None",
+        "framing matches ClientFraming::Word && at + 2 <= body.len() && at + 2 + u16_from_le_bytes([body[at], body[at + 1]]) <= body.len() ==> result matches Some(span) && (span.start == at + 2 && span.end == at + 2 + u16_from_le_bytes([body[at], body[at + 1]]))"
+      ],
+      "hash": "1a0c6392c46bcdbe32d7f3d834db177bca519ea6cb702dd035e37188b3739c61",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "body",
+            "type": "&[u8]"
+          },
+          {
+            "mode": "value",
+            "name": "at",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "framing",
+            "type": "ClientFraming"
+          }
+        ],
+        "returns": "Option<PayloadSpan>"
+      }
+    },
+    "read_cell_call": {
+      "ensures": [
+        "msg_id < 128 || msg_id > 191 || payload.len() < 4 ==> result matches None",
+        "msg_id == 189 && payload.len() == 4 ==> result matches None",
+        "msg_id == 189 && payload.len() > 4 ==> result matches Some(call) && (call.method == 61 + payload[4] && call.args == 5)",
+        "msg_id >= 128 && msg_id <= 191 && msg_id != 189 && payload.len() >= 4 ==> result matches Some(call) && (call.method == msg_id - 128 && call.args == 4)",
+        "result matches Some(call) ==> call.args <= payload.len()"
+      ],
+      "hash": "8786be562f3079016085678985e5b924a46a0dc52142ba1e8bfadc0521ee40ce",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "msg_id",
+            "type": "u8"
+          },
+          {
+            "mode": "ref",
+            "name": "payload",
+            "type": "&[u8]"
+          }
+        ],
+        "returns": "Option<CellCall>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "CellCall": {
+      "fields": [
+        {
+          "name": "method",
+          "type": "u16"
+        },
+        {
+          "name": "args",
+          "type": "usize"
+        }
+      ],
+      "hash": "0a75243f46c815f37dd1696c67a0854d3fa32f448b5e338402387a73de3ef493",
+      "invariant": null
+    },
+    "PayloadSpan": {
+      "fields": [
+        {
+          "name": "start",
+          "type": "usize"
+        },
+        {
+          "name": "end",
+          "type": "usize"
+        }
+      ],
+      "hash": "29bd0028fd20c69a06cebce70e2812860cd8298dbc66620ea515615662404531",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

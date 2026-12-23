@@ -1,0 +1,211 @@
+{
+  "enums": {
+    "AmmoChangeVerdict": {
+      "hash": "957e38c48f529b6cbc126e0d8ed790b5ed072b42f3d3393867c95dd68a3bd54b",
+      "variants": [
+        {
+          "name": "Allowed",
+          "payload": []
+        },
+        {
+          "name": "NonPositiveType",
+          "payload": []
+        },
+        {
+          "name": "NotInBandolier",
+          "payload": []
+        },
+        {
+          "name": "AmbiguousSlot",
+          "payload": []
+        },
+        {
+          "name": "NoWeaponDef",
+          "payload": []
+        },
+        {
+          "name": "TypeNotAllowed",
+          "payload": []
+        }
+      ]
+    },
+    "ReloadGate": {
+      "hash": "bf9882dec74c2b031055ff72337428cae524bbe0e0e3d17f41271ab350ff3f60",
+      "variants": [
+        {
+          "name": "Free",
+          "payload": []
+        },
+        {
+          "name": "Draw",
+          "payload": []
+        },
+        {
+          "name": "Blocked",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "ammo_change": {
+      "ensures": [
+        "(result matches AmmoChangeVerdict::NonPositiveType) == (ammo_type <= 0)",
+        "(result matches AmmoChangeVerdict::NotInBandolier) == (ammo_type > 0 && matching_slots == 0)",
+        "(result matches AmmoChangeVerdict::AmbiguousSlot) == (ammo_type > 0 && matching_slots > 1)",
+        "(result matches AmmoChangeVerdict::NoWeaponDef) == (ammo_type > 0 && matching_slots == 1 && !has_def)",
+        "(result matches AmmoChangeVerdict::TypeNotAllowed) == (ammo_type > 0 && matching_slots == 1 && has_def && !is_default && !is_listed)",
+        "(result matches AmmoChangeVerdict::Allowed) == (ammo_type > 0 && matching_slots == 1 && has_def && (is_default || is_listed))"
+      ],
+      "hash": "9f019bb546adf4229898c5ebc1f77e4180021d9ff98c3cc5f6adb900264c99f3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "ammo_type",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "matching_slots",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "has_def",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_default",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_listed",
+            "type": "bool"
+          }
+        ],
+        "returns": "AmmoChangeVerdict"
+      }
+    },
+    "clip_after_draw": {
+      "ensures": [
+        "(result matches None) == (drawn <= 0)",
+        "result matches Some(clip) ==> loaded + drawn <= 2147483647 ==> clip == loaded + drawn",
+        "result matches Some(clip) ==> loaded + drawn > 2147483647 ==> clip == 2147483647"
+      ],
+      "hash": "8924c52944564bc85fa7abceb7ee0a627a1f420b9d51d94769bd73486ca7794b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "loaded",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "drawn",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "reload_plan": {
+      "ensures": [
+        "(result matches ReloadGate::Blocked) == in_flight",
+        "(result matches ReloadGate::Draw) == (!in_flight && finite_special && is_player && special_loaded && !infinite)",
+        "(result matches ReloadGate::Free) == (!in_flight && !(finite_special && is_player && special_loaded && !infinite))"
+      ],
+      "hash": "663de4f741c08339b82669acc878ae6eea6945e348e2ebf194337b6009fd8c71",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "in_flight",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "finite_special",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "is_player",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "special_loaded",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "infinite",
+            "type": "bool"
+          }
+        ],
+        "returns": "ReloadGate"
+      }
+    },
+    "settle_switch": {
+      "ensures": [
+        "result.switched == (accepted && remainder == 0)",
+        "accepted ==> result.clip == remainder",
+        "!accepted ==> result.clip == rounds"
+      ],
+      "hash": "f55d1e4a63629caa253ba74e09349ddb868bd32f5395b16f8892c20de3659a3e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "accepted",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "rounds",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "remainder",
+            "type": "i32"
+          }
+        ],
+        "returns": "SlotAfterSwitch"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "SlotAfterSwitch": {
+      "fields": [
+        {
+          "name": "clip",
+          "type": "i32"
+        },
+        {
+          "name": "switched",
+          "type": "bool"
+        }
+      ],
+      "hash": "6719ac7d9688dd724a7ac7cc223bbe0653a0a092f8fe42769822313f2c21727c",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

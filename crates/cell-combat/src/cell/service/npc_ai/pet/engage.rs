@@ -22,6 +22,7 @@ use cimmeria_entity::stats::HEALTH;
 use crate::cell::combat;
 use crate::cell::space_manager::SpaceManager;
 
+use super::super::fight_rules_kernel::{engage_check, EngageCheck};
 use super::stance::EngageWhy;
 
 /// Threat each side of a pet engagement is seeded with. The same tiny seed
@@ -61,20 +62,19 @@ pub enum PetEngagement {
 ///   spawned, or in the error state. An owner order still reaches a
 ///   surrendered NPC, as a player's own attack does.
 pub fn target_state_refusal(target: &CellEntity, kind: PetEngagement) -> Option<&'static str> {
-    if combat::is_dead_state(target.state_field)
-        || target.stats.get(HEALTH).is_none_or(|h| h.cur <= 0)
-        || target.ai_state() == AiState::Dead
-    {
-        return Some("target_dead");
-    }
-    match target.ai_state() {
-        AiState::Leashing | AiState::Despawning => Some("target_resetting"),
-        AiState::Submit | AiState::Spawning | AiState::Error
-            if kind == PetEngagement::Automatic =>
-        {
-            Some("target_not_engageable")
-        }
-        _ => None,
+    let state = target.ai_state();
+    let check = engage_check(
+        combat::is_dead_state(target.state_field) || state == AiState::Dead,
+        target.stats.get(HEALTH).map(|h| h.cur),
+        matches!(state, AiState::Leashing | AiState::Despawning),
+        matches!(state, AiState::Submit | AiState::Spawning | AiState::Error),
+        kind == PetEngagement::OwnerOrder,
+    );
+    match check {
+        EngageCheck::MayEngage => None,
+        EngageCheck::TargetDead => Some("target_dead"),
+        EngageCheck::TargetLeaving => Some("target_resetting"),
+        EngageCheck::TargetNotReady => Some("target_not_engageable"),
     }
 }
 

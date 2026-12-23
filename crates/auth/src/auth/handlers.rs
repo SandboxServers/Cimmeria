@@ -25,7 +25,8 @@ use super::soap_request::{parse_login_request, parse_server_selection};
 use super::soap_response::{login_error, login_success_xml, select_error, server_location_xml};
 use super::ticket_login::ticket_account;
 use super::{
-    HandlerState, PendingLogin, SessionRecord, TicketCheck, TlsConn, PROTOCOL_DIGEST, SESSION_TTL,
+    lifetime_over, HandlerState, PendingLogin, SessionRecord, TicketCheck, TlsConn,
+    PROTOCOL_DIGEST, SESSION_TTL,
 };
 
 // ── Axum handlers ────────────────────────────────────────────────────────────
@@ -438,7 +439,7 @@ pub(super) async fn handle_server_selection(
     // Consume session (remove from map) — each SID is single-use for Phase 2.
     let session = { state.sessions.lock().unwrap().remove(&sid) };
     let session = match session {
-        Some(s) if s.created.elapsed() < SESSION_TTL => s,
+        Some(s) if !lifetime_over(s.created.elapsed(), SESSION_TTL) => s,
         Some(s) => {
             tracing::info!(
                 reason = "sid_expired",

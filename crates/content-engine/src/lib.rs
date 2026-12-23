@@ -32,6 +32,7 @@ pub mod conditions;
 pub mod context;
 pub mod loader;
 pub mod movement_lock;
+mod proofc_prelude;
 pub mod triggers;
 
 // PP-11 schema snapshot guard. A lib test, not a `tests/it` module, because

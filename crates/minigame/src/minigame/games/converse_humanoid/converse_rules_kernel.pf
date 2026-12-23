@@ -1,0 +1,168 @@
+// Verified rules of a ConverseBasicHumanoid contest: which card wins a pair,
+// what a hand scores, where a card may go, and what the end of a hand does.
+
+/// Who wins one container.
+pub enum PairVerdict {
+    Nobody,
+    Player,
+    Npc,
+}
+
+/// Who wins a pair of suits, 0 to 8 around a circle. Each suit beats the four
+/// after it and loses to the four before it, so no suit beats every other.
+pub pure fn judge_pair(player: u8, npc: u8) -> PairVerdict
+    ensures player <= 8 && npc <= 8 ==> (result matches Nobody) == (player == npc)
+    ensures player <= 8 && npc <= 8 ==> (result matches Npc) == (player > npc && player - npc <= 4 || player < npc && npc - player >= 5)
+    ensures player <= 8 && npc <= 8 ==> (result matches Player) == (player > npc && player - npc >= 5 || player < npc && npc - player <= 4)
+    ensures (result matches Nobody) == ((player + 9 - npc % 9) % 9 == 0)
+    ensures (result matches Npc) == ((player + 9 - npc % 9) % 9 >= 1 && (player + 9 - npc % 9) % 9 <= 4)
+{
+    let ahead: u32 = (u32_from(player) + 9 - u32_from(npc % 9)) % 9;
+    if ahead == 0 {
+        return Nobody;
+    }
+    if ahead <= 4 { Npc } else { Player }
+}
+
+/// Who wins a container by the cards that were played, in play order. A
+/// container only one side played for goes to the player, whichever side that
+/// was: the original game's rule.
+pub pure fn judge_container(player: Option<u8>, npc: Option<u8>) -> PairVerdict
+    ensures player matches None && npc matches None ==> result matches Nobody
+    ensures player matches Some(_) && npc matches None ==> result matches Player
+    ensures player matches None && npc matches Some(_) ==> result matches Player
+    ensures player matches Some(p) && npc matches Some(n) && p <= 8 && n <= 8 ==> (result matches Nobody) == (p == n)
+    ensures player matches Some(p) && npc matches Some(n) ==> (result matches Nobody) == ((p + 9 - n % 9) % 9 == 0)
+    ensures player matches Some(p) && npc matches Some(n) ==> (result matches Npc) == ((p + 9 - n % 9) % 9 >= 1 && (p + 9 - n % 9) % 9 <= 4)
+{
+    match player {
+        None => match npc {
+            None => Nobody,
+            Some(_) => Player,
+        },
+        Some(p) => match npc {
+            None => Player,
+            Some(n) => judge_pair(p, n),
+        },
+    }
+}
+
+/// A side's points for a hand: one for each container it won, and one more
+/// for winning all of them.
+pub pure fn hand_points(won: u32, containers: u32) -> u32
+    ensures won != containers ==> result == won
+    ensures won == containers && won < 4294967295 ==> result == won + 1
+    ensures won == containers && won == 4294967295 ==> result == won
+{
+    if won == containers { won.saturating_add(1) } else { won }
+}
+
+/// The container a card goes into: the one asked for, if it is on the table
+/// and empty, or else the first empty one when none is asked for. `None`
+/// refuses the play. A table has at most 8 containers.
+pub pure fn free_container(empty: &[bool], wanted: Option<usize>) -> Option<usize>
+    ensures empty.len() > 8 ==> result matches None
+    ensures result matches Some(c) ==> c < empty.len() && c < 8
+    ensures result matches Some(c) && c < empty.len() ==> empty[c]
+    ensures result matches Some(c) && wanted matches Some(w) ==> c == w
+    ensures wanted matches Some(w) && empty.len() <= 8 && w < empty.len() && empty[w] ==> result matches Some(_)
+    ensures result matches Some(c) && wanted matches None ==> (forall k in 0..8 => k < c && k < empty.len() ==> !empty[k])
+    ensures result matches None && wanted matches None && empty.len() <= 8 ==> (forall k in 0..8 => k < empty.len() ==> !empty[k])
+{
+    if empty.len() > 8 {
+        return None;
+    }
+    match wanted {
+        Some(w) => {
+            return if w < empty.len() && empty[w] { Some(w) } else { None };
+        },
+        None => {},
+    }
+    for i in 0..empty.len()
+        invariant empty.len() <= 8
+        invariant forall k in 0..8 => k < i && k < empty.len() ==> !empty[k]
+    {
+        if empty[i] {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Whether the NPC has filled every container the player has. The flags say
+/// which containers are still empty.
+pub pure fn npc_has_answered(player_empty: &[bool], npc_empty: &[bool]) -> bool
+    ensures result == (player_empty.len() == npc_empty.len() && player_empty.len() <= 8
+        && (forall k in 0..8 => k < player_empty.len() && k < npc_empty.len() ==> player_empty[k] || !npc_empty[k]))
+{
+    if player_empty.len() != npc_empty.len() || player_empty.len() > 8 {
+        return false;
+    }
+    for i in 0..player_empty.len()
+        invariant player_empty.len() == npc_empty.len() && player_empty.len() <= 8
+        invariant forall k in 0..8 => k < i && k < player_empty.len() && k < npc_empty.len() ==> player_empty[k] || !npc_empty[k]
+    {
+        if !player_empty[i] && npc_empty[i] {
+            return false;
+        }
+    }
+    true
+}
+
+/// What a client's request to end the hand gets.
+pub enum NewHandVerdict {
+    NotRunning,
+    AwaitingReset,
+    NpcNotAnswered,
+    Ends,
+}
+
+/// Judges a request to end the hand. A finished deal is not scored twice, and
+/// a hand can't end while the NPC still has to answer the player's card: that
+/// would give the player a point nobody contested. An NPC with no card or no
+/// room left holds nothing up.
+pub pure fn judge_new_hand(running: bool, awaiting_reset: bool, npc_can_answer: bool, npc_answered: bool) -> NewHandVerdict
+    ensures (result matches NotRunning) == !running
+    ensures (result matches AwaitingReset) == (running && awaiting_reset)
+    ensures (result matches NpcNotAnswered) == (running && !awaiting_reset && npc_can_answer && !npc_answered)
+    ensures (result matches Ends) == (running && !awaiting_reset && (!npc_can_answer || npc_answered))
+{
+    if !running {
+        return NotRunning;
+    }
+    if awaiting_reset {
+        return AwaitingReset;
+    }
+    if npc_can_answer && !npc_answered { NpcNotAnswered } else { Ends }
+}
+
+/// What the end of a hand does.
+pub enum HandEnd {
+    // The hand scores, and the next deal waits for the client.
+    DealOver,
+    // The player loses the game.
+    Lost,
+    // The hand scores, and the deal goes on.
+    GoesOn,
+}
+
+/// Judges the end of a hand. `cards` is how many each side was dealt, and the
+/// plays are counted over the deal. The deal is over once both sides have
+/// played every card. Before that the player loses by not having played at
+/// all in the deal, or by sitting out a hand that the NPC played in or has no
+/// cards left for.
+pub pure fn judge_hand_end(cards: u32, player_plays: u32, npc_plays: u32, player_played_hand: bool, npc_played_hand: bool) -> HandEnd
+    ensures (result matches DealOver) == (player_plays == cards && npc_plays == cards)
+    ensures (result matches Lost) == (!(player_plays == cards && npc_plays == cards)
+        && (player_plays == 0 || !player_played_hand && (npc_plays == cards || npc_played_hand)))
+    ensures (result matches GoesOn) == (!(player_plays == cards && npc_plays == cards)
+        && player_plays != 0 && (player_played_hand || npc_plays != cards && !npc_played_hand))
+{
+    if player_plays == cards && npc_plays == cards {
+        return DealOver;
+    }
+    if player_plays == 0 {
+        return Lost;
+    }
+    if !player_played_hand && (npc_plays == cards || npc_played_hand) { Lost } else { GoesOn }
+}

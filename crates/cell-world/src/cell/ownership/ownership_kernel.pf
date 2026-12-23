@@ -1,0 +1,128 @@
+// Verified rules for who holds an NPC that was hit, how long the hold lasts and
+// what its kill pays. The caller names the players and reads the clock; times
+// here are nanoseconds since an event.
+
+/// Who holds the NPC before a hit.
+pub enum CurrentHold {
+    Unheld,
+    ByNpc,
+    ByPlayer,
+}
+
+/// What a hit did to the hold.
+pub enum TapOutcome {
+    // A player took an NPC nobody held.
+    Tapped,
+    // A player took the hold from an NPC.
+    Replaced,
+    // An NPC took an NPC nobody held. It pays nobody.
+    NpcHeld,
+    // A player hit an NPC another hit already claimed for a player.
+    Contributed,
+    // An NPC hit an NPC that is held.
+    Ignored,
+}
+
+/// The changes one hit makes.
+pub struct TapPlan {
+    outcome: TapOutcome,
+    // The attacker becomes the holder and every clock restarts.
+    takes_hold: bool,
+    // The damage is added to the attacker's contribution.
+    counts_damage: bool,
+    // The holder's damage clock restarts.
+    refreshes_hold: bool,
+}
+
+/// The first hit takes the hold and a player takes it from an NPC, but nobody
+/// ever takes it from a player. Every player's damage is counted. A hold is kept
+/// alive by its holder, and a player's hold also by that player's squad.
+pub pure fn plan_tap(hold: CurrentHold, by_player: bool, by_holder: bool, by_squad: bool) -> TapPlan
+    ensures (result.outcome matches Tapped) == ((hold matches Unheld) && by_player)
+    ensures (result.outcome matches NpcHeld) == ((hold matches Unheld) && !by_player)
+    ensures (result.outcome matches Replaced) == ((hold matches ByNpc) && by_player)
+    ensures (result.outcome matches Contributed) == ((hold matches ByPlayer) && by_player)
+    ensures (result.outcome matches Ignored) == (!(hold matches Unheld) && !by_player)
+    ensures result.takes_hold == ((hold matches Unheld) || ((hold matches ByNpc) && by_player))
+    ensures result.counts_damage == by_player
+    ensures (hold matches ByPlayer) ==> result.refreshes_hold == (by_player && (by_holder || by_squad))
+    ensures (hold matches ByNpc) ==> result.refreshes_hold == (by_player || by_holder)
+    ensures (hold matches Unheld) ==> result.refreshes_hold
+{
+    match hold {
+        Unheld => if by_player {
+            TapPlan { outcome: Tapped, takes_hold: true, counts_damage: true, refreshes_hold: true }
+        } else {
+            TapPlan { outcome: NpcHeld, takes_hold: true, counts_damage: false, refreshes_hold: true }
+        },
+        ByNpc => if by_player {
+            TapPlan { outcome: Replaced, takes_hold: true, counts_damage: true, refreshes_hold: true }
+        } else {
+            TapPlan { outcome: Ignored, takes_hold: false, counts_damage: false, refreshes_hold: by_holder }
+        },
+        ByPlayer => if by_player {
+            TapPlan { outcome: Contributed, takes_hold: false, counts_damage: true, refreshes_hold: by_holder || by_squad }
+        } else {
+            TapPlan { outcome: Ignored, takes_hold: false, counts_damage: false, refreshes_hold: false }
+        },
+    }
+}
+
+/// Whether a hold has run out. An NPC's ends `expiry` after its last damage. A
+/// player's also needs `expiry` with neither the player nor their squad near.
+pub pure fn hold_expired(by_player: bool, since_damage: u64, since_presence: u64, expiry: u64) -> bool
+    ensures by_player ==> result == (since_damage >= expiry && since_presence >= expiry)
+    ensures !by_player ==> result == (since_damage >= expiry)
+{
+    since_damage >= expiry && (!by_player || since_presence >= expiry)
+}
+
+/// How a kill counts for one player.
+pub enum CreditRole {
+    Owner,
+    Member,
+    Contributor,
+    Uncredited,
+}
+
+/// Each player has exactly one role, so nobody is paid twice. The holder is only
+/// ever the owner, and is not credited when out of the space. A player who only
+/// did damage is a member when the NPC shares its credit.
+pub pure fn credit_role(is_holder: bool, holder_in_space: bool, in_squad: bool, did_damage: bool, shared: bool) -> CreditRole
+    ensures (result matches Owner) == (is_holder && holder_in_space)
+    ensures (result matches Member) == (!is_holder && (in_squad || (did_damage && shared)))
+    ensures (result matches Contributor) == (!is_holder && !in_squad && did_damage && !shared)
+    ensures (result matches Uncredited) == ((is_holder && !holder_in_space) || (!is_holder && !in_squad && !did_damage))
+{
+    if is_holder {
+        return if holder_in_space { Owner } else { Uncredited };
+    }
+    if in_squad {
+        return Member;
+    }
+    if !did_damage {
+        return Uncredited;
+    }
+    if shared { Member } else { Contributor }
+}
+
+/// A kill's experience, split evenly.
+pub struct XpSplit {
+    each: u64,
+    undealt: u64,
+}
+
+/// Every recipient gets the same whole share. The shares and what is left over
+/// add up to the kill's experience, and the rest is less than one point each.
+/// With no recipient nothing is dealt.
+pub pure fn split_xp(base_xp: u64, recipients: u32) -> XpSplit
+    ensures result.each * recipients + result.undealt == base_xp
+    ensures recipients > 0 ==> result.undealt < recipients
+    ensures recipients == 0 ==> result.each == 0
+{
+    if recipients == 0 {
+        return XpSplit { each: 0, undealt: base_xp };
+    }
+    let n: u64 = u64_from(recipients);
+    XpSplit { each: base_xp / n, undealt: base_xp % n }
+}

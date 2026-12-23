@@ -57,6 +57,7 @@ pub mod token;
 mod handlers;
 pub(crate) mod launcher_kind;
 mod refusal_log;
+mod session_quota_kernel;
 pub(crate) use refusal_log::Throttle;
 pub(crate) mod upload_endpoint;
 
@@ -68,6 +69,8 @@ mod forwarded_tests;
 mod launcher_kind_tests;
 #[cfg(test)]
 mod session_kind_tests;
+#[cfg(test)]
+mod session_quota_tests;
 #[cfg(test)]
 mod stream_peer_tests;
 #[cfg(test)]

@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use super::org_authority_kernel::{rank_in_type, OrgKind};
+
 /// A wire value outside the enum it was parsed as. Carries the raw value for
 /// the rejection log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +54,16 @@ impl OrgType {
             OrgType::Squad => "squad",
             OrgType::Team => "team",
             OrgType::Command => "command",
+        }
+    }
+}
+
+impl From<OrgType> for OrgKind {
+    fn from(org_type: OrgType) -> OrgKind {
+        match org_type {
+            OrgType::Squad => OrgKind::Squad,
+            OrgType::Team => OrgKind::Team,
+            OrgType::Command => OrgKind::Command,
         }
     }
 }
@@ -132,7 +144,7 @@ impl OrgRank {
 
     /// `true` if `org_type` uses this rank.
     pub fn is_valid_for(self, org_type: OrgType) -> bool {
-        OrgRank::for_type(org_type).contains(&self)
+        rank_in_type(org_type.into(), i32::from(self.0))
     }
 }
 

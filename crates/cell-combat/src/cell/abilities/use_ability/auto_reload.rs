@@ -5,6 +5,8 @@
 //! client option set, this requests a reload via the same path the
 //! manual `R` keypress takes.
 
+use super::cast_gate_kernel::auto_reload_due;
+
 /// If this fire decremented player ammo to zero AND the player's
 /// `autoReload` client option is set, automatically request a reload —
 /// the same path the manual `R` keypress takes.
@@ -26,29 +28,25 @@ pub(super) async fn maybe_trigger_auto_reload(
     tx: &tokio::sync::mpsc::Sender<crate::cell::messages::CellToBaseMsg>,
     space_mgr: &mut crate::cell::space_manager::SpaceManager,
 ) {
-    if !ammo_was_consumed {
-        return;
-    }
     // Snapshot the gate inside an immutable borrow; release before
     // `handle_reload` re-acquires the mutable borrow.
     let should_reload = match space_mgr.get_entity(entity_id) {
         Some(e) => {
-            e.is_player
-                && e.system_options.auto_reload
-                // Active slot must actually carry a clip — melee
-                // weapons report `active_clip_size() == 0` and
-                // `active_ammo() == 0` would otherwise look like
-                // "out of bullets" and queue a no-op reload that the
-                // `handle_reload` "already at max ammo" early-return
-                // would catch. Skipping here saves one wasted call.
-                && e.active_clip_size() > 0
-                && e.active_ammo() == 0
-                // Don't queue auto-reload on top of an in-flight reload —
-                // `handle_reload` would early-return at "already at max
-                // ammo" or push another deferred phase A on top of the
-                // existing one.
-                && e.reload_complete_at.is_none()
-                && e.pending_reload_at.is_none()
+            // Active slot must actually carry a clip: melee weapons report
+            // `active_clip_size() == 0`, and `active_ammo() == 0` would
+            // otherwise look like "out of bullets" and queue a no-op reload.
+            // Don't queue on top of an in-flight reload either:
+            // `handle_reload` would early-return at "already at max ammo" or
+            // push another deferred phase A on top of the existing one.
+            auto_reload_due(
+                ammo_was_consumed,
+                e.is_player,
+                e.system_options.auto_reload,
+                e.active_clip_size(),
+                e.active_ammo(),
+                e.reload_complete_at.is_some(),
+                e.pending_reload_at.is_some(),
+            )
         }
         None => false,
     };

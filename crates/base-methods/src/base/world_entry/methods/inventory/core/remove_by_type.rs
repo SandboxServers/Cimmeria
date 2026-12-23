@@ -13,6 +13,7 @@ use tokio::sync::mpsc;
 
 use super::super::super::super::super::ConnectedClientState;
 use super::super::super::vendor::helpers::sync_bandolier_after_inventory_change;
+use super::super::stack_kernel::take_from_stack;
 use super::access::accessible_containers;
 use super::{send_full_inventory_update, send_on_remove_item, InventoryInstanceWithIdRow};
 use crate::base::outbox::{self, CellOutboxPayload};
@@ -167,7 +168,8 @@ pub async fn handle_remove_inventory_item_by_type(
         );
     }
 
-    let removed_all = count >= source.stack_size;
+    let take = take_from_stack(source.stack_size, count);
+    let removed_all = take.left == 0;
     let result = if removed_all {
         sqlx::query(
             "DELETE FROM sgw_inventory \
@@ -280,7 +282,7 @@ pub async fn handle_remove_inventory_item_by_type(
 
     // Stack counts before and after, as in `remove_instance`.
     let stack_before = source.stack_size;
-    let stack_after = if removed_all { 0 } else { stack_before - count };
+    let stack_after = take.left;
 
     let player_label = known_names::player_name(player_id);
     tracing::info!(

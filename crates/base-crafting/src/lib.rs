@@ -38,6 +38,7 @@ pub mod base {
 }
 
 mod plugin;
+mod proofc_prelude;
 
 pub use plugin::CraftingPlugin;
 

@@ -16,6 +16,7 @@ use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::MinigameSession;
 
 mod cheats;
+mod goauld_rules_kernel;
 mod moves;
 mod power;
 mod rules;
@@ -23,6 +24,8 @@ mod setup;
 
 #[cfg(test)]
 mod tests_cheats;
+#[cfg(test)]
+mod tests_kernel;
 #[cfg(test)]
 mod tests_log;
 #[cfg(test)]
@@ -84,13 +87,7 @@ pub(super) struct Cell {
 
 /// A start or finish goal on the board edge. `side` 0 is top, 1 right,
 /// 2 bottom, 3 left; `offset` runs along that side.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct Goal {
-    pub(super) side: u8,
-    pub(super) offset: usize,
-    pub(super) x: usize,
-    pub(super) y: usize,
-}
+pub(super) use goauld_rules_kernel::Goal;
 
 // ── GoauldCrystals game ──────────────────────────────────────────────────────
 
@@ -163,8 +160,8 @@ impl GoauldCrystalsGame {
             w: 0,
             h: 0,
             board: Vec::new(),
-            start: Goal::default(),
-            finish: Goal::default(),
+            start: setup::goal_on(0, 0, 0, 0),
+            finish: setup::goal_on(0, 0, 0, 0),
             selected: None,
             time_remaining: 0.0,
             max_time: 0.0,

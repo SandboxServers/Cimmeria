@@ -25,6 +25,8 @@ use sha1::{Digest, Sha1};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
+use crate::session_ticket_kernel;
+
 /// Longest a ticket lives after it was minted.
 pub const TICKET_ABSOLUTE: Duration = Duration::from_secs(12 * 3600);
 
@@ -89,12 +91,16 @@ struct Entry {
 }
 
 impl Entry {
+    /// The verified rule in `session_ticket_kernel.pf`, on whole seconds.
     fn expired(&self, now: Instant) -> bool {
-        if !self.redeemed {
-            return now.duration_since(self.minted) >= TICKET_UNREDEEMED;
-        }
-        now.duration_since(self.minted) >= TICKET_ABSOLUTE
-            || now.duration_since(self.last_used) >= TICKET_IDLE
+        session_ticket_kernel::launch_ticket_expired(
+            self.redeemed,
+            now.duration_since(self.minted).as_secs(),
+            now.duration_since(self.last_used).as_secs(),
+            TICKET_UNREDEEMED.as_secs(),
+            TICKET_IDLE.as_secs(),
+            TICKET_ABSOLUTE.as_secs(),
+        )
     }
 }
 

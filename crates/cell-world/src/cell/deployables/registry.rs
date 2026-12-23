@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 use cimmeria_common::Vector3;
 use cimmeria_entity::cell_entity::PlayerIdentity;
 
+use super::super::summon_life_kernel;
+
 /// Running totals for one deployable, reported when it despawns.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PulseTotals {
@@ -61,7 +63,12 @@ pub struct DeployableState {
 impl DeployableState {
     /// True once every pulse has run.
     pub fn is_spent(&self) -> bool {
-        self.totals.pulses >= self.pulses_total
+        summon_life_kernel::is_spent(self.totals.pulses, self.pulses_total)
+    }
+
+    /// Count a pulse that ran.
+    pub fn count_pulse(&mut self) {
+        self.totals.pulses = summon_life_kernel::count_pulse(self.totals.pulses);
     }
 }
 

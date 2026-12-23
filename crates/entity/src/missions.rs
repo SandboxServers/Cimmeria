@@ -7,6 +7,10 @@
 
 use std::collections::HashMap;
 
+use crate::mission_rules_kernel::{
+    abandon_step, count_run, tracker_lock, AbandonStep, MissionPhase, TrackerLock,
+};
+
 // ── Mission Status Codes ─────────────────────────────────────────────────────
 // From `python/common/Constants.py`
 
@@ -14,6 +18,17 @@ pub const MISSION_NOT_ACTIVE: i8 = 0;
 pub const MISSION_ACTIVE: i8 = 1;
 pub const MISSION_COMPLETED: i8 = 2;
 pub const MISSION_FAILED: i8 = 3;
+
+/// Where a mission with this saved status stands. Any other number counts as
+/// not held.
+pub fn mission_phase(status: i8) -> MissionPhase {
+    match status {
+        MISSION_ACTIVE => MissionPhase::Active,
+        MISSION_COMPLETED => MissionPhase::Completed,
+        MISSION_FAILED => MissionPhase::Failed,
+        _ => MissionPhase::NotHeld,
+    }
+}
 
 // ── Objective / Step Status ──────────────────────────────────────────────────
 
@@ -99,7 +114,7 @@ impl MissionInstance {
         // Python parity: `MissionManager.py:252` increments on completion.
         // The repeat counter is what gates re-acceptance for repeatable
         // missions; missing this bump strands the player at the cap.
-        self.repeats += 1;
+        self.repeats = count_run(self.repeats);
     }
 
     /// Mark this mission as failed.
@@ -109,7 +124,7 @@ impl MissionInstance {
         // Python parity: `MissionManager.py:281` — fail also counts as a
         // repeat tick. Important for missions where failure is part of the
         // expected lifecycle (failed-then-retry chains).
-        self.repeats += 1;
+        self.repeats = count_run(self.repeats);
     }
 
     /// Complete a specific objective by ID.
@@ -165,6 +180,11 @@ pub struct MissionManager {
 }
 
 impl MissionManager {
+    /// Whether the missions may be changed, or what they wait for.
+    pub fn lock(&self) -> TrackerLock {
+        tracker_lock(self.state_unknown, self.load_pending)
+    }
+
     pub fn new() -> Self {
         Self {
             missions: HashMap::new(),
@@ -250,15 +270,16 @@ impl MissionManager {
     /// forward, #118). That record is what a relog loads from the saved row
     /// too.
     pub fn abandon_mission(&mut self, mission_id: i32) -> Option<MissionInstance> {
-        if self.missions.get(&mission_id)?.status != MISSION_ACTIVE {
-            return None;
+        let held = self.missions.get(&mission_id)?;
+        match abandon_step(mission_phase(held.status), held.repeats) {
+            AbandonStep::NotActive => return None,
+            AbandonStep::RemoveRecord => {}
+            AbandonStep::KeepRunCount => {
+                let record = held.not_active_record();
+                return self.missions.insert(mission_id, record);
+            }
         }
-        let removed = self.missions.remove(&mission_id)?;
-        if removed.repeats > 0 {
-            self.missions
-                .insert(mission_id, removed.not_active_record());
-        }
-        Some(removed)
+        self.missions.remove(&mission_id)
     }
 
     /// Get a mission by ID.

@@ -1,0 +1,204 @@
+// Verified rules for getting value out of a gate-mail: taking its cash, paying
+// a COD, returning it and expiring it. While a mail is an unpaid COD its `cash`
+// is a price owed to the sender and never a gift. Mail times are epoch seconds.
+
+/// Whether a mail's cash can be taken, and how much, or the first reason not.
+pub enum CashTake {
+    CodUnpaid,
+    NoCash,
+    TooLarge,
+    Take(i32),
+}
+
+/// A COD price is never takeable. Otherwise the whole amount is taken at once,
+/// or nothing when a wallet (an `i32`) could not hold it.
+pub pure fn cash_take(cod: bool, cash: i64) -> CashTake
+    ensures (result matches CodUnpaid) == cod
+    ensures (result matches NoCash) == (!cod && cash <= 0)
+    ensures (result matches TooLarge) == (!cod && cash > 2147483647)
+    ensures (result matches Take(_)) == (!cod && cash > 0 && cash <= 2147483647)
+    ensures result matches Take(amount) ==> amount == cash
+{
+    if cod {
+        return CodUnpaid;
+    }
+    if cash <= 0 {
+        return NoCash;
+    }
+    if cash > 2147483647 {
+        return TooLarge;
+    }
+    Take(i32_from(cash))
+}
+
+/// Whether there is a COD price to pay on this mail.
+pub pure fn cod_is_payable(cod: bool, price: i64) -> bool
+    ensures result == (cod && price > 0)
+{
+    cod && price > 0
+}
+
+/// What paying a COD does, or the first reason it is refused.
+pub enum CodSettlement {
+    NotCod,
+    // Nobody is left to pay: the item is free to take and nothing is charged.
+    CancelSenderGone,
+    NoItem,
+    NoCarriedBag,
+    TooExpensive,
+    Charge(i32),
+}
+
+/// The payer is charged only when the sender exists to be paid and the item
+/// exists and can be taken afterwards, and then exactly the stored price.
+pub pure fn cod_settlement(cod: bool, price: i64, sender_exists: bool, has_item: bool, item_has_bag: bool) -> CodSettlement
+    ensures (result matches NotCod) == !(cod && price > 0)
+    ensures (result matches CancelSenderGone) == (cod && price > 0 && !sender_exists)
+    ensures (result matches NoItem) == (cod && price > 0 && sender_exists && !has_item)
+    ensures (result matches NoCarriedBag) == (cod && price > 0 && sender_exists && has_item && !item_has_bag)
+    ensures (result matches TooExpensive) == (cod && price > 0 && sender_exists && has_item && item_has_bag && price > 2147483647)
+    ensures (result matches Charge(_)) == (cod && price > 0 && sender_exists && has_item && item_has_bag && price <= 2147483647)
+    ensures result matches Charge(amount) ==> amount == price && amount > 0
+{
+    if !cod_is_payable(cod, price) {
+        return NotCod;
+    }
+    if !sender_exists {
+        return CancelSenderGone;
+    }
+    if !has_item {
+        return NoItem;
+    }
+    if !item_has_bag {
+        return NoCarriedBag;
+    }
+    if price > 2147483647 {
+        return TooExpensive;
+    }
+    Charge(i32_from(price))
+}
+
+/// The cash column of a mail, told apart: a gift that travels with the mail,
+/// and an unpaid COD price that disappears when the COD is cancelled.
+pub struct MailCash {
+    gift: i64,
+    cod_price: i64,
+} invariant gift == 0 || cod_price == 0
+
+/// Splits the cash column. The two parts add up to it, and a COD price is
+/// never counted as a gift.
+pub pure fn mail_cash(cod: bool, cash: i64) -> MailCash
+    ensures result.gift + result.cod_price == cash
+    ensures cod ==> result.gift == 0
+    ensures !cod ==> result.cod_price == 0
+{
+    if cod {
+        MailCash { gift: 0, cod_price: cash }
+    } else {
+        MailCash { gift: cash, cod_price: 0 }
+    }
+}
+
+/// Whether a mail may go back to its sender, or the first reason it may not.
+pub enum ReturnVerdict {
+    Returnable,
+    Archived,
+    AlreadyReturned,
+    CodPaid,
+    NoSender,
+}
+
+/// A mail goes back at most once. A paid COD never does, because its sender
+/// already has the money and would get the item too.
+pub pure fn return_verdict(archived: bool, returned: bool, cod_paid: bool, has_sender: bool) -> ReturnVerdict
+    ensures (result matches Archived) == archived
+    ensures (result matches AlreadyReturned) == (!archived && returned)
+    ensures (result matches CodPaid) == (!archived && !returned && cod_paid)
+    ensures (result matches NoSender) == (!archived && !returned && !cod_paid && !has_sender)
+    ensures (result matches Returnable) == (!archived && !returned && !cod_paid && has_sender)
+{
+    if archived {
+        return Archived;
+    }
+    if returned {
+        return AlreadyReturned;
+    }
+    if cod_paid {
+        return CodPaid;
+    }
+    if !has_sender {
+        return NoSender;
+    }
+    Returnable
+}
+
+/// When a mail written or returned at `sent_time` expires: 720 hours later, or
+/// at the last second an `i32` can hold.
+pub pure fn mail_expires_at(sent_time: i32) -> i32
+    ensures sent_time + 2592000 <= 2147483647 ==> result == (sent_time + 2592000)
+    ensures sent_time + 2592000 > 2147483647 ==> result == 2147483647
+{
+    sent_time.saturating_add(2592000)
+}
+
+/// Whether the expiry sweep may take a mail now.
+pub enum DueVerdict {
+    Due,
+    NeverExpires,
+    NotDue,
+}
+
+/// Archived mail never expires, nor does mail without an expiry time.
+pub pure fn due_verdict(archived: bool, expires_at: Option<i32>, now: i32) -> DueVerdict
+    ensures (result matches NeverExpires) == archived
+    ensures !archived && (expires_at matches None) ==> result matches NotDue
+    ensures !archived && (expires_at matches Some(at) && at <= now) ==> result matches Due
+    ensures !archived && (expires_at matches Some(at) && at > now) ==> result matches NotDue
+{
+    if archived {
+        return NeverExpires;
+    }
+    match expires_at {
+        Some(at) => if at <= now { Due } else { NotDue },
+        None => NotDue,
+    }
+}
+
+/// What becomes of an expired mail. The `Keep` variants hold it, with whatever
+/// is attached, for a GM, and say why it cannot go back.
+pub enum ExpiryPlan {
+    Delete,
+    SendBack,
+    KeepReturned,
+    KeepCodPaid,
+    KeepNoSender,
+}
+
+/// An expired mail is deleted only when nothing of value is on it: no item and
+/// no gift. It goes back only if it never did, is no paid COD and has a sender.
+/// Anything else of value is kept.
+pub pure fn expiry_plan(has_item: bool, cod: bool, cash: i64, returned: bool, cod_paid: bool, has_sender: bool) -> ExpiryPlan
+    ensures result matches Delete ==> !has_item && (cod || cash == 0)
+    ensures (result matches Delete) == (!has_item && (cod || cash == 0) && !(cod && !returned && !cod_paid && has_sender))
+    ensures result matches SendBack ==> !returned && !cod_paid && has_sender
+    ensures (result matches SendBack) == (!returned && !cod_paid && has_sender && (has_item || cod || cash != 0))
+    ensures (result matches KeepReturned) == (returned && (has_item || (!cod && cash != 0)))
+    ensures (result matches KeepCodPaid) == (!returned && cod_paid && (has_item || (!cod && cash != 0)))
+    ensures (result matches KeepNoSender) == (!returned && !cod_paid && !has_sender && (has_item || (!cod && cash != 0)))
+{
+    let may_go_back: bool = !returned && !cod_paid && has_sender;
+    let gift: i64 = mail_cash(cod, cash).gift;
+    if !has_item && gift == 0 && !(cod && may_go_back) {
+        return Delete;
+    }
+    if returned {
+        return KeepReturned;
+    }
+    if cod_paid {
+        return KeepCodPaid;
+    }
+    if !has_sender {
+        return KeepNoSender;
+    }
+    SendBack
+}

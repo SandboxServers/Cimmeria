@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 use tokio::time::Instant;
 
 use super::{InductionJob, INDUCTION_DURATION, MAX_INDUCTIONS};
+use crate::base::crafting::crafting_kernel;
 
 /// An induction that just became the active one: the engine sends its
 /// timer and schedules its wake-up.
@@ -111,7 +112,11 @@ impl CraftingSession {
     /// Add job `job_id`. If nothing is running it starts now; otherwise it
     /// waits at the back of the queue.
     pub fn enqueue(&mut self, job: Box<dyn InductionJob>, job_id: u64, now: Instant) -> Enqueued {
-        if self.len() >= MAX_INDUCTIONS {
+        if !crafting_kernel::induction_has_room(
+            self.queue.len() as u64,
+            self.active.is_some(),
+            MAX_INDUCTIONS as u64,
+        ) {
             return Enqueued::Full;
         }
         if self.active.is_none() {

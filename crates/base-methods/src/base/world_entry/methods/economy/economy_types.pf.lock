@@ -1,0 +1,75 @@
+{
+  "enums": {
+    "CashRefusal": {
+      "hash": "d4b8721a838e5997a4c181f60f2049616ed00e82a74a3488548f62ac16f2ee8f",
+      "variants": [
+        {
+          "name": "NegativeAmount",
+          "payload": []
+        },
+        {
+          "name": "InsufficientFunds",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "credit_naquadah": {
+      "ensures": [
+        "(result matches Some(_)) == (amount >= 0 && balance + amount <= 2147483647)",
+        "result matches Some(total) ==> total == balance + amount"
+      ],
+      "hash": "56076cfd1ceb5e62e3793afeab4a6c7e9e53cab0be6abe77ec425b0862de606e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "amount",
+            "type": "i32"
+          }
+        ],
+        "returns": "Option<i32>"
+      }
+    },
+    "debit_naquadah": {
+      "ensures": [
+        "amount < 0 ==> result matches Err(CashRefusal::NegativeAmount)",
+        "amount >= 0 && balance < amount ==> result matches Err(CashRefusal::InsufficientFunds)",
+        "(result matches Ok(_)) == (amount >= 0 && balance >= amount)",
+        "result matches Ok(remaining) ==> remaining >= 0 && remaining + amount == balance"
+      ],
+      "hash": "07049e4de0d3042bd631ebdf11069b5c7e4712657d9c63e801016eb314675891",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "amount",
+            "type": "i32"
+          }
+        ],
+        "returns": "Result<i32, CashRefusal>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

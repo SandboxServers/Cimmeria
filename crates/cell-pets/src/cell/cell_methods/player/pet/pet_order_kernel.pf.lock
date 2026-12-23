@@ -1,0 +1,181 @@
+{
+  "enums": {
+    "OrderTarget": {
+      "hash": "a13e7138d7021f6f485cc54105772c1015381764b52bfbb310ada54da33f1b1c",
+      "variants": [
+        {
+          "name": "MayHit",
+          "payload": []
+        },
+        {
+          "name": "OtherSpace",
+          "payload": []
+        },
+        {
+          "name": "TargetGone",
+          "payload": []
+        },
+        {
+          "name": "MayNotFight",
+          "payload": []
+        },
+        {
+          "name": "WrongState",
+          "payload": []
+        },
+        {
+          "name": "OutOfRange",
+          "payload": []
+        },
+        {
+          "name": "NoLineOfSight",
+          "payload": []
+        }
+      ]
+    },
+    "PetReady": {
+      "hash": "1dac0ea1b58380101431e6e33a1b4865efc4d9f0678d617cf00ff49b43d27fb6",
+      "variants": [
+        {
+          "name": "CanCast",
+          "payload": []
+        },
+        {
+          "name": "NotInList",
+          "payload": []
+        },
+        {
+          "name": "ToggledOff",
+          "payload": []
+        },
+        {
+          "name": "NotImplemented",
+          "payload": []
+        },
+        {
+          "name": "PetIsDead",
+          "payload": []
+        },
+        {
+          "name": "StillCasting",
+          "payload": []
+        },
+        {
+          "name": "OnCooldown",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "order_target": {
+      "ensures": [
+        "(result matches OrderTarget::OtherSpace) == (target_id > 0 && present && !in_pet_space)",
+        "(result matches OrderTarget::TargetGone) == (target_id > 0 && !present)",
+        "(result matches OrderTarget::MayNotFight) == (target_id > 0 && present && in_pet_space && !may_fight)",
+        "(result matches OrderTarget::WrongState) == (target_id > 0 && present && in_pet_space && may_fight && !state_ok)",
+        "(result matches OrderTarget::OutOfRange) == (target_id > 0 && present && in_pet_space && may_fight && state_ok && !in_range)",
+        "(result matches OrderTarget::NoLineOfSight) == (target_id > 0 && present && in_pet_space && may_fight && state_ok && in_range && !in_sight)",
+        "(result matches OrderTarget::MayHit) == (target_id <= 0 || present && in_pet_space && may_fight && state_ok && in_range && in_sight)"
+      ],
+      "hash": "6d20e371526b0ca50815d69b9512f39a2f09fbef107fa8ebd876b33269a1512b",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "target_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "present",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_pet_space",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "may_fight",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "state_ok",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_range",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "in_sight",
+            "type": "bool"
+          }
+        ],
+        "returns": "OrderTarget"
+      }
+    },
+    "pet_ready": {
+      "ensures": [
+        "(result matches PetReady::NotInList) == !in_list",
+        "(result matches PetReady::ToggledOff) == (in_list && toggled_off)",
+        "(result matches PetReady::NotImplemented) == (in_list && !toggled_off && unimplemented)",
+        "(result matches PetReady::PetIsDead) == (in_list && !toggled_off && !unimplemented && dead)",
+        "(result matches PetReady::StillCasting) == (in_list && !toggled_off && !unimplemented && !dead && casting)",
+        "(result matches PetReady::OnCooldown) == (in_list && !toggled_off && !unimplemented && !dead && !casting && on_cooldown)",
+        "(result matches PetReady::CanCast) == (in_list && !toggled_off && !unimplemented && !dead && !casting && !on_cooldown)"
+      ],
+      "hash": "f4eaf0bcec2ba6ae420bb6b46a545eb3b8e13747869b7215816b05c9bbeb1fcf",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "in_list",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "toggled_off",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "unimplemented",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "dead",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "casting",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "on_cooldown",
+            "type": "bool"
+          }
+        ],
+        "returns": "PetReady"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

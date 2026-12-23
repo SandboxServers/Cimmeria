@@ -4,10 +4,12 @@ use std::collections::{HashMap, VecDeque};
 use std::time::Instant;
 
 use cimmeria_entity::organization::{
-    OrgLeaveReason, OrgRank, SquadLootType, MAX_SQUAD_SIZE, SQUAD_ORG_ID_MAX, SQUAD_ORG_ID_MIN,
+    OrgLeaveReason, OrgRank, SquadLootType, SQUAD_ORG_ID_MAX, SQUAD_ORG_ID_MIN,
 };
 
 use super::invites::{PendingInvite, ResponseReject};
+use super::squad_join_kernel::{self as joins, HostSquad, JoinPlan};
+use super::squad_rules_kernel::{self as rules, DeparturePlan, KickVerdict, LootVerdict};
 use super::SquadMember;
 
 /// One squad.
@@ -49,7 +51,7 @@ impl Squad {
     }
 
     pub fn is_full(&self) -> bool {
-        self.members.len() >= MAX_SQUAD_SIZE
+        rules::squad_is_full(self.members.len())
     }
 
     fn position(&self, player_id: i32) -> Option<usize> {
@@ -167,9 +169,9 @@ pub struct SquadRegistry {
     pub(super) next_squad_id: Option<i32>,
     /// Pending invites keyed by `(invitee player_id, request_id)`.
     pub(super) invites: HashMap<(i32, i32), PendingInvite>,
-    /// Next request id; `None` once the cell's range is spent. Never
+    /// Next request id; `2^29` once the cell's range is spent. Never
     /// reused.
-    pub(super) next_request_id: Option<i32>,
+    pub(super) next_request_id: i32,
     /// When each inviter issued their recent invites, for the rate limit.
     pub(super) sent: HashMap<i32, VecDeque<Instant>>,
     /// Players removed from a squad while no client could be told (in gate
@@ -202,7 +204,7 @@ impl SquadRegistry {
             member_of: HashMap::new(),
             next_squad_id: Some(SQUAD_ORG_ID_MIN),
             invites: HashMap::new(),
-            next_request_id: Some(1),
+            next_request_id: 1,
             sent: HashMap::new(),
             owed_left: HashMap::new(),
             entity_of: HashMap::new(),
@@ -257,64 +259,79 @@ impl SquadRegistry {
         invitee: SquadMember,
         inviter: Option<SquadMember>,
     ) -> Result<JoinOutcome, ResponseReject> {
-        if self.member_of.contains_key(&invitee.player_id) {
-            return Err(ResponseReject::InviteeInSquad);
-        }
         let inviter_pid = invite.inviter_player_id;
-        let inviter_squad = self.squad_of(inviter_pid);
-        let target = match (invite.squad_id, inviter_squad) {
-            // Invited into an existing squad: it must still exist, and the
-            // inviter must still be in it.
-            (Some(sid), _) if !self.squads.contains_key(&sid) => {
-                return Err(ResponseReject::SquadGone)
+        let inviter = inviter.filter(|m| m.player_id == inviter_pid);
+        let plan = joins::accept_invite(
+            self.member_of.contains_key(&invitee.player_id),
+            invite.squad_id,
+            invite
+                .squad_id
+                .is_some_and(|sid| self.squads.contains_key(&sid)),
+            self.host_squad(inviter_pid),
+            inviter.is_some(),
+            self.next_squad_id,
+        );
+        match (plan, inviter) {
+            (JoinPlan::JoinSquad(sid), _) => Ok(self.join_squad(sid, invitee)),
+            (JoinPlan::FoundSquad(sid), Some(inviter)) => {
+                Ok(self.found_squad(sid, inviter, invitee))
             }
-            (Some(sid), Some(now_sid)) if sid == now_sid => Some(sid),
-            (Some(_), _) => return Err(ResponseReject::InviterLeft),
-            (None, Some(now_sid)) => Some(now_sid),
-            (None, None) => None,
-        };
-        match target {
-            Some(sid) => {
-                let squad = self.squads.get_mut(&sid).expect("checked above");
-                if squad.leader != inviter_pid {
-                    return Err(ResponseReject::InviterNotLeader);
-                }
-                if squad.is_full() {
-                    return Err(ResponseReject::SquadFull);
-                }
-                squad.members.push(invitee.clone());
-                self.member_of.insert(invitee.player_id, sid);
-                Ok(JoinOutcome {
-                    squad_id: sid,
-                    created: false,
-                })
+            // The kernel founds only with the inviter online.
+            (JoinPlan::FoundSquad(_) | JoinPlan::HostOffline, _) => {
+                Err(ResponseReject::InviterOffline)
             }
-            None => {
-                let Some(inviter) = inviter.filter(|m| m.player_id == inviter_pid) else {
-                    return Err(ResponseReject::InviterOffline);
-                };
-                let Some(sid) = self.next_squad_id else {
-                    return Err(ResponseReject::SquadIdsExhausted);
-                };
-                // The range ends where `checked_add` overflows.
-                const _: () = assert!(SQUAD_ORG_ID_MAX == i32::MAX);
-                self.next_squad_id = sid.checked_add(1);
-                self.member_of.insert(inviter.player_id, sid);
-                self.member_of.insert(invitee.player_id, sid);
-                self.squads.insert(
-                    sid,
-                    Squad {
-                        id: sid,
-                        members: vec![inviter, invitee],
-                        leader: inviter_pid,
-                        loot: SquadLootType::default(),
-                    },
-                );
-                Ok(JoinOutcome {
-                    squad_id: sid,
-                    created: true,
-                })
+            // `SelfTarget` is a GM-join verdict; an accept never gives it.
+            (JoinPlan::AlreadyInSquad | JoinPlan::SelfTarget, _) => {
+                Err(ResponseReject::InviteeInSquad)
             }
+            (JoinPlan::SquadGone, _) => Err(ResponseReject::SquadGone),
+            (JoinPlan::HostLeft, _) => Err(ResponseReject::InviterLeft),
+            (JoinPlan::HostNotLeader, _) => Err(ResponseReject::InviterNotLeader),
+            (JoinPlan::SquadFull, _) => Err(ResponseReject::SquadFull),
+            (JoinPlan::IdsExhausted, _) => Err(ResponseReject::SquadIdsExhausted),
+        }
+    }
+
+    /// What the join rules need to know about the squad `player_id` is in.
+    fn host_squad(&self, player_id: i32) -> Option<HostSquad> {
+        self.squad_for(player_id).map(|squad| HostSquad {
+            id: squad.id,
+            host_leads: squad.leader == player_id,
+            full: squad.is_full(),
+        })
+    }
+
+    /// Add `joiner` to the existing squad `sid`.
+    fn join_squad(&mut self, sid: i32, joiner: SquadMember) -> JoinOutcome {
+        self.member_of.insert(joiner.player_id, sid);
+        let squad = self.squads.get_mut(&sid).expect("the plan named it");
+        squad.members.push(joiner);
+        JoinOutcome {
+            squad_id: sid,
+            created: false,
+        }
+    }
+
+    /// Create squad `sid` (the next id), led by `host`, with `joiner` in it.
+    fn found_squad(&mut self, sid: i32, host: SquadMember, joiner: SquadMember) -> JoinOutcome {
+        // The range ends where `checked_add` overflows.
+        const _: () = assert!(SQUAD_ORG_ID_MAX == i32::MAX);
+        self.next_squad_id = sid.checked_add(1);
+        self.member_of.insert(host.player_id, sid);
+        self.member_of.insert(joiner.player_id, sid);
+        let leader = host.player_id;
+        self.squads.insert(
+            sid,
+            Squad {
+                id: sid,
+                members: vec![host, joiner],
+                leader,
+                loot: SquadLootType::default(),
+            },
+        );
+        JoinOutcome {
+            squad_id: sid,
+            created: true,
         }
     }
 
@@ -329,44 +346,27 @@ impl SquadRegistry {
         joiner: SquadMember,
         host: SquadMember,
     ) -> Result<JoinOutcome, ForceJoinReject> {
-        if joiner.player_id == host.player_id {
-            return Err(ForceJoinReject::SelfTarget);
-        }
-        if self.member_of.contains_key(&joiner.player_id) {
-            return Err(ForceJoinReject::AlreadyInSquad);
-        }
-        if let Some(sid) = self.squad_of(host.player_id) {
-            let squad = self.squads.get_mut(&sid).expect("member_of is in step");
-            if squad.is_full() {
-                return Err(ForceJoinReject::SquadFull);
-            }
-            self.member_of.insert(joiner.player_id, sid);
-            squad.members.push(joiner);
-            return Ok(JoinOutcome {
-                squad_id: sid,
-                created: false,
-            });
-        }
-        let Some(sid) = self.next_squad_id else {
-            return Err(ForceJoinReject::SquadIdsExhausted);
-        };
-        self.next_squad_id = sid.checked_add(1);
-        self.member_of.insert(host.player_id, sid);
-        self.member_of.insert(joiner.player_id, sid);
-        let leader = host.player_id;
-        self.squads.insert(
-            sid,
-            Squad {
-                id: sid,
-                members: vec![host, joiner],
-                leader,
-                loot: SquadLootType::default(),
-            },
+        let plan = joins::gm_join(
+            joiner.player_id,
+            host.player_id,
+            self.member_of.contains_key(&joiner.player_id),
+            self.host_squad(host.player_id),
+            self.next_squad_id,
         );
-        Ok(JoinOutcome {
-            squad_id: sid,
-            created: true,
-        })
+        match plan {
+            JoinPlan::JoinSquad(sid) => Ok(self.join_squad(sid, joiner)),
+            JoinPlan::FoundSquad(sid) => Ok(self.found_squad(sid, host, joiner)),
+            JoinPlan::SelfTarget => Err(ForceJoinReject::SelfTarget),
+            JoinPlan::AlreadyInSquad => Err(ForceJoinReject::AlreadyInSquad),
+            JoinPlan::SquadFull => Err(ForceJoinReject::SquadFull),
+            // The other verdicts are for an accepted invite; a GM join never
+            // gives them.
+            JoinPlan::IdsExhausted
+            | JoinPlan::SquadGone
+            | JoinPlan::HostLeft
+            | JoinPlan::HostNotLeader
+            | JoinPlan::HostOffline => Err(ForceJoinReject::SquadIdsExhausted),
+        }
     }
 
     /// `player_id` leaves their squad of their own accord (CM 9).
@@ -381,25 +381,28 @@ impl SquadRegistry {
         squad_id: i32,
         target_name: &str,
     ) -> Result<Departure, KickReject> {
-        if self.squad_of(actor_player_id) != Some(squad_id) {
-            return Err(KickReject::NotInThatSquad);
-        }
-        let squad = self.squads.get(&squad_id).expect("member_of is in step");
-        if squad.leader != actor_player_id {
-            return Err(KickReject::NotLeader);
-        }
+        let squad = (self.squad_of(actor_player_id) == Some(squad_id))
+            .then(|| self.squads.get(&squad_id).expect("member_of is in step"));
         let target = squad
-            .members
-            .iter()
-            .find(|m| m.name == target_name)
-            .map(|m| m.player_id)
-            .ok_or(KickReject::TargetNotInSquad)?;
-        if target == actor_player_id {
-            return Err(KickReject::SelfKick);
+            .and_then(|s| s.members.iter().find(|m| m.name == target_name))
+            .map(|m| m.player_id);
+        let verdict = rules::kick_admission(
+            squad.is_some(),
+            squad.is_some_and(|s| s.leader == actor_player_id),
+            actor_player_id,
+            target,
+        );
+        match (verdict, target) {
+            (KickVerdict::Allowed, Some(target)) => Ok(self
+                .remove_member(target, OrgLeaveReason::Kicked)
+                .expect("target is a member")),
+            (KickVerdict::NotInThatSquad, _) => Err(KickReject::NotInThatSquad),
+            (KickVerdict::NotLeader, _) => Err(KickReject::NotLeader),
+            (KickVerdict::SelfKick, _) => Err(KickReject::SelfKick),
+            (KickVerdict::TargetNotInSquad, _) | (KickVerdict::Allowed, None) => {
+                Err(KickReject::TargetNotInSquad)
+            }
         }
-        Ok(self
-            .remove_member(target, OrgLeaveReason::Kicked)
-            .expect("target is a member"))
     }
 
     /// `player_id` went offline: remove them with `Logout`, and drop every
@@ -423,10 +426,16 @@ impl SquadRegistry {
             .get_mut(&squad_id)
             .expect("member_of is in step");
         let pos = squad.position(player_id).expect("member_of is in step");
+        // Read before the removal; a squad of one has nobody to inherit.
+        let heir = squad
+            .members
+            .get(rules::heir_join_index(pos))
+            .map(|m| m.player_id);
         let departed = squad.members.remove(pos);
         let remaining = squad.members.clone();
         // Disband first: a leader leaving a squad of two promotes nobody.
-        if remaining.len() <= 1 {
+        let plan = rules::departure_plan(remaining.len(), squad.leader == player_id);
+        if matches!(plan, DeparturePlan::Disband) {
             self.squads.remove(&squad_id);
             for m in &remaining {
                 self.member_of.remove(&m.player_id);
@@ -446,10 +455,10 @@ impl SquadRegistry {
                 disbanded: true,
             });
         }
-        let new_leader = (squad.leader == player_id).then(|| {
-            squad.leader = remaining[0].player_id;
-            squad.leader
-        });
+        let new_leader = heir.filter(|_| matches!(plan, DeparturePlan::PromoteLongestStanding));
+        if let Some(leader) = new_leader {
+            squad.leader = leader;
+        }
         Some(Departure {
             squad_id,
             departed,
@@ -471,14 +480,19 @@ impl SquadRegistry {
             .get_mut(&squad_id)
             .expect("member_of is in step");
         let current = squad.loot;
-        let Ok(mode) = SquadLootType::try_from(raw) else {
-            return Err(LootReject::OutOfRange { squad_id, current });
-        };
-        if squad.leader != player_id {
-            return Err(LootReject::NotLeader { squad_id, current });
+        match (
+            rules::loot_change(raw, squad.leader == player_id),
+            SquadLootType::try_from(raw),
+        ) {
+            (LootVerdict::Apply, Ok(mode)) => {
+                squad.loot = mode;
+                Ok(squad_id)
+            }
+            (LootVerdict::LeaderOnly, _) => Err(LootReject::NotLeader { squad_id, current }),
+            (LootVerdict::OutOfRange, _) | (LootVerdict::Apply, Err(_)) => {
+                Err(LootReject::OutOfRange { squad_id, current })
+            }
         }
-        squad.loot = mode;
-        Ok(squad_id)
     }
 
     /// Record that `player_id` left `squad_id` while their client could
@@ -500,7 +514,7 @@ impl SquadRegistry {
     pub(super) fn with_next_ids(next_squad_id: i32, next_request_id: i32) -> Self {
         Self {
             next_squad_id: Some(next_squad_id),
-            next_request_id: Some(next_request_id),
+            next_request_id,
             ..Self::new()
         }
     }

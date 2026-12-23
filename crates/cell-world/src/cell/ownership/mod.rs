@@ -10,9 +10,13 @@ use std::time::{Duration, Instant};
 
 #[cfg(test)]
 mod edge_tests;
+#[cfg(test)]
+mod kernel_tests;
+pub mod loot_kernel;
 mod loot_rights;
 #[cfg(test)]
 mod loot_rights_tests;
+mod ownership_kernel;
 mod policy;
 mod sweep;
 #[cfg(test)]
@@ -29,6 +33,7 @@ use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::SquadResources;
 
 pub use loot_rights::{stamp_loot_rights, LootRights};
+pub use ownership_kernel::TapOutcome;
 pub use policy::*;
 pub use sweep::{clear_ownership, in_range_of, ownership_sweep_tick};
 
@@ -114,16 +119,6 @@ pub enum ExceptionMode {
 /// template_id -> mode, from `resources.encounter_ownership_exception` (O03b).
 #[derive(Debug, Clone, Default)]
 pub struct OwnershipExceptions(pub HashMap<i32, ExceptionMode>);
-
-/// What the tap did with one hit (O03a pure; O03c logs it).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TapOutcome {
-    Tapped,
-    Replaced,
-    NpcHeld,
-    Contributed,
-    Ignored,
-}
 
 /// (health, focus) current values of `target`, (0, 0) when gone.
 pub fn pools(space_mgr: &SpaceManager, target: u32) -> (i32, i32) {

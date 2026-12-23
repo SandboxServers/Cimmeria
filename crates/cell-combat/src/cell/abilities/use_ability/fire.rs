@@ -25,6 +25,7 @@ use super::super::effect_routing::{land_effects, plan_cast, RoutedCast};
 use super::super::messaging::flush_attacker_ammo_stat;
 
 use super::auto_reload::maybe_trigger_auto_reload;
+use super::cast_gate_kernel::rounds_after_shot;
 use super::sequence::{
     play_ability_sequence, warn_unanimated_npc_attack, AbilityPhase, PhaseSequence,
 };
@@ -99,8 +100,9 @@ pub(in crate::cell::abilities) async fn fire_cast(
     let required_ammo = ability_def.as_ref().map_or(0, |d| d.required_ammo);
     let mut needs_ammo_stat_send = false;
     if let Some(entity) = space_mgr.get_entity_mut(entity_id) {
-        if required_ammo > 0 && entity.is_player {
-            let new_ammo = entity.active_ammo() - required_ammo;
+        if let Some(new_ammo) =
+            rounds_after_shot(entity.is_player, required_ammo, entity.active_ammo())
+        {
             let slot = entity.active_bandolier_slot;
             entity.set_slot_ammo(slot, new_ammo);
             needs_ammo_stat_send = true;

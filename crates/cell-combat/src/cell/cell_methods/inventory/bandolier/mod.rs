@@ -11,6 +11,9 @@ mod active_slot;
 #[cfg(test)]
 mod active_slot_flush_tests;
 mod ammo_change;
+pub(in crate::cell::cell_methods) mod ammo_rules_kernel;
+#[cfg(test)]
+mod ammo_rules_kernel_tests;
 #[cfg(test)]
 mod bandolier_identity_tests;
 mod switch_return;

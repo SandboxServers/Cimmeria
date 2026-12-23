@@ -21,7 +21,9 @@ use cimmeria_wire::mercury::write_wstring;
 use cimmeria_wire::state_field::{BSF_DEAD, BSF_PLAYING_MINIGAME};
 use tokio::sync::mpsc;
 
+use super::launch_rules_kernel::{accept_check, queued_check, StartCheck};
 use super::{launch_minigame, MinigameLaunchRequest, MINIGAME_TECH_COMPETENCY};
+use crate::cell::duel::kernel_time::nanos_left;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
@@ -146,29 +148,24 @@ pub async fn accept_offer(
     let Some(offer) = space_mgr.minigame_launch.offers.remove(&entity_id) else {
         return refuse_offer(entity_id, "no_offer", tx, space_mgr).await;
     };
-    if now >= offer.expires_at {
-        return refuse_offer(entity_id, "offer_expired", tx, space_mgr).await;
-    }
-    // Fails closed: an entity with no player id never matches an offer.
-    let same_player = space_mgr
-        .get_entity(entity_id)
-        .and_then(|e| e.player_id)
-        .is_some_and(|pid| pid == offer.req.player_id);
-    if !same_player {
-        return refuse_offer(entity_id, "player_mismatch", tx, space_mgr).await;
-    }
-    let dead = space_mgr
-        .get_entity(entity_id)
-        .is_some_and(|e| e.state_field & BSF_DEAD != 0);
-    let moved = space_mgr.entity_space.get(&entity_id) != Some(&offer.space_id);
-    if dead || moved {
-        return refuse_offer(entity_id, "stale_offer", tx, space_mgr).await;
-    }
-    let already_playing = space_mgr
-        .get_entity(entity_id)
-        .is_some_and(|e| e.state_field & BSF_PLAYING_MINIGAME != 0);
-    if already_playing {
-        return refuse_offer(entity_id, "already_playing", tx, space_mgr).await;
+    let entity = space_mgr.get_entity(entity_id);
+    let check = accept_check(
+        nanos_left(offer.expires_at, now),
+        // Fails closed: an entity with no player id never matches an offer.
+        entity.is_some_and(|e| e.player_id == Some(offer.req.player_id)),
+        entity.is_some_and(|e| e.state_field & BSF_DEAD != 0),
+        space_mgr.entity_space.get(&entity_id) == Some(&offer.space_id),
+        entity.is_some_and(|e| e.state_field & BSF_PLAYING_MINIGAME != 0),
+    );
+    let refusal = match check {
+        StartCheck::MayStart | StartCheck::OfferPending => None,
+        StartCheck::OfferExpired => Some("offer_expired"),
+        StartCheck::PlayerMismatch => Some("player_mismatch"),
+        StartCheck::PlayerDead | StartCheck::PlayerMoved => Some("stale_offer"),
+        StartCheck::AlreadyPlaying => Some("already_playing"),
+    };
+    if let Some(reason) = refusal {
+        return refuse_offer(entity_id, reason, tx, space_mgr).await;
     }
     let req = MinigameLaunchRequest {
         source: "start_dialog",
@@ -265,26 +262,24 @@ pub(super) fn drain_refusal(
     space_mgr: &SpaceManager,
 ) -> Option<&'static str> {
     let entity = space_mgr.get_entity(req.entity_id)?;
-    if entity.player_id != Some(req.player_id) {
-        return Some("player_mismatch");
+    let check = queued_check(
+        entity.player_id == Some(req.player_id),
+        entity.state_field & BSF_DEAD != 0,
+        queued_space.is_none_or(|s| space_mgr.entity_space.get(&req.entity_id) == Some(&s)),
+        entity.state_field & BSF_PLAYING_MINIGAME != 0,
+        space_mgr
+            .minigame_launch
+            .offers
+            .contains_key(&req.entity_id),
+    );
+    match check {
+        StartCheck::MayStart | StartCheck::OfferExpired => None,
+        StartCheck::PlayerMismatch => Some("player_mismatch"),
+        StartCheck::PlayerDead => Some("caster_dead"),
+        StartCheck::PlayerMoved => Some("stale_queue"),
+        StartCheck::AlreadyPlaying => Some("already_playing"),
+        StartCheck::OfferPending => Some("offer_pending"),
     }
-    if entity.state_field & BSF_DEAD != 0 {
-        return Some("caster_dead");
-    }
-    if queued_space.is_some_and(|s| space_mgr.entity_space.get(&req.entity_id) != Some(&s)) {
-        return Some("stale_queue");
-    }
-    if entity.state_field & BSF_PLAYING_MINIGAME != 0 {
-        return Some("already_playing");
-    }
-    if space_mgr
-        .minigame_launch
-        .offers
-        .contains_key(&req.entity_id)
-    {
-        return Some("offer_pending");
-    }
-    None
 }
 
 /// The client 53 arguments in the order `onStartMinigameDialog` declares them:

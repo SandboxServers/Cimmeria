@@ -11,6 +11,7 @@ use bytes::Bytes;
 use crate::consts;
 
 use super::channel_core::Channel;
+use super::retransmit_kernel::{is_peer_gone, judge_unacked, ResendVerdict};
 
 impl Channel {
     /// Check all packets in the TX window for retransmission timeouts.
@@ -81,15 +82,14 @@ impl Channel {
             if budget == 0 {
                 break;
             }
-            if now.duration_since(entry.last_sent) < timeout {
-                continue;
-            }
-            if entry
-                .retransmit_cap
-                .is_some_and(|cap| entry.retransmit_count >= cap)
-            {
-                at_cap.push(entry.packet.sequence);
-                continue;
+            let expired = now.duration_since(entry.last_sent) >= timeout;
+            match judge_unacked(expired, entry.retransmit_count, entry.retransmit_cap) {
+                ResendVerdict::Waits => continue,
+                ResendVerdict::GiveUp => {
+                    at_cap.push(entry.packet.sequence);
+                    continue;
+                }
+                ResendVerdict::Resend => {}
             }
             // Expired — count against budget and refresh.
             any_expired = true;
@@ -169,23 +169,25 @@ impl Channel {
     /// MAX_RETRIES'th retransmit, giving the last attempt zero time to
     /// land.
     pub fn is_timed_out(&self) -> bool {
-        let peer_idle_ms = self
-            .clock()
-            .now()
-            .duration_since(self.last_received)
-            .as_millis() as u64;
+        let peer_idle = self.clock().now().duration_since(self.last_received);
+        let peer_idle_ms = u64::try_from(peer_idle.as_millis()).unwrap_or(u64::MAX);
 
         // Check if any TX entry has BEEN RETRIED past the budget — i.e.,
         // the MAX_RETRIES'th retransmit also timed out without ACK. See
         // the doc above for why this is `>` not `>=`.
-        let max_retries_exceeded = self
+        let most_resent = self
             .tx_window
             .iter()
-            .any(|entry| entry.retransmit_count > consts::MAX_RETRIES);
+            .map(|entry| entry.retransmit_count)
+            .max()
+            .unwrap_or(0);
 
         // Peer has been silent past the configured tolerance — assume dead.
-        let peer_idle_timeout = peer_idle_ms > consts::MERCURY_PEER_DEAD_MS;
-
-        max_retries_exceeded || peer_idle_timeout
+        is_peer_gone(
+            most_resent,
+            consts::MAX_RETRIES,
+            peer_idle_ms,
+            consts::MERCURY_PEER_DEAD_MS,
+        )
     }
 }
