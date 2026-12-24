@@ -13,7 +13,7 @@ description = "Rules the two injected SGW.exe DLLs (client-telemetry and client-
 [dependencies]
 
 [target.'cfg(all(windows, target_arch = "x86"))'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Diagnostics_Debug",

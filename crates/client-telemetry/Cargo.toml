@@ -91,7 +91,7 @@ microseh = { version = "1.2", optional = true }
 [target.'cfg(windows)'.dependencies]
 # Just what DllMain + the bootstrap-thread pattern + the inline-hook
 # trampolines + CME subscribe ABI need.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_SystemServices",
