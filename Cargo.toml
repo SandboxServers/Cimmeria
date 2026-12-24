@@ -218,7 +218,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"
 
 # Auth
-jsonwebtoken = "11"
+jsonwebtoken = "12"
 
 # Property-based testing (used as dev-dependency in mercury)
 proptest = "1"
