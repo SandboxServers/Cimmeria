@@ -100,7 +100,7 @@ jobs:
       # app's name and avatar instead of github-actions[bot].
       - name: Put on the Senpai mask
         id: senpai-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           # `app-id` warns as deprecated (use `client-id`); switching needs the App's Client ID as a new secret, so it stays for now.
           app-id: ${{ secrets.APP_ID }}
